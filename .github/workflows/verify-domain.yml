@@ -18,7 +18,7 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: DNS records (via DNS-over-HTTPS)
         shell: pwsh
         run: ./scripts/Test-Dns.ps1 -Domain "${{ inputs.domain || 'gagliano.dev' }}" -GitHubUser "${{ github.repository_owner }}"
