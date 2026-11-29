@@ -15,7 +15,7 @@ Fonte dell'architettura: `docs/ARCHITETTURA.md` (v0.3). Metodo: una fase = un ob
 
 | Milestone | Significato | Fasi | Stato |
 |---|---|---|---|
-| **M1 · Online** | Il sito risponde in HTTPS su `www.gagliano.dev` | F0 | IN CORSO (3 criteri NOT-DONE) |
+| **M1 · Online** | Il sito risponde in HTTPS su `www.gagliano.dev` | F0 | IN CORSO (2 criteri NOT-DONE) |
 | **M2 · Si legge** | 3 articoli veri, pubblicabili e leggibili bene | F1 | IN CORSO |
 | **M3 · Si esplora** | La mappa ha materia da misurare | F2 | IN CORSO (codice fatto, contenuto no) |
 | **M4 · Si dialoga** | Reazioni e commenti pre-moderati | F3 | NON INIZIATA |
@@ -35,11 +35,11 @@ Stima: 0,5–1 gg + attesa DNS/certificato.
 |---|---|---|---|
 | F0-1 | Repo `jacovame/run-off-at-the-mouth` con deploy da push su `main` | DONE | workflow `deploy.yml` presente; push 73a9f9e su main |
 | F0-2 | Record DNS (4 A apex, CNAME `www`, TXT verifica) | DONE | screenshot Squarespace dell'autore, 2026-11-29 |
-| F0-3 | Ultimo deploy verde | **NOT-DONE** | non verificato dall'agente (tab Actions) |
+| F0-3 | Ultimo deploy verde | DONE | *Deploy to GitHub Pages* run #11 `success` su `06cfa01` (main), 2026-11-29 22:21 UTC: [actions/runs/46317246735](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/46317246735); letto via API GitHub dall'agente |
 | F0-4 | Certificato emesso ed *Enforce HTTPS* attivo | **NOT-DONE** | non verificabile dall'ambiente agente (sito irraggiungibile da qui) |
 | F0-5 | Workflow *Verify domain* verde | **NOT-DONE** | ultimo esito noto: rosso (certificato assente) |
 
-**Gate:** F0-3, F0-4, F0-5 verificati dall'autore da browser. Azione: Settings → Pages → *Check again* → *Enforce HTTPS*, poi *Run workflow* su Verify domain.
+**Gate:** F0-4, F0-5 verificati dall'autore da browser. Azione: Settings → Pages → *Check again* → *Enforce HTTPS*, poi *Run workflow* su Verify domain.
 
 ### F1 · Lettura — `IN CORSO`
 **Obiettivo:** un articolo si scrive in Markdown e si pubblica leggibile, con formule e codice, in tre temi.
