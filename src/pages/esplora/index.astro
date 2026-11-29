@@ -1,31 +1,349 @@
 ---
 import Base from '../../layouts/Base.astro';
-import { getPublishedPosts } from '../../lib/posts';
+import { buildMap } from '../../lib/graph/build';
+import { RELATION_DISTANCE, TAG_DISTANCE_BASE, MIN_NODES_FOR_METRICS } from '../../lib/graph/config';
+import { SPREAD_DEFAULTS } from '../../lib/graph/algo';
 
-// F0 placeholder: textual list of relations (the graph view arrives in F2).
-const posts = await getPublishedPosts();
-const edges = posts.flatMap((p) => p.data.relates.map((r) => ({ from: p, ...r })));
+const map = await buildMap();
+const { nodes, edges, stats, suggestions, view } = map;
+const byId = new Map(nodes.map((n) => [n.id, n]));
+const COLORS = ['var(--face1)', 'var(--face2)', 'var(--face3)', 'var(--link)', 'var(--hi)', 'var(--struct)'];
+const color = (c: number) => COLORS[c % COLORS.length];
+const radius = (pr: number) => 9 + pr * 13;
+const ordered = [...nodes].sort((a, b) => a.readOrder - b.readOrder);
+const json = JSON.stringify({ nodes, edges, spread: SPREAD_DEFAULTS }).replace(/</g, '\\u003c');
 ---
 
-<Base title="Esplora" description="La mappa delle idee e delle loro relazioni.">
-  <div class="measure">
-  <h1>Esplora</h1>
-  <p class="lede">Qui nascerà la mappa interattiva delle idee. Intanto, l'elenco delle relazioni.</p>
+<Base title="Esplora" description="La mappa delle idee: come gli articoli si richiamano, quali reggono gli altri, da dove conviene partire.">
+  <div class="wrap explore">
+    <div class="measure">
+      <h1>Esplora</h1>
+      <p class="lede">
+        Gli articoli non sono una lista: si citano, si estendono, a volte si contraddicono. Questa è la mappa di quei
+        legami, con qualche misura calcolata davvero — e dichiarata, così potete contestarla.
+      </p>
+    </div>
 
-  {
-    edges.length === 0 ? (
-      <p class="empty">Nessuna relazione ancora: la mappa si riempie man mano che gli articoli si richiamano tra loro.</p>
-    ) : (
-      <ul class="related">
-        {edges.map((e) => (
+    {
+      nodes.length === 0 ? (
+        <p class="empty measure">Nessun articolo pubblicato ancora: la mappa si disegna man mano che gli articoli si richiamano tra loro.</p>
+      ) : (
+        <>
+          {!stats.meaningful && (
+            <p class="note measure">
+              Con {stats.nodes} {stats.nodes === 1 ? 'articolo' : 'articoli'} le misure strutturali (centralità, comunità) non
+              significano ancora nulla: servono almeno {MIN_NODES_FOR_METRICS} nodi collegati. Le mostro comunque, ma prendetele
+              per quello che sono.
+            </p>
+          )}
+
+          <div class="map-grid">
+            <figure class="map">
+              <svg
+                id="map-svg"
+                viewBox={`0 0 ${view.w} ${view.h}`}
+                role="group"
+                aria-label="Mappa delle relazioni tra gli articoli. L'elenco equivalente è sotto."
+              >
+                <g class="edges">
+                  {edges.map((e) => {
+                    const a = byId.get(e.a)!;
+                    const b = byId.get(e.b)!;
+                    return (
+                      <line
+                        x1={a.x} y1={a.y} x2={b.x} y2={b.y}
+                        data-a={e.a} data-b={e.b}
+                        class:list={['edge', { derived: e.derived }]}
+                      />
+                    );
+                  })}
+                </g>
+                <g class="nodes">
+                  {nodes.map((n) => (
+                    <a href={`/p/${n.id}/`} data-id={n.id} class="node">
+                      <circle cx={n.x} cy={n.y} r={radius(n.pagerank)} style={`fill:${color(n.community)}`} />
+                      <text x={n.x} y={n.y + radius(n.pagerank) + 24} text-anchor="middle">{n.title}</text>
+                    </a>
+                  ))}
+                </g>
+              </svg>
+              <figcaption>
+                Dimensione = quanto un articolo è raggiunto dagli altri (PageRank). Colore = gruppo tematico trovato dal
+                calcolo (Louvain). Tratteggiato = legame dedotto da tag in comune, non scritto da me.
+              </figcaption>
+            </figure>
+
+            <aside class="panel" aria-live="polite">
+              <div class="js-only tools">
+                <h2>Prova</h2>
+                <fieldset>
+                  <legend>Cammino più breve</legend>
+                  <label>Da <select id="path-from"><option value="">—</option>{nodes.map((n) => <option value={n.id}>{n.title}</option>)}</select></label>
+                  <label>A <select id="path-to"><option value="">—</option>{nodes.map((n) => <option value={n.id}>{n.title}</option>)}</select></label>
+                  <p id="path-out" class="out"></p>
+                </fieldset>
+                <fieldset>
+                  <legend>Propagazione dell'attenzione</legend>
+                  <p class="hint">Clicca un nodo: l'attivazione si diffonde ai vicini.</p>
+                  <label>Persistenza <input id="p-decay" type="range" min="0.2" max="0.9" step="0.05" value={SPREAD_DEFAULTS.decay} /> <output id="o-decay">{SPREAD_DEFAULTS.decay}</output></label>
+                  <label>Passi <input id="p-steps" type="range" min="1" max="5" step="1" value={SPREAD_DEFAULTS.steps} /> <output id="o-steps">{SPREAD_DEFAULTS.steps}</output></label>
+                  <div id="sel-out" class="out"></div>
+                </fieldset>
+              </div>
+              <noscript><p class="hint">Cammino più breve e propagazione richiedono JavaScript. L'elenco qui sotto no.</p></noscript>
+            </aside>
+          </div>
+
+          <section class="measure">
+            <h2>Da dove cominciare</h2>
+            <p>
+              L'ordine di lettura è un ordinamento topologico (Kahn): ogni articolo che <em>estende</em> o <em>applica</em> un
+              altro viene dopo di lui. A parità, ordine alfabetico: è deterministico.
+            </p>
+          </section>
+
+          <div class="table-wrap">
+            <table>
+              <caption class="sr-only">Articoli in ordine di lettura, con le misure calcolate</caption>
+              <thead>
+                <tr>
+                  <th scope="col">#</th>
+                  <th scope="col">Articolo</th>
+                  <th scope="col">Livello</th>
+                  <th scope="col">Min</th>
+                  <th scope="col" title="Indice Gulpease, 0-100: più alto = frasi e parole più corte">Gulpease</th>
+                  <th scope="col" title="Quanto è raggiunto dagli altri, 0-1">PageRank</th>
+                  <th scope="col" title="Quanto fa da ponte tra gruppi, 0-1">Ponte</th>
+                  <th scope="col">Gruppo</th>
+                </tr>
+              </thead>
+              <tbody>
+                {ordered.map((n) => (
+                  <tr>
+                    <td>{n.readOrder}</td>
+                    <th scope="row"><a href={`/p/${n.id}/`}>{n.title}</a></th>
+                    <td>{n.level}</td>
+                    <td>{n.minutes}</td>
+                    <td>{n.gulpease ?? '—'}</td>
+                    <td>{n.pagerank.toFixed(2)}</td>
+                    <td>{n.betweenness.toFixed(2)}</td>
+                    <td><span class="dot" style={`background:${color(n.community)}`}></span> {n.community + 1}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <section class="measure">
+            <h2>Relazioni</h2>
+            {edges.length === 0 ? (
+              <p class="empty">Nessuna relazione ancora.</p>
+            ) : (
+              <ul class="related">
+                {edges.map((e) => (
+                  <li>
+                    <a href={`/p/${e.a}/`}>{byId.get(e.a)!.title}</a>
+                    <span class="type"> — {e.derived ? 'tag in comune' : e.type}{e.directed ? ' →' : ' —'} </span>
+                    <a href={`/p/${e.b}/`}>{byId.get(e.b)!.title}</a>
+                    {e.note && <span class="note-inline"> ({e.note})</span>}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p class="hint">
+              {stats.nodes} nodi · {stats.edges} legami ({stats.authoredEdges} scritti a mano) · densità {stats.density} ·
+              {stats.components} {stats.components === 1 ? 'componente' : 'componenti'} · {stats.communities} {stats.communities === 1 ? 'gruppo' : 'gruppi'}
+              {stats.orphans.length > 0 && <> · isolati: {stats.orphans.map((o) => byId.get(o)!.title).join(', ')}</>}
+            </p>
+          </section>
+
+          {import.meta.env.DEV && suggestions.length > 0 && (
+            <section class="measure">
+              <h2>Legami che forse mancano (solo in sviluppo)</h2>
+              <ul>
+                {suggestions.map((s) => (
+                  <li>{byId.get(s.a)!.title} ↔ {byId.get(s.b)!.title} <span class="hint">(Adamic–Adar {s.score})</span></li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </>
+      )
+    }
+
+    <section class="measure method">
+      <h2>Come è calcolato</h2>
+      <details>
+        <summary>Metodi, parametri e limiti</summary>
+        <p>
+          Niente intelligenza artificiale: sono algoritmi classici, deterministici, rieseguiti a ogni pubblicazione. La
+          mappa è identica a ogni costruzione (il disegno parte da un seme fisso).
+        </p>
+        <h3>Il grafo</h3>
+        <p>
+          Nodi = articoli. Legami = relazioni che dichiaro io nell'articolo, ognuna con una <em>distanza concettuale</em>
+          (più bassa = più vicino). Sono scelte editoriali, non verità:
+        </p>
+        <ul>
+          {Object.entries(RELATION_DISTANCE).map(([t, d]) => <li><code>{t}</code>: {d}</li>)}
+          <li><code>tag in comune</code> (dedotto): {TAG_DISTANCE_BASE} ÷ numero di tag condivisi</li>
+        </ul>
+        <h3>Le misure</h3>
+        <ul>
+          <li><strong>PageRank</strong> (Brin e Page, 1998) sul grafo pesato con forza = 1 ÷ distanza: un articolo conta se lo raggiungono articoli che contano.</li>
+          <li><strong>Intermediazione</strong> (Brandes, 2001) sulle distanze: quanti cammini minimi passano da un articolo; alta = fa da ponte.</li>
+          <li><strong>Gruppi</strong>: modularità di Louvain (Blondel et al., 2008), con generatore casuale a seme fisso.</li>
+          <li><strong>Disposizione</strong>: ForceAtlas2 (Jacomy et al., 2014), 300 iterazioni a seme fisso. Le posizioni non hanno unità: contano le vicinanze, non le coordinate.</li>
+          <li><strong>Cammino più breve</strong>: Dijkstra (1959) sulle distanze.</li>
           <li>
-            <a href={`/p/${e.from.id}/`}>{e.from.data.title}</a>
-            <span class="type"> — {e.type} → </span>
-            <a href={`/p/${e.to}/`}>{e.to}</a>
+            <strong>Propagazione dell'attenzione</strong>: attivazione a diffusione (Collins e Loftus, 1975) con «effetto fan»:
+            a ogni passo un nodo trasmette la frazione <em>persistenza</em> della sua attivazione, divisa tra i vicini in
+            proporzione alla forza del legame. Più legami ha un concetto, meno ne arriva a ciascuno. Valori iniziali: persistenza {SPREAD_DEFAULTS.decay}, {SPREAD_DEFAULTS.steps} passi.
           </li>
-        ))}
-      </ul>
-    )
-  }
+          <li><strong>Gulpease</strong> (GULP, 1988): 89 + 300 × frasi/parole − 10 × lettere/parole, da 0 a 100; codice e formule sono esclusi dal conteggio e sotto le 100 parole non si calcola.</li>
+          <li><strong>Ordine di lettura</strong>: ordinamento topologico di Kahn (1962); un ciclo di prerequisiti blocca la pubblicazione.</li>
+        </ul>
+        <h3>Cosa NON dicono</h3>
+        <ul>
+          <li>Sono misure di <em>struttura</em>, non di cognizione: descrivono come ho collegato io le idee, non come le capirete voi.</li>
+          <li>Il modello di diffusione dell'attenzione è un modello semplificato dalla psicologia cognitiva, non una misura di nessuna mente reale.</li>
+          <li>Gulpease conta lunghezza di parole e frasi: un testo difficile può avere un punteggio alto, e viceversa.</li>
+          <li>Sotto {MIN_NODES_FOR_METRICS} articoli collegati, centralità e gruppi sono rumore.</li>
+        </ul>
+      </details>
+    </section>
   </div>
+  <script is:inline type="application/json" id="map-data" set:html={json} />
 </Base>
+
+<style>
+  .explore { display: grid; gap: 1.75rem; }
+  .map-grid { display: grid; gap: 1.5rem; grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 62rem) { .map-grid { grid-template-columns: minmax(0, 1fr) 19rem; align-items: start; } }
+  .map { margin: 0; background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 0.5rem; }
+  .map svg { display: block; width: 100%; height: auto; }
+  .map figcaption { color: var(--muted); font-size: 0.85rem; padding: 0.5rem 0.75rem 0.5rem; }
+  .edge { stroke: var(--struct); stroke-width: 1.5; opacity: 0.55; }
+  .edge.derived { stroke-dasharray: 5 5; opacity: 0.35; }
+  .edge.on-path { stroke: var(--hi); stroke-width: 4; opacity: 1; }
+  .node circle { stroke: var(--bg); stroke-width: 3; transition: opacity 0.2s; }
+  .node text { fill: var(--fg); font: 600 19px var(--serif); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+  .node:focus-visible circle, .node.selected circle { stroke: var(--hi); stroke-width: 4; }
+  .node.on-path circle { stroke: var(--hi); stroke-width: 4; }
+  .panel { background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 1rem; }
+  .panel h2 { margin: 0 0 0.5rem; font-size: 1.1rem; }
+  :global(.js) .tools.js-only { display: block; min-width: 0; }
+  fieldset { min-width: 0; border: 0; border-top: 1px solid var(--rule); margin: 0.75rem 0 0; padding: 0.75rem 0 0; display: grid; gap: 0.5rem; }
+  legend { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; padding-right: 0.5rem; }
+  label { display: grid; gap: 0.2rem; font-size: 0.9rem; }
+  select { font: inherit; background: var(--bg); color: var(--fg); border: 1px solid var(--rule); border-radius: 6px; padding: 0.35rem; max-width: 100%; }
+  input[type='range'] { accent-color: var(--link); width: 100%; }
+  .out { font-size: 0.9rem; margin: 0; }
+  .out ol { margin: 0.25rem 0 0; padding-left: 1.25rem; }
+  .hint { color: var(--muted); font-size: 0.85rem; margin: 0; }
+  .note { border-left: 3px solid var(--hi); padding-left: 0.75rem; color: var(--muted); }
+  .table-wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+  th, td { text-align: left; padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+  tbody th { font-weight: 600; white-space: normal; }
+  thead th { color: var(--muted); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; }
+  .dot { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 50%; vertical-align: middle; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .method summary { cursor: pointer; color: var(--link); }
+  .method h3 { font-size: 1rem; margin: 1.25rem 0 0.25rem; }
+  .note-inline { color: var(--muted); }
+</style>
+
+<script>
+  import { dijkstra, pathTo, spreadActivation, type Adj } from '../../lib/graph/algo';
+
+  interface N { id: string; title: string; level: string; minutes: number; gulpease: number | null; pagerank: number; betweenness: number; readOrder: number; community: number }
+  interface E { a: string; b: string; type: string; distance: number; derived: boolean }
+  const raw = document.getElementById('map-data');
+  const svg = document.getElementById('map-svg');
+  if (raw && svg) {
+    const { nodes, edges, spread } = JSON.parse(raw.textContent || '{}') as { nodes: N[]; edges: E[]; spread: { decay: number; steps: number; threshold: number } };
+    const byId = new Map(nodes.map((n) => [n.id, n]));
+    const adj: Adj = new Map(nodes.map((n) => [n.id, []]));
+    for (const e of edges) {
+      adj.get(e.a)!.push({ to: e.b, w: e.distance });
+      adj.get(e.b)!.push({ to: e.a, w: e.distance });
+    }
+    const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+    const from = $<HTMLSelectElement>('path-from');
+    const to = $<HTMLSelectElement>('path-to');
+    const pathOut = $('path-out');
+    const selOut = $('sel-out');
+    const decay = $<HTMLInputElement>('p-decay');
+    const steps = $<HTMLInputElement>('p-steps');
+    let selected: string | null = null;
+
+    const nodeEl = (id: string) => svg.querySelector<SVGAElement>(`.node[data-id="${CSS.escape(id)}"]`)!;
+    const edgeEls = () => [...svg.querySelectorAll<SVGLineElement>('.edge')];
+
+    function clearPath() {
+      edgeEls().forEach((l) => l.classList.remove('on-path'));
+      svg!.querySelectorAll('.node').forEach((n) => n.classList.remove('on-path'));
+    }
+    function showPath() {
+      clearPath();
+      pathOut.textContent = '';
+      if (!from.value || !to.value) return;
+      if (from.value === to.value) { pathOut.textContent = 'Stesso articolo.'; return; }
+      const sp = dijkstra(adj, from.value, to.value);
+      const p = pathTo(sp, from.value, to.value);
+      if (!p) { pathOut.textContent = 'Nessun cammino: i due articoli non sono collegati, nemmeno indirettamente.'; return; }
+      p.forEach((id) => nodeEl(id).classList.add('on-path'));
+      for (let i = 0; i < p.length - 1; i++) {
+        edgeEls().filter((l) => (l.dataset.a === p[i] && l.dataset.b === p[i + 1]) || (l.dataset.b === p[i] && l.dataset.a === p[i + 1])).forEach((l) => l.classList.add('on-path'));
+      }
+      const ol = document.createElement('ol');
+      p.forEach((id) => { const li = document.createElement('li'); li.textContent = byId.get(id)!.title; ol.append(li); });
+      pathOut.textContent = `${p.length - 1} ${p.length === 2 ? 'passo' : 'passi'}, distanza ${Math.round(sp.dist.get(to.value)! * 100) / 100}.`;
+      pathOut.append(ol);
+    }
+    function showSelection() {
+      selOut.textContent = '';
+      svg!.querySelectorAll('.node').forEach((n) => { n.classList.remove('selected'); (n.querySelector('circle') as SVGCircleElement).style.opacity = '1'; });
+      if (!selected) return;
+      const act = spreadActivation(adj, [selected], { decay: +decay.value, steps: +steps.value, threshold: spread.threshold });
+      const max = Math.max(...[...act].filter(([k]) => k !== selected).map(([, v]) => v), 0);
+      nodes.forEach((n) => {
+        const a = n.id === selected ? 1 : max > 0 ? (act.get(n.id) ?? 0) / max : 0;
+        (nodeEl(n.id).querySelector('circle') as SVGCircleElement).style.opacity = String(0.25 + 0.75 * a);
+      });
+      nodeEl(selected).classList.add('selected');
+      const n = byId.get(selected)!;
+      const h = document.createElement('p');
+      const strong = document.createElement('strong');
+      strong.textContent = n.title;
+      h.append(strong, ` — ${n.level}, ${n.minutes} min · ordine di lettura ${n.readOrder}`);
+      const open = document.createElement('a');
+      open.href = `/p/${n.id}/`;
+      open.textContent = 'Apri l’articolo →';
+      const near = [...act].filter(([k]) => k !== selected).sort((x, y) => y[1] - x[1]).slice(0, 5);
+      selOut.append(h, open);
+      if (near.length) {
+        const ol = document.createElement('ol');
+        near.forEach(([k, v]) => { const li = document.createElement('li'); li.textContent = `${byId.get(k)!.title} (${v.toFixed(2)})`; ol.append(li); });
+        const t = document.createElement('p');
+        t.className = 'hint';
+        t.textContent = 'Più attivati:';
+        selOut.append(t, ol);
+      } else {
+        const t = document.createElement('p');
+        t.className = 'hint';
+        t.textContent = 'Nessun vicino: questo articolo non è collegato a nulla.';
+        selOut.append(t);
+      }
+    }
+
+    svg.querySelectorAll<SVGAElement>('.node').forEach((el) => {
+      el.addEventListener('click', (ev) => { ev.preventDefault(); selected = el.dataset.id!; showSelection(); });
+    });
+    from.addEventListener('change', showPath);
+    to.addEventListener('change', showPath);
+    decay.addEventListener('input', () => { $('o-decay').textContent = decay.value; showSelection(); });
+    steps.addEventListener('input', () => { $('o-steps').textContent = steps.value; showSelection(); });
+  }
+</script>
