@@ -10,3 +10,4 @@ Project: "Run off at the mouth" — personal, non-profit, divulgative site at ww
 6. **Before pushing:** `npm test`, `node scripts/check-contrast.mjs`, `npx astro build`. Never force-push; if the remote is ahead, fetch and rebase.
 7. **Verify visually** (headless Chrome screenshots in the 3 themes) for any UI change; check mobile overflow.
 8. Keep claims about the world (prices, tool versions, rules) tied to a source retrieved in the session.
+9. **GSD** (`get-shit-done-cc`, pinned 1.42.3) is the execution loop. `.claude/` is gitignored and generated per environment with `scripts/install-gsd.sh` (or `Install-Gsd.ps1`). `.planning/` owns operational state once initialised; `docs/ROADMAP.md` owns milestones, author decisions and findings. See `docs/GSD.md`. Do not commit `.claude/`.

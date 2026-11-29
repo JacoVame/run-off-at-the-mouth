@@ -5,3 +5,6 @@ dist/
 .env.*
 *.log
 .DS_Store
+
+# GSD install is per-environment (absolute paths): use scripts/install-gsd.sh
+.claude/

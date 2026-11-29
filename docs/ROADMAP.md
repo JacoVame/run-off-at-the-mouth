@@ -86,10 +86,10 @@ Stima: 7–11 gg. Prerequisiti: M1, ≥ 6 articoli. Contenuto: VPS + Cloudflare 
 
 | # | Decisione | Blocca | Raccomandazione dell'agente |
 |---|---|---|---|
-| D-A | Nodi concetto (Escher, Gödel, Dijkstra…) sì/no, e quali relazioni | F2-6 | Solo se li scrivi tu: nessun legame inventato dall'agente |
+| D-A | Nodi concetto (Escher, Gödel, Dijkstra…) sì/no, e quali relazioni | F2-6, F2b | Sì, in forma minima (spec `docs/spec/F2b-concept-nodes.md`, PROPOSTA); solo concetti e legami scritti da te |
 | D-B | Distanze per tipo di relazione (`estende` 1 … `cita` 3) | pagina Esplora | Tenere i default, rivedere dopo 6 articoli |
 | D-C | Primi 3 articoli: titoli e relazioni | F1-6, F2-6 | È il vero percorso critico |
-| D-D | Adottare GSD (`get-shit-done-cc`) come strumento | processo | Vedi §5 |
+| D-D | Adottare GSD (`get-shit-done-cc`) come strumento | processo | **CHIUSA 2026-11-29**: adottato, pinnato 1.42.3, installazione per-ambiente (`docs/GSD.md`) |
 
 ---
 
@@ -101,11 +101,13 @@ Stima: 7–11 gg. Prerequisiti: M1, ≥ 6 articoli. Contenuto: VPS + Cloudflare 
 - **2026-11-29** — Contrasto ambra: `hi` 3,28:1 e `struct` 2,25:1 sotto soglia; scuriti a `#8c5700` e `#a67200`.
 - **2026-11-29** — Esplora: bug trovati solo guardando gli screenshot (fill SVG con `var()` inefficace; `--s1..3` non globali; regola scoped con ancestor `.js` mai applicata). Corretti prima del push.
 - **2026-11-29** — Email: l'inoltro Squarespace (MX/SPF Mailgun) è attivo; la prima risposta "nessuna email" era errata. Da preservare in F3.
+- **2026-11-29** — GSD: l'installer scrive percorsi assoluti dell'ambiente nei comandi e un percorso assoluto di `node` negli hook; committare `.claude/` sarebbe rotto altrove. Soluzione: `.claude/` in `.gitignore`, installazione generata da script pinnato. Il primo tentativo di patch degli hook con `sed` falliva in silenzio (virgolette escapate nel JSON): sostituito da uno script che fa il parse del JSON, collaudato.
+- **2026-11-29** — Lo script `Install-Gsd.ps1` non è stato eseguito (pwsh non disponibile nell'ambiente di scrittura): collaudato solo `install-gsd.sh`.
 
 ---
 
-## 5. Strumento di processo: GSD
+## 5. Strumento di processo: GSD (adottato 2026-11-29)
 
 GSD (*Get Shit Done*, `get-shit-done-cc`) è un framework di spec-driven development e *context engineering* con ciclo discuss → plan → execute → verify. Si installa con `npx get-shit-done-cc@latest` e scrive i suoi comandi in `./.claude/` (locale) o `~/.claude/` (globale).
 
-Questa roadmap è scritta in modo compatibile con quel ciclo, ma **non dipende da esso**: la struttura (obiettivo, criteri binari, gate, evidenze, reperti) funziona con o senza. Adottarlo è una scelta separata (D-D): aggiunge codice di terzi che scrive comandi per l'agente nel repo, e i suoi comandi `/gsd-*` hanno senso in una sessione Claude Code interattiva.
+Adottato come ciclo di esecuzione. Installazione, verifiche fatte, limiti dell'audit e ripartizione delle fonti di verità (`.planning/` per lo stato, questo documento per milestone, decisioni e reperti): vedi `docs/GSD.md`. La struttura di questa roadmap resta valida anche senza GSD.
