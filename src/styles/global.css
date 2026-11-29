@@ -5,7 +5,7 @@
   --muted: #6b655d;
   --accent: #3b4a8f;
   --rule: #e4dfd6;
-  --measure: 66ch;
+  --measure: 32.5rem; /* rem, not ch: the footer has a smaller font and ch would make its column narrower */
   --serif: "Source Serif 4 Variable", "Iowan Old Style", Georgia, serif;
   --mono: "JetBrains Mono Variable", ui-monospace, Menlo, Consolas, monospace;
 }
@@ -36,7 +36,7 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outlin
 header.site { padding: 1.5rem 0; border-bottom: 1px solid var(--rule); }
 header.site .wrap { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; }
 header.site a.brand { font-weight: 700; text-decoration: none; color: var(--fg); letter-spacing: 0.01em; }
-nav a { margin-left: 1.25rem; }
+nav a + a { margin-left: 1.25rem; }
 main { padding: 2.5rem 0 4rem; }
 footer.site { border-top: 1px solid var(--rule); color: var(--muted); font-size: 0.85rem; padding: 1.5rem 0 3rem; }
 
