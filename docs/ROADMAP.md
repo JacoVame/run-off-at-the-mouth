@@ -1,0 +1,111 @@
+# Run off at the mouth — Roadmap e stato
+
+Documento vivo, per umani (italiano). Le specifiche per gli agenti stanno in `docs/spec/` (inglese).
+Fonte dell'architettura: `docs/ARCHITETTURA.md` (v0.3). Metodo: una fase = un obiettivo in una frase, criteri di accettazione binari, gate di *Definition of Done*, una sessione agente per fase.
+
+**Convenzioni**
+- Stato: `DONE` (tutti i criteri verificati, con evidenza) · `IN CORSO` · `NOT-DONE` (criterio non soddisfatto o non verificato: resta scritto, non si cancella) · `NON INIZIATA`.
+- Ogni criterio ha una **evidenza** (comando, misura, link). Senza evidenza non è `DONE`.
+- Stime a priori, ±50%, singolo sviluppatore: sono ordini di grandezza, non impegni. **Nessuna data di consegna è promessa**: le date sotto sono quelle dei fatti accaduti, non previsioni.
+- Il registro dei *reperti* (§4) è append-only: si aggiunge, non si riscrive.
+
+---
+
+## 1. Milestone
+
+| Milestone | Significato | Fasi | Stato |
+|---|---|---|---|
+| **M1 · Online** | Il sito risponde in HTTPS su `www.gagliano.dev` | F0 | IN CORSO (3 criteri NOT-DONE) |
+| **M2 · Si legge** | 3 articoli veri, pubblicabili e leggibili bene | F1 | IN CORSO |
+| **M3 · Si esplora** | La mappa ha materia da misurare | F2 | IN CORSO (codice fatto, contenuto no) |
+| **M4 · Si dialoga** | Reazioni e commenti pre-moderati | F3 | NON INIZIATA |
+| **M5 · Lancio** | Ricerca, OG image, checklist pre-lancio | F4 | NON INIZIATA |
+
+Percorso critico: **M1 → articoli veri → M3 → M4**. La mappa (F2) è già costruita ma non significa nulla finché non ci sono ≥ 6 articoli collegati: il collo di bottiglia non è più il codice, sono i contenuti.
+
+---
+
+## 2. Fasi
+
+### F0 · Fondamenta — `IN CORSO`
+**Obiettivo:** `https://www.gagliano.dev` serve il sito in HTTPS, con deploy automatico.
+Stima: 0,5–1 gg + attesa DNS/certificato.
+
+| # | Criterio (binario) | Stato | Evidenza |
+|---|---|---|---|
+| F0-1 | Repo `jacovame/run-off-at-the-mouth` con deploy da push su `main` | DONE | workflow `deploy.yml` presente; push 73a9f9e su main |
+| F0-2 | Record DNS (4 A apex, CNAME `www`, TXT verifica) | DONE | screenshot Squarespace dell'autore, 2026-11-29 |
+| F0-3 | Ultimo deploy verde | **NOT-DONE** | non verificato dall'agente (tab Actions) |
+| F0-4 | Certificato emesso ed *Enforce HTTPS* attivo | **NOT-DONE** | non verificabile dall'ambiente agente (sito irraggiungibile da qui) |
+| F0-5 | Workflow *Verify domain* verde | **NOT-DONE** | ultimo esito noto: rosso (certificato assente) |
+
+**Gate:** F0-3, F0-4, F0-5 verificati dall'autore da browser. Azione: Settings → Pages → *Check again* → *Enforce HTTPS*, poi *Run workflow* su Verify domain.
+
+### F1 · Lettura — `IN CORSO`
+**Obiettivo:** un articolo si scrive in Markdown e si pubblica leggibile, con formule e codice, in tre temi.
+Stima: 4–6 gg (di cui buona parte già fatta).
+
+| # | Criterio | Stato | Evidenza |
+|---|---|---|---|
+| F1-1 | Pipeline MD → statico con KaTeX a build time e Shiki | DONE | `prova-formule.md` costruito e verificato in Chrome |
+| F1-2 | Tre temi, contrasto WCAG AA | DONE | `scripts/check-contrast.mjs` verde (CI `test.yml`) |
+| F1-3 | Feed RSS e sitemap | DONE | `feed.xml`, `sitemap-index.xml` generati dal build |
+| F1-4 | Lighthouse accessibilità ≥ 95 | DONE *(parziale)* | 100/100 su `/`, `/esplora/`, `/leggi/` in locale, 2026-11-29. **Non misurato** sulla pagina articolo con KaTeX né su dati reali |
+| F1-5 | Budget JS ≤ 50 KB gzip sulla pagina articolo | **NOT-DONE** | non misurato sulla pagina articolo |
+| F1-6 | 3 articoli reali pubblicati | **NOT-DONE** | 0 articoli: serve contenuto dell'autore |
+
+**Gate:** F1-4 esteso alla pagina articolo, F1-5 misurato, F1-6 soddisfatto.
+
+### F2 · Relazioni — `IN CORSO` (anticipata)
+**Obiettivo:** `/esplora` mostra come gli articoli si richiamano, con misure dichiarate.
+Stima: 3–5 gg. Spec: `docs/spec/F2-relazioni.md`.
+
+| # | Criterio | Stato | Evidenza |
+|---|---|---|---|
+| F2-1 | Grafo, PageRank, intermediazione, Louvain, layout deterministico | DONE | `src/lib/graph/build.ts`; build ripetuto identico |
+| F2-2 | Algoritmi client (Dijkstra, attivazione a diffusione) corretti | DONE | `npm test`: 9/9; Dijkstra = oracolo graphology su 50 grafi |
+| F2-3 | Ogni nodo raggiungibile senza JS | DONE | tabella e relazioni renderizzate lato server; verificato con JS disattivato (stato vuoto) |
+| F2-4 | Ordine di lettura (Kahn), ciclo ⇒ build rotta | DONE | test `topoOrder` |
+| F2-5 | Pannello "Come è calcolato" con parametri e limiti | DONE | sezione in `esplora/index.astro` |
+| F2-6 | Verificata con ≥ 6 articoli *reali* collegati | **NOT-DONE** | provata solo con 7 articoli dimostrativi, poi rimossi |
+| F2-7 | Prestazioni su mobile medio con N reale | **NOT-DONE** | non misurate; con N piccolo il problema non si pone |
+
+**Scostamento dal piano:** nodi = solo articoli; i *nodi concetto* (Escher, Gödel…) previsti in architettura §3.1 non ci sono. Decisione dell'autore richiesta (vedi §3).
+
+### F3 · Interazione — `NON INIZIATA`
+**Obiettivo:** reazioni e commenti pre-moderati funzionano, con restore del DB provato.
+Stima: 7–11 gg. Prerequisiti: M1, ≥ 6 articoli. Contenuto: VPS + Cloudflare + SQLite/Litestream, spike passkey, Turnstile, privacy.
+**Gate (da architettura §7):** test su idempotenza e rate limit; coda admin funzionante; pagina privacy pubblicata; **restore provato**.
+
+### F4 · Rifinitura — `NON INIZIATA`
+**Obiettivo:** checklist pre-lancio chiusa. Stima: 3–4 gg. Ricerca, OG image, colophon, EN opzionale.
+
+---
+
+## 3. Decisioni aperte (dell'autore)
+
+| # | Decisione | Blocca | Raccomandazione dell'agente |
+|---|---|---|---|
+| D-A | Nodi concetto (Escher, Gödel, Dijkstra…) sì/no, e quali relazioni | F2-6 | Solo se li scrivi tu: nessun legame inventato dall'agente |
+| D-B | Distanze per tipo di relazione (`estende` 1 … `cita` 3) | pagina Esplora | Tenere i default, rivedere dopo 6 articoli |
+| D-C | Primi 3 articoli: titoli e relazioni | F1-6, F2-6 | È il vero percorso critico |
+| D-D | Adottare GSD (`get-shit-done-cc`) come strumento | processo | Vedi §5 |
+
+---
+
+## 4. Registro dei reperti (append-only)
+
+- **2026-11-29** — Squarespace: la fonte di terze parti sugli A record non editabili era sbagliata; la documentazione ufficiale e lo screenshot dell'autore la smentiscono.
+- **2026-11-29** — Il repo era vuoto al primo controllo: lo scaffold non era stato pushato (errore di ordine dell'agente). Corretto con il push.
+- **2026-11-29** — Astro 7: `remarkPlugins` non supportati dal motore Markdown predefinito (Sätteri); adottato il processore Unified ufficiale `@astrojs/markdown-remark`.
+- **2026-11-29** — Contrasto ambra: `hi` 3,28:1 e `struct` 2,25:1 sotto soglia; scuriti a `#8c5700` e `#a67200`.
+- **2026-11-29** — Esplora: bug trovati solo guardando gli screenshot (fill SVG con `var()` inefficace; `--s1..3` non globali; regola scoped con ancestor `.js` mai applicata). Corretti prima del push.
+- **2026-11-29** — Email: l'inoltro Squarespace (MX/SPF Mailgun) è attivo; la prima risposta "nessuna email" era errata. Da preservare in F3.
+
+---
+
+## 5. Strumento di processo: GSD
+
+GSD (*Get Shit Done*, `get-shit-done-cc`) è un framework di spec-driven development e *context engineering* con ciclo discuss → plan → execute → verify. Si installa con `npx get-shit-done-cc@latest` e scrive i suoi comandi in `./.claude/` (locale) o `~/.claude/` (globale).
+
+Questa roadmap è scritta in modo compatibile con quel ciclo, ma **non dipende da esso**: la struttura (obiettivo, criteri binari, gate, evidenze, reperti) funziona con o senza. Adottarlo è una scelta separata (D-D): aggiunge codice di terzi che scrive comandi per l'agente nel repo, e i suoi comandi `/gsd-*` hanno senso in una sessione Claude Code interattiva.
