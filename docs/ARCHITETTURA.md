@@ -226,7 +226,7 @@ Dal pannello Domains di Squarespace si possono aggiungere record DNS custom di t
 **Via B (consigliata)**: nameserver su Cloudflare (il dominio resta registrato su Squarespace).
 
 1. Crea account Cloudflare → *Add site* `gagliano.dev` (piano Free) → ottieni 2 nameserver.
-2. Nessuna email attiva sul dominio (confermato): niente `MX`/`TXT` da preservare. Importa comunque i record che Cloudflare propone prima di cambiare i NS.
+2. Sul dominio c'è l'inoltro email di Squarespace (MX/SPF Mailgun): in F3, prima di cambiare i NS, ricrea questi record in Cloudflare.
 3. In Squarespace Domains imposta i nameserver custom con quelli di Cloudflare (l'etichetta esatta del menu può variare: verificala nel pannello).
 4. In Cloudflare: `A` `@` → IP VPS (proxied), `CNAME` `www` → `@`; SSL/TLS in modalità *Full (strict)*.
 5. Sul VPS: certificato origin (Cloudflare Origin CA) o Let's Encrypt via DNS-01 in Caddy.
@@ -272,7 +272,7 @@ Stime a priori, singolo sviluppatore, ±50% `[A]`.
 
 **Decisioni confermate (2026-11-29):**
 1. Solo dominio su Squarespace, nessun piano sito.
-2. Nessuna email sul dominio.
+2. Email: nessun servizio di posta, ma **è attivo l'inoltro email di Squarespace** (MX/SPF Mailgun): da preservare. Da tenere presente in F3 per l'SPF delle notifiche.
 3. Solo italiano al lancio (struttura pronta per EN).
 4. Commenti dopo F2: prima si pubblica e si legge (F3 della roadmap).
 5. Authoring solo via git/Markdown; admin editor rinviato.

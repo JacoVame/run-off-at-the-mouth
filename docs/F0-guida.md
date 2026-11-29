@@ -40,7 +40,7 @@ GitHub ti dà un record **TXT** (nome tipo `_github-pages-challenge-TUOUTENTE`).
 
 Squarespace → **Domains** → `gagliano.dev` → **DNS** → **DNS Settings** → *Custom Records* → **Add record**.
 
-Prima: se vedi record preesistenti per `@` o `www` che puntano a Squarespace (parcheggio/sito), **eliminali**: farebbero conflitto. (Nessuna email sul dominio: non c'è nulla da preservare.)
+Prima: se vedi record preesistenti per `@` o `www` che puntano a Squarespace (parcheggio/sito), **eliminali**: farebbero conflitto. (Sul dominio c'è l'inoltro email di Squarespace, con i record MX/SPF di Mailgun, e il record `_domainconnect`: **lasciali**, non confliggono con GitHub Pages. Non premere "Aggiungi valori preimpostati": aggiungerebbe record del sito Squarespace che confliggono.)
 
 Aggiungi:
 
