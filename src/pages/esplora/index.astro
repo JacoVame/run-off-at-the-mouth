@@ -1,7 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import { buildMap } from '../../lib/graph/build';
-import { RELATION_DISTANCE, TAG_DISTANCE_BASE, MIN_NODES_FOR_METRICS } from '../../lib/graph/config';
+import { RELATION_DISTANCE, TAG_DISTANCE_BASE, ABOUT_DISTANCE, MIN_NODES_FOR_METRICS } from '../../lib/graph/config';
 import { SPREAD_DEFAULTS } from '../../lib/graph/algo';
 
 const map = await buildMap();
@@ -10,7 +10,12 @@ const byId = new Map(nodes.map((n) => [n.id, n]));
 const COLORS = ['var(--face1)', 'var(--face2)', 'var(--face3)', 'var(--link)', 'var(--hi)', 'var(--struct)'];
 const color = (c: number) => COLORS[c % COLORS.length];
 const radius = (pr: number) => 9 + pr * 13;
-const ordered = [...nodes].sort((a, b) => a.readOrder - b.readOrder);
+// Labels near the edges lean inward so they are never clipped; very long titles are shortened (full title in the tooltip).
+const anchor = (x: number) => (x > view.w * 0.72 ? 'end' : x < view.w * 0.28 ? 'start' : 'middle');
+const short = (t: string) => (t.length > 28 ? t.slice(0, 27).trimEnd() + '…' : t);
+const postNodes = nodes.filter((n) => n.kind === 'post').sort((a, b) => a.readOrder! - b.readOrder!);
+const conceptNodes = nodes.filter((n) => n.kind === 'concept').sort((a, b) => b.pagerank - a.pagerank);
+const edgeLabel = (e: { type: string; derived: boolean }) => (e.derived ? 'tag in comune' : e.type === 'about' ? 'parla di' : e.type);
 const json = JSON.stringify({ nodes, edges, spread: SPREAD_DEFAULTS }).replace(/</g, '\\u003c');
 ---
 
@@ -31,8 +36,8 @@ const json = JSON.stringify({ nodes, edges, spread: SPREAD_DEFAULTS }).replace(/
         <>
           {!stats.meaningful && (
             <p class="note measure">
-              Con {stats.nodes} {stats.nodes === 1 ? 'articolo' : 'articoli'} le misure strutturali (centralità, comunità) non
-              significano ancora nulla: servono almeno {MIN_NODES_FOR_METRICS} nodi collegati. Le mostro comunque, ma prendetele
+              Con {stats.nodes} {stats.nodes === 1 ? 'nodo' : 'nodi'} le misure strutturali (centralità, comunità) non
+              significano ancora nulla: servono almeno {MIN_NODES_FOR_METRICS} nodi collegati (articoli e concetti). Le mostro comunque, ma prendetele
               per quello che sono.
             </p>
           )}
@@ -60,16 +65,24 @@ const json = JSON.stringify({ nodes, edges, spread: SPREAD_DEFAULTS }).replace(/
                 </g>
                 <g class="nodes">
                   {nodes.map((n) => (
-                    <a href={`/p/${n.id}/`} data-id={n.id} class="node">
-                      <circle cx={n.x} cy={n.y} r={radius(n.pagerank)} style={`fill:${color(n.community)}`} />
-                      <text x={n.x} y={n.y + radius(n.pagerank) + 24} text-anchor="middle">{n.title}</text>
+                    <a href={n.href} data-id={n.id} data-kind={n.kind} class:list={['node', n.kind]}>
+                      {n.kind === 'post' ? (
+                        <circle cx={n.x} cy={n.y} r={radius(n.pagerank)} style={`fill:${color(n.community)}`} />
+                      ) : (
+                        <polygon
+                          points={`${n.x},${n.y - radius(n.pagerank) * 1.3} ${n.x + radius(n.pagerank) * 1.3},${n.y} ${n.x},${n.y + radius(n.pagerank) * 1.3} ${n.x - radius(n.pagerank) * 1.3},${n.y}`}
+                          style={`fill:${color(n.community)}`}
+                        />
+                      )}
+                      <title>{n.title}</title>
+                      <text x={n.x} y={n.y + radius(n.pagerank) * (n.kind === 'post' ? 1 : 1.3) + 24} text-anchor={anchor(n.x)}>{short(n.title)}</text>
                     </a>
                   ))}
                 </g>
               </svg>
               <figcaption>
                 Dimensione = quanto un articolo è raggiunto dagli altri (PageRank). Colore = gruppo tematico trovato dal
-                calcolo (Louvain). Tratteggiato = legame dedotto da tag in comune, non scritto da me.
+                calcolo (Louvain). Cerchio = articolo, rombo = concetto di cui parlano gli articoli. Tratteggiato = legame dedotto da tag in comune, non scritto da me.
               </figcaption>
             </figure>
 
@@ -78,8 +91,8 @@ const json = JSON.stringify({ nodes, edges, spread: SPREAD_DEFAULTS }).replace(/
                 <h2>Prova</h2>
                 <fieldset>
                   <legend>Cammino più breve</legend>
-                  <label>Da <select id="path-from"><option value="">—</option>{nodes.map((n) => <option value={n.id}>{n.title}</option>)}</select></label>
-                  <label>A <select id="path-to"><option value="">—</option>{nodes.map((n) => <option value={n.id}>{n.title}</option>)}</select></label>
+                  <label>Da <select id="path-from"><option value="">—</option><optgroup label="Articoli">{postNodes.map((n) => <option value={n.id}>{n.title}</option>)}</optgroup>{conceptNodes.length > 0 && <optgroup label="Concetti">{conceptNodes.map((n) => <option value={n.id}>{n.title}</option>)}</optgroup>}</select></label>
+                  <label>A <select id="path-to"><option value="">—</option><optgroup label="Articoli">{postNodes.map((n) => <option value={n.id}>{n.title}</option>)}</optgroup>{conceptNodes.length > 0 && <optgroup label="Concetti">{conceptNodes.map((n) => <option value={n.id}>{n.title}</option>)}</optgroup>}</select></label>
                   <p id="path-out" class="out"></p>
                 </fieldset>
                 <fieldset>
@@ -118,11 +131,11 @@ const json = JSON.stringify({ nodes, edges, spread: SPREAD_DEFAULTS }).replace(/
                 </tr>
               </thead>
               <tbody>
-                {ordered.map((n) => (
+                {postNodes.map((n) => (
                   <tr>
                     <td>{n.readOrder}</td>
-                    <th scope="row"><a href={`/p/${n.id}/`}>{n.title}</a></th>
-                    <td>{n.level}</td>
+                    <th scope="row"><a href={n.href}>{n.title}</a></th>
+                    <td>{n.label}</td>
                     <td>{n.minutes}</td>
                     <td>{n.gulpease ?? '—'}</td>
                     <td>{n.pagerank.toFixed(2)}</td>
@@ -134,6 +147,42 @@ const json = JSON.stringify({ nodes, edges, spread: SPREAD_DEFAULTS }).replace(/
             </table>
           </div>
 
+          {conceptNodes.length > 0 && (
+            <>
+              <section class="measure">
+                <h2>I concetti</h2>
+                <p>Persone, idee, teoremi e opere di cui parlano gli articoli. Più è alto il PageRank, più il concetto è un crocevia.</p>
+              </section>
+              <div class="table-wrap">
+                <table>
+                  <caption class="sr-only">Concetti con le misure calcolate</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Concetto</th>
+                      <th scope="col">Tipo</th>
+                      <th scope="col">Articoli</th>
+                      <th scope="col">PageRank</th>
+                      <th scope="col">Ponte</th>
+                      <th scope="col">Gruppo</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {conceptNodes.map((n) => (
+                      <tr>
+                        <th scope="row"><a href={n.href}>{n.title}</a></th>
+                        <td>{n.label}</td>
+                        <td>{n.postCount}</td>
+                        <td>{n.pagerank.toFixed(2)}</td>
+                        <td>{n.betweenness.toFixed(2)}</td>
+                        <td><span class="dot" style={`background:${color(n.community)}`}></span> {n.community + 1}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+
           <section class="measure">
             <h2>Relazioni</h2>
             {edges.length === 0 ? (
@@ -142,16 +191,16 @@ const json = JSON.stringify({ nodes, edges, spread: SPREAD_DEFAULTS }).replace(/
               <ul class="related">
                 {edges.map((e) => (
                   <li>
-                    <a href={`/p/${e.a}/`}>{byId.get(e.a)!.title}</a>
-                    <span class="type"> — {e.derived ? 'tag in comune' : e.type}{e.directed ? ' →' : ' —'} </span>
-                    <a href={`/p/${e.b}/`}>{byId.get(e.b)!.title}</a>
+                    <a href={byId.get(e.a)!.href}>{byId.get(e.a)!.title}</a>
+                    <span class="type"> — {edgeLabel(e)}{e.directed ? ' →' : ' —'} </span>
+                    <a href={byId.get(e.b)!.href}>{byId.get(e.b)!.title}</a>
                     {e.note && <span class="note-inline"> ({e.note})</span>}
                   </li>
                 ))}
               </ul>
             )}
             <p class="hint">
-              {stats.nodes} nodi · {stats.edges} legami ({stats.authoredEdges} scritti a mano) · densità {stats.density} ·
+              {stats.posts} {stats.posts === 1 ? 'articolo' : 'articoli'} · {stats.concepts} {stats.concepts === 1 ? 'concetto' : 'concetti'} · {stats.edges} legami ({stats.authoredEdges} scritti a mano) · densità {stats.density} ·
               {stats.components} {stats.components === 1 ? 'componente' : 'componenti'} · {stats.communities} {stats.communities === 1 ? 'gruppo' : 'gruppi'}
               {stats.orphans.length > 0 && <> · isolati: {stats.orphans.map((o) => byId.get(o)!.title).join(', ')}</>}
             </p>
@@ -181,12 +230,13 @@ const json = JSON.stringify({ nodes, edges, spread: SPREAD_DEFAULTS }).replace(/
         </p>
         <h3>Il grafo</h3>
         <p>
-          Nodi = articoli. Legami = relazioni che dichiaro io nell'articolo, ognuna con una <em>distanza concettuale</em>
+          Nodi = articoli e concetti. Legami = relazioni che dichiaro io (tra articoli, tra concetti, e «l'articolo parla di un concetto»), ognuna con una <em>distanza concettuale</em>
           (più bassa = più vicino). Sono scelte editoriali, non verità:
         </p>
         <ul>
           {Object.entries(RELATION_DISTANCE).map(([t, d]) => <li><code>{t}</code>: {d}</li>)}
-          <li><code>tag in comune</code> (dedotto): {TAG_DISTANCE_BASE} ÷ numero di tag condivisi</li>
+          <li><code>parla di</code> (articolo → concetto): {ABOUT_DISTANCE}. Due articoli sullo stesso concetto distano quindi {2 * ABOUT_DISTANCE}</li>
+          <li><code>tag in comune</code> (dedotto, solo tra articoli): {TAG_DISTANCE_BASE} ÷ numero di tag condivisi</li>
         </ul>
         <h3>Le misure</h3>
         <ul>
@@ -226,10 +276,10 @@ const json = JSON.stringify({ nodes, edges, spread: SPREAD_DEFAULTS }).replace(/
   .edge { stroke: var(--struct); stroke-width: 1.5; opacity: 0.55; }
   .edge.derived { stroke-dasharray: 5 5; opacity: 0.35; }
   .edge.on-path { stroke: var(--hi); stroke-width: 4; opacity: 1; }
-  .node circle { stroke: var(--bg); stroke-width: 3; transition: opacity 0.2s; }
+  .node circle, .node polygon { stroke: var(--bg); stroke-width: 3; transition: opacity 0.2s; }
   .node text { fill: var(--fg); font: 600 19px var(--serif); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
-  .node:focus-visible circle, .node.selected circle { stroke: var(--hi); stroke-width: 4; }
-  .node.on-path circle { stroke: var(--hi); stroke-width: 4; }
+  .node:focus-visible :is(circle, polygon), .node.selected :is(circle, polygon) { stroke: var(--hi); stroke-width: 4; }
+  .node.on-path :is(circle, polygon) { stroke: var(--hi); stroke-width: 4; }
   .panel { background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 1rem; }
   .panel h2 { margin: 0 0 0.5rem; font-size: 1.1rem; }
   :global(.js) .tools.js-only { display: block; min-width: 0; }
@@ -257,7 +307,7 @@ const json = JSON.stringify({ nodes, edges, spread: SPREAD_DEFAULTS }).replace(/
 <script>
   import { dijkstra, pathTo, spreadActivation, type Adj } from '../../lib/graph/algo';
 
-  interface N { id: string; title: string; level: string; minutes: number; gulpease: number | null; pagerank: number; betweenness: number; readOrder: number; community: number }
+  interface N { id: string; kind: 'post' | 'concept'; href: string; title: string; label: string; minutes: number | null; readOrder: number | null; postCount: number }
   interface E { a: string; b: string; type: string; distance: number; derived: boolean }
   const raw = document.getElementById('map-data');
   const svg = document.getElementById('map-svg');
@@ -304,23 +354,23 @@ const json = JSON.stringify({ nodes, edges, spread: SPREAD_DEFAULTS }).replace(/
     }
     function showSelection() {
       selOut.textContent = '';
-      svg!.querySelectorAll('.node').forEach((n) => { n.classList.remove('selected'); (n.querySelector('circle') as SVGCircleElement).style.opacity = '1'; });
+      svg!.querySelectorAll('.node').forEach((n) => { n.classList.remove('selected'); (n.querySelector('circle, polygon') as SVGElement).style.opacity = '1'; });
       if (!selected) return;
       const act = spreadActivation(adj, [selected], { decay: +decay.value, steps: +steps.value, threshold: spread.threshold });
       const max = Math.max(...[...act].filter(([k]) => k !== selected).map(([, v]) => v), 0);
       nodes.forEach((n) => {
         const a = n.id === selected ? 1 : max > 0 ? (act.get(n.id) ?? 0) / max : 0;
-        (nodeEl(n.id).querySelector('circle') as SVGCircleElement).style.opacity = String(0.25 + 0.75 * a);
+        (nodeEl(n.id).querySelector('circle, polygon') as SVGElement).style.opacity = String(0.25 + 0.75 * a);
       });
       nodeEl(selected).classList.add('selected');
       const n = byId.get(selected)!;
       const h = document.createElement('p');
       const strong = document.createElement('strong');
       strong.textContent = n.title;
-      h.append(strong, ` — ${n.level}, ${n.minutes} min · ordine di lettura ${n.readOrder}`);
+      h.append(strong, n.kind === 'post' ? ` — ${n.label}, ${n.minutes} min · ordine di lettura ${n.readOrder}` : ` — ${n.label}, ${n.postCount} ${n.postCount === 1 ? 'articolo' : 'articoli'}`);
       const open = document.createElement('a');
-      open.href = `/p/${n.id}/`;
-      open.textContent = 'Apri l’articolo →';
+      open.href = n.href;
+      open.textContent = n.kind === 'post' ? 'Apri l’articolo →' : 'Apri il concetto →';
       const near = [...act].filter(([k]) => k !== selected).sort((x, y) => y[1] - x[1]).slice(0, 5);
       selOut.append(h, open);
       if (near.length) {

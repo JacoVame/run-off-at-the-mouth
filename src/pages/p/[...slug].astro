@@ -2,18 +2,19 @@
 import { render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import 'katex/dist/katex.min.css'; // loaded only on article pages
-import { getPublishedPosts, LEVEL_LABEL, readingMinutes } from '../../lib/posts';
+import { getPublishedPosts, getConcepts, LEVEL_LABEL, readingMinutes } from '../../lib/posts';
 
 export async function getStaticPaths() {
   const posts = await getPublishedPosts();
   const byId = new Map(posts.map((p) => [p.id, p]));
+  const conceptById = new Map((await getConcepts()).map((c) => [c.id, c]));
   return posts.map((post) => ({
     params: { slug: post.id },
-    props: { post, byId },
+    props: { post, byId, conceptById },
   }));
 }
 
-const { post, byId } = Astro.props;
+const { post, byId, conceptById } = Astro.props;
 const { Content } = await render(post);
 const fmt = new Intl.DateTimeFormat('it-IT', { dateStyle: 'long' });
 ---
@@ -28,6 +29,19 @@ const fmt = new Intl.DateTimeFormat('it-IT', { dateStyle: 'long' });
       <span class="badge">{readingMinutes(post)} min</span>
     </p>
     <div class="prose"><Content /></div>
+
+    {
+      post.data.concepts.length > 0 && (
+        <section class="related" aria-labelledby="parla-di">
+          <h2 id="parla-di">Parla di</h2>
+          <ul>
+            {post.data.concepts.map((c) => (
+              <li><a href={`/c/${c}/`}>{conceptById.get(c)?.data.name ?? c}</a></li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
 
     {
       post.data.relates.length > 0 && (

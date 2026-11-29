@@ -4,9 +4,27 @@ import { z } from 'astro/zod';
 
 // Typed relations between posts (the "map" of the site).
 export const RELATION_TYPES = ['cita', 'estende', 'analogo', 'contraddice', 'applica'] as const;
+export const CONCEPT_KINDS = ['persona', 'idea', 'teorema', 'opera'] as const;
+
+const relation = z.object({
+  to: z.string(), // slug of another item of the same kind
+  type: z.enum(RELATION_TYPES),
+  note: z.string().optional(),
+});
+
+// A concept is a person, idea, theorem or work that articles are ABOUT. Written by the author only.
+const concepts = defineCollection({
+  loader: glob({ pattern: ['**/*.md', '!**/_*'], base: './src/content/concepts' }),
+  schema: z.object({
+    name: z.string().min(2),
+    kind: z.enum(CONCEPT_KINDS),
+    summary: z.string().max(200).optional(),
+    relates: z.array(relation).default([]),
+  }),
+});
 
 const posts = defineCollection({
-  loader: glob({ pattern: '**/*.md', base: './src/content/posts' }),
+  loader: glob({ pattern: ['**/*.md', '!**/_*'], base: './src/content/posts' }),
   schema: z.object({
     title: z.string().min(3),
     description: z.string().min(10).max(200),
@@ -15,16 +33,9 @@ const posts = defineCollection({
     // Reading depth, shown to the reader before they commit.
     level: z.enum(['per-chiunque', 'scavare', 'tecnico']).default('per-chiunque'),
     tags: z.array(z.string()).default([]),
-    relates: z
-      .array(
-        z.object({
-          to: z.string(), // slug of another post
-          type: z.enum(RELATION_TYPES),
-          note: z.string().optional(),
-        }),
-      )
-      .default([]),
+    relates: z.array(relation).default([]),
+    concepts: z.array(z.string()).default([]), // slugs in src/content/concepts
   }),
 });
 
-export const collections = { posts };
+export const collections = { posts, concepts };

@@ -29,3 +29,18 @@ export const LEVEL_LABEL: Record<Post['data']['level'], string> = {
   scavare: 'Per chi vuole scavare',
   tecnico: 'Tecnico',
 };
+
+export type Concept = CollectionEntry<'concepts'>;
+
+export const KIND_LABEL: Record<Concept['data']['kind'], string> = {
+  persona: 'Persona',
+  idea: 'Idea',
+  teorema: 'Teorema',
+  opera: 'Opera',
+};
+
+/** All concepts (written by the author). Integrity with posts is checked in buildEdges. */
+export async function getConcepts(): Promise<Concept[]> {
+  const all = await getCollection('concepts');
+  return all.sort((a, b) => a.data.name.localeCompare(b.data.name, 'it'));
+}

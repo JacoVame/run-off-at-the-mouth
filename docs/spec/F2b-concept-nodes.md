@@ -1,6 +1,6 @@
-# Phase spec: F2b · Concept nodes (PROPOSED — awaiting author decision D-A)
+# Phase spec: F2b · Concept nodes
 
-Status: PROPOSED  ·  Roadmap: docs/ROADMAP.md  ·  Date opened: 2026-11-29
+Status: IMPLEMENTED, awaiting the author's real concepts (approved by the author 2026-11-29, "nodi concetto sì")  ·  Roadmap: docs/ROADMAP.md  ·  Date opened: 2026-11-29
 
 ## Objective
 
@@ -16,14 +16,14 @@ Posts connect through shared concepts (people, ideas, theorems) so the map is no
 
 ## Acceptance criteria
 
-| # | Criterion | How to verify |
-|---|---|---|
-| F2b-1 | Unknown concept slug in a post fails the build | unit test + build with bad fixture |
-| F2b-2 | Two posts sharing a concept are connected at graph distance 2 | unit test on `build.ts` fixture |
-| F2b-3 | Concept hub page lists its posts without JS | Playwright, JS disabled |
-| F2b-4 | Concept nodes visually distinct from posts, in 3 themes, no mobile overflow | screenshots |
-| F2b-5 | Existing tests still pass; new distance constants documented in the "Come è calcolato" panel | `npm test`, page inspection |
-| F2b-6 | Zero concepts/relations present that the author did not write | review of `src/content/concepts/` against author input |
+| # | Criterion | How to verify | Result | Evidence |
+|---|---|---|---|---|
+| F2b-1 | Unknown concept slug in a post (or in a concept relation) fails the build | unit test + build with bad fixture | PASS | `tests/edges.test.ts`; build error `[concetti] "zz-demo-c" parla di "zz-demo-NONESISTE"...` |
+| F2b-2 | Two posts sharing a concept are at graph distance 2 × `ABOUT_DISTANCE`, with no written relation | unit test; UI path | PASS | unit test; UI showed "2 passi, distanza 3" |
+| F2b-3 | Concept hub page and post "Parla di" work without JS | Playwright, JS disabled | PASS | hub lists posts and concept relations; post lists concepts |
+| F2b-4 | Concept nodes visually distinct (diamond), 3 themes, no mobile overflow, labels not clipped | screenshots | PASS | viola, corallo, ambra screenshots 2026-11-29; mobile overflow false |
+| F2b-5 | Existing tests pass; new constants documented on the page | `npm test`; page | PASS | 14/14 tests; `parla di` distance in "Come è calcolato" |
+| F2b-6 | Zero concepts/relations that the author did not write | inspect `src/content/concepts/` | PASS (vacuous) | only the `_esempio-di-concetto.md` template exists, excluded from the build; demo fixtures were removed |
 
 ## Constraints
 - Distances for `about` and concept–concept edges are editorial assumptions, declared on the page.
@@ -34,3 +34,6 @@ All criteria PASS with evidence. Gate owner: the author.
 
 ## Findings log
 - 2026-11-29: spec proposed; not started.
+- 2026-11-29: implemented. Template files (`_*.md`) are NOT ignored by the glob loader by default (the concept template was published as `/c/_esempio-di-concetto/`); both collections now use `['**/*.md', '!**/_*']`. The earlier assumption that the loader skipped `_` files was wrong; the post template had only been hidden by `draft: true`.
+- 2026-11-29: SVG text near the right edge was clipped by the viewBox; labels now lean inward near edges and titles over 28 characters are shortened (full title in the tooltip).
+- 2026-11-29: with zero concepts Astro logs a harmless warning ("collection concepts does not exist or is empty").

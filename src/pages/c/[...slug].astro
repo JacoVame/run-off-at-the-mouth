@@ -1,0 +1,77 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { getConcepts, getPublishedPosts, KIND_LABEL, LEVEL_LABEL } from '../../lib/posts';
+
+export async function getStaticPaths() {
+  const [concepts, posts] = await Promise.all([getConcepts(), getPublishedPosts()]);
+  const byId = new Map(concepts.map((c) => [c.id, c]));
+  return concepts.map((concept) => ({
+    params: { slug: concept.id },
+    props: {
+      concept,
+      byId,
+      posts: posts.filter((p) => p.data.concepts.includes(concept.id)),
+      // concepts that point to this one (incoming), besides the outgoing ones in concept.data.relates
+      incoming: concepts.filter((c) => c.data.relates.some((r) => r.to === concept.id)),
+    },
+  }));
+}
+
+const { concept, byId, posts, incoming } = Astro.props;
+const { Content } = await render(concept);
+const hasBody = Boolean(concept.body?.trim());
+---
+
+<Base title={concept.data.name} description={concept.data.summary ?? `Gli articoli che parlano di ${concept.data.name}.`}>
+  <div class="measure">
+    <h1>{concept.data.name}</h1>
+    <p class="meta"><span class="badge">{KIND_LABEL[concept.data.kind]}</span></p>
+    {concept.data.summary && <p class="lede">{concept.data.summary}</p>}
+    {hasBody && <div class="prose"><Content /></div>}
+
+    <section class="related" aria-labelledby="articoli">
+      <h2 id="articoli">Gli articoli che ne parlano</h2>
+      {
+        posts.length === 0 ? (
+          <p class="empty">Nessun articolo pubblicato parla ancora di questo.</p>
+        ) : (
+          <ul>
+            {posts.map((p) => (
+              <li>
+                <a href={`/p/${p.id}/`}>{p.data.title}</a> <span class="type">{LEVEL_LABEL[p.data.level]}</span>
+                <br /><span class="note-inline">{p.data.description}</span>
+              </li>
+            ))}
+          </ul>
+        )
+      }
+    </section>
+
+    {
+      (concept.data.relates.length > 0 || incoming.length > 0) && (
+        <section class="related" aria-labelledby="legami">
+          <h2 id="legami">Legami con altri concetti</h2>
+          <ul>
+            {concept.data.relates.map((r) => (
+              <li>
+                <span class="type">{r.type}</span> <a href={`/c/${r.to}/`}>{byId.get(r.to)?.data.name ?? r.to}</a>
+                {r.note && <> — {r.note}</>}
+              </li>
+            ))}
+            {incoming.map((c) => {
+              const r = c.data.relates.find((x) => x.to === concept.id)!;
+              return (
+                <li>
+                  <a href={`/c/${c.id}/`}>{c.data.name}</a> <span class="type">→ {r.type} →</span> questo
+                  {r.note && <> — {r.note}</>}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )
+    }
+    <p><a href="/esplora/">← Torna alla mappa</a></p>
+  </div>
+</Base>

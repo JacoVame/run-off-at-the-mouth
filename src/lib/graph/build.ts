@@ -4,48 +4,40 @@ import pagerank from 'graphology-metrics/centrality/pagerank.js';
 import betweenness from 'graphology-metrics/centrality/betweenness.js';
 import louvain from 'graphology-communities-louvain';
 import forceAtlas2 from 'graphology-layout-forceatlas2';
-import { getPublishedPosts, readingMinutes, LEVEL_LABEL } from '../posts';
+import { getPublishedPosts, getConcepts, readingMinutes, LEVEL_LABEL, KIND_LABEL } from '../posts';
 import { gulpease } from '../readability';
 import { mulberry32, topoOrder, adamicAdar, type Adj } from './algo';
-import {
-  RELATION_DISTANCE,
-  TAG_DISTANCE_BASE,
-  PREREQUISITE_TYPES,
-  LAYOUT_SEED,
-  VIEW,
-  MIN_NODES_FOR_METRICS,
-} from './config';
+import { buildEdges, postNode, conceptNode, type Edge } from './edges';
+import { PREREQUISITE_TYPES, LAYOUT_SEED, VIEW, MIN_NODES_FOR_METRICS } from './config';
 
 export interface MapNode {
-  id: string;
-  title: string;
-  level: string;
-  minutes: number;
+  id: string; // 'p:<slug>' or 'c:<slug>'
+  kind: 'post' | 'concept';
+  slug: string;
+  href: string;
+  title: string; // post title or concept name
+  label: string; // level (post) or kind (concept)
+  minutes: number | null; // posts only
   tags: string[];
   community: number;
   pagerank: number; // normalised 0..1 (max = 1) for display
   betweenness: number; // normalised 0..1
-  gulpease: number | null;
+  gulpease: number | null; // posts only
+  readOrder: number | null; // posts only
+  postCount: number; // concepts: how many posts are about it
   x: number;
   y: number;
-  readOrder: number; // 1-based position in the suggested reading order
 }
-export interface MapEdge {
-  a: string;
-  b: string;
-  type: string; // relation type, or 'tag' for derived edges
-  distance: number;
-  derived: boolean;
-  note?: string;
-  directed: boolean; // a -> b has meaning (a relates to b)
-}
+export type MapEdge = Edge;
 export interface MapStats {
   nodes: number;
+  posts: number;
+  concepts: number;
   edges: number;
   authoredEdges: number;
   density: number;
   components: number;
-  orphans: string[];
+  orphans: string[]; // node ids
   communities: number;
   meaningful: boolean;
 }
@@ -69,48 +61,24 @@ const norm = (m: Record<string, number>): Record<string, number> => {
 
 export async function buildMap(): Promise<MapData> {
   const posts = await getPublishedPosts();
-  const ids = posts.map((p) => p.id);
+  const concepts = await getConcepts();
 
-  // 1. Edges: authored first, derived (shared tags) only where no authored edge exists.
-  const edgeMap = new Map<string, MapEdge>();
+  // 1. Edges (integrity checked inside): authored, concept-based, and weak tag-derived ones.
+  const { edges, authoredEdges } = buildEdges(
+    posts.map((p) => ({ id: p.id, tags: p.data.tags, concepts: p.data.concepts, relates: p.data.relates })),
+    concepts.map((c) => ({ id: c.id, relates: c.data.relates })),
+  );
+
+  const ids = [...posts.map((p) => postNode(p.id)), ...concepts.map((c) => conceptNode(c.id))];
   const key = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`);
-  for (const p of posts) {
-    for (const r of p.data.relates) {
-      const k = key(p.id, r.to);
-      const d = RELATION_DISTANCE[r.type];
-      const prev = edgeMap.get(k);
-      if (!prev || d < prev.distance) {
-        edgeMap.set(k, { a: p.id, b: r.to, type: r.type, distance: d, derived: false, note: r.note, directed: true });
-      }
-    }
-  }
-  const authoredEdges = edgeMap.size;
-  for (let i = 0; i < posts.length; i++) {
-    for (let j = i + 1; j < posts.length; j++) {
-      const shared = posts[i].data.tags.filter((t) => posts[j].data.tags.includes(t)).length;
-      const k = key(posts[i].id, posts[j].id);
-      if (shared > 0 && !edgeMap.has(k)) {
-        edgeMap.set(k, {
-          a: posts[i].id,
-          b: posts[j].id,
-          type: 'tag',
-          distance: TAG_DISTANCE_BASE / shared,
-          derived: true,
-          directed: false,
-        });
-      }
-    }
-  }
-  const edges = [...edgeMap.values()];
+  const edgeKeys = new Set(edges.map((e) => key(e.a, e.b)));
 
-  // 2. Reading order: prerequisite edges (B estende/applica A  =>  A before B). A cycle is an authoring error.
+  // 2. Reading order (posts only): B estende/applica A  =>  A before B. A cycle is an authoring error.
   const prereqs: [string, string][] = [];
-  for (const p of posts) {
-    for (const r of p.data.relates) {
+  for (const p of posts)
+    for (const r of p.data.relates)
       if ((PREREQUISITE_TYPES as readonly string[]).includes(r.type)) prereqs.push([r.to, p.id]);
-    }
-  }
-  const topo = topoOrder(ids, prereqs);
+  const topo = topoOrder(posts.map((p) => p.id), prereqs);
   if (!topo.ok) {
     throw new Error(`[ordine di lettura] ciclo di prerequisiti tra: ${topo.stuck.join(', ')}. Un articolo non può richiedere sé stesso.`);
   }
@@ -127,10 +95,10 @@ export async function buildMap(): Promise<MapData> {
     strength.addEdge(e.a, e.b, { weight: 1 / e.distance });
     dist.addEdge(e.a, e.b, { weight: e.distance });
   }
-
   const hasEdges = edges.length > 0;
-  const pr = hasEdges ? pagerank(strength, { getEdgeWeight: 'weight' }) : Object.fromEntries(ids.map((i) => [i, 0]));
-  const bc = hasEdges ? betweenness(dist, { getEdgeWeight: 'weight' }) : Object.fromEntries(ids.map((i) => [i, 0]));
+  const zero = () => Object.fromEntries(ids.map((i) => [i, 0]));
+  const pr = hasEdges ? pagerank(strength, { getEdgeWeight: 'weight' }) : zero();
+  const bc = hasEdges ? betweenness(dist, { getEdgeWeight: 'weight' }) : zero();
   const comm: Record<string, number> = hasEdges
     ? louvain(strength, { getEdgeWeight: 'weight', rng: mulberry32(LAYOUT_SEED) })
     : Object.fromEntries(ids.map((id, i) => [id, i]));
@@ -156,27 +124,36 @@ export async function buildMap(): Promise<MapData> {
   const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
   const place = (v: number, lo: number, hi: number, size: number) =>
     hi - lo < 1e-9 ? size / 2 : VIEW.pad + ((v - lo) / (hi - lo)) * (size - 2 * VIEW.pad);
+  const pos = new Map(ids.map((id, i) => [id, { x: Math.round(place(xs[i], x0, x1, VIEW.w) * 10) / 10, y: Math.round(place(ys[i], y0, y1, VIEW.h) * 10) / 10 }]));
 
   // community ids -> compact 0..k-1 ordered by first appearance
   const commIdx = new Map<number, number>();
-  const nodes: MapNode[] = posts.map((p, i) => {
-    if (!commIdx.has(comm[p.id])) commIdx.set(comm[p.id], commIdx.size);
-    const g = gulpease(p.body ?? '');
-    return {
-      id: p.id,
-      title: p.data.title,
-      level: LEVEL_LABEL[p.data.level],
-      minutes: readingMinutes(p),
-      tags: p.data.tags,
-      community: commIdx.get(comm[p.id])!,
-      pagerank: prN[p.id],
-      betweenness: bcN[p.id],
-      gulpease: g ? g.index : null,
-      x: Math.round(place(xs[i], x0, x1, VIEW.w) * 10) / 10,
-      y: Math.round(place(ys[i], y0, y1, VIEW.h) * 10) / 10,
-      readOrder: readOrder.get(p.id)!,
-    };
-  });
+  const compact = (id: string) => {
+    if (!commIdx.has(comm[id])) commIdx.set(comm[id], commIdx.size);
+    return commIdx.get(comm[id])!;
+  };
+  const aboutCount = new Map<string, number>();
+  for (const e of edges) if (e.type === 'about') aboutCount.set(e.b, (aboutCount.get(e.b) ?? 0) + 1);
+
+  const nodes: MapNode[] = [
+    ...posts.map((p): MapNode => {
+      const id = postNode(p.id);
+      const g = gulpease(p.body ?? '');
+      return {
+        id, kind: 'post', slug: p.id, href: `/p/${p.id}/`, title: p.data.title, label: LEVEL_LABEL[p.data.level],
+        minutes: readingMinutes(p), tags: p.data.tags, community: compact(id), pagerank: prN[id], betweenness: bcN[id],
+        gulpease: g ? g.index : null, readOrder: readOrder.get(p.id)!, postCount: 0, ...pos.get(id)!,
+      };
+    }),
+    ...concepts.map((c): MapNode => {
+      const id = conceptNode(c.id);
+      return {
+        id, kind: 'concept', slug: c.id, href: `/c/${c.id}/`, title: c.data.name, label: KIND_LABEL[c.data.kind],
+        minutes: null, tags: [], community: compact(id), pagerank: prN[id], betweenness: bcN[id],
+        gulpease: null, readOrder: null, postCount: aboutCount.get(id) ?? 0, ...pos.get(id)!,
+      };
+    }),
+  ];
 
   // 5. Stats + author-facing link suggestions (Adamic–Adar on non-adjacent pairs).
   const adj: Adj = new Map(ids.map((i) => [i, []]));
@@ -201,7 +178,7 @@ export async function buildMap(): Promise<MapData> {
   const suggestions: Suggestion[] = [];
   for (let i = 0; i < n; i++) {
     for (let j = i + 1; j < n; j++) {
-      if (edgeMap.has(key(ids[i], ids[j]))) continue;
+      if (edgeKeys.has(key(ids[i], ids[j]))) continue;
       const s = adamicAdar(adj, ids[i], ids[j]);
       if (s > 0) suggestions.push({ a: ids[i], b: ids[j], score: Math.round(s * 1000) / 1000 });
     }
@@ -213,6 +190,8 @@ export async function buildMap(): Promise<MapData> {
     edges,
     stats: {
       nodes: n,
+      posts: posts.length,
+      concepts: concepts.length,
       edges: edges.length,
       authoredEdges,
       density: n > 1 ? Math.round(((2 * edges.length) / (n * (n - 1))) * 1000) / 1000 : 0,

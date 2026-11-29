@@ -6,6 +6,7 @@ draft: true
 level: per-chiunque
 tags: ["modello"]
 relates: []
+concepts: []          # slug dei concetti di cui parla (src/content/concepts/), per esempio [godel, escher]
 # Esempio di relazione tipizzata (il target deve essere lo slug di un altro articolo):
 # relates:
 #   - to: altro-articolo

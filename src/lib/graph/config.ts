@@ -10,6 +10,9 @@ export const RELATION_DISTANCE = {
   cita: 3, // B only mentions A
 } as const;
 
+/** A post that is ABOUT a concept: the author states it, so it is a close link. Two posts sharing a concept end up at 2 x this. */
+export const ABOUT_DISTANCE = 1.5;
+
 /** Edge derived (not authored) from shared tags: weak by design. distance = base / sharedTags. */
 export const TAG_DISTANCE_BASE = 4;
 

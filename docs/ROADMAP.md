@@ -67,10 +67,12 @@ Stima: 3–5 gg. Spec: `docs/spec/F2-relazioni.md`.
 | F2-3 | Ogni nodo raggiungibile senza JS | DONE | tabella e relazioni renderizzate lato server; verificato con JS disattivato (stato vuoto) |
 | F2-4 | Ordine di lettura (Kahn), ciclo ⇒ build rotta | DONE | test `topoOrder` |
 | F2-5 | Pannello "Come è calcolato" con parametri e limiti | DONE | sezione in `esplora/index.astro` |
-| F2-6 | Verificata con ≥ 6 articoli *reali* collegati | **NOT-DONE** | provata solo con 7 articoli dimostrativi, poi rimossi |
+| F2-6 | Verificata con ≥ 6 nodi *reali* collegati (articoli e concetti) | **NOT-DONE** | provata solo con dati dimostrativi (7 articoli; poi 3 articoli + 4 concetti), rimossi |
 | F2-7 | Prestazioni su mobile medio con N reale | **NOT-DONE** | non misurate; con N piccolo il problema non si pone |
 
-**Scostamento dal piano:** nodi = solo articoli; i *nodi concetto* (Escher, Gödel…) previsti in architettura §3.1 non ci sono. Decisione dell'autore richiesta (vedi §3).
+**Scostamento dal piano, rientrato:** i *nodi concetto* previsti in architettura §3.1 sono stati aggiunti in F2b (sotto). Meccanismo pronto, contenuto da te.
+
+**F2b · Nodi concetto — `IMPLEMENTATA`, in attesa dei concetti reali.** Spec: `docs/spec/F2b-concept-nodes.md`; 6 criteri su 6 PASS (l'ultimo in modo vuoto: nessun concetto reale presente). Collezione `src/content/concepts/`, campo `concepts:` negli articoli, pagine `/c/<slug>/`, rombi sulla mappa, integrità verificata a build time.
 
 ### F3 · Interazione — `NON INIZIATA`
 **Obiettivo:** reazioni e commenti pre-moderati funzionano, con restore del DB provato.
@@ -86,7 +88,7 @@ Stima: 7–11 gg. Prerequisiti: M1, ≥ 6 articoli. Contenuto: VPS + Cloudflare 
 
 | # | Decisione | Blocca | Raccomandazione dell'agente |
 |---|---|---|---|
-| D-A | Nodi concetto (Escher, Gödel, Dijkstra…) sì/no, e quali relazioni | F2-6, F2b | Sì, in forma minima (spec `docs/spec/F2b-concept-nodes.md`, PROPOSTA); solo concetti e legami scritti da te |
+| D-A | Nodi concetto (Escher, Gödel, Dijkstra…) sì/no, e quali relazioni | F2-6 | **CHIUSA 2026-11-29: sì**, forma minima, implementata (`docs/spec/F2b-concept-nodes.md`). Resta da fornire l'elenco dei concetti e delle loro relazioni, scritti da te |
 | D-B | Distanze per tipo di relazione (`estende` 1 … `cita` 3) | pagina Esplora | Tenere i default, rivedere dopo 6 articoli |
 | D-C | Primi 3 articoli: titoli e relazioni | F1-6, F2-6 | È il vero percorso critico |
 | D-D | Adottare GSD (`get-shit-done-cc`) come strumento | processo | **CHIUSA 2026-11-29**: adottato, pinnato 1.42.3, installazione per-ambiente (`docs/GSD.md`) |
@@ -103,6 +105,8 @@ Stima: 7–11 gg. Prerequisiti: M1, ≥ 6 articoli. Contenuto: VPS + Cloudflare 
 - **2026-11-29** — Email: l'inoltro Squarespace (MX/SPF Mailgun) è attivo; la prima risposta "nessuna email" era errata. Da preservare in F3.
 - **2026-11-29** — GSD: l'installer scrive percorsi assoluti dell'ambiente nei comandi e un percorso assoluto di `node` negli hook; committare `.claude/` sarebbe rotto altrove. Soluzione: `.claude/` in `.gitignore`, installazione generata da script pinnato. Il primo tentativo di patch degli hook con `sed` falliva in silenzio (virgolette escapate nel JSON): sostituito da uno script che fa il parse del JSON, collaudato.
 - **2026-11-29** — Lo script `Install-Gsd.ps1` non è stato eseguito (pwsh non disponibile nell'ambiente di scrittura): collaudato solo `install-gsd.sh`.
+- **2026-11-29** — F2b: il loader `glob` di Astro non ignora i file che iniziano con `_` (il modello di concetto veniva pubblicato come `/c/_esempio-di-concetto/`); l'avevo dato per scontato nel riepilogo precedente. Esclusione esplicita nel pattern. Per gli articoli il modello era nascosto solo da `draft: true`.
+- **2026-11-29** — F2b: etichette SVG lunghe tagliate dal bordo della mappa; corretto con ancoraggio verso l'interno e titoli abbreviati.
 
 ---
 
