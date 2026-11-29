@@ -1,4 +1,4 @@
-/* Design tokens. Self-hosted fonts will be added in F1; system stack for now (no third-party calls). */
+/* Design tokens. Fonts are self-hosted via @fontsource (imported in Base.astro): no third-party calls. */
 :root {
   --bg: #faf8f4;
   --fg: #1d1b19;
@@ -6,8 +6,8 @@
   --accent: #3b4a8f;
   --rule: #e4dfd6;
   --measure: 66ch;
-  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
-  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --serif: "Source Serif 4 Variable", "Iowan Old Style", Georgia, serif;
+  --mono: "JetBrains Mono Variable", ui-monospace, Menlo, Consolas, monospace;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -64,3 +64,28 @@ h2 { font-size: 1.35rem; margin-top: 2.2rem; }
 .empty { border: 1px dashed var(--rule); border-radius: 0.75rem; padding: 1.25rem; color: var(--muted); }
 .related li { margin: 0.35rem 0; }
 .related .type { font-family: var(--mono); font-size: 0.8rem; color: var(--muted); }
+
+/* ---------- Reading ("prose") ---------- */
+.prose { font-size: 1rem; }
+.prose > * + * { margin-top: 1.1em; }
+.prose h2 { margin-top: 2.2em; }
+.prose h3 { font-size: 1.1rem; margin-top: 1.8em; }
+.prose blockquote { margin-left: 0; padding-left: 1.1rem; border-left: 3px solid var(--accent); color: var(--muted); font-style: italic; }
+.prose hr { border: 0; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+.prose img, .prose svg { max-width: 100%; height: auto; }
+.prose figure { margin: 1.8rem 0; }
+.prose figcaption { color: var(--muted); font-size: 0.85rem; text-align: center; margin-top: 0.4rem; }
+.prose table { border-collapse: collapse; width: 100%; font-size: 0.92rem; display: block; overflow-x: auto; }
+.prose th, .prose td { border-bottom: 1px solid var(--rule); padding: 0.45rem 0.6rem; text-align: left; }
+.prose code { font-family: var(--mono); font-size: 0.85em; background: color-mix(in srgb, var(--rule) 60%, transparent); padding: 0.1em 0.35em; border-radius: 0.3em; }
+.prose pre { overflow-x: auto; padding: 1rem; border-radius: 0.6rem; border: 1px solid var(--rule); font-size: 0.85rem; line-height: 1.5; }
+.prose pre code { background: none; padding: 0; font-size: inherit; }
+
+/* Shiki dual theme (light/dark follows the system) */
+.astro-code, .astro-code span { color: var(--shiki-light); background-color: var(--shiki-light-bg); }
+@media (prefers-color-scheme: dark) {
+  .astro-code, .astro-code span { color: var(--shiki-dark) !important; background-color: var(--shiki-dark-bg) !important; }
+}
+
+/* Long formulas scroll instead of breaking the layout */
+.katex-display { overflow-x: auto; overflow-y: hidden; padding: 0.25rem 0; }

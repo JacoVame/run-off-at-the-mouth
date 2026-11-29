@@ -18,6 +18,12 @@ export async function getPublishedPosts(): Promise<Post[]> {
   return all.sort((a, b) => b.data.publishedAt.getTime() - a.data.publishedAt.getTime());
 }
 
+/** Estimated reading time in minutes (~200 words/min, minimum 1). */
+export function readingMinutes(post: Post): number {
+  const words = (post.body ?? '').split(/\s+/).filter(Boolean).length;
+  return Math.max(1, Math.round(words / 200));
+}
+
 export const LEVEL_LABEL: Record<Post['data']['level'], string> = {
   'per-chiunque': 'Per chiunque',
   scavare: 'Per chi vuole scavare',

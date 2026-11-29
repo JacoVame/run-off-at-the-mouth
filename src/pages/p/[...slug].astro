@@ -1,7 +1,8 @@
 ---
 import { render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
-import { getPublishedPosts, LEVEL_LABEL } from '../../lib/posts';
+import 'katex/dist/katex.min.css'; // loaded only on article pages
+import { getPublishedPosts, LEVEL_LABEL, readingMinutes } from '../../lib/posts';
 
 export async function getStaticPaths() {
   const posts = await getPublishedPosts();
@@ -23,8 +24,9 @@ const fmt = new Intl.DateTimeFormat('it-IT', { dateStyle: 'long' });
     <p class="meta">
       <time datetime={post.data.publishedAt.toISOString()}>{fmt.format(post.data.publishedAt)}</time>
       <span class="badge">{LEVEL_LABEL[post.data.level]}</span>
+      <span class="badge">{readingMinutes(post)} min</span>
     </p>
-    <Content />
+    <div class="prose"><Content /></div>
 
     {
       post.data.relates.length > 0 && (

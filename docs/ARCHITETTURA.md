@@ -87,7 +87,7 @@ Cloudflare Workers non esegue C#: per questo il backend .NET sta su VPS e non "s
 - `/esplora` — mappa a grafo di articoli e concetti (Escher, Gödel, Dijkstra, Kant… come *nodi concetto*), con vista lista equivalente.
 - `/p/{slug}` — articolo: testo, formule, figure, "Dove porta" (relazioni tipizzate), reazioni, commenti.
 - `/chi` — la tua mente senza spaventare: breve, personale, con il codice di condotta dei commenti.
-- `/feed.xml` (Atom), `/privacy`, `/colophon` (come è costruito il sito: coerente col tema).
+- `/feed.xml` (RSS), `/privacy`, `/colophon` (come è costruito il sito: coerente col tema).
 
 ### 3.2 Principi UX
 
@@ -261,7 +261,7 @@ Stime a priori, singolo sviluppatore, ±50% `[A]`.
 | Fase | Contenuto | Effort | DoD |
 |---|---|---|---|
 | **F0 Fondamenta** | Repo GitHub, Astro, Pages, DNS Squarespace, workflow di verifica | 0,5–1 gg (+ attesa DNS/cert) | `https://www.gagliano.dev` risponde in HTTPS; apex→www; deploy automatico da push; workflow *Verify domain* verde |
-| **F1 Lettura** | Pipeline MD→statico, KaTeX, tema, 3 articoli reali, feed Atom | 4–6 gg | Lighthouse a11y ≥ 95; budget JS rispettato; 3 articoli pubblicati |
+| **F1 Lettura** | Pipeline MD→statico, KaTeX, tema, 3 articoli reali, feed RSS | 4–6 gg | Lighthouse a11y ≥ 95; budget JS rispettato; 3 articoli pubblicati |
 | **F2 Relazioni** | Proiezione grafo, `/esplora`, "Dove porta", vista lista equivalente | 3–5 gg | Ogni nodo raggiungibile anche senza JS; grafo < soglia di performance su mobile medio |
 | **F3 Interazione** | **VPS + Cloudflare + SQLite/Litestream (restore provato)**, spike passkey, reazioni, commenti, moderazione, Turnstile, privacy | 7–11 gg | Test su idempotenza e rate limit; coda admin funzionante; pagina privacy pubblicata |
 | **F4 Rifinitura** | Ricerca, OG images, EN opzionale, colophon | 3–4 gg | Checklist pre-lancio chiusa |

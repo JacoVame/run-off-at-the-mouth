@@ -1,0 +1,19 @@
+import rss from '@astrojs/rss';
+import type { APIContext } from 'astro';
+import { getPublishedPosts } from '../lib/posts';
+
+export async function GET(context: APIContext) {
+  const posts = await getPublishedPosts();
+  return rss({
+    title: 'Run off at the mouth',
+    description: 'Voli pindarici, con metodo. Matematica, filosofia, scienza e musica.',
+    site: context.site!,
+    items: posts.map((p) => ({
+      title: p.data.title,
+      description: p.data.description,
+      pubDate: p.data.publishedAt,
+      link: `/p/${p.id}/`,
+    })),
+    customData: '<language>it-it</language>',
+  });
+}

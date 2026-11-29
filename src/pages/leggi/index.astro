@@ -1,6 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
-import { getPublishedPosts, LEVEL_LABEL } from '../../lib/posts';
+import { getPublishedPosts, LEVEL_LABEL, readingMinutes } from '../../lib/posts';
 
 const posts = await getPublishedPosts();
 const fmt = new Intl.DateTimeFormat('it-IT', { dateStyle: 'long' });
@@ -21,6 +21,7 @@ const fmt = new Intl.DateTimeFormat('it-IT', { dateStyle: 'long' });
           <p class="meta">
             <time datetime={p.data.publishedAt.toISOString()}>{fmt.format(p.data.publishedAt)}</time>
             <span class="badge">{LEVEL_LABEL[p.data.level]}</span>
+            <span class="badge">{readingMinutes(p)} min</span>
           </p>
         </article>
       ))
