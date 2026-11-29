@@ -3,6 +3,8 @@ import '@fontsource-variable/source-serif-4';
 import '@fontsource-variable/source-serif-4/wght-italic.css';
 import '@fontsource-variable/jetbrains-mono';
 import '../styles/global.css';
+import { themeCss } from '../styles/tokens';
+import ThemeSwitcher from '../components/ThemeSwitcher.astro';
 
 interface Props {
   title?: string;
@@ -23,20 +25,40 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <link rel="canonical" href={canonical} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="alternate" type="application/rss+xml" title="Run off at the mouth" href="/feed.xml" />
-    <meta name="color-scheme" content="light dark" />
+    <meta name="color-scheme" content="dark light" />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="it_IT" />
+    <style is:inline set:html={themeCss()}></style>
+    <!-- Applies the saved theme before first paint (no flash). -->
+    <script is:inline>
+      (function () {
+        var d = document.documentElement;
+        d.classList.add('js');
+        try {
+          var t = localStorage.getItem('theme');
+          if (t === 'neon-viola' || t === 'neon-corallo' || t === 'ambra') d.dataset.theme = t;
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <a class="skip" href="#main">Vai al contenuto</a>
     <header class="site">
-      <div class="wrap">
-        <a class="brand" href="/">Run off at the mouth</a>
+      <div class="wrap bar">
+        <a class="brand" href="/">
+          <svg class="mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <polygon points="12,2 21,7 12,12 3,7" fill="var(--face1)"></polygon>
+            <polygon points="3,7 12,12 12,22 3,17" fill="var(--face2)"></polygon>
+            <polygon points="21,7 12,12 12,22 21,17" fill="var(--face3)"></polygon>
+          </svg>
+          <span>Run off at the mouth</span>
+        </a>
         <nav aria-label="Principale">
           <a href="/leggi/">Leggi</a>
           <a href="/esplora/">Esplora</a>
+          <ThemeSwitcher />
         </nav>
       </div>
     </header>

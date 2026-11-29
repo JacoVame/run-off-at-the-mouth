@@ -1,0 +1,46 @@
+---
+import { THEMES, THEME_ORDER } from '../styles/tokens';
+---
+
+<div class="theme-switch js-only" role="group" aria-label="Tema dei colori">
+  {
+    THEME_ORDER.map((id) => (
+      <button
+        type="button"
+        data-theme-choice={id}
+        aria-label={`Tema ${THEMES[id].label}`}
+        title={THEMES[id].label}
+        aria-pressed="false"
+      >
+        <span style={`--s1:${THEMES[id].face1};--s2:${THEMES[id].face2};--s3:${THEMES[id].face3}`}></span>
+      </button>
+    ))
+  }
+</div>
+
+<script>
+  const root = document.documentElement;
+  const dark = matchMedia('(prefers-color-scheme: dark)');
+  const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-theme-choice]'));
+
+  const current = () => root.dataset.theme ?? (dark.matches ? 'neon-viola' : 'ambra');
+  const sync = () => {
+    const c = current();
+    for (const b of buttons) b.setAttribute('aria-pressed', String(b.dataset.themeChoice === c));
+  };
+
+  for (const b of buttons) {
+    b.addEventListener('click', () => {
+      const id = b.dataset.themeChoice!;
+      root.dataset.theme = id;
+      try {
+        localStorage.setItem('theme', id); // user preference only, no tracking
+      } catch {
+        /* storage unavailable: the choice just lasts for this page */
+      }
+      sync();
+    });
+  }
+  dark.addEventListener('change', sync);
+  sync();
+</script>

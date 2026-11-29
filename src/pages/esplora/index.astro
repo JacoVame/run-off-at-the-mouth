@@ -8,6 +8,7 @@ const edges = posts.flatMap((p) => p.data.relates.map((r) => ({ from: p, ...r })
 ---
 
 <Base title="Esplora" description="La mappa delle idee e delle loro relazioni.">
+  <div class="measure">
   <h1>Esplora</h1>
   <p class="lede">Qui nascerà la mappa interattiva delle idee. Intanto, l'elenco delle relazioni.</p>
 
@@ -26,4 +27,5 @@ const edges = posts.flatMap((p) => p.data.relates.map((r) => ({ from: p, ...r })
       </ul>
     )
   }
+  </div>
 </Base>

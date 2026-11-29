@@ -1,91 +1,132 @@
-/* Design tokens. Fonts are self-hosted via @fontsource (imported in Base.astro): no third-party calls. */
+/* Colours live in src/styles/tokens.ts (3 themes, injected by Base.astro). This file uses only the variables.
+   Fonts are self-hosted via @fontsource: no third-party calls. */
 :root {
-  --bg: #faf8f4;
-  --fg: #1d1b19;
-  --muted: #6b655d;
-  --accent: #3b4a8f;
-  --rule: #e4dfd6;
-  --measure: 32.5rem; /* rem, not ch: the footer has a smaller font and ch would make its column narrower */
+  --measure: 32.5rem; /* reading column, in rem (not ch: smaller-font blocks would get narrower) */
   --serif: "Source Serif 4 Variable", "Iowan Old Style", Georgia, serif;
   --mono: "JetBrains Mono Variable", ui-monospace, Menlo, Consolas, monospace;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #14130f;
-    --fg: #ece8df;
-    --muted: #a39d92;
-    --accent: #9fb0ff;
-    --rule: #2a2822;
-  }
-}
+
 * { box-sizing: border-box; }
 html { font-size: 112.5%; }
 body {
   margin: 0;
-  background: var(--bg);
+  background-color: var(--bg);
+  background-image: radial-gradient(60rem 28rem at 88% -8%, var(--glow), transparent 70%);
+  background-repeat: no-repeat;
   color: var(--fg);
   font-family: var(--serif);
   line-height: 1.65;
+  /* Typography: kerning + ligatures (fi, fl, ff…), quiet hyphenation, balanced lines */
+  font-kerning: normal;
+  font-variant-ligatures: common-ligatures contextual;
+  font-feature-settings: "kern", "liga", "calt";
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  hyphens: manual; /* automatic hyphenation only inside articles (.prose), never in titles or short blurbs */
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
-a { color: var(--accent); text-underline-offset: 0.18em; }
-a:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
-.skip { position: absolute; left: -999px; }
-.skip:focus { left: 1rem; top: 1rem; background: var(--bg); padding: 0.5rem 1rem; z-index: 10; }
+@media (prefers-reduced-motion: reduce) { body { transition: none; } }
 
-.wrap { max-width: var(--measure); margin: 0 auto; padding: 0 1.25rem; }
-header.site { padding: 1.5rem 0; border-bottom: 1px solid var(--rule); }
-header.site .wrap { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; }
-header.site a.brand { font-weight: 700; text-decoration: none; color: var(--fg); letter-spacing: 0.01em; }
-nav a + a { margin-left: 1.25rem; }
+::selection { background: color-mix(in srgb, var(--struct) 38%, transparent); }
+a { color: var(--link); text-underline-offset: 0.18em; text-decoration-thickness: 0.07em; }
+a:focus-visible, button:focus-visible { outline: 3px solid var(--link); outline-offset: 3px; border-radius: 0.2rem; }
+p, li { text-wrap: pretty; }
+h1, h2, h3 { text-wrap: balance; letter-spacing: -0.012em; line-height: 1.2; }
+code, pre, .mono, .badge, .kicker, .type {
+  font-family: var(--mono);
+  font-variant-ligatures: contextual common-ligatures;
+  font-feature-settings: "calt", "liga";
+  hyphens: none;
+}
+
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: 1rem; top: 1rem; background: var(--surface); color: var(--fg); padding: 0.5rem 1rem; z-index: 10; }
+
+/* Layout: wide container; reading pages use a narrower, left-aligned column (room for margin notes later) */
+.wrap { max-width: 64rem; margin: 0 auto; padding: 0 1.25rem; }
+.measure { max-width: var(--measure); }
+
+header.site { border-bottom: 1px solid var(--rule); }
+.bar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; padding-top: 1rem; padding-bottom: 1rem; }
+a.brand { display: inline-flex; align-items: center; gap: 0.6rem; font-weight: 700; text-decoration: none; color: var(--fg); letter-spacing: 0.005em; }
+.mark { width: 1.5rem; height: 1.5rem; }
+nav { display: flex; align-items: center; gap: 1.25rem; }
+nav a { font-family: var(--mono); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; text-decoration: none; color: var(--fg); padding: 0.25rem 0; border-bottom: 2px solid transparent; }
+nav a:hover { border-bottom-color: var(--link); }
+
 main { padding: 2.5rem 0 4rem; }
 footer.site { border-top: 1px solid var(--rule); color: var(--muted); font-size: 0.85rem; padding: 1.5rem 0 3rem; }
-
-h1 { font-size: 2.2rem; line-height: 1.2; margin: 0 0 0.5rem; }
-h2 { font-size: 1.35rem; margin-top: 2.2rem; }
-.lede { color: var(--muted); font-size: 1.1rem; }
 .motto { font-style: italic; color: var(--muted); }
 
-.doors { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); margin-top: 2.5rem; }
-.door {
-  display: block; padding: 1.5rem; border: 1px solid var(--rule); border-radius: 0.75rem;
-  text-decoration: none; color: var(--fg); transition: border-color 0.15s, transform 0.15s;
+/* Theme switcher (visible only with JS: it needs it) */
+.js-only { display: none; }
+.js .js-only { display: inline-flex; }
+.theme-switch { gap: 0.4rem; align-items: center; margin-left: 0.25rem; }
+.theme-switch button { all: unset; cursor: pointer; border-radius: 999px; padding: 3px; box-sizing: content-box; line-height: 0; }
+.theme-switch button span {
+  display: block; width: 1.15rem; height: 1.15rem; border-radius: 50%;
+  background: conic-gradient(var(--s1) 0 33.4%, var(--s2) 0 66.7%, var(--s3) 0);
+  border: 2px solid var(--rule);
 }
-.door:hover { border-color: var(--accent); transform: translateY(-2px); }
-.door strong { display: block; font-size: 1.3rem; margin-bottom: 0.25rem; }
+.theme-switch button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--link); }
+.theme-switch button:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+
+h1 { font-size: clamp(2rem, 5vw, 3rem); margin: 0 0 0.6rem; }
+h2 { font-size: 1.35rem; margin-top: 2.2rem; }
+.lede { color: var(--muted); font-size: 1.12rem; }
+.kicker { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.14em; color: var(--hi); margin: 0 0 0.9rem; }
+
+/* Home hero */
+.hero { display: grid; gap: 1.5rem; align-items: center; }
+.hero-art { display: block; width: 100%; height: 13rem; pointer-events: none;
+  -webkit-mask-image: radial-gradient(closest-side, #000 62%, transparent 100%);
+          mask-image: radial-gradient(closest-side, #000 62%, transparent 100%); }
+.hero-text { min-width: 0; }
+@media (min-width: 56rem) {
+  .hero { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 2rem; }
+  .hero-art { height: auto; aspect-ratio: 1 / 1; }
+}
+
+.doors { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); margin-top: 2rem; }
+.door {
+  display: block; padding: 1.25rem 1.4rem; background: var(--surface); border: 1px solid var(--rule); border-radius: 0.75rem;
+  text-decoration: none; color: var(--fg); transition: border-color 0.15s, transform 0.15s, box-shadow 0.2s;
+}
+.door:hover { border-color: var(--link); transform: translateY(-2px); box-shadow: 0 0 28px -10px var(--glow); }
+.door strong { display: block; font-size: 1.25rem; margin-bottom: 0.2rem; }
 .door span { color: var(--muted); font-size: 0.95rem; }
 @media (prefers-reduced-motion: reduce) { .door { transition: none; } .door:hover { transform: none; } }
 
 .card { padding: 1.1rem 0; border-bottom: 1px solid var(--rule); }
 .card h2 { margin: 0 0 0.25rem; font-size: 1.2rem; }
 .card h2 a { color: var(--fg); text-decoration: none; }
-.card h2 a:hover { text-decoration: underline; }
+.card h2 a:hover { color: var(--link); text-decoration: underline; }
 .meta { color: var(--muted); font-size: 0.85rem; }
-.badge { border: 1px solid var(--rule); border-radius: 999px; padding: 0.05rem 0.6rem; margin-left: 0.4rem; }
+.badge { font-size: 0.72rem; border: 1px solid var(--rule); border-radius: 999px; padding: 0.08rem 0.6rem; margin-left: 0.4rem; color: var(--muted); }
 .empty { border: 1px dashed var(--rule); border-radius: 0.75rem; padding: 1.25rem; color: var(--muted); }
+ul.related, section.related ul { padding-left: 1.2rem; }
 .related li { margin: 0.35rem 0; }
-.related .type { font-family: var(--mono); font-size: 0.8rem; color: var(--muted); }
+.related .type { font-size: 0.78rem; color: var(--hi); }
 
 /* ---------- Reading ("prose") ---------- */
 .prose { font-size: 1rem; }
+.prose p, .prose li { hyphens: auto; }
 .prose > * + * { margin-top: 1.1em; }
 .prose h2 { margin-top: 2.2em; }
 .prose h3 { font-size: 1.1rem; margin-top: 1.8em; }
-.prose blockquote { margin-left: 0; padding-left: 1.1rem; border-left: 3px solid var(--accent); color: var(--muted); font-style: italic; }
+.prose blockquote { margin-left: 0; padding-left: 1.1rem; border-left: 3px solid var(--struct); color: var(--muted); font-style: italic; }
 .prose hr { border: 0; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
 .prose img, .prose svg { max-width: 100%; height: auto; }
 .prose figure { margin: 1.8rem 0; }
 .prose figcaption { color: var(--muted); font-size: 0.85rem; text-align: center; margin-top: 0.4rem; }
 .prose table { border-collapse: collapse; width: 100%; font-size: 0.92rem; display: block; overflow-x: auto; }
 .prose th, .prose td { border-bottom: 1px solid var(--rule); padding: 0.45rem 0.6rem; text-align: left; }
-.prose code { font-family: var(--mono); font-size: 0.85em; background: color-mix(in srgb, var(--rule) 60%, transparent); padding: 0.1em 0.35em; border-radius: 0.3em; }
-.prose pre { overflow-x: auto; padding: 1rem; border-radius: 0.6rem; border: 1px solid var(--rule); font-size: 0.85rem; line-height: 1.5; }
-.prose pre code { background: none; padding: 0; font-size: inherit; }
-
-/* Shiki dual theme (light/dark follows the system) */
-.astro-code, .astro-code span { color: var(--shiki-light); background-color: var(--shiki-light-bg); }
-@media (prefers-color-scheme: dark) {
-  .astro-code, .astro-code span { color: var(--shiki-dark) !important; background-color: var(--shiki-dark-bg) !important; }
-}
+.prose :not(pre) > code { font-size: 0.85em; background: var(--surface); border: 1px solid var(--rule); padding: 0.08em 0.35em; border-radius: 0.3em; }
+.prose pre { overflow-x: auto; padding: 1rem; border-radius: 0.6rem; border: 1px solid var(--rule); font-size: 0.85rem; line-height: 1.55; }
+.prose pre code { background: none; border: 0; padding: 0; font-size: inherit; }
 
 /* Long formulas scroll instead of breaking the layout */
 .katex-display { overflow-x: auto; overflow-y: hidden; padding: 0.25rem 0; }
+
+/* Reading pages: calmer title size in the narrow column */
+.measure h1 { font-size: clamp(1.8rem, 4.5vw, 2.5rem); }

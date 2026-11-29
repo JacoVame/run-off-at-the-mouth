@@ -14,9 +14,7 @@ export default defineConfig({
     // Math is rendered at build time: zero JS shipped to the reader.
     remarkPlugins: [remarkMath],
     rehypePlugins: [rehypeKatex],
-    shikiConfig: {
-      themes: { light: 'github-light', dark: 'github-dark' },
-      defaultColor: false,
-    },
+    // Code colours come from the active theme via CSS variables (see src/styles/tokens.ts).
+    shikiConfig: { theme: 'css-variables' },
   },
 });

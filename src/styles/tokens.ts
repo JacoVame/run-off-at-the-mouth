@@ -1,0 +1,137 @@
+// Single source of truth for the themes. Used by ThemeStyles.astro (CSS) and scripts/check-contrast.mjs (WCAG).
+// Keep this file free of non-erasable TypeScript syntax (no enums) so Node can import it directly.
+
+export type ThemeId = 'neon-viola' | 'neon-corallo' | 'ambra';
+
+export interface Theme {
+  label: string;
+  scheme: 'dark' | 'light';
+  bg: string; // page background
+  surface: string; // cards, code blocks
+  fg: string; // body text
+  muted: string; // secondary text
+  rule: string; // hairlines
+  link: string; // links, focus ring
+  hi: string; // highlights
+  struct: string; // structure, glow
+  glow: string; // soft glow colour (transparent on light)
+  // Escher tessellation faces (top, left, right)
+  face1: string;
+  face2: string;
+  face3: string;
+  // Code (Shiki "css-variables" theme)
+  code: {
+    keyword: string;
+    string: string;
+    func: string;
+    constant: string;
+    comment: string;
+    punct: string;
+  };
+}
+
+export const THEMES: Record<ThemeId, Theme> = {
+  // Dark, violet + yellow + turquoise
+  'neon-viola': {
+    label: 'Neon viola',
+    scheme: 'dark',
+    bg: '#0c0a14',
+    surface: '#151227',
+    fg: '#ebe8f5',
+    muted: '#a39cbf',
+    rule: '#2d2750',
+    link: '#44dccb', // turquoise
+    hi: '#f2d55c', // yellow
+    struct: '#a98cff', // violet
+    glow: 'rgba(169,140,255,0.32)',
+    face1: '#f2d55c',
+    face2: '#8a68f0',
+    face3: '#2fc9b8',
+    code: { keyword: '#b9a1ff', string: '#f2d55c', func: '#44dccb', constant: '#ff9ec0', comment: '#8f88ad', punct: '#a39cbf' },
+  },
+  // Dark, complementary: lime + blue + coral
+  'neon-corallo': {
+    label: 'Neon corallo',
+    scheme: 'dark',
+    bg: '#0a1012',
+    surface: '#111b1e',
+    fg: '#e7efee',
+    muted: '#9db1b0',
+    rule: '#223a3d',
+    link: '#ff7f95', // coral
+    hi: '#7aa6ff', // blue
+    struct: '#b7e45a', // lime
+    glow: 'rgba(183,228,90,0.26)',
+    face1: '#7aa6ff',
+    face2: '#a6d34a',
+    face3: '#f0627c',
+    code: { keyword: '#b7e45a', string: '#7aa6ff', func: '#ff7f95', constant: '#f4c95d', comment: '#8aa09f', punct: '#9db1b0' },
+  },
+  // Light, soft amber / yellow
+  ambra: {
+    label: 'Ambra',
+    scheme: 'light',
+    bg: '#fbf2d9',
+    surface: '#fff8e5',
+    fg: '#2b2010',
+    muted: '#6e5a36',
+    rule: '#e6d4a0',
+    link: '#954700',
+    hi: '#8c5700',
+    struct: '#a67200',
+    glow: 'rgba(0,0,0,0)',
+    face1: '#f3d067',
+    face2: '#dca33a',
+    face3: '#c67a2e',
+    code: { keyword: '#a33f08', string: '#4a6610', func: '#1b6682', constant: '#8a4f00', comment: '#7d6c48', punct: '#6e5a36' },
+  },
+};
+
+export const THEME_ORDER: ThemeId[] = ['neon-viola', 'neon-corallo', 'ambra'];
+/** Default when the reader has not chosen: system dark -> neon-viola, system light -> ambra. */
+export const DEFAULT_DARK: ThemeId = 'neon-viola';
+export const DEFAULT_LIGHT: ThemeId = 'ambra';
+
+function vars(t: Theme): string {
+  return [
+    `color-scheme:${t.scheme}`,
+    `--bg:${t.bg}`,
+    `--surface:${t.surface}`,
+    `--fg:${t.fg}`,
+    `--muted:${t.muted}`,
+    `--rule:${t.rule}`,
+    `--link:${t.link}`,
+    `--hi:${t.hi}`,
+    `--struct:${t.struct}`,
+    `--glow:${t.glow}`,
+    `--face1:${t.face1}`,
+    `--face2:${t.face2}`,
+    `--face3:${t.face3}`,
+    // Shiki css-variables theme
+    `--astro-code-foreground:${t.fg}`,
+    `--astro-code-background:${t.surface}`,
+    `--astro-code-token-constant:${t.code.constant}`,
+    `--astro-code-token-string:${t.code.string}`,
+    `--astro-code-token-comment:${t.code.comment}`,
+    `--astro-code-token-keyword:${t.code.keyword}`,
+    `--astro-code-token-parameter:${t.fg}`,
+    `--astro-code-token-function:${t.code.func}`,
+    `--astro-code-token-string-expression:${t.code.string}`,
+    `--astro-code-token-punctuation:${t.code.punct}`,
+    `--astro-code-token-link:${t.link}`,
+  ].join(';');
+}
+
+/** CSS for all themes. No-JS fallback follows the system; [data-theme] wins when the reader chose. */
+export function themeCss(): string {
+  const light = THEMES[DEFAULT_LIGHT];
+  const dark = THEMES[DEFAULT_DARK];
+  const explicit = (Object.keys(THEMES) as ThemeId[])
+    .map((id) => `:root[data-theme="${id}"]{${vars(THEMES[id])}}`)
+    .join('\n');
+  return [
+    `:root{${vars(light)}}`,
+    `@media (prefers-color-scheme: dark){:root:not([data-theme]){${vars(dark)}}}`,
+    explicit,
+  ].join('\n');
+}
