@@ -1,0 +1,25 @@
+import { getCollection, type CollectionEntry } from 'astro:content';
+
+export type Post = CollectionEntry<'posts'>;
+
+/** Published posts, newest first. Drafts are visible only in dev. */
+export async function getPublishedPosts(): Promise<Post[]> {
+  const all = await getCollection('posts', (p) => import.meta.env.DEV || !p.data.draft);
+  const ids = new Set(all.map((p) => p.id));
+
+  // Referential integrity: a relation must point to an existing post.
+  for (const p of all) {
+    for (const r of p.data.relates) {
+      if (!ids.has(r.to)) {
+        throw new Error(`[relazioni] "${p.id}" punta a "${r.to}" che non esiste (o è bozza).`);
+      }
+    }
+  }
+  return all.sort((a, b) => b.data.publishedAt.getTime() - a.data.publishedAt.getTime());
+}
+
+export const LEVEL_LABEL: Record<Post['data']['level'], string> = {
+  'per-chiunque': 'Per chiunque',
+  scavare: 'Per chi vuole scavare',
+  tecnico: 'Tecnico',
+};

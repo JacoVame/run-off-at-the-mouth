@@ -1,0 +1,27 @@
+name: Verify domain
+
+# Click "Run workflow" after changing DNS, and it also runs every Monday as a free health check.
+on:
+  workflow_dispatch:
+    inputs:
+      domain:
+        description: "Dominio da verificare (senza www)"
+        default: "gagliano.dev"
+        required: true
+  schedule:
+    - cron: "17 5 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: DNS records (via DNS-over-HTTPS)
+        shell: pwsh
+        run: ./scripts/Test-Dns.ps1 -Domain "${{ inputs.domain || 'gagliano.dev' }}" -GitHubUser "${{ github.repository_owner }}"
+      - name: HTTPS, redirects, headers
+        shell: pwsh
+        run: ./scripts/Test-Site.ps1 -Domain "${{ inputs.domain || 'gagliano.dev' }}"

@@ -1,0 +1,49 @@
+---
+import '../styles/global.css';
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+const { title, description = 'Voli pindarici, con metodo. Matematica, filosofia, scienza e musica, raccontati senza fretta.' } = Astro.props;
+const fullTitle = title ? `${title} · Run off at the mouth` : 'Run off at the mouth';
+const canonical = new URL(Astro.url.pathname, Astro.site);
+---
+
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="color-scheme" content="light dark" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="it_IT" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Vai al contenuto</a>
+    <header class="site">
+      <div class="wrap">
+        <a class="brand" href="/">Run off at the mouth</a>
+        <nav aria-label="Principale">
+          <a href="/leggi/">Leggi</a>
+          <a href="/esplora/">Esplora</a>
+        </nav>
+      </div>
+    </header>
+    <main id="main">
+      <div class="wrap"><slot /></div>
+    </main>
+    <footer class="site">
+      <div class="wrap">
+        <p>Senza scopo di lucro, solo divulgazione. Nessun tracciamento, nessun cookie.</p>
+        <p class="motto">più potenti del continuo</p>
+      </div>
+    </footer>
+  </body>
+</html>

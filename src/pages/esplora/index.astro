@@ -1,0 +1,29 @@
+---
+import Base from '../../layouts/Base.astro';
+import { getPublishedPosts } from '../../lib/posts';
+
+// F0 placeholder: textual list of relations (the graph view arrives in F2).
+const posts = await getPublishedPosts();
+const edges = posts.flatMap((p) => p.data.relates.map((r) => ({ from: p, ...r })));
+---
+
+<Base title="Esplora" description="La mappa delle idee e delle loro relazioni.">
+  <h1>Esplora</h1>
+  <p class="lede">Qui nascerà la mappa interattiva delle idee. Intanto, l'elenco delle relazioni.</p>
+
+  {
+    edges.length === 0 ? (
+      <p class="empty">Nessuna relazione ancora: la mappa si riempie man mano che gli articoli si richiamano tra loro.</p>
+    ) : (
+      <ul class="related">
+        {edges.map((e) => (
+          <li>
+            <a href={`/p/${e.from.id}/`}>{e.from.data.title}</a>
+            <span class="type"> — {e.type} → </span>
+            <a href={`/p/${e.to}/`}>{e.to}</a>
+          </li>
+        ))}
+      </ul>
+    )
+  }
+</Base>

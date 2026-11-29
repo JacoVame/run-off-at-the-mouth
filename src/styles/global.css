@@ -1,0 +1,66 @@
+/* Design tokens. Self-hosted fonts will be added in F1; system stack for now (no third-party calls). */
+:root {
+  --bg: #faf8f4;
+  --fg: #1d1b19;
+  --muted: #6b655d;
+  --accent: #3b4a8f;
+  --rule: #e4dfd6;
+  --measure: 66ch;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14130f;
+    --fg: #ece8df;
+    --muted: #a39d92;
+    --accent: #9fb0ff;
+    --rule: #2a2822;
+  }
+}
+* { box-sizing: border-box; }
+html { font-size: 112.5%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--serif);
+  line-height: 1.65;
+}
+a { color: var(--accent); text-underline-offset: 0.18em; }
+a:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: 1rem; top: 1rem; background: var(--bg); padding: 0.5rem 1rem; z-index: 10; }
+
+.wrap { max-width: var(--measure); margin: 0 auto; padding: 0 1.25rem; }
+header.site { padding: 1.5rem 0; border-bottom: 1px solid var(--rule); }
+header.site .wrap { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; }
+header.site a.brand { font-weight: 700; text-decoration: none; color: var(--fg); letter-spacing: 0.01em; }
+nav a { margin-left: 1.25rem; }
+main { padding: 2.5rem 0 4rem; }
+footer.site { border-top: 1px solid var(--rule); color: var(--muted); font-size: 0.85rem; padding: 1.5rem 0 3rem; }
+
+h1 { font-size: 2.2rem; line-height: 1.2; margin: 0 0 0.5rem; }
+h2 { font-size: 1.35rem; margin-top: 2.2rem; }
+.lede { color: var(--muted); font-size: 1.1rem; }
+.motto { font-style: italic; color: var(--muted); }
+
+.doors { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); margin-top: 2.5rem; }
+.door {
+  display: block; padding: 1.5rem; border: 1px solid var(--rule); border-radius: 0.75rem;
+  text-decoration: none; color: var(--fg); transition: border-color 0.15s, transform 0.15s;
+}
+.door:hover { border-color: var(--accent); transform: translateY(-2px); }
+.door strong { display: block; font-size: 1.3rem; margin-bottom: 0.25rem; }
+.door span { color: var(--muted); font-size: 0.95rem; }
+@media (prefers-reduced-motion: reduce) { .door { transition: none; } .door:hover { transform: none; } }
+
+.card { padding: 1.1rem 0; border-bottom: 1px solid var(--rule); }
+.card h2 { margin: 0 0 0.25rem; font-size: 1.2rem; }
+.card h2 a { color: var(--fg); text-decoration: none; }
+.card h2 a:hover { text-decoration: underline; }
+.meta { color: var(--muted); font-size: 0.85rem; }
+.badge { border: 1px solid var(--rule); border-radius: 999px; padding: 0.05rem 0.6rem; margin-left: 0.4rem; }
+.empty { border: 1px dashed var(--rule); border-radius: 0.75rem; padding: 1.25rem; color: var(--muted); }
+.related li { margin: 0.35rem 0; }
+.related .type { font-family: var(--mono); font-size: 0.8rem; color: var(--muted); }

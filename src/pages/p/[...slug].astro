@@ -1,0 +1,46 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { getPublishedPosts, LEVEL_LABEL } from '../../lib/posts';
+
+export async function getStaticPaths() {
+  const posts = await getPublishedPosts();
+  const byId = new Map(posts.map((p) => [p.id, p]));
+  return posts.map((post) => ({
+    params: { slug: post.id },
+    props: { post, byId },
+  }));
+}
+
+const { post, byId } = Astro.props;
+const { Content } = await render(post);
+const fmt = new Intl.DateTimeFormat('it-IT', { dateStyle: 'long' });
+---
+
+<Base title={post.data.title} description={post.data.description}>
+  <article>
+    <h1>{post.data.title}</h1>
+    <p class="meta">
+      <time datetime={post.data.publishedAt.toISOString()}>{fmt.format(post.data.publishedAt)}</time>
+      <span class="badge">{LEVEL_LABEL[post.data.level]}</span>
+    </p>
+    <Content />
+
+    {
+      post.data.relates.length > 0 && (
+        <section class="related" aria-labelledby="dove-porta">
+          <h2 id="dove-porta">Dove porta</h2>
+          <ul>
+            {post.data.relates.map((r) => (
+              <li>
+                <span class="type">{r.type}</span>{' '}
+                <a href={`/p/${r.to}/`}>{byId.get(r.to)?.data.title ?? r.to}</a>
+                {r.note && <> — {r.note}</>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+  </article>
+</Base>

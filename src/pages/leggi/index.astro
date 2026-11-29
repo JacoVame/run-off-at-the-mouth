@@ -1,0 +1,29 @@
+---
+import Base from '../../layouts/Base.astro';
+import { getPublishedPosts, LEVEL_LABEL } from '../../lib/posts';
+
+const posts = await getPublishedPosts();
+const fmt = new Intl.DateTimeFormat('it-IT', { dateStyle: 'long' });
+---
+
+<Base title="Leggi" description="Tutti gli articoli, dal più recente.">
+  <h1>Leggi</h1>
+  <p class="lede">Dal più recente. Ogni articolo dichiara in anticipo quanto scende in profondità.</p>
+
+  {
+    posts.length === 0 ? (
+      <p class="empty">Il primo articolo è in preparazione. Torna presto.</p>
+    ) : (
+      posts.map((p) => (
+        <article class="card">
+          <h2><a href={`/p/${p.id}/`}>{p.data.title}</a></h2>
+          <p>{p.data.description}</p>
+          <p class="meta">
+            <time datetime={p.data.publishedAt.toISOString()}>{fmt.format(p.data.publishedAt)}</time>
+            <span class="badge">{LEVEL_LABEL[p.data.level]}</span>
+          </p>
+        </article>
+      ))
+    )
+  }
+</Base>
