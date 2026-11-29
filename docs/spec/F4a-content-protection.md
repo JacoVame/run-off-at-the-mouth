@@ -36,7 +36,7 @@ Direct fetches of vendor pages were blocked by the session network proxy; conten
 | F4a-5 | `robots.txt` disallows the 6 sourced training tokens site-wide and never disallows `*`, Googlebot, Applebot, OAI-SearchBot, Bingbot | `check-dist.mjs` | PASS | negative test: removed CCBot and added a Googlebot disallow, both detected |
 | F4a-6 | Feed contains no full article text (`content:encoded`) | `check-dist.mjs` | PASS | 1 item with the article published, 0 `content:encoded`; the negative test was vacuous (feed had 0 items) |
 | F4a-7 | No `user-select:none` and no copy/contextmenu interception in the output | `check-dist.mjs` | PASS | negative test: injected `user-select:none` detected |
-| F4a-8 | The check runs in CI after the build | `.github/workflows/test.yml` | NOT-VERIFIED | step added; pending first CI run on the PR |
+| F4a-8 | The check runs in CI after the build | `.github/workflows/test.yml` | PASS | Test run #7 on `2e16d23`, step 8 `check-dist.mjs` success: https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/46319244386 |
 
 ## Constraints
 - Language: agent-facing files in English; human-facing text in Italian.

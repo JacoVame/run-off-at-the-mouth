@@ -94,7 +94,7 @@ Niente blocchi del copia-incolla lato client (rompono l'accessibilità e si aggi
 | F4a-5 | `robots.txt` blocca 6 crawler di addestramento, non i motori di ricerca | DONE | `check-dist.mjs`; fonti nella spec |
 | F4a-6 | Feed senza testo integrale | DONE | 0 `content:encoded` con 1 articolo |
 | F4a-7 | Nessun blocco del copia lato client | DONE | `check-dist.mjs`; test negativo rilevato |
-| F4a-8 | Controllo eseguito in CI | **NOT-DONE** | passo aggiunto, in attesa del primo run |
+| F4a-8 | Controllo eseguito in CI | DONE | Test run #7 su `2e16d23`, passo `check-dist.mjs` success: [run](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/46319244386) |
 
 ---
 
