@@ -82,13 +82,13 @@ Stima: 7–11 gg. Prerequisiti: M1, ≥ 6 articoli. Contenuto: VPS + Cloudflare 
 ### F4 · Rifinitura — `NON INIZIATA`
 **Obiettivo:** checklist pre-lancio chiusa. Stima: 3–4 gg. Ricerca, OG image, colophon, EN opzionale.
 
-**F4a · Protezione dei contenuti — `IN CORSO`** (anticipata, approvata 2026-11-29). Spec: `docs/spec/F4a-content-protection.md`.
+**F4a · Protezione dei contenuti — `DONE`** (anticipata, approvata 2026-11-29; licenza scelta 2026-11-30). Spec: `docs/spec/F4a-content-protection.md`.
 Niente blocchi del copia-incolla lato client (rompono l'accessibilità e si aggirano): licenza dichiarata, canonical, data visibile, `robots.txt` contro i crawler di addestramento AI, feed solo riassunto. Tutto controllato dopo il build da `scripts/check-dist.mjs`, anche in CI.
 
 | # | Criterio | Stato | Evidenza |
 |---|---|---|---|
-| F4a-1 | Licenza nel piè di pagina di ogni pagina | **NOT-DONE** | bloccato su D-E: la licenza la scegli tu |
-| F4a-2 | Licenza nel feed RSS | **NOT-DONE** | bloccato su D-E |
+| F4a-1 | Licenza nel piè di pagina di ogni pagina | DONE | CC BY-NC-ND 4.0 in footer e `<head>`; `check-dist.mjs`; screenshot nei 3 temi, desktop e mobile, senza overflow (2026-11-30) |
+| F4a-2 | Licenza nel feed RSS | DONE | `<copyright>` nel canale; `check-dist.mjs` |
 | F4a-3 | Canonical assoluto e corretto su ogni pagina | DONE | `check-dist.mjs`; test negativo rilevato |
 | F4a-4 | Data di pubblicazione leggibile dalle macchine sull'articolo | DONE | verificata pubblicando temporaneamente la bozza |
 | F4a-5 | `robots.txt` blocca 6 crawler di addestramento, non i motori di ricerca | DONE | `check-dist.mjs`; fonti nella spec |
@@ -106,7 +106,7 @@ Niente blocchi del copia-incolla lato client (rompono l'accessibilità e si aggi
 | D-B | Distanze per tipo di relazione (`estende` 1 … `cita` 3) | pagina Esplora | Tenere i default, rivedere dopo 6 articoli |
 | D-C | Primi 3 articoli: titoli e relazioni | F1-6, F2-6 | È il vero percorso critico |
 | D-D | Adottare GSD (`get-shit-done-cc`) come strumento | processo | **CHIUSA 2026-11-29**: adottato, pinnato 1.42.3, installazione per-ambiente (`docs/GSD.md`) |
-| D-E | Licenza dei contenuti (es. tutti i diritti riservati, CC BY-NC-ND 4.0, CC BY-NC-SA 4.0) ed eventuale blocco anche dei crawler di ricerca AI | F4a-1, F4a-2 | Sceglila tu. Il resto della protezione è già in F4a |
+| D-E | Licenza dei contenuti ed eventuale blocco anche dei crawler di ricerca AI | — | **CHIUSA 2026-11-30**: CC BY-NC-ND 4.0. Crawler di ricerca AI non bloccati (default, rivedibile). Nome dell'autore nell'attribuzione: non indicato, da decidere |
 
 ---
 
@@ -125,6 +125,7 @@ Niente blocchi del copia-incolla lato client (rompono l'accessibilità e si aggi
 - **2026-11-29** — F4a: canonical, data visibile e feed solo riassunto c'erano già; il lavoro si è ridotto a `robots.txt`, licenza e un controllo che li impone.
 - **2026-11-29** — F4a: le pagine ufficiali dei fornitori (OpenAI, Anthropic, Google, Common Crawl, Apple, Meta) non sono raggiungibili dal proxy della sessione; i nomi dei crawler vengono dai risultati di ricerca sui domini ufficiali. Da rileggere direttamente appena possibile.
 - **2026-11-29** — Il proxy della sessione non permette di cancellare branch remoti: `ccr-f8d4a9f1-h09g9z` va cancellato dall'autore su GitHub dopo il merge.
+- **2026-11-30** — F4a: licenza CC BY-NC-ND 4.0 senza nome dell'autore, perché nel repo non ce n'è uno dichiarato e l'agente non lo deduce; l'attribuzione oggi rimanda al sito.
 
 ---
 

@@ -1,6 +1,7 @@
 import rss from '@astrojs/rss';
 import type { APIContext } from 'astro';
 import { getPublishedPosts } from '../lib/posts';
+import { LICENSE } from '../lib/license';
 
 export async function GET(context: APIContext) {
   const posts = await getPublishedPosts();
@@ -14,6 +15,6 @@ export async function GET(context: APIContext) {
       pubDate: p.data.publishedAt,
       link: `/p/${p.id}/`,
     })),
-    customData: '<language>it-it</language>',
+    customData: `<language>it-it</language><copyright>Testi con licenza ${LICENSE.short}: ${LICENSE.url}</copyright>`,
   });
 }

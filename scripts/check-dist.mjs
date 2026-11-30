@@ -6,6 +6,8 @@ import { join, relative } from 'node:path';
 
 const DIST = 'dist';
 const SITE = 'https://www.gagliano.dev';
+// Must match src/lib/license.ts (decision D-E).
+const LICENSE_URL = 'https://creativecommons.org/licenses/by-nc-nd/4.0/';
 // Training opt-out tokens; must stay in sync with public/robots.txt and the spec.
 const TRAINING_BOTS = ['GPTBot', 'ClaudeBot', 'Google-Extended', 'Applebot-Extended', 'Meta-ExternalAgent', 'CCBot'];
 // Search/user-facing crawlers that must never be disallowed.
@@ -31,6 +33,14 @@ for (const f of html) {
   if (tags.length !== 1) { fail(`canonical: ${f} has ${tags.length} canonical tags`); continue; }
   const expected = SITE + rel;
   if (tags[0] !== expected) fail(`canonical: ${f} -> ${tags[0]} (expected ${expected})`);
+}
+
+// 1b. License: declared in <head> and linked in the footer of every page.
+for (const f of html) {
+  const src = readFileSync(f, 'utf8');
+  if (!src.includes(`<link rel="license" href="${LICENSE_URL}"`)) fail(`license: ${f} lacks <link rel="license">`);
+  const footer = src.slice(src.lastIndexOf('<footer'));
+  if (!new RegExp(`<a rel="license" href="${LICENSE_URL}"`).test(footer)) fail(`license: ${f} footer lacks the license link`);
 }
 
 // 2. Article pages carry a machine-readable publication date.
@@ -66,6 +76,7 @@ for (const b of SEARCH_BOTS) {
 
 // 4. Feed carries summaries only, never full article bodies.
 const feed = readFileSync(join(DIST, 'feed.xml'), 'utf8');
+if (!feed.includes(`<copyright>`) || !feed.includes(LICENSE_URL)) fail('feed: missing <copyright> with the license URL');
 if (/<content:encoded>/.test(feed)) fail('feed: contains <content:encoded> (full text)');
 
 // 5. No client-side copy blocking (hurts accessibility; trivially bypassed).
@@ -80,4 +91,4 @@ if (failures.length) {
   console.error(`\n${failures.length} failure(s).`);
   process.exit(1);
 }
-console.log(`OK  ${html.length} HTML pages, robots (${TRAINING_BOTS.length} training bots), feed, no copy-blocking.`);
+console.log(`OK  ${html.length} HTML pages, license, robots (${TRAINING_BOTS.length} training bots), feed, no copy-blocking.`);

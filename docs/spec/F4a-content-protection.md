@@ -1,6 +1,6 @@
 # Phase spec: F4a · Content protection
 
-Status: IN PROGRESS (approved by the author 2026-11-29, "Accetto tutto, procedi"; license choice pending, D-E)  ·  Roadmap: docs/ROADMAP.md  ·  Date opened: 2026-11-29
+Status: DONE (approved by the author 2026-11-29, "Accetto tutto, procedi"; license CC BY-NC-ND 4.0 chosen by the author 2026-11-30, D-E)  ·  Roadmap: docs/ROADMAP.md  ·  Date opened: 2026-11-29
 
 ## Objective (one sentence)
 
@@ -23,14 +23,15 @@ Direct fetches of vendor pages were blocked by the session network proxy; conten
 - Google, Google-Extended does not affect Search inclusion or ranking: https://developers.google.com/crawling/docs/google-extended
 - Common Crawl, token CCBot: https://commoncrawl.org/ccbot , https://commoncrawl.org/faq
 - Apple, Applebot-Extended (does not crawl; governs training use; search unaffected): https://support.apple.com/en-us/119829
+- Creative Commons, CC BY-NC-ND 4.0 name and URL: https://creativecommons.org/licenses/by-nc-nd/4.0/ (Italian legal code: https://creativecommons.org/licenses/by-nc-nd/4.0/legalcode.it), retrieved 2026-11-30
 - Meta, Meta-ExternalAgent (training); Meta-ExternalFetcher may bypass robots.txt: https://developers.facebook.com/documentation/sharing/webmasters/web-crawlers
 
 ## Acceptance criteria
 
 | # | Criterion | How to verify | Result | Evidence |
 |---|---|---|---|---|
-| F4a-1 | License notice in the footer of every page | inspect `dist/**/*.html` | NOT-DONE | blocked on D-E: the author chooses the license |
-| F4a-2 | License in the RSS channel (`<copyright>`) | inspect `dist/feed.xml` | NOT-DONE | blocked on D-E |
+| F4a-1 | License notice in the footer of every page (and `<link rel="license">` in head) | `check-dist.mjs` | PASS | 4/4 pages; negative test: removed footer link detected; screenshots in 3 themes, desktop and 375 px, no overflow (2026-11-30) |
+| F4a-2 | License in the RSS channel (`<copyright>`) | `check-dist.mjs` | PASS | `<copyright>Testi con licenza CC BY-NC-ND 4.0: https://creativecommons.org/licenses/by-nc-nd/4.0/`; negative test detected |
 | F4a-3 | Every HTML page has exactly one absolute canonical on `https://www.gagliano.dev`, equal to its own path | `node scripts/check-dist.mjs` | PASS | 4/4 pages (5/5 with the draft article temporarily published); negative test: altered canonical detected |
 | F4a-4 | Article pages show a `<time datetime>` publication date | `check-dist.mjs` | PASS | verified with `prova-formule` temporarily set `draft: false` (reverted, not committed) |
 | F4a-5 | `robots.txt` disallows the 6 sourced training tokens site-wide and never disallows `*`, Googlebot, Applebot, OAI-SearchBot, Bingbot | `check-dist.mjs` | PASS | negative test: removed CCBot and added a Googlebot disallow, both detected |
@@ -49,3 +50,4 @@ All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.m
 ## Findings log (append-only, dated, never revisionist)
 - 2026-11-29: canonical and visible date already existed (`Base.astro`, `p/[...slug].astro`); the feed was already summary-only. Work reduced to robots, license and an enforcing check.
 - 2026-11-29: vendor documentation hosts unreachable from the session proxy (ENOTFOUND); sources taken from web search results on the official domains.
+- 2026-11-30: license notice carries no author name: none is stated in the repository and the agent does not infer it. Attribution currently points to the site. Adding a name is an author decision.
