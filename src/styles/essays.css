@@ -1,0 +1,83 @@
+/* Imported essays (spec docs/spec/F1b-essay-import.md). Scoped under .essay; every class from the
+   source HTML carries an "e-" prefix. Colours come only from the theme variables (tokens.ts), so the
+   charts follow the three themes and the pairs used here are covered by scripts/check-contrast.mjs.
+   Exception: the Il vuoto illustrations keep their own painted palette (self-contained background). */
+.essay a { overflow-wrap: anywhere; } /* long source URLs must wrap on phones */
+.essay .e-dek { color: var(--muted); font-style: italic; font-size: 1.12rem; }
+.essay figure { margin: 1.8rem 0; }
+.essay figcaption, .essay .e-hero p { color: var(--muted); font-size: 0.9rem; line-height: 1.45; margin-top: 0.6rem; }
+.essay img { display: block; width: 100%; height: auto; border-radius: 6px; }
+.essay pre { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 1rem; overflow-x: auto; font-size: 0.9rem; }
+.essay .e-colophon { color: var(--muted); font-size: 0.9rem; border-top: 1px solid var(--rule); padding-top: 1rem; }
+
+/* Il terzo mondo */
+.essay .e-hero { margin: 1.5rem 0; }
+.essay nav.e-toc { display: flex; flex-wrap: wrap; gap: 0.2rem 1.1rem; padding: 0.8rem 0; border-block: 1px solid var(--rule);
+  font-family: var(--mono); font-size: 0.78rem; text-transform: none; letter-spacing: 0; }
+.essay nav.e-toc a { color: var(--link); text-transform: none; letter-spacing: 0; font-size: 0.78rem; border-bottom: 0; padding: 0.3rem 0; }
+
+/* Il vuoto */
+.essay figure.e-cover img { border-radius: 8px; }
+.essay figure svg { display: block; width: 100%; height: auto; border-radius: 10px; }
+
+/* Riemann e le macchine */
+.essay .e-eq { font-family: var(--mono); font-size: 0.88rem; background: var(--surface); border: 1px solid var(--rule);
+  border-left: 3px solid var(--struct); padding: 0.85rem 1rem; overflow-x: auto; line-height: 1.5; }
+.essay aside.e-aneddoto { background: var(--surface); border: 1px solid var(--rule); border-left: 3px solid var(--hi);
+  border-radius: 4px; padding: 0.9rem 1.1rem 0.3rem; font-size: 0.95rem; }
+.essay aside.e-aneddoto .e-tag { font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--hi); }
+.essay aside.e-aneddoto ul { padding-left: 1.1rem; }
+.essay-riemann-e-le-macchine figure { padding: 0.9rem; background: var(--surface); border: 1px solid var(--rule); border-radius: 4px; }
+.essay .e-plot { overflow-x: auto; }
+.essay .e-plot svg { display: block; width: 100%; height: auto; min-width: 300px; }
+.essay .e-ulam svg { max-width: 420px; margin: 0 auto; min-width: 0; }
+.essay .e-grid4 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+.essay .e-grid4 svg { min-width: 0; }
+@media (max-width: 520px) { .essay .e-grid4 { grid-template-columns: 1fr; } }
+.essay .e-legend { display: flex; flex-wrap: wrap; gap: 0.4rem 1.1rem; font-family: var(--mono); font-size: 0.72rem; color: var(--muted); margin-bottom: 0.6rem; }
+.essay .e-legend span { display: inline-flex; align-items: center; gap: 0.4rem; }
+.essay .e-k { display: inline-block; width: 18px; height: 3px; border-radius: 2px; }
+.essay .e-k.e-s1 { background: var(--struct); }
+.essay .e-k.e-s2 { background: var(--hi); }
+.essay .e-k.e-s3 { background: var(--muted); }
+.essay .e-k.e-band { height: 10px; background: color-mix(in srgb, var(--struct) 14%, transparent); border: 1px solid var(--struct); }
+.essay-riemann-e-le-macchine svg text { font-family: var(--mono); }
+.essay-riemann-e-le-macchine .e-plot svg { overflow: visible; } /* axis titles start left of the viewBox, as in the source */
+.essay-il-vuoto-ha-un-brutto-carattere figure svg { font-family: system-ui, sans-serif; } /* source default; per-text font-family attributes still apply */
+.essay svg .e-tick { fill: var(--muted); font-size: 11px; }
+.essay svg .e-lbl { fill: var(--fg); font-size: 12.5px; }
+.essay svg .e-grid { stroke: var(--rule); stroke-width: 1; }
+.essay svg .e-axis { stroke: var(--muted); stroke-width: 1; }
+.essay svg .e-s1 { stroke: var(--struct); stroke-width: 2.2; stroke-linejoin: round; }
+.essay svg .e-s2 { stroke: var(--hi); stroke-width: 2; }
+.essay svg .e-s3 { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.essay svg .e-strip { fill: color-mix(in srgb, var(--struct) 14%, transparent); }
+.essay svg .e-conv { fill: color-mix(in srgb, var(--hi) 16%, transparent); }
+.essay svg .e-band { fill: color-mix(in srgb, var(--struct) 14%, transparent); stroke: var(--struct); stroke-width: 1; }
+.essay svg .e-crit { stroke: var(--struct); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.essay svg .e-zero { fill: var(--struct); }
+.essay svg .e-triv { fill: var(--hi); }
+.essay svg .e-pole { fill: var(--surface); stroke: var(--fg); stroke-width: 1.5; }
+.essay svg .e-bar { fill: var(--muted); opacity: 0.45; }
+.essay svg .e-barhi { fill: var(--struct); }
+.essay svg .e-bgpanel { fill: var(--surface); }
+.essay svg .e-dots rect { fill: var(--struct); }
+.essay .e-tablewrap { overflow-x: auto; }
+.essay table { border-collapse: collapse; width: 100%; font-family: var(--mono); font-size: 0.78rem; font-variant-numeric: tabular-nums; }
+.essay th, .essay td { padding: 0.45rem 0.6rem; text-align: right; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+.essay th { color: var(--muted); font-weight: 500; }
+.essay th:first-child, .essay td:first-child { text-align: left; }
+.essay td.e-err { color: var(--hi); }
+.essay .e-timeline { list-style: none; margin: 0; padding: 0 0 0 0.2rem; border-left: 2px solid var(--rule); }
+.essay .e-timeline li { display: grid; grid-template-columns: 4.6rem 1fr; gap: 0.8rem; padding: 0.55rem 0 0.55rem 0.9rem; position: relative; }
+.essay .e-timeline li::before { content: ""; position: absolute; left: -0.42rem; top: 0.95rem; width: 0.7rem; height: 0.7rem; border-radius: 50%; background: var(--muted); }
+.essay .e-timeline li.e-hi::before { background: var(--struct); }
+.essay .e-timeline .e-when { font-family: var(--mono); font-size: 0.78rem; color: var(--muted); padding-top: 0.15rem; font-variant-numeric: tabular-nums; }
+.essay .e-timeline li.e-hi .e-when { color: var(--hi); font-weight: 500; }
+.essay .e-timeline .e-what { display: flex; flex-direction: column; gap: 0.15rem; font-size: 0.95rem; line-height: 1.45; }
+@media (max-width: 420px) { .essay .e-timeline li { grid-template-columns: 1fr; gap: 0.1rem; } }
+
+/* Il vuoto illustrations: painted palette kept, but the brown label text (#4a2a1c, 3.45-4.48:1 on the
+   wall gradient) is darkened to #1e110c, a colour of the same palette: >= 4.96:1 at every label position.
+   Measured 2026-12-01, see the F1b findings log. The source SVG markup is unchanged. */
+.essay-il-vuoto-ha-un-brutto-carattere svg text[fill="#4a2a1c"] { fill: #1e110c; opacity: 1; }

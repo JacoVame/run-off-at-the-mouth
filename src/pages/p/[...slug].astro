@@ -2,6 +2,7 @@
 import { render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import 'katex/dist/katex.min.css'; // loaded only on article pages
+import '../../styles/essays.css'; // imported essays (F1b), article pages only
 import { getPublishedPosts, getConcepts, LEVEL_LABEL, readingMinutes } from '../../lib/posts';
 
 export async function getStaticPaths() {

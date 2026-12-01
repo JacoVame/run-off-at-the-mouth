@@ -86,9 +86,48 @@ for (const f of files.filter((f) => /\.(css|js|html)$/.test(f))) {
   if (/oncopy=|oncontextmenu=|addEventListener\(\s*['"](copy|contextmenu)['"]/.test(src)) fail(`copy-block: ${f} intercepts copy/contextmenu`);
 }
 
+// 6. Imported essays (spec docs/spec/F1b-essay-import.md): published text identical to the author's bundle,
+//    expected media, no third-party font CDN, no injected script.
+const ESSAYS = {
+  'riemann-e-le-macchine': { svg: 10, img: 0 },
+  'il-vuoto-ha-un-brutto-carattere': { svg: 3, img: 1 },
+  'il-terzo-mondo': { svg: 0, img: 7 },
+};
+const decode = (s) => s
+  .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+  .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d)))
+  .replace(/&nbsp;/g, '\u00a0').replace(/&quot;/g, '"').replace(/&apos;/g, "'")
+  .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+const visible = (s) => decode(s.replace(/<(script|style)\b[\s\S]*?<\/\1>/g, '').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
+const baselineScripts = (readFileSync(join(DIST, 'leggi', 'index.html'), 'utf8').match(/<script\b/g) ?? []).length;
+let essaysChecked = 0;
+for (const [slug, want] of Object.entries(ESSAYS)) {
+  const page = join(DIST, 'p', slug, 'index.html');
+  let src;
+  try { src = readFileSync(page, 'utf8'); } catch { continue; } // draft: not published, nothing to check
+  essaysChecked++;
+  const start = src.indexOf('<div class="essay');
+  const endRel = src.slice(start).search(/<section class="related"|<\/article>/);
+  const essay = src.slice(start, start + endRel);
+  const expected = readFileSync(join('tests', 'fixtures', 'essays', `${slug}.txt`), 'utf8').trim();
+  const got = visible(essay);
+  if (got !== expected) {
+    let i = 0; while (i < got.length && got[i] === expected[i]) i++;
+    fail(`essay text: ${slug} differs from bundle at char ${i}: got "${got.slice(i, i + 60)}" expected "${expected.slice(i, i + 60)}"`);
+  }
+  const count = (re) => (essay.match(re) ?? []).length;
+  if (count(/<svg\b/g) !== want.svg) fail(`essay media: ${slug} has ${count(/<svg\b/g)} svg (expected ${want.svg})`);
+  if (count(/<img\b/g) !== want.img) fail(`essay media: ${slug} has ${count(/<img\b/g)} img (expected ${want.img})`);
+  for (const svg of essay.match(/<svg\b[^>]*>/g) ?? []) if (!/role="img"/.test(svg) || !/aria-label="[^"]+"/.test(svg)) fail(`essay a11y: ${slug} svg without role/aria-label`);
+  for (const img of essay.match(/<img\b[^>]*>/g) ?? []) if (!/\balt="[^"]+"/.test(img) || !/width="\d+"/.test(img) || !/height="\d+"/.test(img)) fail(`essay a11y: ${slug} img without alt/width/height`);
+  if (/fonts\.(googleapis|gstatic)\.com/.test(src)) fail(`essay: ${slug} references Google Fonts`);
+  if (/Agency\/|navigator\s*,\s*['"]plugins['"]/.test(src)) fail(`essay: ${slug} contains the injected script pattern`);
+  if (count(/<script\b/g) !== 0 || (src.match(/<script\b/g) ?? []).length !== baselineScripts) fail(`essay: ${slug} script count differs from site baseline (${baselineScripts})`);
+}
+
 if (failures.length) {
   console.error(failures.join('\n'));
   console.error(`\n${failures.length} failure(s).`);
   process.exit(1);
 }
-console.log(`OK  ${html.length} HTML pages, license, robots (${TRAINING_BOTS.length} training bots), feed, no copy-blocking.`);
+console.log(`OK  ${html.length} HTML pages, license, robots (${TRAINING_BOTS.length} training bots), feed, no copy-blocking, ${essaysChecked} essay(s) identical to bundle.`);
