@@ -20,6 +20,23 @@ bundle, slug, fm_path, root = sys.argv[1:5]
 src = open(os.path.join(bundle, f'{slug}.html'), encoding='utf-8').read()
 fm = json.load(open(fm_path, encoding='utf-8'))
 
+# Author-requested wording changes (exact, each must match once in the source). The text fixture below is
+# regenerated from the same edited source, so F1b-2 keeps proving identity with the author's final text.
+for old, new in fm.get('author_edits', []):
+    assert src.count(old) == 1, f'author_edit must match exactly once: {old!r}'
+    src = src.replace(old, new)
+
+def fixture_text(html_src):
+    import html as _html
+    b = re.search(r'<body[^>]*>(.*)</body>', html_src, re.S).group(1)
+    b = re.sub(r'<(script|style)\b.*?</\1>', '', b, flags=re.S)
+    b = re.sub(r'<p class="kicker">.*?</p>', '', b, count=1, flags=re.S)
+    b = re.sub(r'<h1\b[^>]*>.*?</h1>', '', b, count=1, flags=re.S)
+    t = _html.unescape(re.sub(r'<[^>]+>', ' ', b))
+    return re.sub(r'\s+', ' ', t).strip() + '\n'
+os.makedirs(os.path.join(root, 'tests', 'fixtures', 'essays'), exist_ok=True)
+open(os.path.join(root, 'tests', 'fixtures', 'essays', f'{slug}.txt'), 'w', encoding='utf-8').write(fixture_text(src))
+
 body = re.search(r'<body[^>]*>(.*)</body>', src, re.S).group(1)
 body = re.sub(r'<(script|style)\b.*?</\1>', '', body, flags=re.S)
 assert '<script' not in body.lower()

@@ -56,7 +56,7 @@ Stima: 4–6 gg (di cui buona parte già fatta).
 
 **Gate:** F1-4 esteso alla pagina articolo, F1-5 misurato, F1-6 soddisfatto.
 
-**F1b · Import dei tre saggi — `IN CORSO`.** Spec: `docs/spec/F1b-essay-import.md`. 11 criteri su 12 PASS. Manca F1b-5: vuoi le parolacce originali in Il vuoto, ma il bundle ricevuto le ha già sostituite; serve il tuo testo originale come nuovo bundle. Riemann resta in bozza finché non lo sistemi.
+**F1b · Import dei tre saggi — `DONE`.** Spec: `docs/spec/F1b-essay-import.md`. 12 criteri su 12 PASS. Parolacce originali di Il vuoto ripristinate nelle due citazioni, come deciso dall'autore. Riemann resta in bozza finché non lo sistemi (per questo F1-6 è ancora 2/3).
 
 ### F2 · Relazioni — `IN CORSO` (anticipata)
 **Obiettivo:** `/esplora` mostra come gli articoli si richiamano, con misure dichiarate.
