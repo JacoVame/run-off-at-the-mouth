@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Convert an author-approved essay bundle (standalone HTML) into a site post (spec docs/spec/F1b-essay-import.md).
 
-Usage: python3 -I scripts/import-essay.py <bundle_dir> <slug> <frontmatter.json> <repo_root>
+Usage: python3 -I scripts/import-essay.py <bundle_dir> <slug> scripts/essays/<slug>.json <repo_root>
+(the JSON holds the author's frontmatter decisions and optional "webp_lossless": [file names])
 
 Text is copied verbatim. Only structural changes are made:
 - <script>/<style>/<head> dropped; site renders <h1> from the title, so the essay <h1> and kicker are dropped;
@@ -18,6 +19,23 @@ from PIL import Image  # only used to read image dimensions
 bundle, slug, fm_path, root = sys.argv[1:5]
 src = open(os.path.join(bundle, f'{slug}.html'), encoding='utf-8').read()
 fm = json.load(open(fm_path, encoding='utf-8'))
+
+# Author-requested wording changes (exact, each must match once in the source). The text fixture below is
+# regenerated from the same edited source, so F1b-2 keeps proving identity with the author's final text.
+for old, new in fm.get('author_edits', []):
+    assert src.count(old) == 1, f'author_edit must match exactly once: {old!r}'
+    src = src.replace(old, new)
+
+def fixture_text(html_src):
+    import html as _html
+    b = re.search(r'<body[^>]*>(.*)</body>', html_src, re.S).group(1)
+    b = re.sub(r'<(script|style)\b.*?</\1>', '', b, flags=re.S)
+    b = re.sub(r'<p class="kicker">.*?</p>', '', b, count=1, flags=re.S)
+    b = re.sub(r'<h1\b[^>]*>.*?</h1>', '', b, count=1, flags=re.S)
+    t = _html.unescape(re.sub(r'<[^>]+>', ' ', b))
+    return re.sub(r'\s+', ' ', t).strip() + '\n'
+os.makedirs(os.path.join(root, 'tests', 'fixtures', 'essays'), exist_ok=True)
+open(os.path.join(root, 'tests', 'fixtures', 'essays', f'{slug}.txt'), 'w', encoding='utf-8').write(fixture_text(src))
 
 body = re.search(r'<body[^>]*>(.*)</body>', src, re.S).group(1)
 body = re.sub(r'<(script|style)\b.*?</\1>', '', body, flags=re.S)
@@ -66,8 +84,13 @@ def fix_img(m):
     tag, ext, data = m.group(0), m.group(1), m.group(2)
     raw = base64.b64decode(data)
     name = by_hash.get(hashlib.sha256(raw).hexdigest()) or f'{count[0]:02d}-embedded.{"jpg" if ext == "jpeg" else ext}'
-    open(os.path.join(out_dir, name), 'wb').write(raw)
-    w, h = Image.open(io.BytesIO(raw)).size
+    im = Image.open(io.BytesIO(raw)); w, h = im.size
+    if name in fm.get('webp_lossless', []):
+        # Author decision 2026-12-01: lossless WebP (pixel-identical, much smaller), not a regeneration.
+        name = os.path.splitext(name)[0] + '.webp'
+        im.save(os.path.join(out_dir, name), 'WEBP', lossless=True, method=6)
+    else:
+        open(os.path.join(out_dir, name), 'wb').write(raw)
     loading = 'eager' if count[0] == 1 else 'lazy'
     tag = tag.replace(m.group(0)[m.group(0).index('src="'):m.group(0).index('"', m.group(0).index('src="') + 5) + 1],
                       f'src="/img/{slug}/{name}" width="{w}" height="{h}" loading="{loading}" decoding="async"')

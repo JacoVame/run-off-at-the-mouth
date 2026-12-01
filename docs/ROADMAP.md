@@ -56,7 +56,7 @@ Stima: 4–6 gg (di cui buona parte già fatta).
 
 **Gate:** F1-4 esteso alla pagina articolo, F1-5 misurato, F1-6 soddisfatto.
 
-**F1b · Import dei tre saggi — `IN CORSO`.** Spec: `docs/spec/F1b-essay-import.md`. 11 criteri su 12 PASS. Manca F1b-5: vuoi le parolacce originali in Il vuoto, ma il bundle ricevuto le ha già sostituite; serve il tuo testo originale come nuovo bundle. Riemann resta in bozza finché non lo sistemi.
+**F1b · Import dei tre saggi — `DONE`.** Spec: `docs/spec/F1b-essay-import.md`. 12 criteri su 12 PASS. Parolacce originali di Il vuoto ripristinate nelle due citazioni, come deciso dall'autore. Riemann resta in bozza finché non lo sistemi (per questo F1-6 è ancora 2/3).
 
 ### F2 · Relazioni — `IN CORSO` (anticipata)
 **Obiettivo:** `/esplora` mostra come gli articoli si richiamano, con misure dichiarate.
@@ -108,7 +108,7 @@ Niente blocchi del copia-incolla lato client (rompono l'accessibilità e si aggi
 | D-B | Distanze per tipo di relazione (`estende` 1 … `cita` 3) | pagina Esplora | Tenere i default, rivedere dopo 6 articoli |
 | D-C | Primi 3 articoli: titoli e relazioni | F1-6, F2-6 | È il vero percorso critico |
 | D-D | Adottare GSD (`get-shit-done-cc`) come strumento | processo | **CHIUSA 2026-11-29**: adottato, pinnato 1.42.3, installazione per-ambiente (`docs/GSD.md`) |
-| D-E | Licenza dei contenuti ed eventuale blocco anche dei crawler di ricerca AI | — | **CHIUSA 2026-11-30**: CC BY-NC-ND 4.0. Crawler di ricerca AI non bloccati (default, rivedibile). Nome dell'autore nell'attribuzione: non indicato, da decidere |
+| D-E | Licenza dei contenuti ed eventuale blocco anche dei crawler di ricerca AI | — | **CHIUSA 2026-11-30**: CC BY-NC-ND 4.0. Crawler di ricerca AI non bloccati (default, rivedibile). Attribuzione: «Jacob Vame» (scelto dall'autore 2026-12-01), nel piè di pagina, in `<meta name="author">` e nel feed |
 
 ---
 
@@ -131,6 +131,7 @@ Niente blocchi del copia-incolla lato client (rompono l'accessibilità e si aggi
 - **2026-12-01** — F1b: i bundle avevano le parolacce già sostituite (CHANGELOG di Il vuoto, punto 4), mentre la spec parlava di parole con asterischi; l'autore vuole le parole originali. L'agente non le ricostruisce: serve il testo originale.
 - **2026-12-01** — F1b: le etichette delle illustrazioni di Il vuoto erano sotto AA già nel sorgente (3,45–4,48:1); corrette solo via CSS con un colore della stessa tavolozza (≥ 4,96:1).
 - **2026-12-01** — F1b: firma «Vame» nel colophon del Terzo mondo: è il primo nome d'autore presente nei contenuti; l'attribuzione della licenza resta comunque una tua decisione.
+- **2026-12-01** — F1b: spettrogramma del Terzo mondo convertito in WebP lossless su decisione dell'autore: 1,06 MB → 376 KB, pixel identici (verificato con differenza d'immagine nulla).
 
 ---
 

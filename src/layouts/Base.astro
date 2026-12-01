@@ -5,7 +5,7 @@ import '@fontsource-variable/jetbrains-mono';
 import '../styles/global.css';
 import { themeCss } from '../styles/tokens';
 import ThemeSwitcher from '../components/ThemeSwitcher.astro';
-import { LICENSE } from '../lib/license';
+import { AUTHOR, LICENSE } from '../lib/license';
 
 interface Props {
   title?: string;
@@ -25,6 +25,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="author" content={AUTHOR} />
     <link rel="license" href={LICENSE.url} />
     <link rel="alternate" type="application/rss+xml" title="Run off at the mouth" href="/feed.xml" />
     <meta name="color-scheme" content="dark light" />
@@ -70,7 +71,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <footer class="site">
       <div class="wrap">
         <p>Senza scopo di lucro, solo divulgazione. Nessun tracciamento, nessun cookie.</p>
-        <p class="license">Testi con licenza <a rel="license" href={LICENSE.url} title={LICENSE.nameIt}>{LICENSE.short}</a>: puoi condividerli citando la fonte, senza modificarli e senza scopo commerciale.</p>
+        <p class="license">Testi di {AUTHOR} con licenza <a rel="license" href={LICENSE.url} title={LICENSE.nameIt}>{LICENSE.short}</a>: puoi condividerli citando la fonte, senza modificarli e senza scopo commerciale.</p>
         <p class="motto">più potenti del continuo</p>
       </div>
     </footer>

@@ -24,7 +24,7 @@ tags: ["analisi", "matematica", "insiemi", "logica"]
 </svg><figcaption>Fig. 1 — Il simbolo, e la domanda sul muro del secondo piano.</figcaption></figure>
 <p>Più di vent'anni fa la Facoltà di Ingegneria di Palermo era per me un arcipelago di padiglioni lungo viale delle Scienze. In uno di questi, sul muro di un'aula di laboratorio al secondo piano, qualcuno aveva lasciato una domanda:</p>
 <blockquote>
-<p>«Ma quanto è piccolo questo epsilon?»</p>
+<p>«Ma quanto cazzo è piccolo questo epsilon?»</p>
 </blockquote>
 <p>Studiavo Analisi Matematica: un corso da dodici crediti, sei mesi di lezioni in aula e un numero di esercitazioni che ho smesso di contare, tutto in vista dello scritto. E quell'epsilon era ovunque: nei limiti, nella continuità, nelle successioni, in dimostrazioni che dall'ipotesi alla tesi a volte duravano ore.</p>
 <p>La frase era goliardica, ma io la ritrovavo lì a ogni esercitazione e sorridevo, perché diceva esattamente quello che provavamo tutti. Solo col tempo ho capito che, a modo suo, era anche una domanda seria. Epsilon non ha una misura: è piccolo quanto vuoi tu, e la dimostrazione deve reggere comunque. Chiedere «quanto è piccolo» era il modo più sincero di ammettere che non l'avevamo ancora capito del tutto.</p>
@@ -42,7 +42,7 @@ tags: ["analisi", "matematica", "insiemi", "logica"]
 <p>Neutro in un'operazione, assorbente in un'altra, infilato dappertutto. Non conteneva niente, eppure era il personaggio più presente di tutto il corso. A vent'anni ci sembrò che avesse un carattere, e un carattere andava raccontato.</p>
 <p>Da quegli appunti nacque l'idea di un pezzo goliardico, scritto per il giornale degli studenti, che descrivesse l'insieme vuoto come una persona e chiudesse con una provocazione:</p>
 <blockquote>
-<p>«Premesso che tale insieme gode di tutte le proprietà insiemistiche, ipotizzando che risulti anche brutto, apatico (antipatico) e sempre in collera (arrabbiato), riuscireste a dimostrare il contrario?»</p>
+<p>«Premesso che tale insieme gode di tutte le proprietà insiemistiche, ipotizzando che risulti anche brutto, stronzo e incazzato, riuscireste a dimostrare il contrario?»</p>
 </blockquote>
 <p>Ricordo che lo proponemmo a <em>Minimo 7</em>, e il ricordo che ne ho è che uscì. Ma non ne conservo una copia, non ho più notizie di Emanuele da anni, e non ho modo di verificarlo. Lo lascio così, come un ricordo e non come un fatto. In fondo è un destino coerente: di un pezzo sull'insieme vuoto resta, appunto, l'insieme vuoto delle prove.</p>
 <h2>Dimostrate il contrario</h2>

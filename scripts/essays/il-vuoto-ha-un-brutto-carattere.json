@@ -1,0 +1,24 @@
+{
+ "title": "Il vuoto ha un brutto carattere",
+ "description": "Ricordi di uno studente, un epsilon troppo piccolo e un insieme che non contiene niente ma sta ovunque",
+ "publishedAt": "2026-11-22",
+ "draft": false,
+ "level": "tecnico",
+ "tags": [
+  "analisi",
+  "matematica",
+  "insiemi",
+  "logica"
+ ],
+ "author_edits": [
+  [
+   "«Ma quanto è piccolo questo epsilon?»",
+   "«Ma quanto cazzo è piccolo questo epsilon?»"
+  ],
+  [
+   "brutto, apatico (antipatico) e sempre in collera (arrabbiato)",
+   "brutto, stronzo e incazzato"
+  ]
+ ],
+ "author_edits_note": "Author decision 2026-12-01: restore the original colloquial wording in the two quoted sentences only (F1b-5)."
+}
