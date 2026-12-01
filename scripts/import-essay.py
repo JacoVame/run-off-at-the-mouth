@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Convert an author-approved essay bundle (standalone HTML) into a site post (spec docs/spec/F1b-essay-import.md).
 
-Usage: python3 -I scripts/import-essay.py <bundle_dir> <slug> <frontmatter.json> <repo_root>
+Usage: python3 -I scripts/import-essay.py <bundle_dir> <slug> scripts/essays/<slug>.json <repo_root>
+(the JSON holds the author's frontmatter decisions and optional "webp_lossless": [file names])
 
 Text is copied verbatim. Only structural changes are made:
 - <script>/<style>/<head> dropped; site renders <h1> from the title, so the essay <h1> and kicker are dropped;
@@ -66,8 +67,13 @@ def fix_img(m):
     tag, ext, data = m.group(0), m.group(1), m.group(2)
     raw = base64.b64decode(data)
     name = by_hash.get(hashlib.sha256(raw).hexdigest()) or f'{count[0]:02d}-embedded.{"jpg" if ext == "jpeg" else ext}'
-    open(os.path.join(out_dir, name), 'wb').write(raw)
-    w, h = Image.open(io.BytesIO(raw)).size
+    im = Image.open(io.BytesIO(raw)); w, h = im.size
+    if name in fm.get('webp_lossless', []):
+        # Author decision 2026-12-01: lossless WebP (pixel-identical, much smaller), not a regeneration.
+        name = os.path.splitext(name)[0] + '.webp'
+        im.save(os.path.join(out_dir, name), 'WEBP', lossless=True, method=6)
+    else:
+        open(os.path.join(out_dir, name), 'wb').write(raw)
     loading = 'eager' if count[0] == 1 else 'lazy'
     tag = tag.replace(m.group(0)[m.group(0).index('src="'):m.group(0).index('"', m.group(0).index('src="') + 5) + 1],
                       f'src="/img/{slug}/{name}" width="{w}" height="{h}" loading="{loading}" decoding="async"')

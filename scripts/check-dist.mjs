@@ -8,6 +8,7 @@ const DIST = 'dist';
 const SITE = 'https://www.gagliano.dev';
 // Must match src/lib/license.ts (decision D-E).
 const LICENSE_URL = 'https://creativecommons.org/licenses/by-nc-nd/4.0/';
+const AUTHOR = 'Jacob Vame'; // must match src/lib/license.ts
 // Training opt-out tokens; must stay in sync with public/robots.txt and the spec.
 const TRAINING_BOTS = ['GPTBot', 'ClaudeBot', 'Google-Extended', 'Applebot-Extended', 'Meta-ExternalAgent', 'CCBot'];
 // Search/user-facing crawlers that must never be disallowed.
@@ -41,6 +42,7 @@ for (const f of html) {
   if (!src.includes(`<link rel="license" href="${LICENSE_URL}"`)) fail(`license: ${f} lacks <link rel="license">`);
   const footer = src.slice(src.lastIndexOf('<footer'));
   if (!new RegExp(`<a rel="license" href="${LICENSE_URL}"`).test(footer)) fail(`license: ${f} footer lacks the license link`);
+  if (!footer.includes(`Testi di ${AUTHOR}`)) fail(`license: ${f} footer lacks the attribution name`);
 }
 
 // 2. Article pages carry a machine-readable publication date.
@@ -76,7 +78,7 @@ for (const b of SEARCH_BOTS) {
 
 // 4. Feed carries summaries only, never full article bodies.
 const feed = readFileSync(join(DIST, 'feed.xml'), 'utf8');
-if (!feed.includes(`<copyright>`) || !feed.includes(LICENSE_URL)) fail('feed: missing <copyright> with the license URL');
+if (!feed.includes(`<copyright>Testi di ${AUTHOR}`) || !feed.includes(LICENSE_URL)) fail('feed: missing <copyright> with the license URL');
 if (/<content:encoded>/.test(feed)) fail('feed: contains <content:encoded> (full text)');
 
 // 5. No client-side copy blocking (hurts accessibility; trivially bypassed).
