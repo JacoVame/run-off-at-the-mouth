@@ -136,6 +136,12 @@ Niente blocchi del copia-incolla lato client (rompono l'accessibilità e si aggi
 - **2026-12-01** — F0: `Test-Site.ps1` segnalava sull'apex «Operation is not valid due to the current state of the object», l'unico controllo che riceve un 3xx. Sostituito `Invoke-WebRequest -MaximumRedirection 0` con `HttpClient`: l'apex ora risulta 301. Non è dimostrato che la causa fosse solo lo script, perché nel frattempo il certificato può essersi completato.
 - **2026-12-01** — F0: `Test-Dns.ps1` ora controlla anche AAAA (nessuno) e CAA (apex senza vincoli; `www` eredita via CNAME il CAA di `github.io`, che include `letsencrypt.org`). Resta un solo errore: `http://www` risponde 200 senza redirect, quindi *Enforce HTTPS* non è ancora attivo.
 - **2026-12-01** — F0 chiusa: *Enforce HTTPS* attivato dall'autore; *Verify domain* #6 verde 11/11 ([run](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/46632179686)). M1 raggiunta.
+- **2026-12-01** — Review pagina per pagina (3 temi, 1280/820/390/320 px). Tre bug su `/esplora/` corretti:
+  1. **Select fuori dal pannello.** Uscivano di 115 px; da mobile la pagina era larga 483 px su 390. La causa era la colonna implicita `auto` del `fieldset` in griglia, che si allarga al titolo più lungo. Dopo la correzione lo sbordamento è 0 in tutti i temi e a tutte le larghezze.
+  2. **«densità 0 ·2 componenti».** Lo spazio veniva perso a capo nel JSX; la riga ora è costruita come un'unica stringa.
+  3. **Etichette della mappa illeggibili da mobile.** Erano di circa 5 px a schermo e ora sono di circa 11–12 px a 390 px (font in unità del viewBox: 22, che diventano 38 sotto i 40rem).
+
+  Le osservazioni editoriali emerse dalla stessa review (testo da modello generico, impaginazione) restano in attesa delle decisioni dell'autore.
 
 ---
 
