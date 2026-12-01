@@ -16,6 +16,17 @@ const short = (t: string) => (t.length > 28 ? t.slice(0, 27).trimEnd() + '…' :
 const postNodes = nodes.filter((n) => n.kind === 'post').sort((a, b) => a.readOrder! - b.readOrder!);
 const conceptNodes = nodes.filter((n) => n.kind === 'concept').sort((a, b) => b.pagerank - a.pagerank);
 const edgeLabel = (e: { type: string; derived: boolean }) => (e.derived ? 'tag in comune' : e.type === 'about' ? 'parla di' : e.type);
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+// Built as one string: JSX line breaks between expressions used to swallow spaces ("densità 0 ·2 componenti").
+const statsLine = [
+  plural(stats.posts, 'articolo', 'articoli'),
+  plural(stats.concepts, 'concetto', 'concetti'),
+  `${stats.edges} legami (${stats.authoredEdges} scritti a mano)`,
+  `densità ${stats.density}`,
+  plural(stats.components, 'componente', 'componenti'),
+  plural(stats.communities, 'gruppo', 'gruppi'),
+  ...(stats.orphans.length > 0 ? [`isolati: ${stats.orphans.map((o) => byId.get(o)!.title).join(', ')}`] : []),
+].join(' · ');
 const json = JSON.stringify({ nodes, edges, spread: SPREAD_DEFAULTS }).replace(/</g, '\\u003c');
 ---
 
@@ -199,11 +210,7 @@ const json = JSON.stringify({ nodes, edges, spread: SPREAD_DEFAULTS }).replace(/
                 ))}
               </ul>
             )}
-            <p class="hint">
-              {stats.posts} {stats.posts === 1 ? 'articolo' : 'articoli'} · {stats.concepts} {stats.concepts === 1 ? 'concetto' : 'concetti'} · {stats.edges} legami ({stats.authoredEdges} scritti a mano) · densità {stats.density} ·
-              {stats.components} {stats.components === 1 ? 'componente' : 'componenti'} · {stats.communities} {stats.communities === 1 ? 'gruppo' : 'gruppi'}
-              {stats.orphans.length > 0 && <> · isolati: {stats.orphans.map((o) => byId.get(o)!.title).join(', ')}</>}
-            </p>
+            <p class="hint">{statsLine}</p>
           </section>
 
           {import.meta.env.DEV && suggestions.length > 0 && (
@@ -277,16 +284,19 @@ const json = JSON.stringify({ nodes, edges, spread: SPREAD_DEFAULTS }).replace(/
   .edge.derived { stroke-dasharray: 5 5; opacity: 0.35; }
   .edge.on-path { stroke: var(--hi); stroke-width: 4; opacity: 1; }
   .node circle, .node polygon { stroke: var(--bg); stroke-width: 3; transition: opacity 0.2s; }
-  .node text { fill: var(--fg); font: 600 19px var(--serif); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+  /* Label size is in viewBox units (1000 wide), so it shrinks with the map: larger on narrow screens to stay readable (~12-13 px on screen). */
+  .node text { fill: var(--fg); font: 600 22px var(--serif); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+  @media (max-width: 40rem) { .node text { font-size: 38px; stroke-width: 6px; } }
   .node:focus-visible :is(circle, polygon), .node.selected :is(circle, polygon) { stroke: var(--hi); stroke-width: 4; }
   .node.on-path :is(circle, polygon) { stroke: var(--hi); stroke-width: 4; }
   .panel { background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 1rem; }
   .panel h2 { margin: 0 0 0.5rem; font-size: 1.1rem; }
   :global(.js) .tools.js-only { display: block; min-width: 0; }
-  fieldset { min-width: 0; border: 0; border-top: 1px solid var(--rule); margin: 0.75rem 0 0; padding: 0.75rem 0 0; display: grid; gap: 0.5rem; }
+  /* Explicit shrinkable column: an implicit 'auto' track grows to the select's longest option and overflows the panel. */
+  fieldset { min-width: 0; border: 0; border-top: 1px solid var(--rule); margin: 0.75rem 0 0; padding: 0.75rem 0 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
   legend { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; padding-right: 0.5rem; }
-  label { display: grid; gap: 0.2rem; font-size: 0.9rem; }
-  select { font: inherit; background: var(--bg); color: var(--fg); border: 1px solid var(--rule); border-radius: 6px; padding: 0.35rem; max-width: 100%; }
+  label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.2rem; font-size: 0.9rem; min-width: 0; }
+  select { font: inherit; background: var(--bg); color: var(--fg); border: 1px solid var(--rule); border-radius: 6px; padding: 0.35rem; width: 100%; min-width: 0; text-overflow: ellipsis; }
   input[type='range'] { accent-color: var(--link); width: 100%; }
   .out { font-size: 0.9rem; margin: 0; }
   .out ol { margin: 0.25rem 0 0; padding-left: 1.25rem; }
