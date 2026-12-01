@@ -32,6 +32,10 @@ for (const [id, t] of Object.entries(THEMES)) {
   row(id, 'testo su superficie', t.fg, t.surface, 4.5);
   for (const [k, v] of Object.entries(t.code)) row(id, `codice: ${k}`, v, t.surface, 4.5);
   row(id, 'struttura (non testo)', t.struct, t.bg, 3);
+  // Imported essay charts and boxes (F1b) sit on the surface colour.
+  row(id, 'secondario su superficie', t.muted, t.surface, 4.5);
+  row(id, 'evidenziazione su superfic.', t.hi, t.surface, 4.5);
+  row(id, 'struttura su superficie', t.struct, t.surface, 3);
 }
 console.log(failed ? `\n${failed} coppie sotto soglia.` : '\nTutte le coppie rispettano la soglia.');
 process.exit(failed ? 1 : 0);

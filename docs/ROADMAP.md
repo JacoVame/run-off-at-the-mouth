@@ -50,11 +50,13 @@ Stima: 4–6 gg (di cui buona parte già fatta).
 | F1-1 | Pipeline MD → statico con KaTeX a build time e Shiki | DONE | `prova-formule.md` costruito e verificato in Chrome |
 | F1-2 | Tre temi, contrasto WCAG AA | DONE | `scripts/check-contrast.mjs` verde (CI `test.yml`) |
 | F1-3 | Feed RSS e sitemap | DONE | `feed.xml`, `sitemap-index.xml` generati dal build |
-| F1-4 | Lighthouse accessibilità ≥ 95 | DONE *(parziale)* | 100/100 su `/`, `/esplora/`, `/leggi/` in locale, 2026-11-29. **Non misurato** sulla pagina articolo con KaTeX né su dati reali |
-| F1-5 | Budget JS ≤ 50 KB gzip sulla pagina articolo | **NOT-DONE** | non misurato sulla pagina articolo |
-| F1-6 | 3 articoli reali pubblicati | **NOT-DONE** | 0 articoli: serve contenuto dell'autore |
+| F1-4 | Lighthouse accessibilità ≥ 95 | DONE | 100/100 su `/`, `/esplora/`, `/leggi/` (2026-11-29) e sulle pagine dei 3 saggi reali (Lighthouse 12.8.2, in locale, 2026-12-01). Non misurato su una pagina con formule KaTeX: nessun articolo reale ne usa |
+| F1-5 | Budget JS ≤ 50 KB gzip sulla pagina articolo | DONE | 0 byte di JS esterno; JS inline 763 B (411 B gzip) sulle pagine dei saggi, 2026-12-01 |
+| F1-6 | 3 articoli reali pubblicati | **NOT-DONE** | 2 su 3 pubblicati (Il vuoto, Il terzo mondo); Riemann in bozza per decisione dell'autore (F1b) |
 
 **Gate:** F1-4 esteso alla pagina articolo, F1-5 misurato, F1-6 soddisfatto.
+
+**F1b · Import dei tre saggi — `IN CORSO`.** Spec: `docs/spec/F1b-essay-import.md`. 11 criteri su 12 PASS. Manca F1b-5: vuoi le parolacce originali in Il vuoto, ma il bundle ricevuto le ha già sostituite; serve il tuo testo originale come nuovo bundle. Riemann resta in bozza finché non lo sistemi.
 
 ### F2 · Relazioni — `IN CORSO` (anticipata)
 **Obiettivo:** `/esplora` mostra come gli articoli si richiamano, con misure dichiarate.
@@ -126,6 +128,9 @@ Niente blocchi del copia-incolla lato client (rompono l'accessibilità e si aggi
 - **2026-11-29** — F4a: le pagine ufficiali dei fornitori (OpenAI, Anthropic, Google, Common Crawl, Apple, Meta) non sono raggiungibili dal proxy della sessione; i nomi dei crawler vengono dai risultati di ricerca sui domini ufficiali. Da rileggere direttamente appena possibile.
 - **2026-11-29** — Il proxy della sessione non permette di cancellare branch remoti: `ccr-f8d4a9f1-h09g9z` va cancellato dall'autore su GitHub dopo il merge.
 - **2026-11-30** — F4a: licenza CC BY-NC-ND 4.0 senza nome dell'autore, perché nel repo non ce n'è uno dichiarato e l'agente non lo deduce; l'attribuzione oggi rimanda al sito.
+- **2026-12-01** — F1b: i bundle avevano le parolacce già sostituite (CHANGELOG di Il vuoto, punto 4), mentre la spec parlava di parole con asterischi; l'autore vuole le parole originali. L'agente non le ricostruisce: serve il testo originale.
+- **2026-12-01** — F1b: le etichette delle illustrazioni di Il vuoto erano sotto AA già nel sorgente (3,45–4,48:1); corrette solo via CSS con un colore della stessa tavolozza (≥ 4,96:1).
+- **2026-12-01** — F1b: firma «Vame» nel colophon del Terzo mondo: è il primo nome d'autore presente nei contenuti; l'attribuzione della licenza resta comunque una tua decisione.
 
 ---
 
