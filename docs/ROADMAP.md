@@ -132,6 +132,9 @@ Niente blocchi del copia-incolla lato client (rompono l'accessibilità e si aggi
 - **2026-12-01** — F1b: le etichette delle illustrazioni di Il vuoto erano sotto AA già nel sorgente (3,45–4,48:1); corrette solo via CSS con un colore della stessa tavolozza (≥ 4,96:1).
 - **2026-12-01** — F1b: firma «Vame» nel colophon del Terzo mondo: è il primo nome d'autore presente nei contenuti; l'attribuzione della licenza resta comunque una tua decisione.
 - **2026-12-01** — F1b: spettrogramma del Terzo mondo convertito in WebP lossless su decisione dell'autore: 1,06 MB → 376 KB, pixel identici (verificato con differenza d'immagine nulla).
+- **2026-12-01** — F0: certificato bloccato; sbloccato dall'autore rimuovendo e reinserendo il dominio personalizzato (procedura della documentazione GitHub). Dopo: HTTPS su `www` 200, apex 301 → `www`.
+- **2026-12-01** — F0: `Test-Site.ps1` segnalava sull'apex «Operation is not valid due to the current state of the object», l'unico controllo che riceve un 3xx. Sostituito `Invoke-WebRequest -MaximumRedirection 0` con `HttpClient`: l'apex ora risulta 301. Non è dimostrato che la causa fosse solo lo script, perché nel frattempo il certificato può essersi completato.
+- **2026-12-01** — F0: `Test-Dns.ps1` ora controlla anche AAAA (nessuno) e CAA (apex senza vincoli; `www` eredita via CNAME il CAA di `github.io`, che include `letsencrypt.org`). Resta un solo errore: `http://www` risponde 200 senza redirect, quindi *Enforce HTTPS* non è ancora attivo.
 
 ---
 
