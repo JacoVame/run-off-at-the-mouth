@@ -15,7 +15,7 @@ Fonte dell'architettura: `docs/ARCHITETTURA.md` (v0.3). Metodo: una fase = un ob
 
 | Milestone | Significato | Fasi | Stato |
 |---|---|---|---|
-| **M1 · Online** | Il sito risponde in HTTPS su `www.gagliano.dev` | F0 | IN CORSO (2 criteri NOT-DONE) |
+| **M1 · Online** | Il sito risponde in HTTPS su `www.gagliano.dev` | F0 | **DONE** (2026-12-01) |
 | **M2 · Si legge** | 3 articoli veri, pubblicabili e leggibili bene | F1 | IN CORSO |
 | **M3 · Si esplora** | La mappa ha materia da misurare | F2 | IN CORSO (codice fatto, contenuto no) |
 | **M4 · Si dialoga** | Reazioni e commenti pre-moderati | F3 | NON INIZIATA |
@@ -27,7 +27,7 @@ Percorso critico: **M1 → articoli veri → M3 → M4**. La mappa (F2) è già 
 
 ## 2. Fasi
 
-### F0 · Fondamenta — `IN CORSO`
+### F0 · Fondamenta — `DONE`
 **Obiettivo:** `https://www.gagliano.dev` serve il sito in HTTPS, con deploy automatico.
 Stima: 0,5–1 gg + attesa DNS/certificato.
 
@@ -36,10 +36,10 @@ Stima: 0,5–1 gg + attesa DNS/certificato.
 | F0-1 | Repo `jacovame/run-off-at-the-mouth` con deploy da push su `main` | DONE | workflow `deploy.yml` presente; push 73a9f9e su main |
 | F0-2 | Record DNS (4 A apex, CNAME `www`, TXT verifica) | DONE | screenshot Squarespace dell'autore, 2026-11-29 |
 | F0-3 | Ultimo deploy verde | DONE | *Deploy to GitHub Pages* run #11 `success` su `06cfa01` (main), 2026-11-29 22:21 UTC: [actions/runs/46317246735](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/46317246735); letto via API GitHub dall'agente |
-| F0-4 | Certificato emesso ed *Enforce HTTPS* attivo | **NOT-DONE** | non verificabile dall'ambiente agente (sito irraggiungibile da qui) |
-| F0-5 | Workflow *Verify domain* verde | **NOT-DONE** | ultimo esito noto: rosso (certificato assente) |
+| F0-4 | Certificato emesso ed *Enforce HTTPS* attivo | DONE | *Verify domain* run #6 su `117bae0`, 2026-12-01: `https://www` 200, `http://www` 301 → `https://www`, apex 301 → `https://www`, 404 reale ([run](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/46632179686)); *Enforce HTTPS* attivato dall'autore |
+| F0-5 | Workflow *Verify domain* verde | DONE | run #6, `success`, 11/11 controlli (DNS A, CNAME, AAAA, CAA; HTTPS, redirect, 404) ([run](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/46632179686)) |
 
-**Gate:** F0-4, F0-5 verificati dall'autore da browser. Azione: Settings → Pages → *Check again* → *Enforce HTTPS*, poi *Run workflow* su Verify domain.
+**Gate:** superato il 2026-12-01 ([Verify domain #6](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/46632179686)). Il workflow resta attivo ogni lunedì come controllo di salute.
 
 ### F1 · Lettura — `IN CORSO`
 **Obiettivo:** un articolo si scrive in Markdown e si pubblica leggibile, con formule e codice, in tre temi.
@@ -135,6 +135,7 @@ Niente blocchi del copia-incolla lato client (rompono l'accessibilità e si aggi
 - **2026-12-01** — F0: certificato bloccato; sbloccato dall'autore rimuovendo e reinserendo il dominio personalizzato (procedura della documentazione GitHub). Dopo: HTTPS su `www` 200, apex 301 → `www`.
 - **2026-12-01** — F0: `Test-Site.ps1` segnalava sull'apex «Operation is not valid due to the current state of the object», l'unico controllo che riceve un 3xx. Sostituito `Invoke-WebRequest -MaximumRedirection 0` con `HttpClient`: l'apex ora risulta 301. Non è dimostrato che la causa fosse solo lo script, perché nel frattempo il certificato può essersi completato.
 - **2026-12-01** — F0: `Test-Dns.ps1` ora controlla anche AAAA (nessuno) e CAA (apex senza vincoli; `www` eredita via CNAME il CAA di `github.io`, che include `letsencrypt.org`). Resta un solo errore: `http://www` risponde 200 senza redirect, quindi *Enforce HTTPS* non è ancora attivo.
+- **2026-12-01** — F0 chiusa: *Enforce HTTPS* attivato dall'autore; *Verify domain* #6 verde 11/11 ([run](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/46632179686)). M1 raggiunta.
 
 ---
 
