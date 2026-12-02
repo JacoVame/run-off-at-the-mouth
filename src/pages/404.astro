@@ -1,11 +1,28 @@
 ---
 import Base from '../layouts/Base.astro';
+import PostCard from '../components/PostCard.astro';
+import { getPublishedPosts } from '../lib/posts';
+
+// Review F4b, step 5: a way out (N1) and the latest posts (N3).
+const latest = (await getPublishedPosts()).slice(0, 3);
 ---
 
 <Base title="Pagina non trovata">
   <div class="measure">
-  <h1>Questa pagina non esiste (ancora)</h1>
-  <p class="lede">Può succedere: una mappa ha sempre zone non ancora esplorate.</p>
-  <p><a href="/">Torna alla soglia</a></p>
+  <h1>Questa pagina non esiste</h1>
+  <p class="lede">Qui non c'è niente. Ma qualche pagina più in là, sì.</p>
+  <p class="more">
+    <a href="/">Torna all'inizio</a>
+    <a href="/leggi/">Tutti gli articoli</a>
+    <a href="/esplora/">La mappa</a>
+  </p>
+  {
+    latest.length > 0 && (
+      <section class="latest" aria-labelledby="ultimi">
+        <h2 id="ultimi">Ultimi articoli</h2>
+        {latest.map((p) => <PostCard post={p} heading="h3" />)}
+      </section>
+    )
+  }
   </div>
 </Base>

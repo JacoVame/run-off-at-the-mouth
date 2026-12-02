@@ -1,6 +1,6 @@
 # Phase spec: F4b · Site review, page by page
 
-Status: IN PROGRESS   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-02
+Status: DONE (5 steps; concept pages deferred until the first concept exists)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-02
 
 ## Objective (one sentence)
 Review every page with the author, one step at a time, and apply only the decisions the author takes on structure, copy, header and footer.
@@ -60,6 +60,16 @@ One step per page or shared area. For each point the agent shows the current sta
 | E7 | Panel «Prova» | Hidden with E2, returns above the threshold | DONE |
 
 **Step 4 closed 2026-12-02.**
+
+## Step 5 · 404 — author decisions (2026-12-02)
+| # | Point | Decision | Status |
+|---|---|---|---|
+| N1 | «Torna alla soglia» | «Torna all'inizio» + «Tutti gli articoli» + «La mappa» | DONE |
+| N2 | Filler metaphor | Sentence 3: «Qui non c'è niente. Ma qualche pagina più in là, sì.» | DONE |
+| N3 | No content | Latest 3 posts (same cards as the home) | DONE |
+| N4 | «(ancora)» in the title | «Questa pagina non esiste» | DONE |
+
+**Step 5 closed 2026-12-02. Review complete.** Concept pages (`/c/…`) not reviewed: none exists yet.
 
 ## Findings log (append-only, dated)
 - 2026-12-02: `check-dist` footer attribution check updated from «Testi di Jacob Vame» to «© Jacob Vame» (F2). The feed keeps `<copyright>Testi di Jacob Vame …`.

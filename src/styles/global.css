@@ -117,13 +117,13 @@ h2 { font-size: 1.35rem; margin-top: 2.2rem; }
 .card :is(h2, h3) { margin: 0 0 0.25rem; font-size: 1.2rem; }
 .card :is(h2, h3) a { color: var(--fg); text-decoration: none; }
 .card :is(h2, h3) a:hover { color: var(--link); text-decoration: underline; }
-.meta { color: var(--muted); font-size: 0.85rem; }
+.meta { color: var(--muted); font-size: 0.85rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.4rem; }
 .card .tags { color: var(--muted); font-size: 0.85rem; margin: 0 0 0.35rem; }
 .group .card:last-child { border-bottom: 0; }
 .group h2 { margin: 2rem 0 0; padding-bottom: 0.35rem; border-bottom: 2px solid var(--rule); }
 .group h2 .count { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); font-weight: 400; vertical-align: middle; margin-left: 0.35rem; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.badge { white-space: nowrap; display: inline-block; font-size: 0.72rem; border: 1px solid var(--rule); border-radius: 999px; padding: 0.08rem 0.6rem; margin-left: 0.4rem; color: var(--muted); }
+.badge { white-space: nowrap; display: inline-block; font-size: 0.72rem; border: 1px solid var(--rule); border-radius: 999px; padding: 0.08rem 0.6rem; margin-left: 0; color: var(--muted); }
 .empty { border: 1px dashed var(--rule); border-radius: 0.75rem; padding: 1.25rem; color: var(--muted); }
 ul.related, section.related ul { padding-left: 1.2rem; }
 .related li { margin: 0.35rem 0; }
@@ -175,7 +175,7 @@ ul.related, section.related ul { padding-left: 1.2rem; }
 .series-label { margin: 0 0 0.4rem; font-family: var(--mono); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; }
 .series-label a { color: var(--hi); text-decoration: none; }
 .series-label a:hover { text-decoration: underline; }
-.meta .updated { margin-left: 0.25rem; }
+.meta .updated { margin-left: -0.1rem; }
 .post-tags { margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--rule); color: var(--muted); font-size: 0.9rem; }
 .post-tags .label { font-family: var(--mono); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; margin-right: 0.4rem; }
 .next-reads { margin-top: 2.5rem; }
