@@ -11,7 +11,7 @@ interface Props {
   title?: string;
   description?: string;
 }
-const { title, description = 'Voli pindarici, con metodo. Matematica, filosofia, scienza e musica, raccontati senza fretta.' } = Astro.props;
+const { title, description = 'Voli pindarici, con metodo. Scrivo di numeri, suoni e programmi, e di quello che hanno in comune quando li si guarda abbastanza da vicino.' } = Astro.props;
 const fullTitle = title ? `${title} · Run off at the mouth` : 'Run off at the mouth';
 const canonical = new URL(Astro.url.pathname, Astro.site);
 ---

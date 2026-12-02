@@ -16,10 +16,12 @@ One step per page or shared area. For each point the agent shows the current sta
 | F1 | Motto shown twice on the home | Motto only in the footer, emphasised above the license line | DONE |
 | F2 | Long license sentence on every page | `© Jacob Vame · CC BY-NC-ND 4.0 · niente tracciamento, niente cookie` | DONE |
 | P1 | Home shows no article | Latest 5 posts, then «Tutti gli articoli (n)» and «La mappa delle idee» | DONE |
-| P2 | Lede no longer describes the site (software articles) | Agent proposes three sentences; author chooses | OPEN |
+| P2 | Lede no longer describes the site (software articles) | Sentence 3 of 3 proposed: «Scrivo di numeri, suoni e programmi, e di quello che hanno in comune quando li si guarda abbastanza da vicino.» Also used in the default meta description | DONE |
 | P3 | «Leggi» card contradicts the Leggi page order | Cards removed (superseded by P1) | DONE |
 | P4 | Generic landing-page pattern | Kicker «Voli pindarici, con metodo» becomes the subtitle; no hover lift | DONE |
-| P5 | Decoration on mobile | Desktop unchanged; three mobile mock-ups for the author | OPEN |
+| P5 | Decoration on mobile | Option B of three mock-ups: 5.5rem emblem beside the title below 56rem; hero capped at 38rem on tablets. Desktop unchanged | DONE |
+
+**Step 1 closed 2026-12-02.**
 
 ## Findings log (append-only, dated)
 - 2026-12-02: `check-dist` footer attribution check updated from «Testi di Jacob Vame» to «© Jacob Vame» (F2). The feed keeps `<copyright>Testi di Jacob Vame …`.
