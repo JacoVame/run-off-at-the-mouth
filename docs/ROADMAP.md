@@ -153,6 +153,11 @@ Niente blocchi del copia-incolla lato client (rompono l'accessibilità e si aggi
 
 - **2026-12-02** — Riemann v2 importato con lo stesso convertitore F1b e pubblicato con data 25 novembre (decisione dell'autore). Il testo è identico al bundle (`check-dist`); 0 overflow nei 3 temi a 1280 e 390 px. I 5 PNG del bundle non sono usati dall'HTML (che ha i suoi 10 SVG) e non sono stati importati.
 - **2026-12-02** — Bug dei minuti di lettura: `readingMinutes` contava come parole il markup dei saggi importati, compresi gli SVG inline. Riemann risultava di 173 minuti invece di circa 25; Il vuoto passa da 11 a 9 minuti, Il terzo mondo da 16 a 15. Ora si contano solo le parole visibili (`visibleText`); il codice resta conteggiato. Gulpease esclude anche SVG, style e script, e i valori dei due saggi già online non cambiano (63 e 58).
+- **2026-12-02** — Calendario di novembre (opzione B scelta dall'autore): un pezzo ogni 5 giorni, alternando saggio e articolo. Il terzo mondo passa dal 13 al **5**, Il vuoto dal 22 al **15**, Riemann resta il **25**. I nuovi: *Lo stesso fiume, due volte* il **20**, *Il test che deve poter fallire* il **30**; l'idempotenza (il **10**) aspetta il bundle per il blog.
+- **2026-12-02** — Importati i due articoli Markdown con `scripts/import-article.py`. Il corpo è identico al bundle tranne due cambiamenti meccanici, verificati con `diff`: tolta la riga `# Titolo`, e l'immagine trasformata in `<img>` con dimensioni intrinseche. Tag riscritti nel formato dei saggi, per decisione dell'autore.
+- **2026-12-02** — Due difetti di resa trovati sugli articoli nuovi e corretti per tutto il sito:
+  1. Le URL lunghe nelle fonti facevano sbordare la pagina da mobile, fino a 297 px. Ora `.prose a` va a capo, come già facevano i saggi.
+  2. Le legature del font mono trasformavano `>=` in `≥` e `=>` in `⇒` dentro il codice, proprio nell'articolo sul confine `>`/`>=`. Ora le legature sono disattivate in `code`, `pre`, `kbd` e `samp`.
 - **2026-12-02** — F1c: `publishedAt` non decideva la visibilità; ora sì, con un deploy giornaliero. La documentazione di GitHub sui cron non è raggiungibile da qui (F1c-9 resta NOT-DONE).
 
 ---
