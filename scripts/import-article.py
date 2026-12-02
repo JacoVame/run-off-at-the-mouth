@@ -67,7 +67,9 @@ body = re.sub(r'!\[([^\]]+)\]\(([^)\s]+)\)', img, body)
 
 q = lambda s: json.dumps(s, ensure_ascii=False)
 head = ['---', f'title: {q(fm["title"])}', f'description: {q(fm["description"])}', f'publishedAt: {fm["publishedAt"]}',
-        f'draft: {str(fm["draft"]).lower()}', f'level: {fm["level"]}', f'tags: [{", ".join(q(t) for t in fm["tags"])}]', '---', '']
+        f'draft: {str(fm["draft"]).lower()}', f'level: {fm["level"]}', f'tags: [{", ".join(q(t) for t in fm["tags"])}]',
+        *(['relates:'] + [f'  - {{ to: {r["to"]}, type: {r["type"]} }}' for r in fm['relates']] if fm.get('relates') else []),
+        '---', '']
 dest = os.path.join(root, 'src', 'content', 'posts', f'{slug}.md')
 open(dest, 'w', encoding='utf-8').write('\n'.join(head) + body)
 print(f'{slug}: {len(body)} chars, images -> public/img/{slug}/ ({len(os.listdir(out_dir))})')

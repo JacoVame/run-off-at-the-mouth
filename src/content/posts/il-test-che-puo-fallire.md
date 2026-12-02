@@ -5,6 +5,8 @@ publishedAt: 2026-11-30
 draft: false
 level: tecnico
 tags: ["il trucco sul tavolo", "mutation testing", "test", "falsificabilità", "Popper", "code coverage", "C#", "Java", "Rust"]
+relates:
+  - { to: il-terzo-mondo, type: analogo }
 ---
 *Il trucco sul tavolo · mutation testing, o come sabotare la propria macchina*
 

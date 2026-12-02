@@ -135,18 +135,22 @@ export function spreadActivation(adj: Adj, sources: string[], opts: SpreadOption
 
 // ---------------------------------------------------------------------------------------------
 // Topological order (Kahn, 1962). `prereqs` are pairs [prerequisite, dependent].
-// Deterministic: among available nodes, the smallest id goes first.
+// Deterministic: among available nodes, `before` decides (default: smallest id first).
 // ---------------------------------------------------------------------------------------------
 export type TopoResult = { ok: true; order: string[] } | { ok: false; stuck: string[] };
 
-export function topoOrder(nodes: string[], prereqs: [string, string][]): TopoResult {
+export function topoOrder(
+  nodes: string[],
+  prereqs: [string, string][],
+  before: (a: string, b: string) => number = (a, b) => (a < b ? -1 : a > b ? 1 : 0),
+): TopoResult {
   const indeg = new Map<string, number>(nodes.map((n) => [n, 0]));
   const out = new Map<string, string[]>(nodes.map((n) => [n, []]));
   for (const [a, b] of prereqs) {
     out.get(a)!.push(b);
     indeg.set(b, indeg.get(b)! + 1);
   }
-  const ready = nodes.filter((n) => indeg.get(n) === 0).sort();
+  const ready = nodes.filter((n) => indeg.get(n) === 0).sort(before);
   const order: string[] = [];
   while (ready.length) {
     const n = ready.shift()!;
@@ -155,7 +159,7 @@ export function topoOrder(nodes: string[], prereqs: [string, string][]): TopoRes
       indeg.set(m, indeg.get(m)! - 1);
       if (indeg.get(m) === 0) {
         ready.push(m);
-        ready.sort();
+        ready.sort(before);
       }
     }
   }

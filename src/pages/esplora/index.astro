@@ -9,10 +9,24 @@ const { nodes, edges, stats, suggestions, view } = map;
 const byId = new Map(nodes.map((n) => [n.id, n]));
 const COLORS = ['var(--face1)', 'var(--face2)', 'var(--face3)', 'var(--link)', 'var(--hi)', 'var(--struct)'];
 const color = (c: number) => COLORS[c % COLORS.length];
-const radius = (pr: number) => 9 + pr * 13;
+// Below the threshold the measures are noise (review F4b, E2): uniform size and colour, no metrics, no panel.
+const M = stats.meaningful;
+const radius = (pr: number) => (M ? 9 + pr * 13 : 12);
+const fill = (c: number) => (M ? color(c) : 'var(--link)');
 // Labels near the edges lean inward so they are never clipped; very long titles are shortened (full title in the tooltip).
 const anchor = (x: number) => (x > view.w * 0.72 ? 'end' : x < view.w * 0.28 ? 'start' : 'middle');
-const short = (t: string) => (t.length > 28 ? t.slice(0, 27).trimEnd() + '…' : t);
+// Long titles wrap on two balanced lines instead of being cut (review F4b, E5); full title also in <title>.
+const lines = (t: string): string[] => {
+  if (t.length <= 24) return [t];
+  const w = t.split(' ');
+  let best = [t], score = Infinity;
+  for (let i = 1; i < w.length; i++) {
+    const a = w.slice(0, i).join(' '), b = w.slice(i).join(' ');
+    const sc = Math.max(a.length, b.length);
+    if (sc < score) { score = sc; best = [a, b]; }
+  }
+  return best.map((l) => (l.length > 34 ? l.slice(0, 33).trimEnd() + '…' : l));
+};
 const postNodes = nodes.filter((n) => n.kind === 'post').sort((a, b) => a.readOrder! - b.readOrder!);
 const conceptNodes = nodes.filter((n) => n.kind === 'concept').sort((a, b) => b.pagerank - a.pagerank);
 const edgeLabel = (e: { type: string; derived: boolean }) => (e.derived ? 'tag in comune' : e.type === 'about' ? 'parla di' : e.type);
@@ -45,15 +59,7 @@ const json = JSON.stringify({ nodes, edges, spread: SPREAD_DEFAULTS }).replace(/
         <p class="empty measure">Nessun articolo pubblicato ancora: la mappa si disegna man mano che gli articoli si richiamano tra loro.</p>
       ) : (
         <>
-          {!stats.meaningful && (
-            <p class="note measure">
-              Con {stats.nodes} {stats.nodes === 1 ? 'nodo' : 'nodi'} le misure strutturali (centralità, comunità) non
-              significano ancora nulla: servono almeno {MIN_NODES_FOR_METRICS} nodi collegati (articoli e concetti). Le mostro comunque, ma prendetele
-              per quello che sono.
-            </p>
-          )}
-
-          <div class="map-grid">
+          <div class:list={['map-grid', { solo: !M }]}>
             <figure class="map">
               <svg
                 id="map-svg"
@@ -78,26 +84,34 @@ const json = JSON.stringify({ nodes, edges, spread: SPREAD_DEFAULTS }).replace(/
                   {nodes.map((n) => (
                     <a href={n.href} data-id={n.id} data-kind={n.kind} class:list={['node', n.kind]}>
                       {n.kind === 'post' ? (
-                        <circle cx={n.x} cy={n.y} r={radius(n.pagerank)} style={`fill:${color(n.community)}`} />
+                        <circle cx={n.x} cy={n.y} r={radius(n.pagerank)} style={`fill:${fill(n.community)}`} />
                       ) : (
                         <polygon
                           points={`${n.x},${n.y - radius(n.pagerank) * 1.3} ${n.x + radius(n.pagerank) * 1.3},${n.y} ${n.x},${n.y + radius(n.pagerank) * 1.3} ${n.x - radius(n.pagerank) * 1.3},${n.y}`}
-                          style={`fill:${color(n.community)}`}
+                          style={`fill:${fill(n.community)}`}
                         />
                       )}
                       <title>{n.title}</title>
-                      <text x={n.x} y={n.y + radius(n.pagerank) * (n.kind === 'post' ? 1 : 1.3) + 24} text-anchor={anchor(n.x)}>{short(n.title)}</text>
+                      <text x={n.x} y={n.y + radius(n.pagerank) * (n.kind === 'post' ? 1 : 1.3) + 24} text-anchor={anchor(n.x)}>{lines(n.title).map((l, i) => <tspan x={n.x} dy={i === 0 ? 0 : '1.15em'}>{l}</tspan>)}</text>
                     </a>
                   ))}
                 </g>
               </svg>
-              <figcaption>
-                Dimensione = quanto un articolo è raggiunto dagli altri (PageRank). Colore = gruppo tematico trovato dal
-                calcolo (Louvain). Cerchio = articolo, rombo = concetto di cui parlano gli articoli. Tratteggiato = legame dedotto da tag in comune, non scritto da me.
-              </figcaption>
+              {M ? (
+                <figcaption>
+                  Dimensione = quanto un articolo è raggiunto dagli altri (PageRank). Colore = gruppo tematico trovato dal
+                  calcolo (Louvain). Cerchio = articolo, rombo = concetto di cui parlano gli articoli. Tratteggiato = legame dedotto da tag in comune, non scritto da me.
+                </figcaption>
+              ) : (
+                <figcaption>
+                  Cerchio = articolo. Linea continua = legame scritto da me; tratteggiata = legame dedotto dai tag in comune.
+                  Quando la mappa avrà almeno {MIN_NODES_FOR_METRICS} nodi ci saranno anche i rombi dei concetti di cui parlano gli articoli,
+                  la dimensione di ogni nodo (quanto è raggiunto dagli altri) e i colori dei gruppi tematici, con le misure e gli esperimenti qui accanto.
+                </figcaption>
+              )}
             </figure>
 
-            <aside class="panel" aria-live="polite">
+            {M && <aside class="panel" aria-live="polite">
               <div class="js-only tools">
                 <h2>Prova</h2>
                 <fieldset>
@@ -115,14 +129,14 @@ const json = JSON.stringify({ nodes, edges, spread: SPREAD_DEFAULTS }).replace(/
                 </fieldset>
               </div>
               <noscript><p class="hint">Cammino più breve e propagazione richiedono JavaScript. L'elenco qui sotto no.</p></noscript>
-            </aside>
+            </aside>}
           </div>
 
           <section class="measure">
             <h2>Da dove cominciare</h2>
             <p>
               L'ordine di lettura è un ordinamento topologico (Kahn): ogni articolo che <em>estende</em> o <em>applica</em> un
-              altro viene dopo di lui. A parità, ordine alfabetico: è deterministico.
+              altro viene dopo di lui. A parità, dal più vecchio.
             </p>
           </section>
 
@@ -136,9 +150,9 @@ const json = JSON.stringify({ nodes, edges, spread: SPREAD_DEFAULTS }).replace(/
                   <th scope="col">Livello</th>
                   <th scope="col">Min</th>
                   <th scope="col" title="Indice Gulpease, 0-100: più alto = frasi e parole più corte">Gulpease</th>
-                  <th scope="col" title="Quanto è raggiunto dagli altri, 0-1">PageRank</th>
-                  <th scope="col" title="Quanto fa da ponte tra gruppi, 0-1">Ponte</th>
-                  <th scope="col">Gruppo</th>
+                  {M && <th scope="col" title="Quanto è raggiunto dagli altri, 0-1">PageRank</th>}
+                  {M && <th scope="col" title="Quanto fa da ponte tra gruppi, 0-1">Ponte</th>}
+                  {M && <th scope="col">Gruppo</th>}
                 </tr>
               </thead>
               <tbody>
@@ -149,9 +163,9 @@ const json = JSON.stringify({ nodes, edges, spread: SPREAD_DEFAULTS }).replace(/
                     <td>{n.label}</td>
                     <td>{n.minutes}</td>
                     <td>{n.gulpease ?? '—'}</td>
-                    <td>{n.pagerank.toFixed(2)}</td>
-                    <td>{n.betweenness.toFixed(2)}</td>
-                    <td><span class="dot" style={`background:${color(n.community)}`}></span> {n.community + 1}</td>
+                    {M && <td>{n.pagerank.toFixed(2)}</td>}
+                    {M && <td>{n.betweenness.toFixed(2)}</td>}
+                    {M && <td><span class="dot" style={`background:${color(n.community)}`}></span> {n.community + 1}</td>}
                   </tr>
                 ))}
               </tbody>
@@ -210,7 +224,7 @@ const json = JSON.stringify({ nodes, edges, spread: SPREAD_DEFAULTS }).replace(/
                 ))}
               </ul>
             )}
-            <p class="hint">{statsLine}</p>
+            <p class="hint">{M ? statsLine : `${plural(stats.posts, 'articolo', 'articoli')} · ${stats.edges} legami (${stats.authoredEdges} scritti a mano) · le misure compaiono da ${MIN_NODES_FOR_METRICS} nodi in su`}</p>
           </section>
 
           {import.meta.env.DEV && suggestions.length > 0 && (
@@ -276,7 +290,8 @@ const json = JSON.stringify({ nodes, edges, spread: SPREAD_DEFAULTS }).replace(/
 <style>
   .explore { display: grid; gap: 1.75rem; }
   .map-grid { display: grid; gap: 1.5rem; grid-template-columns: minmax(0, 1fr); }
-  @media (min-width: 62rem) { .map-grid { grid-template-columns: minmax(0, 1fr) 19rem; align-items: start; } }
+  @media (min-width: 62rem) { .map-grid:not(.solo) { grid-template-columns: minmax(0, 1fr) 19rem; align-items: start; } }
+  .map-grid.solo { max-width: 52rem; }
   .map { margin: 0; background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 0.5rem; }
   .map svg { display: block; width: 100%; height: auto; }
   .map figcaption { color: var(--muted); font-size: 0.85rem; padding: 0.5rem 0.75rem 0.5rem; }
@@ -321,7 +336,7 @@ const json = JSON.stringify({ nodes, edges, spread: SPREAD_DEFAULTS }).replace(/
   interface E { a: string; b: string; type: string; distance: number; derived: boolean }
   const raw = document.getElementById('map-data');
   const svg = document.getElementById('map-svg');
-  if (raw && svg) {
+  if (raw && svg && document.getElementById('path-from')) {
     const { nodes, edges, spread } = JSON.parse(raw.textContent || '{}') as { nodes: N[]; edges: E[]; spread: { decay: number; steps: number; threshold: number } };
     const byId = new Map(nodes.map((n) => [n.id, n]));
     const adj: Adj = new Map(nodes.map((n) => [n.id, []]));

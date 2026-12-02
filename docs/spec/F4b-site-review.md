@@ -48,6 +48,17 @@ One step per page or shared area. For each point the agent shows the current sta
 
 **Step 3 closed 2026-12-02.**
 
+## Step 4 · Esplora — author decisions (2026-12-02)
+| # | Point | Decision | Status |
+|---|---|---|---|
+| E1 | Lede with generated-text pattern and «voi» | Agent proposes three sentences; author chooses | OPEN |
+| E2 | Measures flagged as meaningless | Below `MIN_NODES_FOR_METRICS` (6 nodes): no warning box, no PageRank/Ponte/Gruppo columns, no panel, uniform node size and colour; one line «le misure compaiono da 6 nodi in su». Everything returns automatically above the threshold | DONE |
+| E3 | No authored relation | Author approved: `lo-stesso-fiume` → `il-vuoto-ha-un-brutto-carattere` (`cita`, explicit link in the text); `il-test-che-puo-fallire` → `il-terzo-mondo` (`analogo`, both discuss Popper; type chosen by the agent, open to change). Third candidate (mutation testing → Riemann via Lean) withdrawn: no such passage in the text (agent's earlier grep matched «boolean») | DONE (2 of 3) |
+| E4 | Reading order ties alphabetical | Ties: oldest first, then id (`topoOrder` takes a comparator; test added) | DONE |
+| E5 | Truncated map labels | Two balanced lines, no ellipsis up to 34 chars per line | DONE |
+| E6 | Legend explains absent shapes | Below the threshold: what is on the map now + «ci saranno» for diamonds, size, colours | DONE |
+| E7 | Panel «Prova» | Hidden with E2, returns above the threshold | DONE |
+
 ## Findings log (append-only, dated)
 - 2026-12-02: `check-dist` footer attribution check updated from «Testi di Jacob Vame» to «© Jacob Vame» (F2). The feed keeps `<copyright>Testi di Jacob Vame …`.
 - 2026-12-02: shared `PostCard` component for home and `/leggi/`; dates formatted in Europe/Rome.
