@@ -252,6 +252,19 @@ Nota Cloudflare D1: dal 1 settembre 2026 il free tier blocca le query oltre i li
 
 GitHub Actions: build Astro → test API → immagine container → deploy SSH/Compose sul VPS → `POST /admin/reindex`. Rollback = tag precedente dell'immagine.
 
+### 6.6 Pubblicazione programmata (F1c, 2026-12-02)
+
+Spec: `docs/spec/F1c-scheduled-publication.md`.
+
+- **Regola.** Un articolo è visibile se ha `draft: false` e la data di `publishedAt` cade **oggi o prima**. Le date si confrontano come giorni di calendario di `Europe/Rome`, non come istanti in UTC. Il confronto sta in `src/lib/schedule.ts` (funzioni pure, testate in `tests/schedule.test.ts`).
+- **Un solo punto di accesso.** Pagine, feed, sitemap, `/leggi/` e `/esplora/` passano tutti da `getPublishedPosts()` (`src/lib/posts.ts`). Prima del suo giorno un articolo programmato non compare da nessuna parte e la sua URL risponde con la 404 del sito.
+- **Legami verso un articolo programmato.** Restano nascosti finché il target non esce (decisione dell'autore), con una riga `[pubblicazione]` nel log del build. Un legame verso una bozza o verso un articolo inesistente fa fallire il build.
+- **Sviluppo locale.** Con `astro dev` gli articoli programmati si vedono come le bozze.
+- **Anteprima.** `PUBLISH_AS_OF=AAAA-MM-GG npx astro build` costruisce il sito come apparirà quel giorno. La variabile si legge in un solo punto e non va mai impostata nei workflow; un valore non valido fa fallire il build.
+- **Build programmato.** `deploy.yml` ha un trigger `schedule` con cron `10 5 * * *`, cioè le 05:10 UTC: le 06:10 a Roma d'inverno e le 07:10 d'estate. Ricostruisce e pubblica ogni giorno.
+- **Ripiego.** Se un'esecuzione programmata non parte o arriva tardi: Actions → *Deploy to GitHub Pages* → *Run workflow* (`workflow_dispatch`).
+- **Limiti di GitHub sui workflow programmati** (ritardi, sospensione dopo periodi di inattività del repository, esecuzione solo sul ramo di default): **da documentare con fonte**. La documentazione ufficiale (docs.github.com) non era raggiungibile dalla sessione del 2026-12-02, quindi qui non riporto nulla a memoria (criterio F1c-9 NOT-DONE).
+
 ---
 
 ## 7. Roadmap a fasi (con Definition of Done)

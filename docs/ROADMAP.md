@@ -58,6 +58,14 @@ Stima: 4–6 gg (di cui buona parte già fatta).
 
 **F1b · Import dei tre saggi — `DONE`.** Spec: `docs/spec/F1b-essay-import.md`. 12 criteri su 12 PASS. Parolacce originali di Il vuoto ripristinate nelle due citazioni, come deciso dall'autore. Riemann resta in bozza finché non lo sistemi (per questo F1-6 è ancora 2/3).
 
+**F1c · Pubblicazione programmata — `IN CORSO` (9/11).** Spec: `docs/spec/F1c-scheduled-publication.md`. Un articolo con `draft: false` e una data futura resta invisibile finché a Roma non arriva quel giorno; ogni giorno alle 05:10 UTC un deploy programmato lo pubblica.
+
+| # | Criterio | Stato |
+|---|---|---|
+| F1c-1…7, 10, 11 | Regola, test, assenza e comparsa dell'articolo, legami nascosti, un solo accesso, workflow | DONE (evidenze nella spec) |
+| F1c-8 | Un'esecuzione programmata pubblica davvero il sito | **NOT-DONE**: serve la prima esecuzione dopo il merge |
+| F1c-9 | Limiti dei cron di GitHub documentati con fonte | **NOT-DONE**: docs.github.com non è raggiungibile dalla sessione. Il ripiego manuale (*Run workflow*) è documentato |
+
 ### F2 · Relazioni — `IN CORSO` (anticipata)
 **Obiettivo:** `/esplora` mostra come gli articoli si richiamano, con misure dichiarate.
 Stima: 3–5 gg. Spec: `docs/spec/F2-relazioni.md`.
@@ -142,6 +150,8 @@ Niente blocchi del copia-incolla lato client (rompono l'accessibilità e si aggi
   3. **Etichette della mappa illeggibili da mobile.** Erano di circa 5 px a schermo e ora sono di circa 11–12 px a 390 px (font in unità del viewBox: 22, che diventano 38 sotto i 40rem).
 
   Le osservazioni editoriali emerse dalla stessa review (testo da modello generico, impaginazione) restano in attesa delle decisioni dell'autore.
+
+- **2026-12-02** — F1c: `publishedAt` non decideva la visibilità; ora sì, con un deploy giornaliero. La documentazione di GitHub sui cron non è raggiungibile da qui (F1c-9 resta NOT-DONE).
 
 ---
 
