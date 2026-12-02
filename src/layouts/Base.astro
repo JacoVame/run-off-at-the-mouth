@@ -14,6 +14,7 @@ interface Props {
 const { title, description = 'Voli pindarici, con metodo. Scrivo di numeri, suoni e programmi, e di quello che hanno in comune quando li si guarda abbastanza da vicino.' } = Astro.props;
 const fullTitle = title ? `${title} · Run off at the mouth` : 'Run off at the mouth';
 const canonical = new URL(Astro.url.pathname, Astro.site);
+const path = Astro.url.pathname; // active nav item (review F4b, L5)
 ---
 
 <!doctype html>
@@ -59,8 +60,8 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
           <span>Run off at the mouth</span>
         </a>
         <nav aria-label="Principale">
-          <a href="/leggi/">Leggi</a>
-          <a href="/esplora/">Esplora</a>
+          <a href="/leggi/" aria-current={path === '/leggi/' ? 'page' : undefined}>Leggi</a>
+          <a href="/esplora/" aria-current={path === '/esplora/' ? 'page' : undefined}>Esplora</a>
           <ThemeSwitcher />
         </nav>
       </div>

@@ -38,6 +38,16 @@ export async function getPublishedPosts(): Promise<Post[]> {
   return out.sort((a, b) => b.data.publishedAt.getTime() - a.data.publishedAt.getTime());
 }
 
+/**
+ * Series ("rubriche") shown as separate groups on /leggi/ (review F4b, L1). A post belongs to a series
+ * when it carries the series tag; everything else is an essay. The tag stays the single source of truth.
+ */
+export const SERIES = [{ tag: 'il trucco sul tavolo', title: 'Il trucco sul tavolo' }] as const;
+export const seriesOf = (p: Post) => SERIES.find((s) => p.data.tags.includes(s.tag));
+
+/** Up to `n` tags to show on a card, the series tag excluded (review F4b, L4). */
+export const cardTags = (p: Post, n = 3) => p.data.tags.filter((t) => !SERIES.some((s) => s.tag === t)).slice(0, n);
+
 /** Estimated reading time in minutes (~200 words/min, minimum 1). */
 export function readingMinutes(post: Post): number {
   return Math.max(1, Math.round(wordCount(post.body ?? '') / 200));

@@ -23,6 +23,18 @@ One step per page or shared area. For each point the agent shows the current sta
 
 **Step 1 closed 2026-12-02.**
 
+## Step 2 · Leggi — author decisions (2026-12-02)
+| # | Point | Decision | Status |
+|---|---|---|---|
+| L1 | Same list as the home | Grouped by type: «Saggi», then «Il trucco sul tavolo». Membership comes from the existing series tag (`SERIES` in `src/lib/posts.ts`), no schema change | DONE |
+| L2 | Lede explains the badges | Removed | DONE |
+| L3 | Page title «Leggi» | «Tutti gli articoli» (menu keeps «Leggi») | DONE |
+| L4 | Tags invisible | 3 tags per card on this page, series tag excluded | DONE |
+| L5 | Menu does not show the current page | Active item underlined, `aria-current="page"`; site-wide | DONE |
+| L6 | Narrow column on desktop | Kept for consistency | DONE (no change) |
+
+**Step 2 closed 2026-12-02.**
+
 ## Findings log (append-only, dated)
 - 2026-12-02: `check-dist` footer attribution check updated from «Testi di Jacob Vame» to «© Jacob Vame» (F2). The feed keeps `<copyright>Testi di Jacob Vame …`.
 - 2026-12-02: shared `PostCard` component for home and `/leggi/`; dates formatted in Europe/Rome.
