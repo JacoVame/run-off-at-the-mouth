@@ -38,6 +38,8 @@ code, pre, .mono, .badge, .kicker, .type {
   font-feature-settings: "calt", "liga";
   hyphens: none;
 }
+/* Code shows the characters actually typed: no programming ligatures (>= must not become ≥, => must not become ⇒). */
+code, pre, kbd, samp { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
 
 .skip { position: absolute; left: -999px; }
 .skip:focus { left: 1rem; top: 1rem; background: var(--surface); color: var(--fg); padding: 0.5rem 1rem; z-index: 10; }
@@ -111,6 +113,7 @@ ul.related, section.related ul { padding-left: 1.2rem; }
 /* ---------- Reading ("prose") ---------- */
 .prose { font-size: 1rem; }
 .prose p, .prose li { hyphens: auto; }
+.prose a { overflow-wrap: anywhere; } /* bare URLs in source lists must wrap on phones */
 .prose > * + * { margin-top: 1.1em; }
 .prose h2 { margin-top: 2.2em; }
 .prose h3 { font-size: 1.1rem; margin-top: 1.8em; }
