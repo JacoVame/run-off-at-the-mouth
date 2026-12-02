@@ -44,7 +44,7 @@ One step per page or shared area. For each point the agent shows the current sta
 | A4 | Update date only in the text | Optional `updatedAt` in the schema (must not precede `publishedAt`, build fails otherwise); shown as «· aggiornato il …». Riemann: 2026-12-02, from its kicker | DONE |
 | A5 | No menu item active on articles | «Leggi» underlined (`aria-current="true"`) | DONE |
 | A6 | Copy button on code blocks | Inline script only on pages with fenced code (essays unchanged: no extra script) | DONE |
-| A7 | Narrow column on desktop | Mock-ups at 585 (now), 720, 775 px and 775 px with larger text, with measured characters per line | OPEN |
+| A7 | Narrow column on desktop | 775 px (~70%) with body text 1.12rem on article pages only, ≥62rem (72-75 chars per line). Right margin: three mock-ups (A table of contents, B tessellation watermark filling with reading progress, C both) | DONE (margin OPEN) |
 
 ## Findings log (append-only, dated)
 - 2026-12-02: `check-dist` footer attribution check updated from «Testi di Jacob Vame» to «© Jacob Vame» (F2). The feed keeps `<copyright>Testi di Jacob Vame …`.

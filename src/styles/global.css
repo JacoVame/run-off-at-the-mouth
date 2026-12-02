@@ -147,6 +147,12 @@ ul.related, section.related ul { padding-left: 1.2rem; }
 .prose pre { overflow-x: auto; padding: 1rem; border-radius: 0.6rem; border: 1px solid var(--rule); font-size: 0.85rem; line-height: 1.55; }
 .prose pre code { background: none; border: 0; padding: 0; font-size: inherit; }
 
+/* Article column on desktop (review F4b, A7): ~70% of the content area, body text 1.12rem (~72-75 chars per line). */
+@media (min-width: 62rem) {
+  .measure-article { max-width: 775px; }
+  .measure-article .prose { font-size: 1.12rem; }
+}
+
 /* Article page furniture (review F4b, step 3) */
 .series-label { margin: 0 0 0.4rem; font-family: var(--mono); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; }
 .series-label a { color: var(--hi); text-decoration: none; }

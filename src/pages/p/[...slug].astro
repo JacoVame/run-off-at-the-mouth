@@ -25,7 +25,7 @@ const hasCode = /^```/m.test(post.body ?? '');
 ---
 
 <Base title={post.data.title} description={post.data.description}>
-  <div class="measure">
+  <div class="measure measure-article">
   <article>
     <p class="series-label"><a href={`/leggi/#${group.id}`}>{group.label}</a></p>
     <h1>{post.data.title}</h1>
