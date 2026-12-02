@@ -49,29 +49,39 @@ code, pre, kbd, samp { font-variant-ligatures: none; font-feature-settings: "lig
 .measure { max-width: var(--measure); }
 
 header.site { border-bottom: 1px solid var(--rule); }
-.bar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; padding-top: 1rem; padding-bottom: 1rem; }
-a.brand { display: inline-flex; align-items: center; gap: 0.6rem; font-weight: 700; text-decoration: none; color: var(--fg); letter-spacing: 0.005em; }
+.bar { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; padding-top: 1rem; padding-bottom: 1rem; }
+a.brand { min-width: 0; display: inline-flex; align-items: center; gap: 0.6rem; font-weight: 700; text-decoration: none; color: var(--fg); letter-spacing: 0.005em; }
 .mark { width: 1.5rem; height: 1.5rem; }
-nav { display: flex; align-items: center; gap: 1.25rem; }
+nav { display: flex; align-items: center; gap: 1.25rem; flex: none; }
+a.brand span { line-height: 1.15; } /* on narrow screens the name wraps to two lines instead of being cut */
+@media (max-width: 36rem) {
+  nav { gap: 0.6rem; }
+  nav a { font-size: 0.7rem; letter-spacing: 0.02em; }
+  .theme-switch { padding: 0.2rem; }
+  .theme-switch .name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  a.brand { font-size: 0.88rem; gap: 0.35rem; }
+  .mark { width: 1.25rem; height: 1.25rem; }
+  .bar { gap: 0.5rem; }
+}
 nav a { font-family: var(--mono); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; text-decoration: none; color: var(--fg); padding: 0.25rem 0; border-bottom: 2px solid transparent; }
 nav a:hover { border-bottom-color: var(--link); }
 
 main { padding: 2.5rem 0 4rem; }
-footer.site { border-top: 1px solid var(--rule); color: var(--muted); font-size: 0.85rem; padding: 1.5rem 0 3rem; }
-.motto { font-style: italic; color: var(--muted); }
+footer.site { border-top: 1px solid var(--rule); color: var(--muted); font-size: 0.85rem; padding: 2rem 0 3rem; }
+footer.site .motto { font-style: italic; color: var(--fg); font-size: 1.35rem; line-height: 1.3; margin: 0 0 0.75rem; letter-spacing: 0.005em; }
+footer.site .license { margin: 0; }
 
-/* Theme switcher (visible only with JS: it needs it) */
+/* Theme switcher: one button cycling the themes, named (visible only with JS: it needs it) */
 .js-only { display: none; }
 .js .js-only { display: inline-flex; }
-.theme-switch { gap: 0.4rem; align-items: center; margin-left: 0.25rem; }
-.theme-switch button { all: unset; cursor: pointer; border-radius: 999px; padding: 3px; box-sizing: content-box; line-height: 0; }
-.theme-switch button span {
-  display: block; width: 1.15rem; height: 1.15rem; border-radius: 50%;
-  background: conic-gradient(var(--s1) 0 33.4%, var(--s2) 0 66.7%, var(--s3) 0);
-  border: 2px solid var(--rule);
-}
-.theme-switch button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--link); }
-.theme-switch button:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+.theme-switch { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: 0.45rem;
+  font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.04em; color: var(--muted);
+  border: 1px solid var(--rule); border-radius: 999px; padding: 0.2rem 0.6rem 0.2rem 0.25rem; }
+.js .theme-switch.js-only { display: inline-flex; }
+.theme-switch:hover { color: var(--fg); border-color: var(--link); }
+.theme-switch:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+.theme-switch .swatch { display: block; width: 1.15rem; height: 1.15rem; border-radius: 50%; flex: none;
+  background: conic-gradient(var(--s1) 0 33.4%, var(--s2) 0 66.7%, var(--s3) 0); }
 
 h1 { font-size: clamp(2rem, 5vw, 3rem); margin: 0 0 0.6rem; }
 h2 { font-size: 1.35rem; margin-top: 2.2rem; }
@@ -89,22 +99,18 @@ h2 { font-size: 1.35rem; margin-top: 2.2rem; }
   .hero-art { height: auto; aspect-ratio: 1 / 1; }
 }
 
-.doors { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); margin-top: 2rem; }
-.door {
-  display: block; padding: 1.25rem 1.4rem; background: var(--surface); border: 1px solid var(--rule); border-radius: 0.75rem;
-  text-decoration: none; color: var(--fg); transition: border-color 0.15s, transform 0.15s, box-shadow 0.2s;
-}
-.door:hover { border-color: var(--link); transform: translateY(-2px); box-shadow: 0 0 28px -10px var(--glow); }
-.door strong { display: block; font-size: 1.25rem; margin-bottom: 0.2rem; }
-.door span { color: var(--muted); font-size: 0.95rem; }
-@media (prefers-reduced-motion: reduce) { .door { transition: none; } .door:hover { transform: none; } }
+.subtitle { font-size: 1.2rem; font-style: italic; color: var(--fg); margin: -0.2rem 0 0.8rem; }
+.latest { margin-top: 2rem; }
+.latest h2 { font-size: 0.8rem; font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 0 0 0.25rem; }
+.latest .card:last-of-type { border-bottom: 0; }
+.more { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; margin-top: 0.5rem; }
 
 .card { padding: 1.1rem 0; border-bottom: 1px solid var(--rule); }
-.card h2 { margin: 0 0 0.25rem; font-size: 1.2rem; }
-.card h2 a { color: var(--fg); text-decoration: none; }
-.card h2 a:hover { color: var(--link); text-decoration: underline; }
+.card :is(h2, h3) { margin: 0 0 0.25rem; font-size: 1.2rem; }
+.card :is(h2, h3) a { color: var(--fg); text-decoration: none; }
+.card :is(h2, h3) a:hover { color: var(--link); text-decoration: underline; }
 .meta { color: var(--muted); font-size: 0.85rem; }
-.badge { font-size: 0.72rem; border: 1px solid var(--rule); border-radius: 999px; padding: 0.08rem 0.6rem; margin-left: 0.4rem; color: var(--muted); }
+.badge { white-space: nowrap; display: inline-block; font-size: 0.72rem; border: 1px solid var(--rule); border-radius: 999px; padding: 0.08rem 0.6rem; margin-left: 0.4rem; color: var(--muted); }
 .empty { border: 1px dashed var(--rule); border-radius: 0.75rem; padding: 1.25rem; color: var(--muted); }
 ul.related, section.related ul { padding-left: 1.2rem; }
 .related li { margin: 0.35rem 0; }

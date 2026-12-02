@@ -42,7 +42,7 @@ for (const f of html) {
   if (!src.includes(`<link rel="license" href="${LICENSE_URL}"`)) fail(`license: ${f} lacks <link rel="license">`);
   const footer = src.slice(src.lastIndexOf('<footer'));
   if (!new RegExp(`<a rel="license" href="${LICENSE_URL}"`).test(footer)) fail(`license: ${f} footer lacks the license link`);
-  if (!footer.includes(`Testi di ${AUTHOR}`)) fail(`license: ${f} footer lacks the attribution name`);
+  if (!footer.includes(`© ${AUTHOR}`)) fail(`license: ${f} footer lacks the attribution name`); // footer wording: review 2026-12-02, F2
 }
 
 // 2. Article pages carry a machine-readable publication date.

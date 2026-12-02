@@ -1,37 +1,36 @@
 ---
 import { THEMES, THEME_ORDER } from '../styles/tokens';
+// One button that cycles through the themes and names the active one (author decision H1, review 2026-12-02).
+const themes = THEME_ORDER.map((id) => ({ id, label: THEMES[id].label, s1: THEMES[id].face1, s2: THEMES[id].face2, s3: THEMES[id].face3 }));
 ---
 
-<div class="theme-switch js-only" role="group" aria-label="Tema dei colori">
-  {
-    THEME_ORDER.map((id) => (
-      <button
-        type="button"
-        data-theme-choice={id}
-        aria-label={`Tema ${THEMES[id].label}`}
-        title={THEMES[id].label}
-        aria-pressed="false"
-      >
-        <span style={`--s1:${THEMES[id].face1};--s2:${THEMES[id].face2};--s3:${THEMES[id].face3}`}></span>
-      </button>
-    ))
-  }
-</div>
+<button type="button" class="theme-switch js-only" data-themes={JSON.stringify(themes)} aria-live="polite">
+  <span class="swatch" aria-hidden="true"></span>
+  <span class="name"></span>
+</button>
 
 <script>
+  interface T { id: string; label: string; s1: string; s2: string; s3: string }
   const root = document.documentElement;
   const dark = matchMedia('(prefers-color-scheme: dark)');
-  const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-theme-choice]'));
-
-  const current = () => root.dataset.theme ?? (dark.matches ? 'neon-viola' : 'ambra');
-  const sync = () => {
-    const c = current();
-    for (const b of buttons) b.setAttribute('aria-pressed', String(b.dataset.themeChoice === c));
-  };
-
-  for (const b of buttons) {
-    b.addEventListener('click', () => {
-      const id = b.dataset.themeChoice!;
+  const btn = document.querySelector<HTMLButtonElement>('.theme-switch');
+  if (btn) {
+    const themes = JSON.parse(btn.dataset.themes || '[]') as T[];
+    const swatch = btn.querySelector<HTMLElement>('.swatch')!;
+    const name = btn.querySelector<HTMLElement>('.name')!;
+    const current = () => root.dataset.theme ?? (dark.matches ? 'neon-viola' : 'ambra');
+    const sync = () => {
+      const i = Math.max(0, themes.findIndex((t) => t.id === current()));
+      const t = themes[i];
+      const next = themes[(i + 1) % themes.length];
+      swatch.style.cssText = `--s1:${t.s1};--s2:${t.s2};--s3:${t.s3}`;
+      name.textContent = t.label;
+      btn.setAttribute('aria-label', `Tema: ${t.label}. Passa a ${next.label}`);
+      btn.title = `Passa a ${next.label}`;
+    };
+    btn.addEventListener('click', () => {
+      const i = Math.max(0, themes.findIndex((t) => t.id === current()));
+      const id = themes[(i + 1) % themes.length].id;
       root.dataset.theme = id;
       try {
         localStorage.setItem('theme', id); // user preference only, no tracking
@@ -40,7 +39,7 @@ import { THEMES, THEME_ORDER } from '../styles/tokens';
       }
       sync();
     });
+    dark.addEventListener('change', sync);
+    sync();
   }
-  dark.addEventListener('change', sync);
-  sync();
 </script>
