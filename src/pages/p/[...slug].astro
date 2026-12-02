@@ -3,7 +3,8 @@ import { render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import 'katex/dist/katex.min.css'; // loaded only on article pages
 import '../../styles/essays.css'; // imported essays (F1b), article pages only
-import { getPublishedPosts, getConcepts, LEVEL_LABEL, readingMinutes } from '../../lib/posts';
+import { getPublishedPosts, getConcepts, groupOf, sameGroup, LEVEL_LABEL, readingMinutes } from '../../lib/posts';
+import PostCard from '../../components/PostCard.astro';
 
 export async function getStaticPaths() {
   const posts = await getPublishedPosts();
@@ -11,21 +12,26 @@ export async function getStaticPaths() {
   const conceptById = new Map((await getConcepts()).map((c) => [c.id, c]));
   return posts.map((post) => ({
     params: { slug: post.id },
-    props: { post, byId, conceptById },
+    props: { post, byId, conceptById, others: sameGroup(posts, post) },
   }));
 }
 
-const { post, byId, conceptById } = Astro.props;
+const { post, byId, conceptById, others } = Astro.props;
 const { Content } = await render(post);
-const fmt = new Intl.DateTimeFormat('it-IT', { dateStyle: 'long' });
+const fmt = new Intl.DateTimeFormat('it-IT', { dateStyle: 'long', timeZone: 'Europe/Rome' });
+const group = groupOf(post);
+// Copy buttons only where there is fenced code (review F4b, A6); essays carry no script beyond the site's own.
+const hasCode = /^```/m.test(post.body ?? '');
 ---
 
 <Base title={post.data.title} description={post.data.description}>
   <div class="measure">
   <article>
+    <p class="series-label"><a href={`/leggi/#${group.id}`}>{group.label}</a></p>
     <h1>{post.data.title}</h1>
     <p class="meta">
       <time datetime={post.data.publishedAt.toISOString()}>{fmt.format(post.data.publishedAt)}</time>
+      {post.data.updatedAt && <span class="updated">· aggiornato il <time datetime={post.data.updatedAt.toISOString()}>{fmt.format(post.data.updatedAt)}</time></span>}
       <span class="badge">{LEVEL_LABEL[post.data.level]}</span>
       <span class="badge">{readingMinutes(post)} min</span>
     </p>
@@ -60,6 +66,35 @@ const fmt = new Intl.DateTimeFormat('it-IT', { dateStyle: 'long' });
         </section>
       )
     }
+
+    {post.data.tags.length > 0 && <p class="post-tags"><span class="label">Argomenti</span> {post.data.tags.join(' · ')}</p>}
   </article>
+
+  <section class="next-reads" aria-label="Altre letture">
+    {others.length > 0 && (
+      <>
+        <h2 id="altri">{group.id === 'saggi' ? 'Altri saggi' : `Ancora da «${group.title}»`}</h2>
+        {others.map((p) => <PostCard post={p} heading="h3" />)}
+      </>
+    )}
+    <p class="back"><a href="/leggi/">← Tutti gli articoli</a></p>
+  </section>
   </div>
+  {hasCode && (
+    <script is:inline>
+      // Copy button on code blocks (review F4b, A6). Uses the Clipboard API only on user click.
+      document.querySelectorAll('.prose pre').forEach(function (pre) {
+        if (!navigator.clipboard) return;
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'copy-code'; b.textContent = 'Copia';
+        b.setAttribute('aria-label', 'Copia il codice');
+        b.addEventListener('click', function () {
+          navigator.clipboard.writeText(pre.innerText.replace(/\n$/, '')).then(function () {
+            b.textContent = 'Copiato'; setTimeout(function () { b.textContent = 'Copia'; }, 1500);
+          });
+        });
+        pre.classList.add('has-copy'); pre.append(b);
+      });
+    </script>
+  )}
 </Base>

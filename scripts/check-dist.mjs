@@ -109,7 +109,7 @@ for (const [slug, want] of Object.entries(ESSAYS)) {
   try { src = readFileSync(page, 'utf8'); } catch { continue; } // draft: not published, nothing to check
   essaysChecked++;
   const start = src.indexOf('<div class="essay');
-  const endRel = src.slice(start).search(/<section class="related"|<\/article>/);
+  const endRel = src.slice(start).search(/<section class="related"|<p class="post-tags"|<\/article>/); // page furniture after the essay is not author text
   const essay = src.slice(start, start + endRel);
   const expected = readFileSync(join('tests', 'fixtures', 'essays', `${slug}.txt`), 'utf8').trim();
   const got = visible(essay);

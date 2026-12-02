@@ -65,7 +65,7 @@ a.brand span { line-height: 1.15; } /* on narrow screens the name wraps to two l
 }
 nav a { font-family: var(--mono); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; text-decoration: none; color: var(--fg); padding: 0.25rem 0; border-bottom: 2px solid transparent; }
 nav a:hover { border-bottom-color: var(--link); }
-nav a[aria-current="page"] { border-bottom-color: var(--hi); }
+nav a[aria-current] { border-bottom-color: var(--hi); } /* "page" on the section page, "true" inside it (articles) */
 
 main { padding: 2.5rem 0 4rem; }
 footer.site { border-top: 1px solid var(--rule); color: var(--muted); font-size: 0.85rem; padding: 2rem 0 3rem; }
@@ -146,6 +146,23 @@ ul.related, section.related ul { padding-left: 1.2rem; }
 .prose :not(pre) > code { font-size: 0.85em; background: var(--surface); border: 1px solid var(--rule); padding: 0.08em 0.35em; border-radius: 0.3em; }
 .prose pre { overflow-x: auto; padding: 1rem; border-radius: 0.6rem; border: 1px solid var(--rule); font-size: 0.85rem; line-height: 1.55; }
 .prose pre code { background: none; border: 0; padding: 0; font-size: inherit; }
+
+/* Article page furniture (review F4b, step 3) */
+.series-label { margin: 0 0 0.4rem; font-family: var(--mono); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; }
+.series-label a { color: var(--hi); text-decoration: none; }
+.series-label a:hover { text-decoration: underline; }
+.meta .updated { margin-left: 0.25rem; }
+.post-tags { margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--rule); color: var(--muted); font-size: 0.9rem; }
+.post-tags .label { font-family: var(--mono); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; margin-right: 0.4rem; }
+.next-reads { margin-top: 2.5rem; }
+.next-reads h2 { margin: 0 0 0.25rem; font-size: 1.1rem; }
+.next-reads .card:last-of-type { border-bottom: 0; }
+.next-reads .back { margin-top: 1rem; }
+.prose pre.has-copy { position: relative; padding-top: 2.4rem; } /* room for the copy button above the first line */
+.copy-code { position: absolute; top: 0.45rem; right: 0.45rem; font: 0.7rem var(--mono); color: var(--muted); background: var(--surface);
+  border: 1px solid var(--rule); border-radius: 0.35rem; padding: 0.15rem 0.5rem; cursor: pointer; opacity: 0.85; }
+.copy-code:hover, .copy-code:focus-visible { color: var(--fg); border-color: var(--link); opacity: 1; }
+.copy-code:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
 
 /* Long formulas scroll instead of breaking the layout */
 .katex-display { overflow-x: auto; overflow-y: hidden; padding: 0.25rem 0; }
