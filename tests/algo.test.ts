@@ -129,3 +129,12 @@ test('gulpease: testo troppo corto -> null; codice e formule esclusi', () => {
   const con = gulpease(prosa + '\n```js\nconst x = 1; const y = 2;\n```\n$$x^2+y^2=z^2$$')!;
   assert.equal(base.words, con.words);
 });
+
+test('topoOrder: a custom tie-break (e.g. oldest first) decides among available nodes, prerequisites still win', () => {
+  const date: Record<string, number> = { a: 3, b: 1, c: 2 };
+  const by = (x: string, y: string) => date[x] - date[y];
+  const free = topoOrder(['a', 'b', 'c'], [], by);
+  assert.deepEqual(free.ok && free.order, ['b', 'c', 'a']);
+  const withPrereq = topoOrder(['a', 'b', 'c'], [['a', 'b']], by);
+  assert.deepEqual(withPrereq.ok && withPrereq.order, ['c', 'a', 'b']);
+});

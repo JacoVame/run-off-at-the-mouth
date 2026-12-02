@@ -11,9 +11,10 @@ interface Props {
   title?: string;
   description?: string;
 }
-const { title, description = 'Voli pindarici, con metodo. Matematica, filosofia, scienza e musica, raccontati senza fretta.' } = Astro.props;
+const { title, description = 'Voli pindarici, con metodo. Scrivo di numeri, suoni e programmi, e di quello che hanno in comune quando li si guarda abbastanza da vicino.' } = Astro.props;
 const fullTitle = title ? `${title} · Run off at the mouth` : 'Run off at the mouth';
 const canonical = new URL(Astro.url.pathname, Astro.site);
+const path = Astro.url.pathname; // active nav item (review F4b, L5)
 ---
 
 <!doctype html>
@@ -59,8 +60,8 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
           <span>Run off at the mouth</span>
         </a>
         <nav aria-label="Principale">
-          <a href="/leggi/">Leggi</a>
-          <a href="/esplora/">Esplora</a>
+          <a href="/leggi/" aria-current={path === '/leggi/' ? 'page' : path.startsWith('/p/') ? 'true' : undefined}>Leggi</a>
+          <a href="/esplora/" aria-current={path === '/esplora/' ? 'page' : undefined}>Esplora</a>
           <ThemeSwitcher />
         </nav>
       </div>
@@ -70,9 +71,8 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     </main>
     <footer class="site">
       <div class="wrap">
-        <p>Senza scopo di lucro, solo divulgazione. Nessun tracciamento, nessun cookie.</p>
-        <p class="license">Testi di {AUTHOR} con licenza <a rel="license" href={LICENSE.url} title={LICENSE.nameIt}>{LICENSE.short}</a>: puoi condividerli citando la fonte, senza modificarli e senza scopo commerciale.</p>
         <p class="motto">più potenti del continuo</p>
+        <p class="license">© {AUTHOR} · <a rel="license" href={LICENSE.url} title={LICENSE.nameIt}>{LICENSE.short}</a> · niente tracciamento, niente cookie</p>
       </div>
     </footer>
   </body>

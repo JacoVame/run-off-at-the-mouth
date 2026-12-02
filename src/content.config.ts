@@ -29,6 +29,8 @@ const posts = defineCollection({
     title: z.string().min(3),
     description: z.string().min(10).max(200),
     publishedAt: z.coerce.date(),
+    // Optional: last substantive revision, shown next to the date (review F4b, A4). Must not precede publishedAt.
+    updatedAt: z.coerce.date().optional(),
     draft: z.boolean().default(false),
     // Reading depth, shown to the reader before they commit.
     level: z.enum(['per-chiunque', 'scavare', 'tecnico']).default('per-chiunque'),

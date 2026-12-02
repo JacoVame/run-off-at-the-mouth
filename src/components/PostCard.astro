@@ -1,0 +1,18 @@
+---
+import { cardTags, LEVEL_LABEL, readingMinutes, type Post } from '../lib/posts';
+interface Props { post: Post; heading?: 'h2' | 'h3'; tags?: boolean }
+const { post: p, heading: H = 'h2', tags = false } = Astro.props;
+const fmt = new Intl.DateTimeFormat('it-IT', { dateStyle: 'long', timeZone: 'Europe/Rome' });
+const shown = tags ? cardTags(p) : [];
+---
+
+<article class="card">
+  <H><a href={`/p/${p.id}/`}>{p.data.title}</a></H>
+  {shown.length > 0 && <p class="tags"><span class="sr-only">Argomenti: </span>{shown.join(' · ')}</p>}
+  <p>{p.data.description}</p>
+  <p class="meta">
+    <time datetime={p.data.publishedAt.toISOString()}>{fmt.format(p.data.publishedAt)}</time>
+    <span class="badge">{LEVEL_LABEL[p.data.level]}</span>
+    <span class="badge">{readingMinutes(p)} min</span>
+  </p>
+</article>

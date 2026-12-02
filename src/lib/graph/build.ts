@@ -78,7 +78,9 @@ export async function buildMap(): Promise<MapData> {
   for (const p of posts)
     for (const r of p.data.relates)
       if ((PREREQUISITE_TYPES as readonly string[]).includes(r.type)) prereqs.push([r.to, p.id]);
-  const topo = topoOrder(posts.map((p) => p.id), prereqs);
+  // Ties (no prerequisite between them): oldest first, then id (review F4b, E4).
+  const when = new Map(posts.map((p) => [p.id, p.data.publishedAt.getTime()]));
+  const topo = topoOrder(posts.map((p) => p.id), prereqs, (a, b) => when.get(a)! - when.get(b)! || (a < b ? -1 : a > b ? 1 : 0));
   if (!topo.ok) {
     throw new Error(`[ordine di lettura] ciclo di prerequisiti tra: ${topo.stuck.join(', ')}. Un articolo non può richiedere sé stesso.`);
   }

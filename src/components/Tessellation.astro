@@ -9,8 +9,10 @@ interface Props {
   r?: number;
   seed?: number;
   class?: string;
+  /** One <g> per cube with data-o = rank by distance from the centre (0 = centre), for progressive reveal. */
+  perCube?: boolean;
 }
-const { cols = 13, rows = 15, r = 30, seed = 11, class: cls } = Astro.props;
+const { cols = 13, rows = 15, r = 30, seed = 11, class: cls, perCube = false } = Astro.props;
 
 function mulberry32(a: number) {
   return () => {
@@ -44,6 +46,7 @@ const FACES: [number, number, number][] = [
 const BUCKETS = 4;
 const OPACITY = [0.2, 0.38, 0.62, 0.92];
 const paths: Record<string, string> = {}; // key: `${colour}|${bucket}`
+const cubes: { d: number; faces: { d: string; colour: number }[]; opacity: number }[] = [];
 const cx0 = W / 2;
 const cy0 = H / 2;
 const maxD = Math.hypot(cx0, cy0);
@@ -56,13 +59,17 @@ for (let row = 0; row < rows; row++) {
     if (rand() > 1 - Math.pow(d, 2.2) * 0.85) continue; // hole
     const shift = rand() < Math.pow(d, 1.5) * 0.6 ? (rand() < 0.5 ? 1 : 2) : 0; // flip the illusion
     const bucket = Math.min(BUCKETS - 1, Math.floor((1 - d) * BUCKETS));
+    const faces: { d: string; colour: number }[] = [];
     for (let k = 0; k < 3; k++) {
       const colour = ((k + shift) % 3) + 1;
       const [a, b, c] = FACES[k];
       const pts = [[cx, cy], vert(cx, cy, a), vert(cx, cy, b), vert(cx, cy, c)];
+      const dPath = 'M' + pts.map((p) => `${f(p[0])} ${f(p[1])}`).join('L') + 'Z';
       const key = `${colour}|${bucket}`;
-      paths[key] = (paths[key] ?? '') + 'M' + pts.map((p) => `${f(p[0])} ${f(p[1])}`).join('L') + 'Z';
+      paths[key] = (paths[key] ?? '') + dPath;
+      faces.push({ d: dPath, colour });
     }
+    cubes.push({ d, faces, opacity: OPACITY[bucket] });
   }
 }
 const entries = Object.entries(paths).map(([key, d]) => {
@@ -80,8 +87,17 @@ const entries = Object.entries(paths).map(([key, d]) => {
   role="presentation"
 >
   {
-    entries.map((e) => (
-      <path d={e.d} fill={`var(--face${e.colour})`} opacity={e.opacity} stroke="var(--bg)" stroke-width="1.2" stroke-linejoin="round" />
-    ))
+    perCube
+      ? cubes
+          .slice()
+          .sort((x, y) => x.d - y.d)
+          .map((c, i) => (
+            <g data-o={i} opacity={c.opacity}>
+              {c.faces.map((fc) => <path d={fc.d} fill={`var(--face${fc.colour})`} stroke="var(--bg)" stroke-width="1.2" stroke-linejoin="round" />)}
+            </g>
+          ))
+      : entries.map((e) => (
+          <path d={e.d} fill={`var(--face${e.colour})`} opacity={e.opacity} stroke="var(--bg)" stroke-width="1.2" stroke-linejoin="round" />
+        ))
   }
 </svg>

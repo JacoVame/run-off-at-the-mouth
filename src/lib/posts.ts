@@ -15,6 +15,11 @@ const warned = new Set<string>(); // getPublishedPosts runs once per page: log e
  */
 export async function getPublishedPosts(): Promise<Post[]> {
   const all = await getCollection('posts');
+  for (const p of all) {
+    if (p.data.updatedAt && p.data.updatedAt < p.data.publishedAt) {
+      throw new Error(`[date] "${p.id}": updatedAt (${postDay(p.data.updatedAt)}) è precedente a publishedAt (${postDay(p.data.publishedAt)}).`);
+    }
+  }
   const state = new Map(all.map((p) => [p.id, publicationState(p.data, BUILD_DAY)]));
   const visible = all.filter((p) => import.meta.env.DEV || state.get(p.id) === 'published');
   const ids = new Set(visible.map((p) => p.id));
@@ -36,6 +41,28 @@ export async function getPublishedPosts(): Promise<Post[]> {
     return relates.length === p.data.relates.length ? p : { ...p, data: { ...p.data, relates } };
   });
   return out.sort((a, b) => b.data.publishedAt.getTime() - a.data.publishedAt.getTime());
+}
+
+/**
+ * Series ("rubriche") shown as separate groups on /leggi/ (review F4b, L1). A post belongs to a series
+ * when it carries the series tag; everything else is an essay. The tag stays the single source of truth.
+ */
+export const SERIES = [{ tag: 'il trucco sul tavolo', title: 'Il trucco sul tavolo' }] as const;
+export const seriesOf = (p: Post) => SERIES.find((s) => p.data.tags.includes(s.tag));
+
+/** Up to `n` tags to show on a card, the series tag excluded (review F4b, L4). */
+export const cardTags = (p: Post, n = 3) => p.data.tags.filter((t) => !SERIES.some((s) => s.tag === t)).slice(0, n);
+
+/** Group of a post for labels and links: its series, or the essays (review F4b, A1/A2). */
+export function groupOf(p: Post): { id: string; title: string; label: string } {
+  const s = seriesOf(p);
+  return s ? { id: s.tag.replace(/\s+/g, '-'), title: s.title, label: s.title } : { id: 'saggi', title: 'Saggi', label: 'Saggio' };
+}
+
+/** Up to `n` other posts of the same group, newest first (input already sorted). */
+export function sameGroup(all: Post[], p: Post, n = 3): Post[] {
+  const g = groupOf(p).id;
+  return all.filter((q) => q.id !== p.id && groupOf(q).id === g).slice(0, n);
 }
 
 /** Estimated reading time in minutes (~200 words/min, minimum 1). */

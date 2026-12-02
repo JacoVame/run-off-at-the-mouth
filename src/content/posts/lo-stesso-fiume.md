@@ -5,6 +5,8 @@ publishedAt: 2026-11-20
 draft: false
 level: tecnico
 tags: ["il trucco sul tavolo", "LINQ", "esecuzione differita", "iteratori", "C#", "Java", "Rust", "Eraclito", "verità vacua"]
+relates:
+  - { to: il-vuoto-ha-un-brutto-carattere, type: cita }
 ---
 *Il trucco sul tavolo · esecuzione differita in C#, Java e Rust, con Eraclito che non l'ha mai detto*
 

@@ -1,26 +1,36 @@
 ---
 import Base from '../layouts/Base.astro';
 import Tessellation from '../components/Tessellation.astro';
+import PostCard from '../components/PostCard.astro';
+import { getPublishedPosts } from '../lib/posts';
+
+// Home shows the latest posts first (review 2026-12-02, P1): a first visit must land on content.
+const LATEST = 5;
+const posts = await getPublishedPosts();
+const latest = posts.slice(0, LATEST);
 ---
 
 <Base>
   <section class="hero">
     <div class="hero-text">
-      <p class="kicker">Voli pindarici, con metodo</p>
       <h1>Run off at the mouth</h1>
-      <p class="lede">Matematica, filosofia, scienza e musica: pensieri che cercano relazioni e mappe, raccontati senza fretta.</p>
-      <p class="motto">più potenti del continuo</p>
+      <p class="subtitle">Voli pindarici, con metodo</p>
+      <p class="lede">Scrivo di numeri, suoni e programmi, e di quello che hanno in comune quando li si guarda abbastanza da vicino.</p>
 
-      <div class="doors">
-        <a class="door" href="/leggi/">
-          <strong>Leggi</strong>
-          <span>Un articolo alla volta, in ordine. Il modo più tranquillo per entrare.</span>
-        </a>
-        <a class="door" href="/esplora/">
-          <strong>Esplora</strong>
-          <span>La mappa delle idee e di come si richiamano a vicenda.</span>
-        </a>
-      </div>
+      {
+        latest.length === 0 ? (
+          <p class="empty">Il primo articolo è in preparazione. Torna presto.</p>
+        ) : (
+          <section class="latest" aria-labelledby="ultimi">
+            <h2 id="ultimi">Ultimi articoli</h2>
+            {latest.map((p) => <PostCard post={p} heading="h3" />)}
+            <p class="more">
+              <a href="/leggi/">Tutti gli articoli ({posts.length}) →</a>
+              <a href="/esplora/">La mappa delle idee →</a>
+            </p>
+          </section>
+        )
+      }
     </div>
     <Tessellation class="hero-art" />
   </section>

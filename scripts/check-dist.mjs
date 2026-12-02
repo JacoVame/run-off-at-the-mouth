@@ -42,7 +42,7 @@ for (const f of html) {
   if (!src.includes(`<link rel="license" href="${LICENSE_URL}"`)) fail(`license: ${f} lacks <link rel="license">`);
   const footer = src.slice(src.lastIndexOf('<footer'));
   if (!new RegExp(`<a rel="license" href="${LICENSE_URL}"`).test(footer)) fail(`license: ${f} footer lacks the license link`);
-  if (!footer.includes(`Testi di ${AUTHOR}`)) fail(`license: ${f} footer lacks the attribution name`);
+  if (!footer.includes(`© ${AUTHOR}`)) fail(`license: ${f} footer lacks the attribution name`); // footer wording: review 2026-12-02, F2
 }
 
 // 2. Article pages carry a machine-readable publication date.
@@ -109,7 +109,7 @@ for (const [slug, want] of Object.entries(ESSAYS)) {
   try { src = readFileSync(page, 'utf8'); } catch { continue; } // draft: not published, nothing to check
   essaysChecked++;
   const start = src.indexOf('<div class="essay');
-  const endRel = src.slice(start).search(/<section class="related"|<\/article>/);
+  const endRel = src.slice(start).search(/<section class="related"|<p class="post-tags"|<\/article>/); // page furniture after the essay is not author text
   const essay = src.slice(start, start + endRel);
   const expected = readFileSync(join('tests', 'fixtures', 'essays', `${slug}.txt`), 'utf8').trim();
   const got = visible(essay);
@@ -124,7 +124,9 @@ for (const [slug, want] of Object.entries(ESSAYS)) {
   for (const img of essay.match(/<img\b[^>]*>/g) ?? []) if (!/\balt="[^"]+"/.test(img) || !/width="\d+"/.test(img) || !/height="\d+"/.test(img)) fail(`essay a11y: ${slug} img without alt/width/height`);
   if (/fonts\.(googleapis|gstatic)\.com/.test(src)) fail(`essay: ${slug} references Google Fonts`);
   if (/Agency\/|navigator\s*,\s*['"]plugins['"]/.test(src)) fail(`essay: ${slug} contains the injected script pattern`);
-  if (count(/<script\b/g) !== 0 || (src.match(/<script\b/g) ?? []).length !== baselineScripts) fail(`essay: ${slug} script count differs from site baseline (${baselineScripts})`);
+  // The reading-margin script (review F4b, A7) is the only script article pages add to the site baseline.
+  const pageScripts = (src.match(/<script\b(?![^>]*data-reading-aside)/g) ?? []).length;
+  if (count(/<script\b/g) !== 0 || pageScripts !== baselineScripts) fail(`essay: ${slug} script count differs from site baseline (${baselineScripts})`);
 }
 
 if (failures.length) {
