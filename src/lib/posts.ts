@@ -1,5 +1,6 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
 import { buildDay, postDay, publicationState } from './schedule';
+import { wordCount } from './readability';
 
 export type Post = CollectionEntry<'posts'>;
 
@@ -39,8 +40,7 @@ export async function getPublishedPosts(): Promise<Post[]> {
 
 /** Estimated reading time in minutes (~200 words/min, minimum 1). */
 export function readingMinutes(post: Post): number {
-  const words = (post.body ?? '').split(/\s+/).filter(Boolean).length;
-  return Math.max(1, Math.round(words / 200));
+  return Math.max(1, Math.round(wordCount(post.body ?? '') / 200));
 }
 
 export const LEVEL_LABEL: Record<Post['data']['level'], string> = {

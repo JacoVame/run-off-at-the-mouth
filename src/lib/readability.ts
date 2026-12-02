@@ -7,9 +7,23 @@ export function gulpeaseRaw(words: number, sentences: number, letters: number): 
   return Math.max(0, Math.min(100, g));
 }
 
+/**
+ * Removes embedded non-prose blocks (inline SVG charts, style, script) and every HTML tag, keeping the text
+ * between tags. Imported essays are one raw-HTML block: without this, SVG markup counted as words
+ * (Riemann: ~34,600 "words" instead of ~5,100 visible, i.e. 173 min instead of ~26).
+ */
+export function visibleText(src: string): string {
+  return src.replace(/<(svg|style|script)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ');
+}
+
+/** Words a reader actually reads (code included, markup and embedded charts excluded). */
+export function wordCount(src: string): number {
+  return visibleText(src).split(/\s+/).filter(Boolean).length;
+}
+
 /** Strips Markdown, code and formulas so that only prose is counted. */
 export function proseOnly(md: string): string {
-  return md
+  return visibleText(md)
     .replace(/```[\s\S]*?```/g, ' ') // fenced code
     .replace(/\$\$[\s\S]*?\$\$/g, ' ') // display math
     .replace(/\$[^$\n]+\$/g, ' ') // inline math

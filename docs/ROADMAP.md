@@ -52,11 +52,11 @@ Stima: 4–6 gg (di cui buona parte già fatta).
 | F1-3 | Feed RSS e sitemap | DONE | `feed.xml`, `sitemap-index.xml` generati dal build |
 | F1-4 | Lighthouse accessibilità ≥ 95 | DONE | 100/100 su `/`, `/esplora/`, `/leggi/` (2026-11-29) e sulle pagine dei 3 saggi reali (Lighthouse 12.8.2, in locale, 2026-12-01). Non misurato su una pagina con formule KaTeX: nessun articolo reale ne usa |
 | F1-5 | Budget JS ≤ 50 KB gzip sulla pagina articolo | DONE | 0 byte di JS esterno; JS inline 763 B (411 B gzip) sulle pagine dei saggi, 2026-12-01 |
-| F1-6 | 3 articoli reali pubblicati | **NOT-DONE** | 2 su 3 pubblicati (Il vuoto, Il terzo mondo); Riemann in bozza per decisione dell'autore (F1b) |
+| F1-6 | 3 articoli reali pubblicati | DONE | 3 su 3 (2026-12-02): Il terzo mondo, Il vuoto, Riemann (v2 del 2 dicembre, data 25 novembre per decisione dell'autore). `check-dist`: «3 essay(s) identical to bundle» |
 
 **Gate:** F1-4 esteso alla pagina articolo, F1-5 misurato, F1-6 soddisfatto.
 
-**F1b · Import dei tre saggi — `DONE`.** Spec: `docs/spec/F1b-essay-import.md`. 12 criteri su 12 PASS. Parolacce originali di Il vuoto ripristinate nelle due citazioni, come deciso dall'autore. Riemann resta in bozza finché non lo sistemi (per questo F1-6 è ancora 2/3).
+**F1b · Import dei tre saggi — `DONE`.** Spec: `docs/spec/F1b-essay-import.md`. 12 criteri su 12 PASS. Parolacce originali di Il vuoto ripristinate nelle due citazioni, come deciso dall'autore. Riemann pubblicato il 2026-12-02 (v2), con data 25 novembre.
 
 **F1c · Pubblicazione programmata — `IN CORSO` (9/11).** Spec: `docs/spec/F1c-scheduled-publication.md`. Un articolo con `draft: false` e una data futura resta invisibile finché a Roma non arriva quel giorno; ogni giorno alle 05:10 UTC un deploy programmato lo pubblica.
 
@@ -151,6 +151,8 @@ Niente blocchi del copia-incolla lato client (rompono l'accessibilità e si aggi
 
   Le osservazioni editoriali emerse dalla stessa review (testo da modello generico, impaginazione) restano in attesa delle decisioni dell'autore.
 
+- **2026-12-02** — Riemann v2 importato con lo stesso convertitore F1b e pubblicato con data 25 novembre (decisione dell'autore). Il testo è identico al bundle (`check-dist`); 0 overflow nei 3 temi a 1280 e 390 px. I 5 PNG del bundle non sono usati dall'HTML (che ha i suoi 10 SVG) e non sono stati importati.
+- **2026-12-02** — Bug dei minuti di lettura: `readingMinutes` contava come parole il markup dei saggi importati, compresi gli SVG inline. Riemann risultava di 173 minuti invece di circa 25; Il vuoto passa da 11 a 9 minuti, Il terzo mondo da 16 a 15. Ora si contano solo le parole visibili (`visibleText`); il codice resta conteggiato. Gulpease esclude anche SVG, style e script, e i valori dei due saggi già online non cambiano (63 e 58).
 - **2026-12-02** — F1c: `publishedAt` non decideva la visibilità; ora sì, con un deploy giornaliero. La documentazione di GitHub sui cron non è raggiungibile da qui (F1c-9 resta NOT-DONE).
 
 ---
