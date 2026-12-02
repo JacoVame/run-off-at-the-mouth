@@ -124,7 +124,9 @@ for (const [slug, want] of Object.entries(ESSAYS)) {
   for (const img of essay.match(/<img\b[^>]*>/g) ?? []) if (!/\balt="[^"]+"/.test(img) || !/width="\d+"/.test(img) || !/height="\d+"/.test(img)) fail(`essay a11y: ${slug} img without alt/width/height`);
   if (/fonts\.(googleapis|gstatic)\.com/.test(src)) fail(`essay: ${slug} references Google Fonts`);
   if (/Agency\/|navigator\s*,\s*['"]plugins['"]/.test(src)) fail(`essay: ${slug} contains the injected script pattern`);
-  if (count(/<script\b/g) !== 0 || (src.match(/<script\b/g) ?? []).length !== baselineScripts) fail(`essay: ${slug} script count differs from site baseline (${baselineScripts})`);
+  // The reading-margin script (review F4b, A7) is the only script article pages add to the site baseline.
+  const pageScripts = (src.match(/<script\b(?![^>]*data-reading-aside)/g) ?? []).length;
+  if (count(/<script\b/g) !== 0 || pageScripts !== baselineScripts) fail(`essay: ${slug} script count differs from site baseline (${baselineScripts})`);
 }
 
 if (failures.length) {

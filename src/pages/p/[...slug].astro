@@ -5,6 +5,7 @@ import 'katex/dist/katex.min.css'; // loaded only on article pages
 import '../../styles/essays.css'; // imported essays (F1b), article pages only
 import { getPublishedPosts, getConcepts, groupOf, sameGroup, LEVEL_LABEL, readingMinutes } from '../../lib/posts';
 import PostCard from '../../components/PostCard.astro';
+import ReadingAside from '../../components/ReadingAside.astro';
 
 export async function getStaticPaths() {
   const posts = await getPublishedPosts();
@@ -25,6 +26,7 @@ const hasCode = /^```/m.test(post.body ?? '');
 ---
 
 <Base title={post.data.title} description={post.data.description}>
+  <div class="post-layout">
   <div class="measure measure-article">
   <article>
     <p class="series-label"><a href={`/leggi/#${group.id}`}>{group.label}</a></p>
@@ -79,6 +81,8 @@ const hasCode = /^```/m.test(post.body ?? '');
     )}
     <p class="back"><a href="/leggi/">← Tutti gli articoli</a></p>
   </section>
+  </div>
+  <ReadingAside />
   </div>
   {hasCode && (
     <script is:inline>

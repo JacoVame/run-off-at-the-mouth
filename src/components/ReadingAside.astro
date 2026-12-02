@@ -1,0 +1,65 @@
+---
+// Right margin of article pages on wide screens (review F4b, A7 margin, option C):
+// a quiet table of contents (current section highlighted) and a small tessellation emblem that
+// fills in from the centre as the reader progresses. Desktop only, JS-only (it needs it), no tracking.
+import Tessellation from './Tessellation.astro';
+---
+
+<aside class="reading-aside js-only" aria-label="Indice dell'articolo">
+  <div class="reading-toc" role="navigation" aria-labelledby="toc-title" hidden>
+    <p id="toc-title" class="reading-toc-title">In questo articolo</p>
+    <ol></ol>
+  </div>
+  <Tessellation class="reading-emblem" cols={7} rows={8} r={30} seed={11} perCube />
+</aside>
+
+<script is:inline data-reading-aside>
+  (function () {
+    var aside = document.querySelector('.reading-aside');
+    var article = document.querySelector('.measure-article article');
+    if (!aside || !article) return;
+    // Some imported essays have untitled h2 anchors: give them a stable id at runtime (text untouched).
+    var used = {};
+    var heads = Array.prototype.slice.call(article.querySelectorAll('.prose h2')).filter(function (h) { return h.textContent.trim(); });
+    heads.forEach(function (h) {
+      if (h.id) { used[h.id] = 1; return; }
+      var base = 's-' + h.textContent.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48);
+      var id = base, i = 2;
+      while (used[id] || document.getElementById(id)) id = base + '-' + i++;
+      used[id] = 1; h.id = id;
+    });
+    var toc = aside.querySelector('.reading-toc');
+    var list = toc.querySelector('ol');
+    var links = heads.map(function (h) {
+      var li = document.createElement('li');
+      var a = document.createElement('a');
+      a.href = '#' + h.id;
+      a.textContent = h.textContent.replace(/^\s*\d+\.\s*/, '').trim();
+      li.append(a); list.append(li);
+      return a;
+    });
+    if (links.length >= 2) toc.hidden = false;
+    var cubes = Array.prototype.slice.call(aside.querySelectorAll('.reading-emblem g[data-o]'));
+    var n = cubes.length;
+    var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var pending = false;
+    function update() {
+      pending = false;
+      var r = article.getBoundingClientRect();
+      var total = Math.max(1, r.height - innerHeight * 0.6);
+      var prog = Math.min(1, Math.max(0, -r.top / total));
+      var shown = still ? n : Math.ceil(n * (0.12 + 0.88 * prog));
+      for (var i = 0; i < n; i++) cubes[i].classList.toggle('off', +cubes[i].dataset.o >= shown);
+      var cur = -1;
+      for (var j = 0; j < heads.length; j++) if (heads[j].getBoundingClientRect().top < 140) cur = j;
+      for (var k = 0; k < links.length; k++) {
+        if (k === cur) links[k].setAttribute('aria-current', 'location');
+        else links[k].removeAttribute('aria-current');
+      }
+    }
+    function schedule() { if (!pending) { pending = true; requestAnimationFrame(update); } }
+    addEventListener('scroll', schedule, { passive: true });
+    addEventListener('resize', schedule);
+    update();
+  })();
+</script>

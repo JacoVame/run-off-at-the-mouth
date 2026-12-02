@@ -44,7 +44,9 @@ One step per page or shared area. For each point the agent shows the current sta
 | A4 | Update date only in the text | Optional `updatedAt` in the schema (must not precede `publishedAt`, build fails otherwise); shown as «· aggiornato il …». Riemann: 2026-12-02, from its kicker | DONE |
 | A5 | No menu item active on articles | «Leggi» underlined (`aria-current="true"`) | DONE |
 | A6 | Copy button on code blocks | Inline script only on pages with fenced code (essays unchanged: no extra script) | DONE |
-| A7 | Narrow column on desktop | 775 px (~70%) with body text 1.12rem on article pages only, ≥62rem (72-75 chars per line). Right margin: three mock-ups (A table of contents, B tessellation watermark filling with reading progress, C both) | DONE (margin OPEN) |
+| A7 | Narrow column on desktop | 775 px (~70%) with body text 1.12rem on article pages only, ≥62rem (72-75 chars per line). Right margin, option C: sticky quiet index (current section highlighted, `aria-current="location"`) + 120 px tessellation emblem filling from the centre with reading progress (static and complete with reduced motion). Desktop only, JS only. The essay's own inline index (`nav.e-toc`) is hidden on desktop, kept on mobile | DONE |
+
+**Step 3 closed 2026-12-02.**
 
 ## Findings log (append-only, dated)
 - 2026-12-02: `check-dist` footer attribution check updated from «Testi di Jacob Vame» to «© Jacob Vame» (F2). The feed keeps `<copyright>Testi di Jacob Vame …`.
@@ -52,3 +54,6 @@ One step per page or shared area. For each point the agent shows the current sta
 - 2026-12-02: `check-dist` essay text now ends before `<p class="post-tags">` (page furniture, not author text). Without it the essay identity check failed on the new tag list, as it should.
 - 2026-12-02: the next-reads block was first a `<nav>` and inherited the header's flex rules (5 px overflow at 390 px); it is a `<section>` now. Global `nav` rules are left as they are to avoid touching the essays' own `nav.e-toc`.
 - 2026-12-02: A7 measurements, 1280 px viewport, real paragraphs > 300 chars: 585 px → 63-64 characters per line; 720 px → 75; 775 px → 83; 775 px with body text at 1.12rem → 72-75.
+- 2026-12-02: two imported essays (Riemann, Il vuoto) have `h2` without ids; the margin script assigns ids at runtime (`s-<slug>`), text untouched. Only Il terzo mondo has its own inline index (an earlier claim that Riemann had one was wrong).
+- 2026-12-02: global `nav` rules (header) also styled the next-reads block and the margin index when they were `<nav>`; both are now non-`nav` elements (`section`, `div role=navigation`). Global rules left untouched to protect the essays' `nav.e-toc`.
+- 2026-12-02: `check-dist` allows exactly one extra script on essay pages, the one marked `data-reading-aside`.
