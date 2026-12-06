@@ -75,16 +75,16 @@ Stima: 4–6 gg (di cui buona parte già fatta).
 
 Tutto il 3D va riprogettato all'inizio di F4c-b: i mockup sul canvas sono solo uno schizzo.
 
-F4c-b, home (tavola C3 approvata: vista isometrica = logo, griglia 7×7):
+F4c-b, home (tavola C3 approvata: vista isometrica = logo, griglia 7×7) — 6/6 criteri, PR #16:
 
 | # | Criterio | Stato |
 |---|---|---|
-| F4c-1 | Cubi 3D nei 3 temi; clic e tastiera selezionano e muovono la vista | NOT-DONE: verificato in locale (Playwright, 3 temi), in attesa della CI |
-| F4c-2 | La scheda non cambia aspetto; il cambio dura ≤ 2 s | NOT-DONE: in locale 1,0 s e stili identici, in attesa della CI |
-| F4c-3 | Footer «…più potenti del continuo…» a destra su ogni pagina | NOT-DONE: `check-dist` verde in locale, in attesa della CI |
-| F4c-4 | «Tutti i cubi» a pagine da 6, frecce, lista completa per gli screen reader, tutto visibile senza JS | NOT-DONE: in locale con 5 articoli veri e 8 di prova, axe pulito; in attesa della CI |
-| F4c-20 | Ordine titolo → scena → scheda; scena accanto da 56rem | NOT-DONE: in locale a 390, 820 e 1280 px, in attesa della CI |
-| F4c-21 | Cubi in filigrana = 49 − articoli, inerti e nascosti alle tecnologie assistive | NOT-DONE: in locale (44 con 5 articoli, 41 con 8), in attesa della CI |
+| F4c-1 | Cubi 3D nei 3 temi; clic e tastiera selezionano e muovono la vista | DONE: Playwright `home.spec.ts`, clic e tastiera su ogni cubo nei 3 temi, una vista diversa per articolo; [CI verde su 281854e](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47662135045) |
+| F4c-2 | La scheda non cambia aspetto; il cambio dura ≤ 2 s | DONE: cambio in 1,0 s (≤ 2 s), stili della scheda identici prima e dopo; [CI verde su 281854e](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47662135045) |
+| F4c-3 | Footer «…più potenti del continuo…» a destra su ogni pagina | DONE: `check-dist` verifica il motto su tutte le 9 pagine; screenshot di riferimento rigenerati dalla CI (4c33177); [CI verde su 281854e](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47662135045) |
+| F4c-4 | «Tutti i cubi» a pagine da 6, frecce, lista completa per gli screen reader, tutto visibile senza JS | DONE: 5 articoli veri (una pagina, axe senza violazioni) e 8 di prova (6 + 2, frecce, lista completa per le tecnologie assistive, tutto visibile senza JS); [CI verde su 281854e](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47662135045) |
+| F4c-20 | Ordine titolo → scena → scheda; scena accanto da 56rem | DONE: riquadri a 390, 820 e 1280 px, nessuno sbordamento; [CI verde su 281854e](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47662135045) |
+| F4c-21 | Cubi in filigrana = 49 − articoli, inerti e nascosti alle tecnologie assistive | DONE: 44 cubi in filigrana con 5 articoli, 41 con 8, inerti e `aria-hidden`; [CI verde su 281854e](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47662135045) |
 
 ### F2 · Relazioni — `IN CORSO` (anticipata)
 **Obiettivo:** `/esplora` mostra come gli articoli si richiamano, con misure dichiarate.
