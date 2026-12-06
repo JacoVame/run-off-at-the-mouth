@@ -11,7 +11,35 @@ async function open(page: Page, opts: { theme?: string; motion?: 'on' | 'off'; w
   await page.addInitScript(([t, m]) => { try { localStorage.setItem('theme', t); localStorage.setItem('motion', m); } catch {} }, [opts.theme ?? 'neon-viola', opts.motion ?? 'off']);
   await page.goto('/esplora/', { waitUntil: 'networkidle' });
   await page.waitForSelector('[data-x3d][data-ready]');
-  await page.waitForTimeout(150);
+  await page.evaluate(() => document.fonts.ready);
+  await settle(page);
+}
+// Wait until the drawing is still: fonts and layout changes resize the stage and redraw the scene.
+async function settle(page: Page) {
+  await page.evaluate(() => new Promise<void>((done) => {
+    let last = '', same = 0;
+    const tick = () => {
+      const now = [...document.querySelectorAll<HTMLElement>('.x-cube')].map((c) => c.dataset.sx + ',' + c.dataset.sy).join('|');
+      same = now === last ? same + 1 : 0; last = now;
+      if (same >= 4) done(); else requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }));
+}
+// Click a cube where it is actually visible: the centre of its box can be covered by a taller neighbour
+// (same finding as the home scene, F4c-b).
+async function clickCube(page: Page, id: string) {
+  await settle(page);
+  const pt = await page.evaluate((id) => {
+    const g = document.querySelector(`.x-cube[data-id="${id}"]`)!, r = g.getBoundingClientRect();
+    for (let fy = 0.15; fy < 1; fy += 0.1) for (let fx = 0.15; fx < 1; fx += 0.1) {
+      const x = r.left + r.width * fx, y = r.top + r.height * fy;
+      if (document.elementFromPoint(x, y)?.closest('.x-cube') === g) return [x, y];
+    }
+    return null;
+  }, id);
+  expect(pt, `no visible point on ${id}`).not.toBeNull();
+  await page.mouse.click(pt![0], pt![1]);
 }
 type MapData = { nodes: { id: string }[]; edges: { a: string; b: string; distance: number; derived: boolean }[]; spread: { threshold: number } };
 const mapData = (page: Page) => page.evaluate(() => JSON.parse(document.getElementById('map-data')!.textContent!)) as Promise<MapData>;
@@ -59,7 +87,7 @@ test('F4c-15 · click: the view flies to the cube; heights follow spreading acti
   const d = await mapData(page), adj = adjOf(d);
   const src = 'p:lo-stesso-fiume';
   const z0 = await page.locator('.x3d-stage').getAttribute('data-zoom');
-  await page.locator(`.x-cube[data-id="${src}"]`).click({ force: true });
+  await clickCube(page, src);
   await expect(page.locator(`.x-cube[data-id="${src}"]`)).toHaveAttribute('aria-pressed', 'true');
   const act = spreadActivation(adj, [src], { decay: 0.6, steps: 3, threshold: d.spread.threshold });
   for (const n of d.nodes) if (!act.has(n.id)) act.set(n.id, 0);
@@ -73,8 +101,8 @@ test('F4c-15 · click: the view flies to the cube; heights follow spreading acti
   // Path: Cammino, then two cubes; the lit links carry steps in walking order.
   await page.click('[data-act="path"]');
   const [a, b] = ['p:il-test-che-puo-fallire', 'p:riemann-e-le-macchine'];
-  await page.locator(`.x-cube[data-id="${a}"]`).click({ force: true });
-  await page.locator(`.x-cube[data-id="${b}"]`).click({ force: true });
+  await clickCube(page, a);
+  await clickCube(page, b);
   const want = pathTo(dijkstra(adj, a, b), a, b)!;
   const lit = await page.$$eval('.x-link.lit', (els) => els.map((e) => ({ a: (e as HTMLElement).dataset.a!, b: (e as HTMLElement).dataset.b!, step: Number((e as HTMLElement).dataset.step) })).sort((x, y) => x.step - y.step));
   console.log('F4c-15 path', want.join(' → '));
@@ -97,7 +125,7 @@ test('F4c-16 · below 6 nodes: no metric encoding (equal heights, one top colour
 test('F4c-24 · persistence and steps change the heights as spreading activation does', async ({ page }) => {
   await open(page);
   const d = await mapData(page), adj = adjOf(d), src = 'p:il-test-che-puo-fallire';
-  await page.locator(`.x-cube[data-id="${src}"]`).click({ force: true });
+  await clickCube(page, src);
   const before = await heights(page);
   for (const [decay, steps] of [[0.9, 5], [0.2, 1]] as const) {
     await page.locator('#x-decay').fill(String(decay));
@@ -185,11 +213,11 @@ test('F4c-29 · the levers panel moves with mouse, touch-style pointer and keybo
   const b0 = await box(), g = (await grip.boundingBox())!;
   await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2);
   await page.mouse.down();
-  await page.mouse.move(g.x + 220, g.y - 260, { steps: 6 });
+  await page.mouse.move(g.x + 220, g.y + 260, { steps: 6 });
   await page.mouse.up();
   const b1 = await box();
   expect(b1.x - b0.x).toBeGreaterThan(150);
-  expect(b0.y - b1.y).toBeGreaterThan(200);
+  expect(b1.y - b0.y).toBeGreaterThan(200);
   // Far outside: clamped to the stage.
   await page.mouse.move(b1.x + 20, b1.y + 20);
   await page.mouse.down();
@@ -238,7 +266,7 @@ for (const [w, h] of [[390, 844], [820, 1180]]) {
     await page.keyboard.press('Escape');
     await expect(page.locator('.x3d-panels')).toBeHidden();
     // Tapping a cube opens its details.
-    await page.locator('.x-cube').first().click({ force: true });
+    await clickCube(page, (await page.locator('.x-cube').first().getAttribute('data-id'))!);
     await expect(page.locator('.x3d-panels')).toBeVisible();
     await expect(page.locator('.x3d-pane').first()).toContainText('ordine di lettura');
   });

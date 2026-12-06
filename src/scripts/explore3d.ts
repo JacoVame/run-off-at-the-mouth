@@ -298,7 +298,8 @@ function init(app: HTMLElement, data: Data) {
     lx = Math.max(0, Math.min(s.width - b.width, x)); ly = Math.max(0, Math.min(s.height - b.height, y));
     levers.style.left = lx + 'px'; levers.style.top = ly + 'px'; levers.style.bottom = 'auto';
   }
-  function homeLevers() { const s = stage.getBoundingClientRect(), b = levers.getBoundingClientRect(); placeLevers(8, s.height - b.height - 8); }
+  // Home: top-left of the stage, where the isometric floor leaves empty space (bottom-left covered a real cube).
+  function homeLevers() { placeLevers(8, 8); }
   grip.addEventListener('pointerdown', (ev) => {
     ev.preventDefault();
     grip.setPointerCapture(ev.pointerId);
@@ -320,7 +321,7 @@ function init(app: HTMLElement, data: Data) {
     levers.classList.toggle('closed', !open);
     $('[data-act="levers"]').setAttribute('aria-expanded', String(open));
   }
-  // Size changes (fonts, folding, resize): the home position sticks to the bottom-left; a moved panel stays in the stage.
+  // Size changes (fonts, folding, resize): the home position sticks to the top-left; a moved panel stays in the stage.
   new ResizeObserver(() => { if (moved) placeLevers(lx, ly); else homeLevers(); }).observe(levers);
   new ResizeObserver(() => { if (moved) placeLevers(lx, ly); else homeLevers(); retarget(false); }).observe(stage);
 
