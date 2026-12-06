@@ -43,6 +43,7 @@ for (const f of html) {
   const footer = src.slice(src.lastIndexOf('<footer'));
   if (!new RegExp(`<a rel="license" href="${LICENSE_URL}"`).test(footer)) fail(`license: ${f} footer lacks the license link`);
   if (!footer.includes(`© ${AUTHOR}`)) fail(`license: ${f} footer lacks the attribution name`); // footer wording: review 2026-12-02, F2
+  if (!footer.includes('<p class="motto">…più potenti del continuo…</p>')) fail(`footer: ${f} lacks the motto «…più potenti del continuo…» (F4c-3)`);
 }
 
 // 2. Article pages carry a machine-readable publication date.

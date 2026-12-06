@@ -1,0 +1,130 @@
+---
+// Home 3D scene (spec F4c-b, R1/R1b/R1c; canvas board C3, approved 2026-12-06).
+// A lattice of article columns seen from the exact isometric angle: every column wears the logo's
+// three faces, so at rest the scene IS the 2D tessellation. Selecting a cube moves the camera to it
+// and switches the faces to data (height = minutes, top = level, left = rubric).
+// Without JS the scene is decoration (aria-hidden); the «Tutti i cubi» list carries the content.
+import { groupOf, LEVEL_LABEL, readingMinutes, type Post } from '../lib/posts';
+import { layout, ring, columnHeight, CELLS } from '../lib/scene';
+
+interface Props { posts: Post[] } // newest first, as returned by getPublishedPosts
+const { posts } = Astro.props;
+
+const P = 48; // lattice pitch (px)
+const oldestFirst = [...posts].reverse();
+const { posts: cells, ghosts } = layout(oldestFirst.length);
+const at = ([x, y]: [number, number]) => `left:${x * P + 3}px;top:${y * P + 3}px`;
+const fmt = new Intl.DateTimeFormat('it-IT', { dateStyle: 'long', timeZone: 'Europe/Rome' });
+const LEVEL_FACE = { 'per-chiunque': 'var(--face1)', tecnico: 'var(--face2)', scavare: 'var(--face3)' } as const;
+
+// DOM (and Tab) order newest first, like the list; depth is resolved by the 3D context, not by order.
+const cubes = oldestFirst
+  .map((p, i) => {
+    const g = groupOf(p), min = readingMinutes(p);
+    return {
+      p, min, cell: cells[i], i,
+      style: `${at(cells[i])};--ha:${columnHeight(min)}px;--lv:${LEVEL_FACE[p.data.level]};--rb:${g.id === 'saggi' ? 'var(--cube-side)' : 'var(--link)'}`,
+      label: `${p.data.title}, ${LEVEL_LABEL[p.data.level]}, ${min} minuti`,
+      group: g.label, level: LEVEL_LABEL[p.data.level], date: fmt.format(p.data.publishedAt),
+    };
+  })
+  .reverse();
+---
+
+<div class="scene" data-scene data-view="iso" aria-hidden="true" style={`--plane:${CELLS * P}px`}>
+  <div class="cam">
+    <div class="floor">
+      <div class="decor" aria-hidden="true">
+        {ring().map((c) => <span class:list={['rg', { corner: c.corner }]} style={at([c.x, c.y])}></span>)}
+        {ghosts.map((c) => <span class="gh" style={at(c)}></span>)}
+      </div>
+      {
+        cubes.map((c) => (
+          <button
+            type="button" class="cube" tabindex="-1" aria-pressed="false" aria-label={c.label}
+            style={c.style} data-x={c.cell[0]} data-y={c.cell[1]} data-n={c.i}
+            data-url={`/p/${c.p.id}/`} data-title={c.p.data.title} data-desc={c.p.data.description}
+            data-group={c.group} data-level={c.level} data-lv={c.p.data.level} data-min={c.min}
+            data-date={c.date} data-iso={c.p.data.publishedAt.toISOString()}
+          >
+            <i class="top"></i><i class="sl"></i><i class="sr"></i>
+          </button>
+        ))
+      }
+    </div>
+  </div>
+</div>
+<p class="scene-legend mono" data-scene-legend hidden>
+  <span data-iso-text>{posts.length} cubi pubblicati · {ghosts.length} in filigrana · scegli un cubo</span>
+  <span data-art-text hidden>altezza = minuti · faccia alta = livello · faccia sinistra = rubrica</span>
+  <button type="button" class="ctl scene-reset" data-scene-reset hidden>↺ Vista d'insieme</button>
+</p>
+
+<script>
+  // Camera, selection and card swap. Motion off (data-motion) or reduced motion: instant changes.
+  const scene = document.querySelector<HTMLElement>('[data-scene]');
+  const card = document.querySelector<HTMLElement>('[data-feature]');
+  if (scene && card) {
+    const P = 48, HALF = (Number.parseFloat(getComputedStyle(scene).getPropertyValue('--plane')) || 432) / 2;
+    const OFFS = [-16, 14, -28, 22, -6, 30, -20, 8, -32, 18];
+    const cubes = [...scene.querySelectorAll<HTMLButtonElement>('.cube')];
+    const legend = document.querySelector<HTMLElement>('[data-scene-legend]')!;
+    const reset = legend.querySelector<HTMLButtonElement>('[data-scene-reset]')!;
+    const isoText = legend.querySelector<HTMLElement>('[data-iso-text]')!;
+    const artText = legend.querySelector<HTMLElement>('[data-art-text]')!;
+    const body = card.querySelector<HTMLElement>('.feature-body')!;
+    const still = () => document.documentElement.dataset.motion === 'off';
+
+    // The scene becomes interactive only with JS.
+    scene.removeAttribute('aria-hidden');
+    scene.setAttribute('role', 'group');
+    scene.setAttribute('aria-label', 'Gli articoli come cubi: scegline uno');
+    cubes.forEach((b) => b.removeAttribute('tabindex'));
+    legend.hidden = false;
+
+    const fill = (b: HTMLButtonElement) => {
+      const d = b.dataset, q = (k: string) => body.querySelector<HTMLElement>(`[data-f="${k}"]`)!;
+      q('group').textContent = d.group!;
+      q('level').textContent = d.level!;
+      q('min').textContent = d.min!;
+      const t = q('date') as HTMLTimeElement; t.textContent = d.date!; t.dateTime = d.iso!;
+      const a = q('link') as HTMLAnchorElement; a.textContent = d.title!; a.href = d.url!;
+      q('desc').textContent = d.desc!;
+      (q('read') as HTMLAnchorElement).href = d.url!;
+      card.dataset.lv = d.lv!;
+    };
+
+    // Card content swap (R2): fade out 400 ms, swap, fade in 600 ms = 1000 ms total (≤ 2000 ms, F4c-2).
+    let pending: Animation | null = null;
+    const swap = (b: HTMLButtonElement) => {
+      pending?.cancel();
+      if (still()) return fill(b);
+      pending = body.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-0.6rem)' }], { duration: 400, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' });
+      const out = pending;
+      out.finished.then(() => {
+        fill(b);
+        out.cancel(); // drop the faded-out fill before fading in, or opacity 0 would stick
+        pending = body.animate([{ opacity: 0, transform: 'translateY(0.7rem)' }, { opacity: 1, transform: 'none' }], { duration: 600, easing: 'cubic-bezier(0,0,.2,1)', fill: 'none' });
+      }, () => {});
+    };
+
+    const select = (b: HTMLButtonElement | null) => {
+      cubes.forEach((c) => c.setAttribute('aria-pressed', String(c === b)));
+      const art = !!b;
+      scene.dataset.view = art ? 'article' : 'iso';
+      isoText.hidden = art; artText.hidden = !art; reset.hidden = !art;
+      if (b) {
+        const x = Number(b.dataset.x), y = Number(b.dataset.y), n = Number(b.dataset.n);
+        scene.style.setProperty('--tx', `${HALF - (x * P + P / 2)}px`);
+        scene.style.setProperty('--ty', `${HALF - (y * P + P / 2)}px`);
+        scene.style.setProperty('--rz', `${45 + OFFS[n % OFFS.length]}deg`);
+        swap(b);
+      } else {
+        ['--tx', '--ty', '--rz'].forEach((v) => scene.style.removeProperty(v));
+      }
+    };
+
+    cubes.forEach((b) => b.addEventListener('click', () => select(b.getAttribute('aria-pressed') === 'true' ? null : b)));
+    reset.addEventListener('click', () => select(null));
+  }
+</script>

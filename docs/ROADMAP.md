@@ -75,6 +75,17 @@ Stima: 4–6 gg (di cui buona parte già fatta).
 
 Tutto il 3D va riprogettato all'inizio di F4c-b: i mockup sul canvas sono solo uno schizzo.
 
+F4c-b, home (tavola C3 approvata: vista isometrica = logo, griglia 7×7) — 6/6 criteri, PR #16:
+
+| # | Criterio | Stato |
+|---|---|---|
+| F4c-1 | Cubi 3D nei 3 temi; clic e tastiera selezionano e muovono la vista | DONE: Playwright `home.spec.ts`, clic e tastiera su ogni cubo nei 3 temi, una vista diversa per articolo; [CI verde su 281854e](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47662135045) |
+| F4c-2 | La scheda non cambia aspetto; il cambio dura ≤ 2 s | DONE: cambio in 1,0 s (≤ 2 s), stili della scheda identici prima e dopo; [CI verde su 281854e](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47662135045) |
+| F4c-3 | Footer «…più potenti del continuo…» a destra su ogni pagina | DONE: `check-dist` verifica il motto su tutte le 9 pagine; screenshot di riferimento rigenerati dalla CI (4c33177); [CI verde su 281854e](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47662135045) |
+| F4c-4 | «Tutti i cubi» a pagine da 6, frecce, lista completa per gli screen reader, tutto visibile senza JS | DONE: 5 articoli veri (una pagina, axe senza violazioni) e 8 di prova (6 + 2, frecce, lista completa per le tecnologie assistive, tutto visibile senza JS); [CI verde su 281854e](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47662135045) |
+| F4c-20 | Ordine titolo → scena → scheda; scena accanto da 56rem | DONE: riquadri a 390, 820 e 1280 px, nessuno sbordamento; [CI verde su 281854e](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47662135045) |
+| F4c-21 | Cubi in filigrana = 49 − articoli, inerti e nascosti alle tecnologie assistive | DONE: 44 cubi in filigrana con 5 articoli, 41 con 8, inerti e `aria-hidden`; [CI verde su 281854e](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47662135045) |
+
 ### F2 · Relazioni — `IN CORSO` (anticipata)
 **Obiettivo:** `/esplora` mostra come gli articoli si richiamano, con misure dichiarate.
 Stima: 3–5 gg. Spec: `docs/spec/F2-relazioni.md`.
@@ -172,6 +183,8 @@ Niente blocchi del copia-incolla lato client (rompono l'accessibilità e si aggi
 - **2026-12-03** — F1c-8: la prima esecuzione programmata è verde ([Deploy #23](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47042306733)). Il cron era impostato per le 05:10 UTC, ma l'esecuzione è partita alle 05:24, con 14 minuti di ritardo (un solo caso osservato). F1c-9 resta NOT-DONE.
 
 - **2026-12-06** — F4c-a, regressione visiva. Gli screenshot di riferimento generati nel container dell'agente non coincidono con quelli del runner di GitHub: il rendering dei font è diverso, e al primo giro 25 confronti su 36 avevano il 4–5% di pixel diversi. Da ora i riferimenti li genera solo la CI, con il workflow *Update visual references*: si lancia a mano, oppure con un push sul ramo il cui messaggio contiene `[visual-refs]`. La prima rigenerazione è il commit `db64ef9`.
+- **2026-12-06** — F4c-b, home. La scena è una griglia di 7×7 posti (49) vista dall'angolo isometrico esatto: da ferma è il logo. Cliccando un cubo la camera si abbassa e ruota, e le facce passano ai dati. Il JavaScript della home pesa 2,43 KB gzip, contro un budget di 25. Al 50° articolo la build si ferma di proposito: come far crescere la griglia lo decide l'autore.
+- **2026-12-06** — F4c-b, differenze dalla tavola C3: le schede di «Tutti i cubi» portano all'articolo e non selezionano il cubo (un link che non naviga è un cattivo schema); i cubi disegnano 3 facce e non 6, perché dagli angoli usati se ne vedono solo 3.
 
 ---
 
