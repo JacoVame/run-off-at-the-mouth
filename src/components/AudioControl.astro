@@ -1,6 +1,6 @@
 ---
 // Audio control (spec F4c, R8 / D3): play/pause and mute, silent until the reader presses play.
-// Renders nothing while no track is configured (src/lib/audio.ts).
+// Renders nothing while no track is configured (src/lib/audio.ts). Shown on every page (author, F4c-e).
 import { AUDIO_TRACK } from '../lib/audio';
 const track = AUDIO_TRACK;
 ---
@@ -17,23 +17,50 @@ const track = AUDIO_TRACK;
 {
   track && (
     <script is:inline>
+      // D3: nothing plays before the reader's press. F4c-e: mute and the position in the track are remembered in
+      // this browser only (no tracking); after a page change the button offers «riprendi» from that position.
       (function () {
         var box = document.querySelector('.audio-ctl');
         if (!box) return;
         var playBtn = box.querySelector('[data-audio-play]');
         var muteBtn = box.querySelector('[data-audio-mute]');
+        var src = box.dataset.audioSrc;
         var el = null;
         var muted = false;
+        var saved = 0;
+        var lastSave = 0;
         try { muted = localStorage.getItem('audio-muted') === '1'; } catch (e) {}
+        try {
+          var p = JSON.parse(localStorage.getItem('audio-pos') || 'null');
+          if (p && p.src === src && p.t > 0) saved = p.t;
+        } catch (e) {}
+        function save() {
+          if (!el) return;
+          lastSave = Date.now();
+          try { localStorage.setItem('audio-pos', JSON.stringify({ src: src, t: Math.round(el.currentTime * 10) / 10 })); } catch (e) {}
+        }
         function sync() {
           var playing = !!el && !el.paused;
+          var at = el ? el.currentTime : saved;
           playBtn.setAttribute('aria-pressed', String(playing));
-          playBtn.textContent = playing ? 'Audio: pausa' : 'Audio: play';
+          playBtn.textContent = playing ? 'Audio: pausa' : at > 0 ? 'Audio: riprendi' : 'Audio: play';
           muteBtn.setAttribute('aria-pressed', String(muted));
           muteBtn.textContent = muted ? 'Muto: sì' : 'Muto: no';
         }
         playBtn.addEventListener('click', function () {
-          if (!el) { el = new Audio(box.dataset.audioSrc); el.loop = true; el.preload = 'none'; el.addEventListener('pause', sync); el.addEventListener('play', sync); }
+          if (!el) {
+            el = new Audio(src);
+            el.loop = true;
+            el.preload = 'none';
+            // Before metadata, currentTime sets the default start position; re-apply once metadata arrives.
+            if (saved > 0) {
+              el.currentTime = saved;
+              el.addEventListener('loadedmetadata', function () { if (Math.abs(el.currentTime - saved) > 0.5) el.currentTime = saved; }, { once: true });
+            }
+            el.addEventListener('play', sync);
+            el.addEventListener('pause', function () { save(); sync(); });
+            el.addEventListener('timeupdate', function () { if (Date.now() - lastSave > 1000) save(); });
+          }
           el.muted = muted;
           if (el.paused) el.play().catch(sync); else el.pause();
         });
@@ -43,6 +70,8 @@ const track = AUDIO_TRACK;
           try { localStorage.setItem('audio-muted', muted ? '1' : '0'); } catch (e) {}
           sync();
         });
+        addEventListener('pagehide', save);
+        addEventListener('pageshow', sync);
         sync();
       })();
     </script>
