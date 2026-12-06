@@ -171,6 +171,8 @@ Niente blocchi del copia-incolla lato client (rompono l'accessibilità e si aggi
 
 - **2026-12-03** — F1c-8: la prima esecuzione programmata è verde ([Deploy #23](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47042306733)). Il cron era impostato per le 05:10 UTC, ma l'esecuzione è partita alle 05:24, con 14 minuti di ritardo (un solo caso osservato). F1c-9 resta NOT-DONE.
 
+- **2026-12-06** — F4c-a, regressione visiva. Gli screenshot di riferimento generati nel container dell'agente non coincidono con quelli del runner di GitHub: il rendering dei font è diverso, e al primo giro 25 confronti su 36 avevano il 4–5% di pixel diversi. Da ora i riferimenti li genera solo la CI, con il workflow *Update visual references*: si lancia a mano, oppure con un push sul ramo il cui messaggio contiene `[visual-refs]`. La prima rigenerazione è il commit `db64ef9`.
+
 ---
 
 ## 5. Strumento di processo: GSD (adottato 2026-11-29)
