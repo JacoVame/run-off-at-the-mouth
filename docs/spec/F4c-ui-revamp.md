@@ -1,0 +1,117 @@
+# Phase spec: F4c · UI/UX revamp, direction C «Tassellazione viva»
+
+Status: DRAFT, decisions recorded 2026-12-06; awaiting final approval of the criteria (do not implement)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-06
+
+## Objective (one sentence)
+Rebuild home, reading page and Esplora around the site's own identity (the isometric cube tessellation), with 3D cubes, deliberate motion and paged reading, without giving up the three themes, zero tracking, contrast and accessibility.
+
+## Context
+- Author's verdict on the current UI (2026-12-06): a typical blog/news list, nothing out of the ordinary, no animation, no transitions; «colori ed esagoni a parte non suona né professionale né moderno».
+- Three author mock-ups were analysed (A Partitura, B Quaderno a quadretti, C Linea critica: home only, own palettes, Google Fonts, rewritten article descriptions). Three directions were then drawn on the canvas «Run off at the mouth · Direzioni UI» (claude.ai artifact QsGthwriNqtiQ1ULPCL4CR). **The author chose C, «Tassellazione viva»** (home: articles as cubes of the tessellation; reading: the cube becomes the header).
+- Fixed by the author: the three themes; cubes and tessellation as identity; serif for reading; zero tracking; contrast and accessibility as hard limits (`check-contrast`, Lighthouse). The global JS budget of F1-5 is **lifted for this phase**, replaced by per-page budgets (below), on a dedicated branch.
+
+## Author requirements (2026-12-06, verbatim intent, numbered as given)
+| # | Requirement | Engineering reading |
+|---|---|---|
+| R1 | Home: tessellation cubes in real 3D; clicking a cube changes the perspective/view for each article | CSS 3D (`preserve-3d`, six faces per article cube) is enough; no WebGL. Each article cube gets its own camera angle; click = camera move + select. Decor cubes stay 2D (cost) |
+| R2 | Home: the abstract card must not change look (distracting); an animation starts on click and ends in ≤ 2 s | One card, fixed styling; content swap animated (≤ 2000 ms total, measured) |
+| R3 | Home: footer phrase with «…» at start and end, right-aligned | «…più potenti del continuo…», right-aligned |
+| R4 | Home: «Tutti i cubi» paged invisibly; beyond 6 articles an arrow leads to the next page; no lists, no scroll | 6 cubes per page, arrow controls; semantically still a list for assistive tech; without JS, all items render |
+| R5 | Reading: the page is built as an aggregation of hexagons with texture and colours slowly fading into the theme background | Generated background (build-time SVG or canvas), theme-aware, fading to `--bg`; text contrast measured on the darkest/lightest point under text |
+| R6 | Reading: no scroll; content fixed; each section laid out as pages without scrollbars. Vertical wheel/swipe: elegant transition to next/previous section. Horizontal: book-like page turn to next/previous page | Paged reader (see Risks R6). Sections split into viewport-sized pages at runtime; vertical = section, horizontal = page |
+| R7 | Reading: the cube next to the title in 3D, slow constant rotation on 3 axes, plus a vibration-like animation along its whole perimeter | CSS 3D rotation + animated edge stroke; must be pausable (WCAG 2.2.2) |
+| R1b | Home (2026-12-06, second round): the 3D scene comes before the selected-article card; beside title and subtitle at medium/large widths, below them on small screens; the card follows the scene | Layout order: title block, scene, card |
+| R1c | Home: watermark cubes in the scene, empty slots filled as each new article is published | Ghost cubes = fixed number of slots minus published posts |
+| R6b | Reading: the header stays on one row at every width; on small screens the options (movimento, audio, muto, tema) live in a dedicated pop-up menu | No wrap; menu button with `aria-expanded` |
+| R6c | Reading: the horizontal page turn must feel soft, like leafing through a book (the first mock-up was too rigid) | Curved turn with shading, ≈ 1.1 s, eased |
+| X7 | Esplora: keep the persistence and steps sliders of the spreading activation | Same levers as today; above the metrics threshold (E7) |
+| R8 | Audio in home and reading, with pause/mute; music in a later phase | One audio control in the header (play/pause, mute), off until the reader presses play; preference remembered locally |
+| E | Esplora with the same intents | Author kept all six proposals X1–X6 (below) |
+
+## Esplora requirements (author kept all, 2026-12-06)
+| # | Requirement |
+|---|---|
+| X1 | The map becomes the tessellation in 3D: each node (article, later concept) is a cube placed on the isometric lattice at the position computed by the layout; relations are light paths along cube edges; the view can rotate |
+| X2 | Click on a cube: the view flies to it; neighbours rise in proportion to the existing spreading activation, others sink and fade. Shortest path: pick two cubes, a light walks the path cube by cube |
+| X3 | Above the metrics threshold (6 nodes): cube height = PageRank, top-face colour = Louvain group, a vibrating edge marks bridge nodes (betweenness) |
+| X4 | No scroll: Esplora is a full-viewport stage; reading order, relations and method become panels turned like the reader's pages |
+| X5 | An equivalent list always in the DOM; arrow keys move from a cube to its neighbours |
+| X6 | CSS 3D while the node count allows it; a WebGL library is decided only when that limit is reached |
+
+Home and Esplora must stay distinct: home is the showcase in time, Esplora is the space of relations.
+
+## Author decisions (2026-12-06)
+| # | Decision |
+|---|---|
+| D1 | **Pages only** (no «lettura continua» switch). Continuous layout only where accessibility forces it: without JS, and at 200% zoom / 320 CSS px reflow. With reduced motion the pages stay, turns are instant |
+| D2 | One «movimento» control in the header stops every continuous animation; off by default when `prefers-reduced-motion: reduce` |
+| D3 | Audio starts only when the reader presses play; play/pause and mute in the header; the choice is remembered in the browser (no tracking) |
+| D4 | Remotion out of F4c |
+| D5 | Fraunces accepted, self-hosted |
+| D6 | Per-page JS budgets below, with **40 KB gzip as the ceiling for any page** (Esplora included) |
+
+## Risks (kept for the record)
+- **R6 paged reading is the highest-risk item.** Findings the author must weigh:
+  1. Sections longer than one screen cannot be shown «without scrollbar» unless split into pages; page breaks depend on viewport, font size and zoom, so pagination is computed at runtime and recomputed on resize and zoom.
+  2. Accessibility limits fixed by the author: reflow at 320 CSS px and 200% text zoom must still work; keyboard (arrows, PageUp/PageDown, Home/End), screen readers (the whole text stays in the DOM, pages are a visual layer), find-in-page, text selection, anchors and print.
+  3. Wheel/trackpad inertia can fire several turns for one gesture: gestures must be debounced (one turn per gesture).
+  4. Horizontal swipe at the screen edge collides with the browser's back/forward gesture on phones.
+  5. Wide figures (Riemann's SVG charts, tables, code) need a rule: a figure never splits across pages.
+  - Decision D1: pages only; see the decision table.
+- **R7 and the home cubes: continuous motion longer than 5 s next to other content** falls under WCAG 2.2.2 Pause, Stop, Hide (Level A), which asks for a mechanism to pause/stop/hide it; one mechanism for all moving elements is acceptable ([W3C Understanding 2.2.2](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide)). Decision D2: one «movimento» control.
+- **R8 audio: autoplay is not possible.** Chrome may block playback until a user click or tap, and a Web Audio context created before a gesture starts suspended ([Chrome autoplay policy](https://developer.chrome.com/blog/autoplay)). Audio that plays automatically for more than 3 s needs a pause/stop or independent volume control (WCAG 1.4.2, [W3C Understanding 1.4.2](https://www.w3.org/WAI/WCAG21/Understanding/audio-control.html)). Decision D3: audio only on play. Music itself is a later phase.
+- **Remotion** is a video composition tool; its Player embeds a composition as a React component, rendering to MP4 is separate ([remotion.dev/docs/player](https://remotion.dev/docs/player/)). Decision D4: not used in F4c.
+- **Page transitions** (home cube → article header): cross-document View Transitions with `@view-transition { navigation: auto; }` on both pages, plain navigation where unsupported ([Chrome for Developers](https://developer.chrome.com/docs/web-platform/view-transitions/cross-document)). Browser support figures in the retrieved sources disagree (Firefox «not supported» vs 147; Safari 18.2 vs 26.2): re-verify before implementation.
+- **Fonts**: the canvas uses Google Fonts (Fraunces, Source Serif 4, JetBrains Mono); production self-hosts them (zero third-party calls). Fraunces is new to the site: accepted (D5).
+
+## Budgets (replace F1-5 for this phase; decision D6, ceiling 40 KB gzip per page)
+| Page | JS (gzip) | Notes |
+|---|---|---|
+| Home | ≤ 25 KB | 3D cubes, card animation, paging, audio control |
+| Reading | ≤ 35 KB | paged reader, gestures, 3D cube, margin, audio control |
+| Esplora | ≤ 40 KB | 3D stage, camera, activation, path, panels |
+| Any page, no JS | fully readable | continuous layout, all content present |
+
+## Acceptance criteria (draft, binary; to be approved by the author)
+| # | Criterion | How to verify |
+|---|---|---|
+| F4c-1 | Article cubes render in 3D in the three themes; clicking a cube moves the view and selects it; keyboard (Tab + Enter) does the same | Playwright: click and keyboard per cube, screenshots 3 themes |
+| F4c-2 | Abstract card keeps its styling; the change animation completes in ≤ 2000 ms | Playwright: `getAnimations()` total duration ≤ 2000 ms; computed styles equal before/after |
+| F4c-3 | Footer shows «…più potenti del continuo…», right-aligned, on every page | `check-dist` text check + screenshot |
+| F4c-4 | «Tutti i cubi» shows at most 6 per page with next/previous arrows; no scrollbar; screen readers get the full list; no JS shows all | Playwright with 7+ fixture posts; axe; JS-disabled run |
+| F4c-5 | Reading background: hexagon aggregation fading into `--bg`; body text contrast ≥ 4.5:1 at every sampled point under text | Contrast sampled on screenshots under text boxes, 3 themes |
+| F4c-6 | Paged reading: no scrollbar; one wheel/swipe gesture = exactly one turn; vertical = section, horizontal = page; keyboard equivalents | Playwright gesture simulation; count turns per gesture |
+| F4c-7 | Paged reading falls back to continuous only without JS and at 200% zoom / 320 CSS px; with reduced motion pages stay and turns are instant | Playwright per condition |
+| F4c-8 | No figure, table or code block is split across pages | Fixture essays (Riemann, Il vuoto, LINQ): bounding boxes inside one page |
+| F4c-9 | Header cube rotates on 3 axes with perimeter vibration; stops with the motion control and with reduced motion | Playwright: `getAnimations()` paused/absent |
+| F4c-10 | Audio control (play/pause, mute) in header; nothing plays before a user press; preference persists | Playwright: no `play()` before click |
+| F4c-11 | Lighthouse accessibility ≥ 95 and contrast check green on home, reading, Esplora | Lighthouse + `check-contrast` |
+| F4c-12 | Per-page JS budgets (D6) respected | build output measured |
+| F4c-13 | Visual regression: reference screenshots per page × theme × width in CI | CI job green |
+| F4c-14 | Esplora nodes are 3D cubes on the lattice at the layout positions; relations drawn along edges; the view rotates (X1) | Playwright screenshots 3 themes; node count = graph node count |
+| F4c-15 | Click/Enter on a cube: view moves to it; neighbour heights follow the spreading-activation values (monotonic); shortest path between two picked cubes is lit in order (X2) | Playwright: compare heights with `spreadActivation` output; path order equals `dijkstra` |
+| F4c-16 | Below 6 nodes no metric encoding; at ≥ 6, height = PageRank, top colour = group, bridge edge animated (X3) | build with fixture graphs of 5 and 6+ nodes |
+| F4c-17 | Esplora has no page scroll; panels turn like the reader (X4) | Playwright: `scrollHeight == innerHeight`; panel turns |
+| F4c-18 | Equivalent list in DOM; arrow keys move focus to neighbours (X5) | axe + keyboard test |
+| F4c-20 | Home order: title block → 3D scene → card at all widths; scene beside the title at ≥ 56rem, below it under (R1b) | Playwright bounding boxes at 390, 820, 1280 px |
+| F4c-21 | Watermark cubes: (slots − published posts) ghost cubes, never interactive, hidden from assistive tech (R1c) | DOM count with fixture of 5 and 7 posts |
+| F4c-22 | Reading header is one row at 320–1600 px; below 47.5rem the options are in a menu that opens and closes with mouse and keyboard (R6b) | Playwright: header height constant; menu toggle |
+| F4c-23 | Horizontal turn: duration 1.0–1.3 s, eased (no linear), with a shading layer; no abrupt jump in intermediate frames (R6c) | `getAnimations()` timing; frame captures at 25/50/75% |
+| F4c-24 | Esplora sliders for persistence and steps change the cube heights accordingly (X7) | Playwright: heights vs `spreadActivation` for two slider values |
+| F4c-19 | Movimento control stops all continuous animations; audio silent until play; both preferences persist (D2, D3) | Playwright: `getAnimations()`; no `play()` before click |
+
+## Proposed sub-phases (one branch, PR per sub-phase)
+1. F4c-a Foundations: self-hosted fonts, motion and audio controls, theme tokens for 3D faces, visual regression in CI.
+2. F4c-b Home (R1–R4).
+3. F4c-c Reading (R5–R7), paged reader with fallbacks.
+4. F4c-d Esplora (X1–X6).
+5. F4c-e Audio player wiring (R8); music in a later phase.
+
+## Out of scope
+Music content; online editing/publishing with an admin account (separate phase: static hosting has no server); Remotion video covers (D4); changes to article texts.
+
+## Findings log (append-only, dated)
+- 2026-12-06: author mock-ups rewrite article descriptions («Storia un po' comica…» for «goliardica»); the canvas and any implementation use the published frontmatter text.
+- 2026-12-06: sources for autoplay, WCAG 2.2.2/1.4.2, Remotion Player and cross-document View Transitions were retrieved via web search snippets in the session (pages not opened in full); re-verify the browser support figures before F4c-c.
+- 2026-12-06: author decisions D1–D6 and Esplora X1–X6 recorded. D1 «pages only»: the WCAG reflow/zoom fallback remains, because contrast and accessibility were fixed as hard limits by the author. D6 «40 KB» read as the ceiling for every page.
+- 2026-12-06: second round of author requests before approving the criteria (R1b, R1c, R6b, R6c, X7). X7 restores a feature already on the site (sliders) that the first Esplora mock-up had dropped.
