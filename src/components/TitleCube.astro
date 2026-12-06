@@ -1,0 +1,23 @@
+---
+// Title cube of the reading page (spec F4c-c, R7; canvas board C3-Lettura, approved 2026-12-06).
+// The same article column as on the home, now free in space: top/bottom = level, left/right = rubric,
+// front/back = shadow. Slow rotation on three axes; a dashed «current» runs along every edge with a slight
+// jitter. Decorative (aria-hidden); every animation stops with the Movimento control and with reduced motion.
+import { groupOf, type Post } from '../lib/posts';
+interface Props { post: Post }
+const { post } = Astro.props;
+const LEVEL_FACE = { 'per-chiunque': 'var(--face1)', tecnico: 'var(--face2)', scavare: 'var(--face3)' } as const;
+const lv = LEVEL_FACE[post.data.level];
+const rb = groupOf(post).id === 'saggi' ? 'var(--cube-side)' : 'var(--link)';
+const faces = [
+  ['fr', 'var(--cube-side2)'], ['bk', 'var(--cube-side2)'], ['rt', rb], ['lf', rb], ['tp', lv], ['bt', lv],
+] as const;
+---
+
+<div class="title-cube" aria-hidden="true">
+  <div class="tc">
+    {faces.map(([k, bg]) => (
+      <i class={k} style={`background:${bg}`}><svg viewBox="0 0 80 80" focusable="false"><rect x="1" y="1" width="78" height="78"></rect></svg></i>
+    ))}
+  </div>
+</div>
