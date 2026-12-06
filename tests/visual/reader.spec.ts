@@ -1,0 +1,261 @@
+import { test, expect, type Page, type Browser } from '@playwright/test';
+
+// Paged reader on the built site (spec F4c-c): F4c-5, 6, 7, 8, 9, 22, 23.
+const ARTICLE = '/p/lo-stesso-fiume/';
+const THEMES = ['neon-viola', 'neon-corallo', 'ambra'] as const;
+
+async function open(page: Page, path = ARTICLE, opts: { theme?: string; motion?: 'on' | 'off'; w?: number; h?: number } = {}) {
+  await page.setViewportSize({ width: opts.w ?? 1280, height: opts.h ?? 800 });
+  await page.addInitScript(([t, m]) => { try { localStorage.setItem('theme', t); localStorage.setItem('motion', m); } catch {} }, [opts.theme ?? 'neon-viola', opts.motion ?? 'off']);
+  await page.goto(path, { waitUntil: 'networkidle' });
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(250); // layout after fonts
+}
+const state = (page: Page) => page.evaluate(() => {
+  const v = document.querySelector<HTMLElement>('[data-reader-view]')!;
+  const f = document.querySelector<HTMLElement>('[data-reader-flow]')!;
+  const step = f.clientWidth + parseFloat(getComputedStyle(f).columnGap);
+  return { page: Math.round(v.scrollLeft / step), status: document.querySelector('.st-long')?.textContent ?? '' };
+});
+const section = (s: string) => Number(/Sezione (\d+)/.exec(s)?.[1]);
+
+function lum(r: number, g: number, b: number) {
+  const c = [r, g, b].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+}
+const ratio = (a: number[], b: number[]) => { const [x, y] = [lum(a[0], a[1], a[2]), lum(b[0], b[1], b[2])].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+
+for (const theme of THEMES) for (const [w, h] of [[1280, 800], [390, 844]]) {
+  test(`F4c-5 · hexagon background fades into --bg; body text ≥ 4.5:1 at sampled points · ${theme} · ${w}`, async ({ page }) => {
+    await open(page, ARTICLE, { theme, w, h });
+    const bg = await page.locator('.reader-bg').evaluate((el) => { const s = getComputedStyle(el); return { d: s.display, mask: s.maskImage || (s as any).webkitMaskImage, polys: el.querySelectorAll('polygon, path').length }; });
+    expect(bg.d).toBe('block');
+    expect(bg.mask).toContain('radial-gradient');
+    expect(bg.polys).toBeGreaterThan(10);
+    // Hide the glyphs, keep the boxes: sample the background under every visible text box, on the page
+    // (two pages) and in the title column that sits over the hexagons (title, meta, section rail).
+    const sample = async () => {
+      const boxes = await page.evaluate(() => {
+        const view = document.querySelector('[data-reader-view]')!.getBoundingClientRect();
+        const inView = (r: DOMRect) => r.left >= view.left - 1 && r.right <= view.right + 1 && r.top >= view.top && r.bottom <= view.bottom;
+        const rgb = (e: Element) => getComputedStyle(e).color.match(/[\d.]+/g)!.slice(0, 3).map(Number);
+        const flow = [...document.querySelectorAll<HTMLElement>('[data-reader-flow] :is(p, li, h2, h3, blockquote)')].filter((e) => inView(e.getBoundingClientRect()));
+        const side = [...document.querySelectorAll<HTMLElement>('.post-head :is(.series-label a, h1, .meta time, .meta .badge), .reader-rail a')];
+        return [...flow, ...side].map((e) => ({ r: e.getBoundingClientRect(), fg: rgb(e) })).filter((b) => b.r.width > 0 && b.r.height > 0)
+          .map((b) => ({ box: [b.r.left, b.r.top, b.r.width, b.r.height], fg: b.fg }));
+      });
+      const css = await page.addStyleTag({ content: '[data-reader-flow] *, .post-head *, .reader-rail * { color: transparent !important; text-shadow: none !important; border-color: transparent !important; }' });
+      const png = (await page.screenshot()).toString('base64');
+      await css.evaluate((el) => el.remove());
+      return page.evaluate(async ([data, boxes]) => {
+        const img = new Image(); img.src = 'data:image/png;base64,' + data; await img.decode();
+        const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+        const g = c.getContext('2d')!; g.drawImage(img, 0, 0);
+        const out: { fg: number[]; px: number[] }[] = [];
+        for (const { box: [x, y, w, h], fg } of boxes as { box: number[]; fg: number[] }[]) for (const fx of [0.1, 0.5, 0.9]) for (const fy of [0.2, 0.5, 0.8]) {
+          const d = g.getImageData(Math.round(x + w * fx), Math.round(y + h * fy), 1, 1).data; out.push({ fg, px: [d[0], d[1], d[2]] });
+        }
+        return out;
+      }, [png, boxes] as const);
+    };
+    const pts = await sample();
+    await page.keyboard.press('ArrowRight');
+    await page.waitForTimeout(100);
+    pts.push(...(await sample()));
+    expect(pts.length).toBeGreaterThan(40);
+    const worst = Math.min(...pts.map((p) => ratio(p.fg, p.px)));
+    const w0 = pts.find((p) => ratio(p.fg, p.px) === worst)!;
+    console.log(`F4c-5 ${theme} ${w}: worst fg ${w0.fg} on ${w0.px}`);
+    console.log(`F4c-5 ${theme} ${w}: ${pts.length} points, min contrast ${worst.toFixed(2)}`);
+    expect(worst).toBeGreaterThanOrEqual(4.5);
+  });
+}
+
+test('F4c-6 · no scrollbar; one gesture = one turn; vertical = section, horizontal = page; keyboard', async ({ page }) => {
+  await open(page);
+  expect(await page.evaluate(() => [document.documentElement.scrollHeight - innerHeight, document.documentElement.scrollWidth - innerWidth])).toEqual([0, 0]);
+  const v = page.locator('[data-reader-view]');
+  const box = (await v.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  // A trackpad gesture with inertia: 20 horizontal wheel events 16 ms apart = one page.
+  let s0 = await state(page);
+  for (let i = 0; i < 20; i++) { await page.mouse.wheel(40 - i, 0); await page.waitForTimeout(16); }
+  await page.waitForTimeout(300);
+  let s1 = await state(page);
+  expect(s1.page - s0.page).toBe(1);
+  // Vertical gesture = next section, exactly one.
+  s0 = s1;
+  for (let i = 0; i < 20; i++) { await page.mouse.wheel(0, 60 - i * 2); await page.waitForTimeout(16); }
+  await page.waitForTimeout(300);
+  s1 = await state(page);
+  expect(section(s1.status) - section(s0.status)).toBe(1);
+  // Keyboard equivalents.
+  await page.locator('body').click({ position: { x: 5, y: 790 } }).catch(() => {});
+  s0 = await state(page); await page.keyboard.press('ArrowRight'); s1 = await state(page);
+  expect(s1.page - s0.page).toBe(1);
+  s0 = s1; await page.keyboard.press('ArrowLeft'); s1 = await state(page);
+  expect(s1.page - s0.page).toBe(-1);
+  s0 = s1; await page.keyboard.press('ArrowDown'); s1 = await state(page);
+  expect(section(s1.status) - section(s0.status)).toBe(1);
+  await page.keyboard.press('Home'); expect((await state(page)).page).toBe(0);
+  // Touch: a swipe left turns one page; a swipe from the screen edge (< 24 px) is left to the browser.
+  const swipe = (x0: number, x1: number, y: number) => page.evaluate(([x0, x1, y]) => {
+    const v = document.querySelector('[data-reader-view]')!;
+    const t = (x: number) => new Touch({ identifier: 1, target: v, clientX: x, clientY: y });
+    v.dispatchEvent(new TouchEvent('touchstart', { touches: [t(x0)], changedTouches: [t(x0)], bubbles: true }));
+    v.dispatchEvent(new TouchEvent('touchend', { touches: [], changedTouches: [t(x1)], bubbles: true }));
+  }, [x0, x1, y]);
+  const y = box.y + box.height / 2;
+  s0 = await state(page); await swipe(box.x + box.width - 60, box.x + 60, y); s1 = await state(page);
+  expect(s1.page - s0.page).toBe(1);
+  s0 = s1; await swipe(1270, 1100, y); s1 = await state(page);
+  expect(s1.page).toBe(s0.page);
+});
+
+async function continuous(page: Page) {
+  return page.evaluate(() => ({
+    bar: getComputedStyle(document.querySelector('[data-reader-bar]')!).display,
+    scroll: document.documentElement.scrollHeight - innerHeight,
+    over: document.documentElement.scrollWidth - innerWidth,
+  }));
+}
+test('F4c-7 · continuous without JS, at 320 CSS px and at 200% zoom', async ({ browser }) => {
+  const cases: [string, Parameters<Browser['newContext']>[0]][] = [
+    ['no JS', { javaScriptEnabled: false, viewport: { width: 1280, height: 800 } }],
+    ['320 px', { viewport: { width: 320, height: 640 } }],
+    ['200% zoom', { viewport: { width: 640, height: 400 }, deviceScaleFactor: 2 }],
+  ];
+  for (const [name, opts] of cases) {
+    const ctx = await browser.newContext({ ...opts, baseURL: 'http://localhost:4329' });
+    const page = await ctx.newPage();
+    await page.goto(ARTICLE, { waitUntil: 'networkidle' });
+    const c = await continuous(page);
+    expect(c.bar, name).toBe('none');
+    expect(c.scroll, name).toBeGreaterThan(1000); // the article scrolls as one column
+    expect(c.over, name).toBeLessThanOrEqual(0);
+    await ctx.close();
+  }
+});
+test('F4c-7 · reduced motion: pages stay, turns are instant', async ({ browser }) => {
+  const ctx = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 1280, height: 800 }, baseURL: 'http://localhost:4329' });
+  const page = await ctx.newPage();
+  await page.goto(ARTICLE, { waitUntil: 'networkidle' });
+  expect((await continuous(page)).bar).toBe('flex');
+  const s0 = await state(page);
+  await page.click('[data-go="page-next"]');
+  const r = await page.evaluate(() => ({ turning: document.documentElement.hasAttribute('data-turn'), anims: document.getAnimations().filter((a) => (a.effect as KeyframeEffect).pseudoElement).length }));
+  expect(r).toEqual({ turning: false, anims: 0 });
+  expect((await state(page)).page).toBe(s0.page + 1);
+  await ctx.close();
+});
+
+for (const slug of ['riemann-e-le-macchine', 'il-vuoto-ha-un-brutto-carattere', 'lo-stesso-fiume']) {
+  for (const [w, h] of [[1280, 800], [390, 844]]) {
+    test(`F4c-8 · no figure, table or code block split across pages · ${slug} · ${w}`, async ({ page }) => {
+      await open(page, `/p/${slug}/`, { w, h });
+      const bad = await page.evaluate(() => {
+        const f = document.querySelector<HTMLElement>('[data-reader-flow]')!;
+        const step = f.clientWidth + parseFloat(getComputedStyle(f).columnGap);
+        const x0 = f.getBoundingClientRect().left;
+        const pg = (x: number) => Math.floor((x - x0 + 2) / step);
+        const els = [...f.querySelectorAll<HTMLElement>('figure, pre, table, .e-plot, .e-tablewrap, .katex-display, .prose img')];
+        return { n: els.length, bad: els.filter((e) => { const rs = [...e.getClientRects()]; return rs.length > 1 || (rs[0] && pg(rs[0].left) !== pg(rs[0].right - 3)); }).map((e) => e.tagName + '.' + e.className) };
+      });
+      expect(bad.n).toBeGreaterThan(0);
+      expect(bad.bad).toEqual([]);
+    });
+  }
+}
+
+test('F4c-9 · title cube rotates with a running edge; stops with Movimento and with reduced motion', async ({ page, browser }) => {
+  await open(page, ARTICLE, { motion: 'on' });
+  const running = () => page.evaluate(() => document.querySelector('.tc')!.getAnimations({ subtree: true }).filter((a) => a.playState === 'running').map((a) => (a as CSSAnimation).animationName));
+  const names = await running();
+  expect(names).toEqual(expect.arrayContaining(['tc-tumble', 'tc-current', 'tc-jitter']));
+  await page.evaluate(() => { const m = document.querySelector<HTMLButtonElement>('.motion-switch')!; m.click(); });
+  await page.waitForTimeout(50);
+  expect(await running()).toEqual([]);
+  const ctx = await browser.newContext({ reducedMotion: 'reduce', baseURL: 'http://localhost:4329' });
+  const p2 = await ctx.newPage();
+  await p2.goto(ARTICLE, { waitUntil: 'networkidle' });
+  expect(await p2.evaluate(() => document.querySelector('.tc')!.getAnimations({ subtree: true }).length)).toBe(0);
+  await ctx.close();
+});
+
+test('F4c-22 · reading header is one row from 320 to 1600 px; options menu below 47.5rem', async ({ page }) => {
+  const heights = new Set<number>();
+  for (let w = 320; w <= 1600; w += 80) {
+    await open(page, ARTICLE, { w, h: 800 });
+    const r = await page.evaluate(() => {
+      const bar = document.querySelector('.bar')!;
+      const kids = [...bar.children].map((k) => k.getBoundingClientRect()).filter((b) => b.width > 0);
+      const tops = kids.map((b) => Math.round(b.top + b.height / 2));
+      return { h: Math.round(bar.getBoundingClientRect().height), spread: Math.max(...tops) - Math.min(...tops),
+        toggle: getComputedStyle(document.querySelector('.opts-toggle')!).display, opts: getComputedStyle(document.querySelector('.opts')!).display };
+    });
+    expect(r.spread, `${w}px: items on one row`).toBeLessThanOrEqual(4);
+    heights.add(r.h);
+    if (w <= 760) { // 47.5rem
+      expect(r.toggle, `${w}px`).not.toBe('none');
+      expect(r.opts, `${w}px`).toBe('none');
+      await page.locator('.opts-toggle').focus();
+      await page.keyboard.press('Enter');
+      await expect(page.locator('.opts')).toBeVisible();
+      await expect(page.locator('.opts-toggle')).toHaveAttribute('aria-expanded', 'true');
+      await page.keyboard.press('Escape');
+      await expect(page.locator('.opts')).toBeHidden();
+      await page.locator('.opts-toggle').click();
+      await expect(page.locator('.opts')).toBeVisible();
+      await page.locator('.opts-toggle').click();
+      await expect(page.locator('.opts')).toBeHidden();
+    } else {
+      expect(r.toggle, `${w}px`).toBe('none');
+    }
+  }
+  console.log('F4c-22 header heights:', [...heights].join(', '));
+  expect(Math.max(...heights) - Math.min(...heights)).toBeLessThanOrEqual(1); // constant header height
+});
+
+test('F4c-23 · horizontal turn: 1.0–1.3 s, eased, shaded, no jump between frames', async ({ page }, info) => {
+  await open(page, ARTICLE, { motion: 'on' });
+  await page.click('[data-go="page-next"]');
+  await page.waitForFunction(() => document.getAnimations().some((a) => ((a.effect as KeyframeEffect).pseudoElement ?? '').includes('reader-page')));
+  const t = await page.evaluate(() => {
+    const anims = document.getAnimations().filter((a) => ((a.effect as KeyframeEffect).pseudoElement ?? '').includes('reader-page'));
+    anims.forEach((a) => a.pause());
+    return anims.map((a) => {
+      const e = a.effect as KeyframeEffect, tm = e.getComputedTiming();
+      return { pseudo: e.pseudoElement, dur: Number(tm.duration), easing: e.getKeyframes()[0].easing as string, name: (a as CSSAnimation).animationName, filter: e.getKeyframes().some((k) => 'filter' in k) };
+    });
+  });
+  const leaf = t.find((a) => a.pseudo?.includes('old'))!;
+  const under = t.find((a) => a.pseudo?.includes('new'))!;
+  expect(leaf.name).toBe('rp-peel');
+  expect(leaf.dur).toBeGreaterThanOrEqual(1000);
+  expect(leaf.dur).toBeLessThanOrEqual(1300);
+  expect(leaf.easing).not.toBe('linear');
+  expect(leaf.filter && under.filter).toBe(true); // shading on the leaf and on the page underneath
+  const angles: number[] = [];
+  for (const f of [0.25, 0.5, 0.75]) {
+    const a = await page.evaluate((f) => {
+      const anims = document.getAnimations().filter((a) => ((a.effect as KeyframeEffect).pseudoElement ?? '').includes('reader-page'));
+      anims.forEach((a) => { a.currentTime = Number((a.effect as KeyframeEffect).getComputedTiming().duration) * f; });
+      // Pseudo-element styles do not expose the animated value: replay the leaf's keyframes on a probe.
+      const leafA = anims.find((a) => (a.effect as KeyframeEffect).pseudoElement!.includes('old'))!;
+      const le = leafA.effect as KeyframeEffect, d = Number(le.getComputedTiming().duration);
+      const probe = document.body.appendChild(document.createElement('div'));
+      const pa = probe.animate(le.getKeyframes(), { duration: d, fill: 'both' });
+      pa.pause(); pa.currentTime = d * f;
+      const m = getComputedStyle(probe).transform;
+      probe.remove();
+      const v = m.slice(m.indexOf('(') + 1).split(',').map(Number); // matrix3d: v[0] = cos(rotateY) (skew aside)
+      return (Math.acos(Math.max(-1, Math.min(1, v[0]))) * 180) / Math.PI;
+    }, f);
+    angles.push(a);
+    await page.screenshot({ path: info.outputPath(`turn-${f * 100}.png`) });
+  }
+  console.log('F4c-23 leaf angle at 25/50/75%:', angles.map((a) => a.toFixed(1)).join(', '));
+  expect(angles[0]).toBeLessThan(angles[1]);
+  expect(angles[1]).toBeLessThan(angles[2]);
+  expect(Math.max(angles[0], angles[1] - angles[0], angles[2] - angles[1])).toBeLessThan(60); // no abrupt jump
+});

@@ -86,6 +86,18 @@ F4c-b, home (tavola C3 approvata: vista isometrica = logo, griglia 7×7) — 6/6
 | F4c-20 | Ordine titolo → scena → scheda; scena accanto da 56rem | DONE: riquadri a 390, 820 e 1280 px, nessuno sbordamento; [CI verde su 281854e](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47662135045) |
 | F4c-21 | Cubi in filigrana = 49 − articoli, inerti e nascosti alle tecnologie assistive | DONE: 44 cubi in filigrana con 5 articoli, 41 con 8, inerti e `aria-hidden`; [CI verde su 281854e](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47662135045) |
 
+F4c-c, lettura a pagine (tavola C3-Lettura approvata: continuità, indice a comparsa sotto i 980 px, swipe a meno di 24 px dal bordo ignorati) — in verifica sulla CI:
+
+| # | Criterio | Stato |
+|---|---|---|
+| F4c-5 | Sfondo a esagoni che sfuma nel `--bg`; testo ≥ 4,5:1 in ogni punto campionato | NOT-DONE (in verifica): in locale minimo 4,70:1 (ambra), 6,22 (corallo), 6,72 (viola) su 315 punti a 1280 px e 117 a 390 px, testo, titolo e indice laterale; manca la CI |
+| F4c-6 | Niente barra di scorrimento; un gesto = una pagina; verticale = sezione, orizzontale = pagina; tastiera | NOT-DONE (in verifica): in locale 20 eventi rotella = 1 pagina, swipe e tasti; manca la CI |
+| F4c-7 | Testo continuo solo senza JS e a 200% / 320 px; con movimento ridotto le pagine restano e il cambio è istantaneo | NOT-DONE (in verifica): in locale verde nei 4 casi; manca la CI |
+| F4c-8 | Nessuna figura, tabella o codice spezzato fra due pagine | NOT-DONE (in verifica): in locale Riemann, Il vuoto, Lo stesso fiume a 1280 e 390 px; manca la CI |
+| F4c-9 | Cubo del titolo che ruota su 3 assi con il bordo che vibra; si ferma con Movimento e con movimento ridotto | NOT-DONE (in verifica): in locale 3 animazioni attive, 0 da ferme; manca la CI |
+| F4c-22 | Intestazione su una riga da 320 a 1600 px; sotto 47,5rem le opzioni in un menu | NOT-DONE (in verifica): in locale altezza 76 px costante, menu con mouse e tastiera; manca la CI |
+| F4c-23 | Pagina girata in 1,0–1,3 s, con accelerazione e ombreggiatura, senza salti | NOT-DONE (in verifica): in locale 1,15 s, angoli 41°, 62°, 98° al 25/50/75%; manca la CI |
+
 ### F2 · Relazioni — `IN CORSO` (anticipata)
 **Obiettivo:** `/esplora` mostra come gli articoli si richiamano, con misure dichiarate.
 Stima: 3–5 gg. Spec: `docs/spec/F2-relazioni.md`.
@@ -185,6 +197,9 @@ Niente blocchi del copia-incolla lato client (rompono l'accessibilità e si aggi
 - **2026-12-06** — F4c-a, regressione visiva. Gli screenshot di riferimento generati nel container dell'agente non coincidono con quelli del runner di GitHub: il rendering dei font è diverso, e al primo giro 25 confronti su 36 avevano il 4–5% di pixel diversi. Da ora i riferimenti li genera solo la CI, con il workflow *Update visual references*: si lancia a mano, oppure con un push sul ramo il cui messaggio contiene `[visual-refs]`. La prima rigenerazione è il commit `db64ef9`.
 - **2026-12-06** — F4c-b, home. La scena è una griglia di 7×7 posti (49) vista dall'angolo isometrico esatto: da ferma è il logo. Cliccando un cubo la camera si abbassa e ruota, e le facce passano ai dati. Il JavaScript della home pesa 2,43 KB gzip, contro un budget di 25. Al 50° articolo la build si ferma di proposito: come far crescere la griglia lo decide l'autore.
 - **2026-12-06** — F4c-b, differenze dalla tavola C3: le schede di «Tutti i cubi» portano all'articolo e non selezionano il cubo (un link che non naviga è un cattivo schema); i cubi disegnano 3 facce e non 6, perché dagli angoli usati se ne vedono solo 3.
+- **2026-12-06** — F4c-c, lettura a pagine. Niente anime.js: la pagina che si gira è una View Transition con keyframe CSS, il cubo è CSS, il resto è WAAPI. Zero dipendenze, 5,4 KB gzip di JavaScript per la lettura contro un budget di 35. Se servirà, anime.js resta disponibile per Esplora.
+- **2026-12-06** — F4c-c, figure più alte di una pagina: i grafici si riducono fino al 60% e, se non basta, la figura scorre al suo interno. Sul telefono, in Riemann, succede alla figura a quattro pannelli e alla cronologia. Sul telefono l'intestazione dell'articolo è compatta (data · livello · minuti); la data di aggiornamento resta nel testo continuo.
+- **2026-12-06** — F4c-c, contrasto: con l'opacità degli esagoni a 0,2 l'etichetta di rubrica in ambra scendeva a 4,47:1; ora è a 0,15 e il minimo misurato è 4,70:1.
 
 ---
 

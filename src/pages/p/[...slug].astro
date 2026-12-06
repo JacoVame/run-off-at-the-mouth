@@ -6,6 +6,8 @@ import '../../styles/essays.css'; // imported essays (F1b), article pages only
 import { getPublishedPosts, getConcepts, groupOf, sameGroup, LEVEL_LABEL, readingMinutes } from '../../lib/posts';
 import PostCard from '../../components/PostCard.astro';
 import ReadingAside from '../../components/ReadingAside.astro';
+import TitleCube from '../../components/TitleCube.astro';
+import Tessellation from '../../components/Tessellation.astro';
 
 export async function getStaticPaths() {
   const posts = await getPublishedPosts();
@@ -26,19 +28,32 @@ const hasCode = /^```/m.test(post.body ?? '');
 ---
 
 <Base title={post.data.title} description={post.data.description}>
-  <div class="post-layout">
+  <!-- Paged reader (spec F4c-c, R5-R7). Without JS, on short or narrow viewports (zoom 200%, 320 CSS px) and in
+       print the same markup reads as one continuous column; the whole text is always in the DOM. -->
+  <div class="post-layout reader" data-reader>
+  <Tessellation class="reader-bg" cols={9} rows={10} r={44} seed={7} />
   <div class="measure measure-article">
-  <article>
-    <p class="series-label"><a href={`/leggi/#${group.id}`}>{group.label}</a></p>
-    <h1>{post.data.title}</h1>
-    <p class="meta">
-      <time datetime={post.data.publishedAt.toISOString()}>{fmt.format(post.data.publishedAt)}</time>
-      {post.data.updatedAt && <span class="updated">· aggiornato il <time datetime={post.data.updatedAt.toISOString()}>{fmt.format(post.data.updatedAt)}</time></span>}
-      <span class="badge">{LEVEL_LABEL[post.data.level]}</span>
-      <span class="badge">{readingMinutes(post)} min</span>
-    </p>
+  <article class="reader-main">
+    <header class="post-head">
+      <TitleCube post={post} />
+      <div class="post-head-text">
+        <p class="series-label"><a href={`/leggi/#${group.id}`}>{group.label}</a></p>
+        <h1>{post.data.title}</h1>
+        <p class="meta">
+          <time datetime={post.data.publishedAt.toISOString()}>{fmt.format(post.data.publishedAt)}</time>
+          {post.data.updatedAt && <span class="updated">· aggiornato il <time datetime={post.data.updatedAt.toISOString()}>{fmt.format(post.data.updatedAt)}</time></span>}
+          <span class="badge">{LEVEL_LABEL[post.data.level]}</span>
+          <span class="badge">{readingMinutes(post)} min</span>
+        </p>
+      </div>
+      <nav class="reader-rail" aria-label="Sezioni" hidden><ol></ol></nav>
+    </header>
+    <div class="reader-book">
+    <div class="reader-view" data-reader-view>
+    <div class="reader-flow" data-reader-flow>
     <div class="prose"><Content /></div>
 
+    <div class="reader-end">
     {
       post.data.concepts.length > 0 && (
         <section class="related" aria-labelledby="parla-di">
@@ -70,7 +85,6 @@ const hasCode = /^```/m.test(post.body ?? '');
     }
 
     {post.data.tags.length > 0 && <p class="post-tags"><span class="label">Argomenti</span> {post.data.tags.join(' · ')}</p>}
-  </article>
 
   <section class="next-reads" aria-label="Altre letture">
     {others.length > 0 && (
@@ -81,9 +95,251 @@ const hasCode = /^```/m.test(post.body ?? '');
     )}
     <p class="back"><a href="/leggi/">← Tutti gli articoli</a></p>
   </section>
+    </div>
+    </div>
+    </div>
+    <div class="reader-bar" data-reader-bar hidden>
+      <span class="reader-pair">
+        <button type="button" class="nav-btn" data-go="sec-prev" aria-label="Sezione precedente">↑</button>
+        <button type="button" class="nav-btn" data-go="sec-next" aria-label="Sezione successiva">↓</button>
+      </span>
+      <button type="button" class="ctl reader-index-btn" data-index-toggle aria-expanded="false" aria-controls="reader-index">Indice</button>
+      <p class="reader-status mono" data-reader-status aria-live="polite"></p>
+      <span class="reader-pair">
+        <button type="button" class="nav-btn" data-go="page-prev" aria-label="Pagina precedente">←</button>
+        <button type="button" class="nav-btn" data-go="page-next" aria-label="Pagina successiva">→</button>
+      </span>
+      <div class="reader-index" id="reader-index" data-index hidden><ol></ol></div>
+    </div>
+    </div>
+  </article>
   </div>
   <ReadingAside />
   </div>
+  <script is:inline data-reader>
+    // Paged reader (spec F4c-c, R6/R6c, D1). CSS lays out the pages (one column per page); this script turns them.
+    // Vertical gesture / ↑↓ = section, horizontal / ←→ = page; one gesture = one turn. The text never leaves the DOM.
+    (function () {
+      var root = document.documentElement;
+      var reader = document.querySelector('[data-reader]');
+      if (!reader) return;
+      var mq = matchMedia('screen and (min-width: 22.5em) and (min-height: 29.25em)');
+      var rm = matchMedia('(prefers-reduced-motion: reduce)');
+      var view = reader.querySelector('[data-reader-view]');
+      var flow = reader.querySelector('[data-reader-flow]');
+      var prose = flow.querySelector('.prose');
+      var endEl = flow.querySelector('.reader-end');
+      var bar = reader.querySelector('[data-reader-bar]');
+      var status = reader.querySelector('[data-reader-status]');
+      var rail = reader.querySelector('.reader-rail');
+      var idx = reader.querySelector('[data-index]');
+      var idxBtn = reader.querySelector('[data-index-toggle]');
+      var btn = {};
+      bar.querySelectorAll('[data-go]').forEach(function (b) { btn[b.getAttribute('data-go')] = b; });
+      var on = false, step = 1, pages = 1, page = 0, secs = [], turning = false, setting = false;
+
+      function pageAt(x) { return Math.max(0, Math.floor((x - flow.getBoundingClientRect().left + 2) / step)); }
+      function pageOf(el) { var r = el.getClientRects(); return r.length ? pageAt(r[0].left) : page; }
+      function label(el) { return el.textContent.replace(/^\s*\d+\.\s*/, '').replace(/\s+/g, ' ').trim(); }
+
+      function build() {
+        var heads = Array.prototype.filter.call(prose.querySelectorAll('h2'), function (h) { return label(h); });
+        secs = heads.map(function (h) { return { label: label(h), page: pageOf(h), id: h.id }; });
+        if (!secs.length || secs[0].page > 0) secs.unshift({ label: 'Inizio', page: 0, id: '' });
+        if (endEl && endEl.textContent.trim()) secs.push({ label: 'Altre letture', page: pageOf(endEl), id: '' });
+        var last = flow;
+        while (last.lastElementChild) last = last.lastElementChild;
+        var rs = last.getClientRects();
+        pages = Math.max(1, (rs.length ? pageAt(rs[rs.length - 1].left) : 0) + 1, secs[secs.length - 1].page + 1);
+        [rail.querySelector('ol'), idx.querySelector('ol')].forEach(function (ol) {
+          ol.textContent = '';
+          secs.forEach(function (s, i) {
+            var li = document.createElement('li'), a = document.createElement('a');
+            a.href = s.id ? '#' + s.id : '#';
+            a.textContent = s.label;
+            a.addEventListener('click', function (e) { e.preventDefault(); closeIndex(); go(s.page, i > secIndex() ? 'secnext' : 'secprev'); });
+            li.append(a); ol.append(li);
+          });
+        });
+      }
+      function secIndex(p) {
+        if (p === undefined) p = page;
+        var k = 0;
+        for (var i = 0; i < secs.length; i++) if (secs[i].page <= p) k = i;
+        return k;
+      }
+      function ui() {
+        var k = secIndex(), s = secs[k], nextStart = k + 1 < secs.length ? secs[k + 1].page : pages;
+        var sp = (k + 1) + '/' + secs.length, pp = (page - s.page + 1) + '/' + Math.max(1, nextStart - s.page);
+        status.innerHTML = '<span class="st-long">Sezione ' + sp + ' · pagina ' + pp + '</span><span class="st-short" aria-hidden="true"><span>§ ' + sp + '</span> <span>p. ' + pp + '</span></span>';
+        btn['page-prev'].disabled = page === 0;
+        btn['page-next'].disabled = page >= pages - 1;
+        btn['sec-prev'].disabled = page === 0;
+        btn['sec-next'].disabled = k >= secs.length - 1;
+        [rail, idx].forEach(function (box) {
+          box.querySelectorAll('a').forEach(function (a, i) {
+            if (i === k) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current');
+          });
+        });
+      }
+      function set(n) {
+        page = Math.max(0, Math.min(pages - 1, n));
+        setting = true;
+        view.scrollLeft = page * step;
+        setting = false;
+        ui();
+      }
+      // A turn: View Transition with the page as the only moving part; instant with motion off or unsupported.
+      function go(n, kind) {
+        n = Math.max(0, Math.min(pages - 1, n));
+        if (!on || n === page || turning) return;
+        var animate = root.dataset.motion !== 'off' && !rm.matches && document.startViewTransition;
+        if (!animate) return set(n);
+        turning = true;
+        root.dataset.turn = kind;
+        var t = document.startViewTransition(function () { set(n); });
+        t.finished.finally(function () { delete root.dataset.turn; turning = false; });
+      }
+      function nextPage() { go(page + 1, 'next'); }
+      function prevPage() { go(page - 1, 'prev'); }
+      function nextSec() { var k = secIndex(); if (k + 1 < secs.length) go(secs[k + 1].page, 'secnext'); }
+      function prevSec() {
+        var k = secIndex();
+        if (page > secs[k].page) go(secs[k].page, 'secprev');
+        else if (k > 0) go(secs[k - 1].page, 'secprev');
+      }
+
+      // A figure taller than a page cannot avoid a break (F4c-8): shrink its plots until it fits.
+      // What still does not fit (text-only figures) scrolls inside, by the CSS max-height.
+      function fit(ph) {
+        flow.querySelectorAll('figure').forEach(function (f) {
+          var svgs = Array.prototype.slice.call(f.querySelectorAll('svg'));
+          svgs.forEach(function (s) { s.style.maxHeight = ''; });
+          // Below 60% of their natural height plots become unreadable: then the figure scrolls inside instead.
+          var nat = svgs.map(function (s) { return s.getBoundingClientRect().height; });
+          for (var i = 0; ph && svgs.length && i < 4; i++) {
+            var over = f.scrollHeight - ph;
+            if (over <= 0) break;
+            var rs = svgs.map(function (s) { return s.getBoundingClientRect(); });
+            var left = Math.min.apply(null, rs.map(function (r) { return r.left; }));
+            var col = rs.reduce(function (t, r) { return t + (Math.abs(r.left - left) < 2 ? r.height : 0); }, 0);
+            var k = Math.max(0.25, 1 - (over + 4) / col);
+            if (rs.every(function (r, j) { return r.height <= nat[j] * 0.6 + 1; })) break;
+            svgs.forEach(function (s, j) { s.style.maxHeight = Math.floor(Math.max(nat[j] * 0.6, rs[j].height * k)) + 'px'; });
+          }
+        });
+      }
+
+      function layout() {
+        var was = on, frac = pages > 1 ? page / (pages - 1) : 0;
+        on = mq.matches;
+        bar.hidden = !on;
+        rail.hidden = !on;
+        if (!on) { view.scrollLeft = 0; closeIndex(); fit(0); return; }
+        step = flow.clientWidth + parseFloat(getComputedStyle(flow).columnGap || '0');
+        view.style.setProperty('--ph', flow.clientHeight + 'px');
+        fit(flow.clientHeight);
+        build();
+        var target = !was && location.hash ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
+        set(target && flow.contains(target) ? pageOf(target) : Math.round(frac * (pages - 1)));
+      }
+      var timer;
+      function relayout() { clearTimeout(timer); timer = setTimeout(layout, 120); }
+
+      // Buttons, index.
+      btn['page-next'].addEventListener('click', nextPage);
+      btn['page-prev'].addEventListener('click', prevPage);
+      btn['sec-next'].addEventListener('click', nextSec);
+      btn['sec-prev'].addEventListener('click', prevSec);
+      function closeIndex() { idx.hidden = true; idxBtn.setAttribute('aria-expanded', 'false'); }
+      idxBtn.addEventListener('click', function () {
+        var open = idx.hidden;
+        idx.hidden = !open;
+        idxBtn.setAttribute('aria-expanded', String(open));
+        if (open) { var cur = idx.querySelector('a[aria-current]') || idx.querySelector('a'); if (cur) cur.focus(); }
+      });
+      document.addEventListener('click', function (e) {
+        if (!idx.hidden && !idx.contains(e.target) && !idxBtn.contains(e.target)) closeIndex();
+      });
+
+      // Keyboard: ←/→ PageUp/PageDown Space = page, ↑/↓ = section, Home/End.
+      document.addEventListener('keydown', function (e) {
+        if (!on || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+        if (e.key === 'Escape' && !idx.hidden) { closeIndex(); idxBtn.focus(); return; }
+        var t = e.target;
+        if (t.closest && t.closest('input, textarea, select, [contenteditable], .opts, [data-index]')) return;
+        var onControl = t.closest && t.closest('button, a, summary');
+        var k = e.key, done = true;
+        if (k === 'ArrowRight' || k === 'PageDown' || (k === ' ' && !onControl && !e.shiftKey)) nextPage();
+        else if (k === 'ArrowLeft' || k === 'PageUp' || (k === ' ' && !onControl && e.shiftKey)) prevPage();
+        else if (k === 'ArrowDown') nextSec();
+        else if (k === 'ArrowUp') prevSec();
+        else if (k === 'Home' && !onControl) go(0, 'secprev');
+        else if (k === 'End' && !onControl) go(pages - 1, 'secnext');
+        else done = false;
+        if (done) e.preventDefault();
+      });
+
+      // Wheel / trackpad: one gesture = one turn. A gesture ends after 220 ms without wheel events (inertia included).
+      var wheelLock = false, wheelTimer;
+      function scrollsInside(el, horizontal) {
+        for (; el && el !== view; el = el.parentElement) {
+          var cs = getComputedStyle(el);
+          if (horizontal ? el.scrollWidth > el.clientWidth + 1 && /auto|scroll/.test(cs.overflowX)
+                         : el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(cs.overflowY)) return true;
+        }
+        return false;
+      }
+      document.addEventListener('wheel', function (e) {
+        if (!on || e.ctrlKey) return;
+        if (e.target.closest && e.target.closest('[data-index], .opts, .post-head')) return;
+        var dx = e.deltaX, dy = e.deltaY;
+        if (e.shiftKey && !dx) { dx = dy; dy = 0; }
+        var horizontal = Math.abs(dx) > Math.abs(dy);
+        if (view.contains(e.target) && scrollsInside(e.target, horizontal)) return;
+        e.preventDefault();
+        clearTimeout(wheelTimer);
+        wheelTimer = setTimeout(function () { wheelLock = false; }, 220);
+        if (wheelLock || Math.max(Math.abs(dx), Math.abs(dy)) < 4) return;
+        wheelLock = true;
+        if (horizontal) { if (dx > 0) nextPage(); else prevPage(); }
+        else if (dy > 0) nextSec(); else prevSec();
+      }, { passive: false });
+
+      // Touch: swipes on the page; those starting within 24 px of a screen edge belong to the browser (back/forward).
+      var t0 = null;
+      view.addEventListener('touchstart', function (e) {
+        if (!on || e.touches.length !== 1) { t0 = null; return; }
+        var p = e.touches[0];
+        t0 = p.clientX < 24 || p.clientX > innerWidth - 24 ? null : { x: p.clientX, y: p.clientY };
+      }, { passive: true });
+      view.addEventListener('touchend', function (e) {
+        if (!t0) return;
+        var p = e.changedTouches[0], dx = p.clientX - t0.x, dy = p.clientY - t0.y;
+        t0 = null;
+        if (Math.max(Math.abs(dx), Math.abs(dy)) < 40) return;
+        if (Math.abs(dx) > Math.abs(dy)) { if (dx < 0) nextPage(); else prevPage(); }
+        else if (dy < 0) nextSec(); else prevSec();
+      }, { passive: true });
+
+      // Focus, find-in-page and anchors may scroll the page box: snap to the page that holds what was revealed.
+      flow.addEventListener('focusin', function (e) { if (on) { var n = pageOf(e.target); if (n !== page) set(n); } });
+      view.addEventListener('scroll', function () {
+        if (!on || setting || turning) return;
+        var n = Math.round(view.scrollLeft / step);
+        if (n !== page || Math.abs(view.scrollLeft - n * step) > 1) set(n);
+      });
+      addEventListener('hashchange', function () {
+        var el = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+        if (on && el && flow.contains(el)) set(pageOf(el));
+      });
+
+      if (mq.addEventListener) mq.addEventListener('change', relayout);
+      new ResizeObserver(relayout).observe(view);
+      if (document.fonts) document.fonts.ready.then(layout);
+      layout();
+    })();
+  </script>
   {hasCode && (
     <script is:inline>
       // Copy button on code blocks (review F4b, A6). Uses the Clipboard API only on user click.
