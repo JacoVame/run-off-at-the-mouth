@@ -1,0 +1,38 @@
+name: Update visual references
+
+# Regenerates the visual-regression references (spec F4c-13) on the CI runner itself, so they match the
+# environment that checks them, and commits them to the chosen branch. Manual only.
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: Branch to update (never main)
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  refs:
+    if: inputs.branch != 'main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.branch }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx astro build
+      - run: npx playwright test --trace off --update-snapshots
+      - name: Commit references
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tests/visual/__screenshots__
+          if git diff --cached --quiet; then echo "References unchanged"; exit 0; fi
+          git commit -m "Update visual references (generated on the CI runner)"
+          git push origin HEAD:${{ inputs.branch }}

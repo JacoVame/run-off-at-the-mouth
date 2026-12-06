@@ -1,5 +1,5 @@
 // Visual regression (spec F4c, criterion F4c-13). Reference screenshots per page × theme × width.
-// Run: npm run build && npm run test:visual   ·   Refresh references after an intended change: npm run test:visual -- --update-snapshots
+// Run: npm run build && npm run test:visual. References are generated on CI (workflow "Update visual references").
 import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
