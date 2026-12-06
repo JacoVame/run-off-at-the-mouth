@@ -1,7 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import { buildMap } from '../../lib/graph/build';
-import { RELATION_DISTANCE, TAG_DISTANCE_BASE, ABOUT_DISTANCE, MIN_NODES_FOR_METRICS } from '../../lib/graph/config';
+import { RELATION_DISTANCE, TAG_DISTANCE_BASE, ABOUT_DISTANCE, MIN_NODES_FOR_METRICS, VIEW } from '../../lib/graph/config';
 import { SPREAD_DEFAULTS } from '../../lib/graph/algo';
 
 const map = await buildMap();
@@ -41,7 +41,8 @@ const statsLine = [
   plural(stats.communities, 'gruppo', 'gruppi'),
   ...(stats.orphans.length > 0 ? [`isolati: ${stats.orphans.map((o) => byId.get(o)!.title).join(', ')}`] : []),
 ].join(' · ');
-const json = JSON.stringify({ nodes, edges, spread: SPREAD_DEFAULTS }).replace(/</g, '\\u003c');
+const json = JSON.stringify({ nodes, edges, spread: SPREAD_DEFAULTS, view: { w: view.w, h: view.h, pad: VIEW.pad }, meaningful: M }).replace(/</g, '\\u003c');
+const legend = (M ? 'altezza = PageRank · colore = gruppo · bordo che vibra = ponte' : `${plural(stats.posts, 'articolo', 'articoli')} · le misure compaiono da ${MIN_NODES_FOR_METRICS} nodi`) + ' · linea accesa = legame scritto da me, tenue = tag in comune';
 ---
 
 <Base title="Esplora" description="La mappa delle idee: come gli articoli si richiamano, quali reggono gli altri, da dove conviene partire.">
@@ -129,7 +130,7 @@ const json = JSON.stringify({ nodes, edges, spread: SPREAD_DEFAULTS }).replace(/
             </aside>}
           </div>
 
-          <section class="measure">
+          <section class="measure" data-pane="order">
             <h2>Da dove cominciare</h2>
             <p>
               L'ordine di lettura è un ordinamento topologico (Kahn): ogni articolo che <em>estende</em> o <em>applica</em> un
@@ -137,7 +138,7 @@ const json = JSON.stringify({ nodes, edges, spread: SPREAD_DEFAULTS }).replace(/
             </p>
           </section>
 
-          <div class="table-wrap">
+          <div class="table-wrap" data-pane="order">
             <table>
               <caption class="sr-only">Articoli in ordine di lettura, con le misure calcolate</caption>
               <thead>
@@ -171,11 +172,11 @@ const json = JSON.stringify({ nodes, edges, spread: SPREAD_DEFAULTS }).replace(/
 
           {conceptNodes.length > 0 && (
             <>
-              <section class="measure">
+              <section class="measure" data-pane="concepts">
                 <h2>I concetti</h2>
                 <p>Persone, idee, teoremi e opere di cui parlano gli articoli. Più è alto il PageRank, più il concetto è un crocevia.</p>
               </section>
-              <div class="table-wrap">
+              <div class="table-wrap" data-pane="concepts">
                 <table>
                   <caption class="sr-only">Concetti con le misure calcolate</caption>
                   <thead>
@@ -205,7 +206,7 @@ const json = JSON.stringify({ nodes, edges, spread: SPREAD_DEFAULTS }).replace(/
             </>
           )}
 
-          <section class="measure">
+          <section class="measure" data-pane="relations">
             <h2>Relazioni</h2>
             {edges.length === 0 ? (
               <p class="empty">Nessuna relazione ancora.</p>
@@ -238,7 +239,7 @@ const json = JSON.stringify({ nodes, edges, spread: SPREAD_DEFAULTS }).replace(/
       )
     }
 
-    <section class="measure method">
+    <section class="measure method" data-pane="method">
       <h2>Come è calcolato</h2>
       <details>
         <summary>Metodi, parametri e limiti</summary>
@@ -261,7 +262,7 @@ const json = JSON.stringify({ nodes, edges, spread: SPREAD_DEFAULTS }).replace(/
           <li><strong>PageRank</strong> (Brin e Page, 1998) sul grafo pesato con forza = 1 ÷ distanza: un articolo conta se lo raggiungono articoli che contano.</li>
           <li><strong>Intermediazione</strong> (Brandes, 2001) sulle distanze: quanti cammini minimi passano da un articolo; alta = fa da ponte.</li>
           <li><strong>Gruppi</strong>: modularità di Louvain (Blondel et al., 2008), con generatore casuale a seme fisso.</li>
-          <li><strong>Disposizione</strong>: ForceAtlas2 (Jacomy et al., 2014), 300 iterazioni a seme fisso. Le posizioni non hanno unità: contano le vicinanze, non le coordinate.</li>
+          <li><strong>Disposizione</strong>: ForceAtlas2 (Jacomy et al., 2014), 300 iterazioni a seme fisso. Le posizioni non hanno unità: contano le vicinanze, non le coordinate. Nella vista 3D ogni posizione è agganciata alla casella libera più vicina di un reticolo 9×9; il rilievo del pavimento è solo decorativo e non misura nulla.</li>
           <li><strong>Cammino più breve</strong>: Dijkstra (1959) sulle distanze.</li>
           <li>
             <strong>Propagazione dell'attenzione</strong>: attivazione a diffusione (Collins e Loftus, 1975) con «effetto fan»:
@@ -281,6 +282,58 @@ const json = JSON.stringify({ nodes, edges, spread: SPREAD_DEFAULTS }).replace(/
       </details>
     </section>
   </div>
+  {nodes.length > 0 && (
+    <div class="x3d-app" data-x3d>
+      <h1 class="sr-only">Esplora</h1>
+      <section class="x3d-stagewrap" aria-label="Mappa delle relazioni">
+        <div class="x3d-tools">
+          <button type="button" class="x3d-btn" data-act="rotl" aria-label="Ruota la vista a sinistra">⟲</button>
+          <button type="button" class="x3d-btn" data-act="rotr" aria-label="Ruota la vista a destra">⟳</button>
+          <button type="button" class="x3d-btn" data-act="zout" aria-label="Allontana">−</button>
+          <button type="button" class="x3d-btn" data-act="zin" aria-label="Avvicina">+</button>
+          <button type="button" class="x3d-btn" data-act="path" aria-pressed="false">Cammino: no</button>
+          <button type="button" class="x3d-btn" data-act="reset" aria-label="Vista d'insieme" hidden>↺<span class="x3d-wide" aria-hidden="true"> Vista d'insieme</span></button>
+          <button type="button" class="x3d-btn x3d-sheet-btn" data-act="sheet" aria-expanded="false" aria-controls="x3d-panels">Pannelli</button>
+          <span class="x3d-hint" aria-live="polite"></span>
+        </div>
+        <div class="x3d-stage">
+          <svg class="x3d-svg" role="group" aria-label="Mappa 3D: ogni cubo è un articolo. L'elenco equivalente è nei pannelli «Da dove cominciare» e «Relazioni»."></svg>
+          <div class="x3d-levers" role="group" aria-labelledby="x3d-lt">
+            <div class="x3d-lhead">
+              <button type="button" class="x3d-grip" aria-label="Sposta il pannello (frecce della tastiera)" title="Trascina per spostare">⠿</button>
+              <span id="x3d-lt">Propagazione dell'attenzione</span>
+              <button type="button" class="x3d-fold" data-act="levers" aria-expanded="true" aria-label="Mostra o nascondi i cursori">▾</button>
+            </div>
+            <div class="x3d-lbody">
+              <label>Persistenza <output id="o-x-decay">{SPREAD_DEFAULTS.decay}</output><input id="x-decay" type="range" min="0.2" max="0.9" step="0.05" value={SPREAD_DEFAULTS.decay} /></label>
+              <label>Passi <output id="o-x-steps">{SPREAD_DEFAULTS.steps}</output><input id="x-steps" type="range" min="1" max="5" step="1" value={SPREAD_DEFAULTS.steps} /></label>
+            </div>
+          </div>
+          <p class="x3d-legend">{legend}</p>
+        </div>
+      </section>
+      <ul class="sr-only x3d-equiv" aria-label="Elenco equivalente della mappa">
+        {nodes.map((n) => (
+          <li><a href={n.href}>{n.title}</a>{': '}{edges.filter((e) => e.a === n.id || e.b === n.id).map((e) => `${edgeLabel(e)} ${byId.get(e.a === n.id ? e.b : e.a)!.title}`).join('; ') || 'nessun legame'}</li>
+        ))}
+      </ul>
+      <section class="x3d-panels" id="x3d-panels" aria-label="Pannelli">
+        <button type="button" class="x3d-btn x3d-close" data-act="sheet-close" aria-label="Chiudi i pannelli">×</button>
+        <div class="x3d-leaf" aria-live="polite">
+          <div class="x3d-pane" data-title="Cubo"></div>
+          <div class="x3d-pane" data-title="Da dove cominciare" data-pane-src="order" hidden></div>
+          <div class="x3d-pane" data-title="Relazioni" data-pane-src="relations" hidden></div>
+          {conceptNodes.length > 0 && <div class="x3d-pane" data-title="Concetti" data-pane-src="concepts" hidden></div>}
+          <div class="x3d-pane" data-title="Metodo" data-pane-src="method" hidden></div>
+        </div>
+        <div class="x3d-pnav">
+          <button type="button" class="x3d-btn" data-act="pprev" aria-label="Pannello precedente">←</button>
+          <span class="x3d-pnav-label"></span>
+          <button type="button" class="x3d-btn" data-act="pnext" aria-label="Pannello successivo">→</button>
+        </div>
+      </section>
+    </div>
+  )}
   <script is:inline type="application/json" id="map-data" set:html={json} />
 </Base>
 
@@ -303,7 +356,9 @@ const json = JSON.stringify({ nodes, edges, spread: SPREAD_DEFAULTS }).replace(/
   .node.on-path :is(circle, polygon) { stroke: var(--hi); stroke-width: 4; }
   .panel { background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 1rem; }
   .panel h2 { margin: 0 0 0.5rem; font-size: 1.1rem; }
-  :global(.js) .tools.js-only { display: block; min-width: 0; }
+  /* With JS the 3D stage carries path and levers; the static panel stays for the no-JS fallback only (its hint). */
+  :global(.js) .map-grid .panel { display: none; }
+  :global(.js) .map-grid:not(.solo) { grid-template-columns: minmax(0, 1fr); }
   /* Explicit shrinkable column: an implicit 'auto' track grows to the select's longest option and overflows the panel. */
   fieldset { min-width: 0; border: 0; border-top: 1px solid var(--rule); margin: 0.75rem 0 0; padding: 0.75rem 0 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
   legend { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; padding-right: 0.5rem; }
@@ -326,96 +381,101 @@ const json = JSON.stringify({ nodes, edges, spread: SPREAD_DEFAULTS }).replace(/
   .note-inline { color: var(--muted); }
 </style>
 
-<script>
-  import { dijkstra, pathTo, spreadActivation, type Adj } from '../../lib/graph/algo';
-
-  interface N { id: string; kind: 'post' | 'concept'; href: string; title: string; label: string; minutes: number | null; readOrder: number | null; postCount: number }
-  interface E { a: string; b: string; type: string; distance: number; derived: boolean }
-  const raw = document.getElementById('map-data');
-  const svg = document.getElementById('map-svg');
-  if (raw && svg && document.getElementById('path-from')) {
-    const { nodes, edges, spread } = JSON.parse(raw.textContent || '{}') as { nodes: N[]; edges: E[]; spread: { decay: number; steps: number; threshold: number } };
-    const byId = new Map(nodes.map((n) => [n.id, n]));
-    const adj: Adj = new Map(nodes.map((n) => [n.id, []]));
-    for (const e of edges) {
-      adj.get(e.a)!.push({ to: e.b, w: e.distance });
-      adj.get(e.b)!.push({ to: e.a, w: e.distance });
-    }
-    const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-    const from = $<HTMLSelectElement>('path-from');
-    const to = $<HTMLSelectElement>('path-to');
-    const pathOut = $('path-out');
-    const selOut = $('sel-out');
-    const decay = $<HTMLInputElement>('p-decay');
-    const steps = $<HTMLInputElement>('p-steps');
-    let selected: string | null = null;
-
-    const nodeEl = (id: string) => svg.querySelector<SVGAElement>(`.node[data-id="${CSS.escape(id)}"]`)!;
-    const edgeEls = () => [...svg.querySelectorAll<SVGLineElement>('.edge')];
-
-    function clearPath() {
-      edgeEls().forEach((l) => l.classList.remove('on-path'));
-      svg!.querySelectorAll('.node').forEach((n) => n.classList.remove('on-path'));
-    }
-    function showPath() {
-      clearPath();
-      pathOut.textContent = '';
-      if (!from.value || !to.value) return;
-      if (from.value === to.value) { pathOut.textContent = 'Stesso articolo.'; return; }
-      const sp = dijkstra(adj, from.value, to.value);
-      const p = pathTo(sp, from.value, to.value);
-      if (!p) { pathOut.textContent = 'Nessun cammino: i due articoli non sono collegati, nemmeno indirettamente.'; return; }
-      p.forEach((id) => nodeEl(id).classList.add('on-path'));
-      for (let i = 0; i < p.length - 1; i++) {
-        edgeEls().filter((l) => (l.dataset.a === p[i] && l.dataset.b === p[i + 1]) || (l.dataset.b === p[i] && l.dataset.a === p[i + 1])).forEach((l) => l.classList.add('on-path'));
-      }
-      const ol = document.createElement('ol');
-      p.forEach((id) => { const li = document.createElement('li'); li.textContent = byId.get(id)!.title; ol.append(li); });
-      pathOut.textContent = `${p.length - 1} ${p.length === 2 ? 'passo' : 'passi'}, distanza ${Math.round(sp.dist.get(to.value)! * 100) / 100}.`;
-      pathOut.append(ol);
-    }
-    function showSelection() {
-      selOut.textContent = '';
-      svg!.querySelectorAll('.node').forEach((n) => { n.classList.remove('selected'); (n.querySelector('circle, polygon') as SVGElement).style.opacity = '1'; });
-      if (!selected) return;
-      const act = spreadActivation(adj, [selected], { decay: +decay.value, steps: +steps.value, threshold: spread.threshold });
-      const max = Math.max(...[...act].filter(([k]) => k !== selected).map(([, v]) => v), 0);
-      nodes.forEach((n) => {
-        const a = n.id === selected ? 1 : max > 0 ? (act.get(n.id) ?? 0) / max : 0;
-        (nodeEl(n.id).querySelector('circle, polygon') as SVGElement).style.opacity = String(0.25 + 0.75 * a);
-      });
-      nodeEl(selected).classList.add('selected');
-      const n = byId.get(selected)!;
-      const h = document.createElement('p');
-      const strong = document.createElement('strong');
-      strong.textContent = n.title;
-      h.append(strong, n.kind === 'post' ? ` — ${n.label}, ${n.minutes} min · ordine di lettura ${n.readOrder}` : ` — ${n.label}, ${n.postCount} ${n.postCount === 1 ? 'articolo' : 'articoli'}`);
-      const open = document.createElement('a');
-      open.href = n.href;
-      open.textContent = n.kind === 'post' ? 'Apri l’articolo →' : 'Apri il concetto →';
-      const near = [...act].filter(([k]) => k !== selected).sort((x, y) => y[1] - x[1]).slice(0, 5);
-      selOut.append(h, open);
-      if (near.length) {
-        const ol = document.createElement('ol');
-        near.forEach(([k, v]) => { const li = document.createElement('li'); li.textContent = `${byId.get(k)!.title} (${v.toFixed(2)})`; ol.append(li); });
-        const t = document.createElement('p');
-        t.className = 'hint';
-        t.textContent = 'Più attivati:';
-        selOut.append(t, ol);
-      } else {
-        const t = document.createElement('p');
-        t.className = 'hint';
-        t.textContent = 'Nessun vicino: questo articolo non è collegato a nulla.';
-        selOut.append(t);
-      }
-    }
-
-    svg.querySelectorAll<SVGAElement>('.node').forEach((el) => {
-      el.addEventListener('click', (ev) => { ev.preventDefault(); selected = el.dataset.id!; showSelection(); });
-    });
-    from.addEventListener('change', showPath);
-    to.addEventListener('change', showPath);
-    decay.addEventListener('input', () => { $('o-decay').textContent = decay.value; showSelection(); });
-    steps.addEventListener('input', () => { $('o-steps').textContent = steps.value; showSelection(); });
+<style is:global>
+  /* Esplora 3D stage (F4c-d). Active only with JS and a viewport of at least 20em x 26em (else: the static page). */
+  .x3d-app { display: none; }
+  html.x3d body { height: 100vh; height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }
+  html.x3d header.site { position: relative; z-index: 3; background: var(--bg); }
+  html.x3d main { flex: 1; min-height: 0; display: flex; padding: 0; }
+  html.x3d main > .wrap { flex: 1; min-height: 0; display: flex; width: 100%; }
+  html.x3d .explore { display: none; }
+  html.x3d footer.site { position: relative; z-index: 3; background: var(--bg); padding: 0.35rem 0 0.5rem; }
+  html.x3d footer.site .wrap { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: baseline; gap: 0 1.1rem; }
+  html.x3d footer.site .motto { font-size: 1rem; margin: 0; }
+  html.x3d footer.site .license { font-size: 0.72rem; }
+  html.x3d .x3d-app { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 24rem; gap: 1.5rem; padding: 0.8rem 0 0.6rem; position: relative; }
+  .x3d-stagewrap { min-height: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+  .x3d-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+  .x3d-btn { font: 0.8rem var(--mono); color: var(--fg); background: var(--surface); border: 1px solid var(--rule); border-radius: 999px;
+    min-height: 2.75rem; min-width: 2.75rem; padding: 0 0.85rem; cursor: pointer; }
+  .x3d-btn:hover { border-color: var(--link); }
+  .x3d-btn[aria-pressed="true"] { border-color: var(--hi); }
+  .x3d-btn[hidden] { display: none; }
+  .x3d-sheet-btn { display: none; }
+  .x3d-hint { font: 0.75rem var(--mono); color: var(--muted); margin-left: 0.3rem; }
+  .x3d-stage { position: relative; flex: 1; min-height: 0; overflow: hidden; border-radius: 0.8rem; }
+  .x3d-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent), linear-gradient(to bottom, transparent, #000 7%, #000 93%, transparent);
+    -webkit-mask-composite: source-in; mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent), linear-gradient(to bottom, transparent, #000 7%, #000 93%, transparent); mask-composite: intersect; }
+  .x-quad { fill: var(--struct); }
+  .x-line { fill: none; stroke: var(--struct); stroke-width: 0.9; }
+  .x-link path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  .x-link.authored .x-stroke { stroke: var(--link); stroke-width: 2.6; }
+  .x-link.authored .x-halo { stroke: var(--link); stroke-width: 8; opacity: 0.5; }
+  .x-link.tag .x-stroke { stroke: var(--muted); stroke-width: 1.4; opacity: 0.4; }
+  .x-run { stroke: var(--hi); stroke-width: 4.5; stroke-dasharray: 1 1; stroke-dashoffset: 1; opacity: 0; }
+  .x-link.lit .x-run { opacity: 1; animation: x-walk 0.5s ease-out var(--delay, 0s) both; }
+  .x-link.lit.rev .x-run { animation-name: x-walk-rev; }
+  @keyframes x-walk { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  @keyframes x-walk-rev { from { stroke-dashoffset: -1; } to { stroke-dashoffset: 0; } }
+  .x-links.dim .x-link:not(.lit) { opacity: 0.25; }
+  .x-cube { cursor: pointer; transition: opacity 0.6s; outline: none; }
+  .x-cube path { stroke: var(--bg); stroke-width: 0.8; stroke-linejoin: round; }
+  .x-top { fill: var(--top, var(--face2)); }
+  .x-cube.hot .x-top { fill: var(--hi); }
+  .x-side.s-l { fill: var(--cube-side); }
+  .x-side.s-r { fill: var(--cube-side2); }
+  .x-cube:focus-visible .x-top { stroke: var(--fg); stroke-width: 3; }
+  .x-cube path.x-bridge { fill: none; stroke: var(--hi); stroke-width: 2.5; stroke-dasharray: 0.04 0.04; animation: x-jit 0.45s steps(3) infinite; }
+  @keyframes x-jit { to { stroke-dashoffset: -0.08; } }
+  .x3d-levers { position: absolute; left: 0.5rem; bottom: 0.5rem; width: 15rem; max-width: calc(100% - 1rem); margin: 0; padding: 0.4rem 0.8rem 0.7rem;
+    background: var(--surface); border: 1px solid var(--rule); border-radius: 0.6rem; box-shadow: 0 0.4rem 1.2rem rgba(0, 0, 0, 0.25); z-index: 2; }
+  .x3d-lhead { display: flex; align-items: center; gap: 0.4rem; font: 0.68rem var(--mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  .x3d-lhead span { flex: 1; line-height: 1.3; }
+  .x3d-grip, .x3d-fold { all: unset; box-sizing: border-box; min-width: 2.75rem; min-height: 2.75rem; display: inline-grid; place-items: center; color: var(--fg); border-radius: 0.4rem; }
+  .x3d-grip { cursor: grab; touch-action: none; font-size: 1.1rem; }
+  .x3d-grip:active { cursor: grabbing; }
+  .x3d-grip:focus-visible, .x3d-fold:focus-visible { outline: 2px solid var(--hi); }
+  .x3d-levers.closed { width: auto; }
+  .x3d-levers.closed .x3d-lbody { display: none; }
+  .x3d-levers.closed .x3d-fold { transform: rotate(-90deg); }
+  .x3d-lbody { display: grid; gap: 0.5rem; }
+  .x3d-lbody label { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.1rem 0.5rem; font-size: 0.9rem; }
+  .x3d-lbody output { font: 0.8rem var(--mono); }
+  .x3d-lbody input { grid-column: 1 / -1; width: 100%; accent-color: var(--link); }
+  .x3d-legend { position: absolute; right: 0.5rem; bottom: 0.5rem; margin: 0; max-width: 46%; text-align: right; font: 0.72rem/1.5 var(--mono); color: var(--muted); pointer-events: none; }
+  .x3d-panels { min-height: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+  .x3d-close { display: none; }
+  .x3d-leaf { flex: 1; min-height: 0; overflow: auto; padding: 1.2rem 1.3rem; background: var(--surface); border: 1px solid var(--rule);
+    border-radius: 0.3rem 0.8rem 0.8rem 0.3rem; box-shadow: inset 0.6rem 0 1rem -0.8rem rgba(0, 0, 0, 0.45); transform-origin: left center; overscroll-behavior: contain; }
+  .x3d-leaf h2 { font-family: var(--display); font-size: 1.35rem; line-height: 1.15; margin: 0 0 0.7rem; }
+  .x3d-leaf .measure { max-width: none; }
+  .x3d-leaf p, .x3d-leaf li { font-size: 0.95rem; }
+  .x3d-leaf table { font-size: 0.82rem; }
+  .x3d-leaf th, .x3d-leaf td { padding: 0.3rem 0.4rem; }
+  .x3d-kicker { margin: 0 0 0.3rem; font: 0.7rem var(--mono); text-transform: uppercase; letter-spacing: 0.1em; color: var(--hi); }
+  .x3d-open { display: inline-block; margin: 0.2rem 0 0.8rem; }
+  .x3d-pnav { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+  .x3d-pnav-label { font: 0.75rem var(--mono); color: var(--muted); text-align: center; }
+  /* Below 980 px (F4c-30): the map takes the space; panels open on request as a sheet over it, levers start folded. */
+  @media (max-width: 61.24em) {
+    html.x3d .x3d-app { grid-template-columns: minmax(0, 1fr); padding-top: 0.5rem; }
+    .x3d-sheet-btn { display: inline-block; }
+    .x3d-btn { padding: 0 0.6rem; }
+    .x3d-hint { flex-basis: 100%; margin: 0; }
+    .x3d-panels { position: absolute; left: 0; right: 0; bottom: 0; height: min(62%, 30rem); z-index: 4; padding: 0.6rem 0 0.4rem;
+      background: var(--bg); border-top: 1px solid var(--rule); box-shadow: 0 -0.6rem 1.4rem rgba(0, 0, 0, 0.3); }
+    .x3d-panels[hidden] { display: none; }
+    .x3d-close { display: inline-block; position: absolute; right: 0; top: -3.1rem; }
+    .x3d-legend { display: none; }
+    .x3d-wide { display: none; }
   }
+  @media (prefers-reduced-motion: reduce) { .x-cube { transition: none; } .x-link.lit .x-run { animation: none; stroke-dashoffset: 0; } .x-cube path.x-bridge { animation: none; } }
+  html[data-motion="off"] .x-link.lit .x-run { animation: none; stroke-dashoffset: 0; }
+  html[data-motion="off"] .x-cube path.x-bridge { animation: none; }
+  html[data-motion="off"] .x-cube { transition: none; }
+</style>
+
+<script>
+  import '../../scripts/explore3d';
 </script>

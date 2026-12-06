@@ -1,0 +1,255 @@
+import { test, expect, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { dijkstra, pathTo, spreadActivation, type Adj } from '../../src/lib/graph/algo.ts';
+
+// Esplora 3D stage on the built site (spec F4c-d): F4c-14, 15, 17, 18, 24, 27, 28, 29, 30 and F4c-16 below 6 nodes.
+// F4c-16 at 6+ nodes runs on the dev fixture (esplora-fixture.spec.ts).
+const THEMES = ['neon-viola', 'neon-corallo', 'ambra'] as const;
+
+async function open(page: Page, opts: { theme?: string; motion?: 'on' | 'off'; w?: number; h?: number } = {}) {
+  await page.setViewportSize({ width: opts.w ?? 1280, height: opts.h ?? 800 });
+  await page.addInitScript(([t, m]) => { try { localStorage.setItem('theme', t); localStorage.setItem('motion', m); } catch {} }, [opts.theme ?? 'neon-viola', opts.motion ?? 'off']);
+  await page.goto('/esplora/', { waitUntil: 'networkidle' });
+  await page.waitForSelector('[data-x3d][data-ready]');
+  await page.waitForTimeout(150);
+}
+type MapData = { nodes: { id: string }[]; edges: { a: string; b: string; distance: number; derived: boolean }[]; spread: { threshold: number } };
+const mapData = (page: Page) => page.evaluate(() => JSON.parse(document.getElementById('map-data')!.textContent!)) as Promise<MapData>;
+const adjOf = (d: MapData): Adj => {
+  const adj: Adj = new Map(d.nodes.map((n) => [n.id, []]));
+  for (const e of d.edges) { adj.get(e.a)!.push({ to: e.b, w: e.distance }); adj.get(e.b)!.push({ to: e.a, w: e.distance }); }
+  return adj;
+};
+const heights = (page: Page) => page.$$eval('.x-cube', (els) => Object.fromEntries(els.map((e) => [(e as HTMLElement).dataset.id!, Number((e as HTMLElement).dataset.h)])));
+// Strictly ordered by activation ⇒ strictly ordered by height (ties allowed only for equal activation).
+function expectMonotonic(act: Map<string, number>, h: Record<string, number>) {
+  const ids = [...act.keys()];
+  for (const a of ids) for (const b of ids) if ((act.get(a) ?? 0) > (act.get(b) ?? 0) + 1e-9) expect(h[a], `${a} vs ${b}`).toBeGreaterThan(h[b]);
+}
+
+for (const theme of THEMES) {
+  test(`F4c-14/27 · cubes on the relief mesh, curved links (authored lit, tags faint) · ${theme}`, async ({ page }, info) => {
+    await open(page, { theme });
+    const d = await mapData(page);
+    await expect(page.locator('.x-cube')).toHaveCount(d.nodes.length);
+    const m = await page.evaluate(() => {
+      const op = (s: string) => [...document.querySelectorAll<SVGElement>(s)].map((e) => Number(e.getAttribute('stroke-opacity') ?? e.getAttribute('fill-opacity')));
+      const st = (s: string) => { const e = document.querySelector(s); if (!e) return null; const c = getComputedStyle(e); return { o: Number(c.opacity), w: parseFloat(c.strokeWidth) }; };
+      const curved = [...document.querySelectorAll('.x-link .x-stroke')].every((p) => (p.getAttribute('d')!.match(/L/g) ?? []).length >= 20);
+      return { lines: op('.x-line'), quads: op('.x-quad').length, authored: st('.x-link.authored .x-stroke'), tag: st('.x-link.tag .x-stroke'),
+        halo: document.querySelectorAll('.x-link.authored .x-halo').length, curved };
+    });
+    // Borderless: the mesh fades to (almost) nothing at its edge, opaque in the middle.
+    expect(Math.min(...m.lines)).toBeLessThan(0.05);
+    expect(Math.max(...m.lines)).toBeGreaterThan(0.4);
+    expect(m.quads).toBeGreaterThan(81);
+    expect(m.curved).toBe(true);
+    const authored = d.edges.filter((e) => !e.derived).length, tags = d.edges.length - authored;
+    expect(m.halo).toBe(authored);
+    if (authored && tags) {
+      expect(m.authored!.o).toBeGreaterThan(m.tag!.o);
+      expect(m.authored!.w).toBeGreaterThan(m.tag!.w);
+    }
+    await page.screenshot({ path: info.outputPath(`esplora-${theme}.png`) });
+  });
+}
+
+test('F4c-15 · click: the view flies to the cube; heights follow spreading activation; path lit in Dijkstra order', async ({ page }) => {
+  await open(page);
+  const d = await mapData(page), adj = adjOf(d);
+  const src = 'p:lo-stesso-fiume';
+  const z0 = await page.locator('.x3d-stage').getAttribute('data-zoom');
+  await page.locator(`.x-cube[data-id="${src}"]`).click({ force: true });
+  await expect(page.locator(`.x-cube[data-id="${src}"]`)).toHaveAttribute('aria-pressed', 'true');
+  const act = spreadActivation(adj, [src], { decay: 0.6, steps: 3, threshold: d.spread.threshold });
+  for (const n of d.nodes) if (!act.has(n.id)) act.set(n.id, 0);
+  const h = await heights(page);
+  console.log('F4c-15 activation', JSON.stringify([...act]), 'heights', JSON.stringify(h));
+  expectMonotonic(act, h);
+  // The camera is centred on the chosen cube.
+  const c = await page.locator(`.x-cube[data-id="${src}"]`).evaluate((e) => ({ x: +(e as HTMLElement).dataset.sx!, y: +(e as HTMLElement).dataset.sy!, w: e.ownerSVGElement!.getBoundingClientRect().width }));
+  expect(Math.abs(c.x - c.w / 2)).toBeLessThan(c.w * 0.08);
+  expect(z0).not.toBeNull();
+  // Path: Cammino, then two cubes; the lit links carry steps in walking order.
+  await page.click('[data-act="path"]');
+  const [a, b] = ['p:il-test-che-puo-fallire', 'p:riemann-e-le-macchine'];
+  await page.locator(`.x-cube[data-id="${a}"]`).click({ force: true });
+  await page.locator(`.x-cube[data-id="${b}"]`).click({ force: true });
+  const want = pathTo(dijkstra(adj, a, b), a, b)!;
+  const lit = await page.$$eval('.x-link.lit', (els) => els.map((e) => ({ a: (e as HTMLElement).dataset.a!, b: (e as HTMLElement).dataset.b!, step: Number((e as HTMLElement).dataset.step) })).sort((x, y) => x.step - y.step));
+  console.log('F4c-15 path', want.join(' → '));
+  expect(lit.length).toBe(want.length - 1);
+  lit.forEach((l, i) => expect([l.a, l.b].sort()).toEqual([want[i], want[i + 1]].sort()));
+  await expect(page.locator('.x3d-pane').first()).toContainText(`${want.length - 1} passi`);
+});
+
+test('F4c-16 · below 6 nodes: no metric encoding (equal heights, one top colour, no bridge)', async ({ page }) => {
+  await open(page);
+  const d = await mapData(page);
+  test.skip(d.nodes.length >= 6, 'site has 6+ nodes: covered by the fixture test');
+  const h = Object.values(await heights(page));
+  expect(new Set(h).size).toBe(1);
+  const tops = await page.$$eval('.x-top', (els) => [...new Set(els.map((e) => getComputedStyle(e).fill))]);
+  expect(tops.length).toBe(1);
+  await expect(page.locator('.x-bridge')).toHaveCount(0);
+});
+
+test('F4c-24 · persistence and steps change the heights as spreading activation does', async ({ page }) => {
+  await open(page);
+  const d = await mapData(page), adj = adjOf(d), src = 'p:il-test-che-puo-fallire';
+  await page.locator(`.x-cube[data-id="${src}"]`).click({ force: true });
+  const before = await heights(page);
+  for (const [decay, steps] of [[0.9, 5], [0.2, 1]] as const) {
+    await page.locator('#x-decay').fill(String(decay));
+    await page.locator('#x-steps').fill(String(steps));
+    const h = await heights(page);
+    const act = spreadActivation(adj, [src], { decay, steps, threshold: d.spread.threshold });
+    for (const n of d.nodes) if (!act.has(n.id)) act.set(n.id, 0);
+    expectMonotonic(act, h);
+    expect(h).not.toEqual(before);
+  }
+});
+
+test('F4c-17 · no page scroll; panels turn like the reader', async ({ page }) => {
+  await open(page, { motion: 'on' });
+  const s = await page.evaluate(() => ({ sh: document.documentElement.scrollHeight, ih: innerHeight, sw: document.documentElement.scrollWidth, iw: innerWidth }));
+  expect(s.sh).toBe(s.ih);
+  expect(s.sw).toBe(s.iw);
+  await page.click('[data-act="pnext"]');
+  const turn = await page.evaluate(() => document.querySelector('.x3d-leaf')!.getAnimations().map((a) => (a.effect as KeyframeEffect).getKeyframes()[0].transform));
+  expect(turn.join()).toContain('rotateY');
+  await expect(page.locator('.x3d-pnav-label')).toContainText('Da dove cominciare · 2/');
+  // The server-rendered order table is now in the panel (moved, not copied).
+  await expect(page.locator('.x3d-pane[data-pane-src="order"] table')).toHaveCount(1);
+  await expect(page.locator('.explore table')).toHaveCount(0);
+});
+
+test('F4c-18 · equivalent list in the DOM; arrow keys move to neighbours; no axe violations', async ({ page }) => {
+  await open(page);
+  const d = await mapData(page);
+  await expect(page.locator('.x3d-equiv li')).toHaveCount(d.nodes.length);
+  const first = page.locator('.x-cube').first();
+  await first.focus();
+  const id0 = await first.getAttribute('data-id');
+  const seen = new Set([id0]);
+  for (const k of ['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp']) {
+    await page.keyboard.press(k);
+    seen.add(await page.evaluate(() => (document.activeElement as HTMLElement).dataset.id ?? null));
+  }
+  seen.delete(null);
+  expect(seen.size).toBeGreaterThan(1); // focus moved across cubes
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.x-cube[aria-pressed="true"]')).toHaveCount(1);
+  const axe = await new AxeBuilder({ page }).include('[data-x3d]').analyze();
+  expect(axe.violations.map((v) => v.id)).toEqual([]);
+});
+
+test('F4c-28 · rotation only by buttons; zoom by buttons and wheel, clamped', async ({ page }) => {
+  await open(page);
+  const stage = page.locator('.x3d-stage');
+  const az = async () => Number(await stage.getAttribute('data-az'));
+  const zoom = async () => Number(await stage.getAttribute('data-zoom'));
+  const a0 = await az();
+  await page.click('[data-act="rotr"]');
+  expect(await az()).toBe(a0 + 90);
+  await page.click('[data-act="rotl"]');
+  await page.click('[data-act="rotl"]');
+  expect(await az()).toBe(a0 - 90);
+  // Dragging on the stage does not rotate.
+  const r = (await stage.boundingBox())!;
+  await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
+  await page.mouse.down(); await page.mouse.move(r.x + r.width / 2 + 200, r.y + r.height / 2, { steps: 5 }); await page.mouse.up();
+  expect(await az()).toBe(a0 - 90);
+  const z0 = await zoom();
+  await page.click('[data-act="zin"]');
+  expect(await zoom()).toBeCloseTo(z0 * 1.25, 3);
+  await page.click('[data-act="zout"]');
+  expect(await zoom()).toBeCloseTo(z0, 3);
+  await page.mouse.move(r.x + r.width * 0.3, r.y + r.height * 0.4);
+  await page.mouse.wheel(0, -400);
+  await page.waitForTimeout(100);
+  expect(await zoom()).toBeGreaterThan(z0);
+  for (let i = 0; i < 30; i++) await page.mouse.wheel(0, -400);
+  await page.waitForTimeout(100);
+  expect(await zoom()).toBeLessThanOrEqual(2.8);
+  for (let i = 0; i < 40; i++) await page.mouse.wheel(0, 400);
+  await page.waitForTimeout(100);
+  expect(await zoom()).toBeGreaterThanOrEqual(0.55);
+});
+
+test('F4c-29 · the levers panel moves with mouse, touch-style pointer and keyboard, and stays in the stage', async ({ page }) => {
+  await open(page);
+  const lev = page.locator('.x3d-levers'), grip = page.locator('.x3d-grip');
+  const box = async () => (await lev.boundingBox())!;
+  const st = (await page.locator('.x3d-stage').boundingBox())!;
+  const b0 = await box(), g = (await grip.boundingBox())!;
+  await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(g.x + 220, g.y - 260, { steps: 6 });
+  await page.mouse.up();
+  const b1 = await box();
+  expect(b1.x - b0.x).toBeGreaterThan(150);
+  expect(b0.y - b1.y).toBeGreaterThan(200);
+  // Far outside: clamped to the stage.
+  await page.mouse.move(b1.x + 20, b1.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(st.x + st.width + 500, st.y - 500, { steps: 6 });
+  await page.mouse.up();
+  const b2 = await box();
+  expect(b2.x + b2.width).toBeLessThanOrEqual(st.x + st.width + 0.5);
+  expect(b2.y).toBeGreaterThanOrEqual(st.y - 0.5);
+  // Keyboard on the handle.
+  await grip.focus();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowLeft');
+  const b3 = await box();
+  expect(b3.y - b2.y).toBeCloseTo(16, 0);
+  expect(b2.x - b3.x).toBeCloseTo(16, 0);
+  // The sliders still work after moving.
+  await page.locator('#x-steps').fill('4');
+  await expect(page.locator('#o-x-steps')).toHaveText('4');
+});
+
+for (const [w, h] of [[390, 844], [820, 1180]]) {
+  test(`F4c-30 · below 980 px: readable and navigable, no scroll, no overflow · ${w}`, async ({ page }, info) => {
+    await open(page, { w, h });
+    const fits = () => page.evaluate(() => ({ sh: document.documentElement.scrollHeight, ih: innerHeight, sw: document.documentElement.scrollWidth, iw: innerWidth }));
+    let s = await fits();
+    expect(s.sh).toBe(s.ih);
+    expect(s.sw).toBe(s.iw);
+    await expect(page.locator('.x3d-panels')).toBeHidden();
+    await page.click('[data-act="sheet"]');
+    await expect(page.locator('.x3d-panels')).toBeVisible();
+    // Every panel: its text is inside the viewport (the leaf scrolls inside, the page does not).
+    for (let i = 0; i < 4; i++) {
+      const r = await page.locator('.x3d-leaf').boundingBox();
+      expect(r!.x).toBeGreaterThanOrEqual(0);
+      expect(r!.x + r!.width).toBeLessThanOrEqual(w + 0.5);
+      expect(r!.y + r!.height).toBeLessThanOrEqual(h);
+      const pane = page.locator('.x3d-pane:not([hidden])');
+      const fs = await pane.evaluate((e) => parseFloat(getComputedStyle(e.querySelector('p, li, td, h2') ?? e).fontSize));
+      expect(fs).toBeGreaterThanOrEqual(13);
+      await page.click('[data-act="pnext"]');
+    }
+    s = await fits();
+    expect(s.sh).toBe(s.ih);
+    expect(s.sw).toBe(s.iw);
+    await page.screenshot({ path: info.outputPath(`sheet-${w}.png`) });
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.x3d-panels')).toBeHidden();
+    // Tapping a cube opens its details.
+    await page.locator('.x-cube').first().click({ force: true });
+    await expect(page.locator('.x3d-panels')).toBeVisible();
+    await expect(page.locator('.x3d-pane').first()).toContainText('ordine di lettura');
+  });
+}
+
+test('No JS: the static map, tables and relations are all there', async ({ browser }) => {
+  const ctx = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1280, height: 800 } });
+  const page = await ctx.newPage();
+  await page.goto('/esplora/');
+  await expect(page.locator('#map-svg')).toBeVisible();
+  await expect(page.locator('.explore table').first()).toBeVisible();
+  await expect(page.locator('.x3d-app')).toBeHidden();
+  await ctx.close();
+});

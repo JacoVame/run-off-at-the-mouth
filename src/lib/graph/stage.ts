@@ -1,0 +1,121 @@
+// Esplora 3D stage geometry (spec F4c-d: X1, X1b). Pure functions, no DOM: shared by the page script and the tests.
+//
+// World units: one lattice cell = CELL. The 9 x 9 lattice spans [0, GRID * CELL] on x (right) and y (forward);
+// z is up. The floor is a smooth relief (hills and valleys) that is DECORATIVE: it carries no measure, and the
+// page says so. Cubes stand on one quad of the mesh and extrude upward from that quad's corners.
+
+export const GRID = 9;
+export const CELL = 60;
+export const SPAN = GRID * CELL;
+/** Mesh cells drawn beyond the lattice on each side; they fade out, so the floor has no visible border. */
+export const MARGIN = 2;
+const RELIEF = 26;
+
+/** Floor height at world (x, y): a fixed sum of waves, deterministic, peak-to-peak about 2 x RELIEF. */
+export function relief(x: number, y: number): number {
+  const u = x / SPAN, v = y / SPAN;
+  return RELIEF * (0.55 * Math.sin(6.1 * u + 0.7) * Math.cos(5.3 * v - 0.4) + 0.3 * Math.sin(4.2 * (u + v) + 1.9) + 0.15 * Math.cos(9.7 * u - 7.3 * v));
+}
+
+/**
+ * Opacity of the floor at world (x, y): 1 around the centre, smooth fade to 0 just beyond the lattice (borderless).
+ * The distance is a rounded square (4-norm), so the fade follows the lattice rather than a circle.
+ */
+export function floorAlpha(x: number, y: number): number {
+  const dx = Math.abs(x - SPAN / 2), dy = Math.abs(y - SPAN / 2);
+  const r = Math.pow(dx ** 4 + dy ** 4, 0.25);
+  const t = Math.min(1, Math.max(0, (r - 0.4 * SPAN) / (0.3 * SPAN)));
+  return 1 - t * t * (3 - 2 * t);
+}
+
+/**
+ * Snap layout positions (view box w x h with padding) to distinct lattice cells: each node takes the nearest free
+ * cell to its own position, nodes placed in a fixed order (by id) so the result is deterministic.
+ */
+export function snapToLattice(nodes: { id: string; x: number; y: number }[], view: { w: number; h: number; pad: number }): Map<string, [number, number]> {
+  const taken = new Set<string>();
+  const out = new Map<string, [number, number]>();
+  const order = nodes.slice().sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  if (order.length > GRID * GRID) throw new Error(`Esplora: ${order.length} nodes do not fit a ${GRID}x${GRID} lattice`);
+  for (const n of order) {
+    const fx = ((n.x - view.pad) / Math.max(1, view.w - 2 * view.pad)) * (GRID - 1);
+    const fy = ((n.y - view.pad) / Math.max(1, view.h - 2 * view.pad)) * (GRID - 1);
+    let best: [number, number] = [0, 0], bd = Infinity;
+    for (let cy = 0; cy < GRID; cy++) for (let cx = 0; cx < GRID; cx++) {
+      if (taken.has(cx + ',' + cy)) continue;
+      const d = (cx - fx) ** 2 + (cy - fy) ** 2;
+      if (d < bd - 1e-9) { bd = d; best = [cx, cy]; }
+    }
+    taken.add(best[0] + ',' + best[1]);
+    out.set(n.id, best);
+  }
+  return out;
+}
+
+/** Corners of lattice cell (cx, cy) on the floor, counter-clockwise from the near-left one: [x, y, z]. */
+export function quad(cx: number, cy: number): [number, number, number][] {
+  const x0 = cx * CELL, y0 = cy * CELL, x1 = x0 + CELL, y1 = y0 + CELL;
+  return [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(([x, y]) => [x, y, relief(x, y)] as [number, number, number]);
+}
+
+/** A cube on cell (cx, cy) of height h: its base is the mesh quad, its top the same corners raised by h. */
+export function prism(cx: number, cy: number, h: number) {
+  const base = quad(cx, cy);
+  const top = base.map(([x, y, z]) => [x, y, z + h] as [number, number, number]);
+  const sides = [0, 1, 2, 3].map((i) => [base[i], base[(i + 1) % 4], top[(i + 1) % 4], top[i]]);
+  return { base, top, sides };
+}
+
+/**
+ * A link between two cells as a curve that lies on the floor: a quadratic Bezier in plan, bowed sideways by an
+ * amount that depends on the pair (deterministic), sampled and lifted onto the relief. Returns world points.
+ */
+export function linkCurve(a: [number, number], b: [number, number], key: string, samples = 24): [number, number, number][] {
+  const ax = (a[0] + 0.5) * CELL, ay = (a[1] + 0.5) * CELL, bx = (b[0] + 0.5) * CELL, by = (b[1] + 0.5) * CELL;
+  let hsh = 0;
+  for (let i = 0; i < key.length; i++) hsh = (hsh * 31 + key.charCodeAt(i)) | 0;
+  const side = hsh & 1 ? 1 : -1, bow = 0.18 + ((hsh >>> 1) % 7) / 50; // 0.18..0.30 of the chord
+  const mx = (ax + bx) / 2, my = (ay + by) / 2, dx = bx - ax, dy = by - ay;
+  const cxp = mx - dy * bow * side, cyp = my + dx * bow * side;
+  const pts: [number, number, number][] = [];
+  for (let i = 0; i <= samples; i++) {
+    const t = i / samples, u = 1 - t;
+    const x = u * u * ax + 2 * u * t * cxp + t * t * bx, y = u * u * ay + 2 * u * t * cyp + t * t * by;
+    pts.push([x, y, relief(x, y) + 1.5]);
+  }
+  return pts;
+}
+
+export interface Camera {
+  /** Rotation around the vertical axis, degrees (45 = the logo's isometric angle). */
+  az: number;
+  /** Tilt from the top view, degrees (54.7356 = isometric). */
+  tilt: number;
+  /** Zoom factor applied on screen. */
+  zoom: number;
+  /** World point drawn at the stage centre. */
+  fx: number; fy: number; fz: number;
+  /** Perspective focal length in world units (larger = flatter). */
+  focal: number;
+}
+
+/** Project a world point: returns screen offset from the stage centre (before zoom) and depth (larger = nearer). */
+export function project(c: Camera, p: [number, number, number]): [number, number, number] {
+  const a = (c.az * Math.PI) / 180, t = (c.tilt * Math.PI) / 180;
+  const x = p[0] - c.fx, y = p[1] - c.fy, z = p[2] - c.fz;
+  const x1 = x * Math.cos(a) - y * Math.sin(a);
+  const y1 = x * Math.sin(a) + y * Math.cos(a);
+  const sy = y1 * Math.cos(t) - z * Math.sin(t);
+  const depth = y1 * Math.sin(t) + z * Math.cos(t);
+  const s = c.focal / Math.max(1, c.focal - depth);
+  return [x1 * s * c.zoom, sy * s * c.zoom, depth];
+}
+
+/** Normalised activation for display: the source is 1, the others are scaled so the strongest neighbour is `top`. */
+export function displayActivation(act: Map<string, number>, source: string, top = 0.85): Map<string, number> {
+  let max = 0;
+  for (const [k, v] of act) if (k !== source && v > max) max = v;
+  const out = new Map<string, number>();
+  for (const [k, v] of act) out.set(k, k === source ? 1 : max > 0 ? Math.min(1, v / max) * top : 0);
+  return out;
+}
