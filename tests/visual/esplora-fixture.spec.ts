@@ -27,4 +27,9 @@ test('F4c-16 · 6+ nodes: height = PageRank, top colour = group, the bridge is m
   await expect(page.locator(`.x-cube[data-id="${top.id}"] .x-bridge`)).toHaveCount(1);
   const anim = await page.locator('.x-bridge').evaluate((e) => getComputedStyle(e).animationName);
   expect(anim).toBe('x-jit');
+  // F4c-19: Movimento off stops the bridge's continuous animation.
+  const running = () => page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running' && a.effect?.getComputedTiming().iterations === Infinity).length);
+  expect(await running()).toBeGreaterThan(0);
+  await page.locator('.motion-switch').click();
+  await expect.poll(running, { timeout: 500 }).toBe(0);
 });

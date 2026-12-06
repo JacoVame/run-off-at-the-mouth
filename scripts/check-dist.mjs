@@ -131,6 +131,14 @@ for (const [slug, want] of Object.entries(ESSAYS)) {
   if (count(/<script\b/g) !== 0 || pageScripts !== baselineScripts) fail(`essay: ${slug} script count differs from site baseline (${baselineScripts})`);
 }
 
+// 7. Audio (spec F4c-e): no track is published yet, so no page carries the audio control, and the Playwright test
+// track (AUDIO_FIXTURE) never reaches a build.
+for (const f of html) {
+  const src = readFileSync(f, 'utf8');
+  if (/data-audio-src|__fixture__/.test(src)) fail(`audio: ${f} carries the audio control or the test track`);
+}
+if (files.some((f) => /[\\/]audio[\\/]/.test(f))) fail('audio: dist contains an audio/ folder while no track is configured');
+
 if (failures.length) {
   console.error(failures.join('\n'));
   console.error(`\n${failures.length} failure(s).`);

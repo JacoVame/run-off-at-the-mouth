@@ -120,6 +120,16 @@ F4c-d, Esplora (tavola C3-Esplora rivista dall'autore il 2026-12-06) — 10/10 c
 | F4c-29 | Pannello dei cursori spostabile con mouse, dito e tastiera, sempre dentro la scena | DONE: pannello spostato col mouse e con le frecce (16 px), resta dentro la scena; i cursori funzionano dopo lo spostamento; [CI verde su 65c633b](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47684506869) |
 | F4c-30 | Sotto i 980 px la pagina è leggibile e navigabile: pannelli a richiesta sopra la mappa, senza scorrimento e senza sbordare | DONE: a 390 e 820 px niente scorrimento né sbordamento; «Pannelli» e il tocco su un cubo aprono il foglio, Esc lo chiude; [CI verde su 65c633b](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47684506869) |
 
+F4c-e, audio (solo cablaggio: la musica arriva in una fase successiva; scelte dell'autore del 2026-12-06: traccia di prova solo nei test, «riprendi» con un tocco dopo il cambio di pagina, comando su tutte le pagine, il browser ricorda Muto e posizione):
+
+| # | Criterio | Stato |
+|---|---|---|
+| F4c-10 | Comando audio (play/pausa, muto) nell'intestazione; nulla suona prima di un tocco; la scelta resta | **NOT-DONE**: test locali verdi (0 chiamate a `play()` prima del tocco su 5 tipi di pagina; play, pausa e muto funzionano; muto ricordato dopo un ricaricamento), in attesa della CI |
+| F4c-19 | Movimento ferma tutte le animazioni continue; audio muto finché non si preme play; entrambe le scelte restano | **NOT-DONE**: test locali verdi (articolo 13 → 0 animazioni continue, home dopo la selezione 1 → 0, ponte di Esplora > 0 → 0; scelta ricordata dopo un ricaricamento), in attesa della CI |
+| F4c-31 | Dopo un cambio di pagina il pulsante dice «Audio: riprendi»; un tocco riparte dal punto salvato, non da zero; nulla suona prima del tocco | **NOT-DONE**: test locale verde (salvato a 2,4 s, ripartito da 2,8 s, 0 `play()` al caricamento), in attesa della CI |
+| F4c-32 | Con una traccia il comando è su tutte le pagine; senza traccia nessuna pagina pubblicata lo contiene | **NOT-DONE**: test locale verde su home, articolo, Esplora, Leggi, 404; `check-dist` regola 7 verde senza traccia e rossa con la traccia di prova; in attesa della CI |
+| F4c-33 | Con il comando audio l'intestazione resta su una riga da 320 a 1600 px, senza sbordare; sotto 47,5rem i pulsanti sono in «Opzioni» e funzionano | **NOT-DONE**: test locale verde (altezza 76–77 px su home e articolo, ogni 80 px), in attesa della CI |
+
 ### F2 · Relazioni — `IN CORSO` (anticipata)
 **Obiettivo:** `/esplora` mostra come gli articoli si richiamano, con misure dichiarate.
 Stima: 3–5 gg. Spec: `docs/spec/F2-relazioni.md`.
@@ -229,6 +239,7 @@ Niente blocchi del copia-incolla lato client (rompono l'accessibilità e si aggi
 - **2026-12-06** — Esplora 3D. Tutto è disegnato in un unico SVG con una piccola proiezione, senza WebGL né dipendenze: 7,1 KB gzip di JavaScript, contro 40. Il rilievo del pavimento è decorativo e la pagina lo dice. Senza JavaScript, o sotto 20em × 26em, resta la pagina di prima. Per provare le misure da 6 nodi in su, gli 8 articoli di prova dei test hanno una catena di relazioni inventate; non toccano il sito.
 - **2026-12-06** — F4c-25…30 DONE: CI verde su 65c633b (test e visual, con i riferimenti rigenerati in d57ee7b). Anche F4c-14…18 e F4c-24 hanno i loro test verdi nella stessa run; restano da segnare nella tabella generale quando chiuderemo F4c-d.
 - **2026-12-06** — F4c-d chiusa, 10/10: F4c-14…18 e F4c-24 segnati DONE con la CI verde su `main` dopo il merge della PR #18 (0140e03, run 47694974696, 84 test visivi passati). F4c-16 è provato in due modi: sotto i 6 nodi con i 5 articoli veri, da 6 in su con le 8 pagine di prova, perché il sito oggi non ha 6 articoli collegati.
+- **2026-12-06** — F4c-e, audio, iniziata. Scelte dell'autore: solo cablaggio (in produzione nessuna traccia e nessun pulsante; i test usano una traccia di silenzio generata dal test stesso, mai pubblicata), «riprendi» con un tocco dopo il cambio di pagina, comando su tutte le pagine, il browser ricorda Muto e posizione. Criteri nuovi F4c-31…33. Il cablaggio pesa 0,97 KB gzip e oggi non è in nessuna pagina; `check-dist` blocca una build che contenga il comando o la traccia di prova.
 - **2026-12-06** — Esplora, due reperti dalla CI. Il pannello dei cursori, in basso a sinistra, copriva il cubo di Riemann: ora parte in alto a sinistra, dove il pavimento è vuoto. Dopo il caricamento i font cambiano l'altezza della barra comandi e la scena si ridisegna, così un clic mirato a un cubo poteva finire altrove; i test ora aspettano una scena ferma (84 su 84 con 6 ripetizioni sotto carico).
 
 ---
