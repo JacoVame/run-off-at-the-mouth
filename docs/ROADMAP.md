@@ -98,6 +98,22 @@ F4c-c, lettura a pagine (tavola C3-Lettura approvata: continuità, indice a comp
 | F4c-22 | Intestazione su una riga da 320 a 1600 px; sotto 47,5rem le opzioni in un menu | DONE: altezza 76 px costante da 320 a 1600 px; menu con mouse e tastiera sotto 47,5rem; [CI verde su 224939c](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47673577943) |
 | F4c-23 | Pagina girata in 1,0–1,3 s, con accelerazione e ombreggiatura, senza salti | DONE: 1,15 s, non lineare, ombreggiatura su entrambe le pagine, angoli 41°, 62°, 98° al 25/50/75%; [CI verde su 224939c](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47673577943) |
 
+Modifiche chieste dall'autore il 2026-12-06 durante la revisione di Esplora (seguito di F4c-c, PR a parte):
+
+| # | Criterio | Stato |
+|---|---|---|
+| F4c-25 | Esagoni su tutta la pagina, dall'80% in alto al 20% in basso dell'intensità attuale, mai a zero; testo ≥ 4,5:1 | NOT-DONE |
+| F4c-26 | La pagina si curva come in un Kindle; trascinando, la piega segue il dito o il mouse; oltre metà gira, altrimenti torna; rotella e tasti: animazione intera in 1,0–1,3 s | NOT-DONE |
+
+F4c-d, Esplora (tavola C3-Esplora rivista dall'autore il 2026-12-06) — criteri nuovi oltre a F4c-14…18 e F4c-24:
+
+| # | Criterio | Stato |
+|---|---|---|
+| F4c-27 | Pavimento a rete curva 9×9 in rilievo, senza bordi, che sfuma; ogni cubo poggia su un quadrante e sale verso l'alto; legami curvi lungo la rete, accesi se scritti dall'autore, tenui se dai tag | NOT-DONE |
+| F4c-28 | Rotazione solo con i pulsanti; zoom con pulsanti e, da desktop, con la rotella | NOT-DONE |
+| F4c-29 | Pannello dei cursori spostabile con mouse, dito e tastiera, sempre dentro la scena | NOT-DONE |
+| F4c-30 | Sotto i 980 px la pagina è leggibile e navigabile: pannelli a richiesta sopra la mappa, senza scorrimento e senza sbordare | NOT-DONE |
+
 ### F2 · Relazioni — `IN CORSO` (anticipata)
 **Obiettivo:** `/esplora` mostra come gli articoli si richiamano, con misure dichiarate.
 Stima: 3–5 gg. Spec: `docs/spec/F2-relazioni.md`.
@@ -201,6 +217,8 @@ Niente blocchi del copia-incolla lato client (rompono l'accessibilità e si aggi
 - **2026-12-06** — F4c-c, figure più alte di una pagina: i grafici si riducono fino al 60% e, se non basta, la figura scorre al suo interno. Sul telefono, in Riemann, succede alla figura a quattro pannelli e alla cronologia. Sul telefono l'intestazione dell'articolo è compatta (data · livello · minuti); la data di aggiornamento resta nel testo continuo.
 - **2026-12-06** — F4c-c, contrasto: con l'opacità degli esagoni a 0,2 l'etichetta di rubrica in ambra scendeva a 4,47:1; ora è a 0,15 e il minimo misurato è 4,70:1.
 - **2026-12-06** — F4c-c, intestazione: sul runner della CI il nome del sito andava su tre righe a una larghezza stretta e l'intestazione passava da 76 a 84 px; in locale no, perché i font sono resi diversamente. Sotto i 26rem il nome ora è più piccolo e anche su tre righe resta nei 40 px della riga.
+- **2026-12-06** — Revisione di Esplora (tavola C3-Esplora). Decisioni dell'autore: rete curva 9×9 in rilievo che sfuma ai bordi, cubi che salgono da un quadrante; legami curvi, accesi se scritti dall'autore e tenui se vengono dai tag; clic sul cubo, cammino e pannelli approvati; rotazione solo con i pulsanti, più zoom con pulsanti e rotella; pannello dei cursori spostabile; sotto i 980 px la pagina deve diventare leggibile (dal telefono, sotto la mappa, non si leggeva nulla). Criteri nuovi F4c-27…30.
+- **2026-12-06** — Lettura, modifiche chieste nella stessa revisione. Esagoni: con opacità assoluta all'80% il contrasto del testo scende a 1,93:1 (viola), 2,49 (corallo), 3,52 (ambra), misurato a 1280 px; l'autore ha scelto la lettura relativa, dall'80% al 20% dell'intensità attuale. Pagina: effetto Kindle che segue il dito. Criteri F4c-25 e F4c-26.
 
 ---
 
@@ -209,3 +227,4 @@ Niente blocchi del copia-incolla lato client (rompono l'accessibilità e si aggi
 GSD (*Get Shit Done*, `get-shit-done-cc`) è un framework di spec-driven development e *context engineering* con ciclo discuss → plan → execute → verify. Si installa con `npx get-shit-done-cc@latest` e scrive i suoi comandi in `./.claude/` (locale) o `~/.claude/` (globale).
 
 Adottato come ciclo di esecuzione. Installazione, verifiche fatte, limiti dell'audit e ripartizione delle fonti di verità (`.planning/` per lo stato, questo documento per milestone, decisioni e reperti): vedi `docs/GSD.md`. La struttura di questa roadmap resta valida anche senza GSD.
+
