@@ -189,17 +189,178 @@ const hasCode = /^```/m.test(post.body ?? '');
         setting = false;
         ui();
       }
-      // A turn: View Transition with the page as the only moving part; instant with motion off or unsupported.
+      // A turn. Page turns (next/prev) curl the page (F4c-26); section changes slide with a View Transition.
+      // Instant with motion off, reduced motion or no View Transitions API.
+      function moving() { return root.dataset.motion !== 'off' && !rm.matches; }
       function go(n, kind) {
         n = Math.max(0, Math.min(pages - 1, n));
-        if (!on || n === page || turning) return;
-        var animate = root.dataset.motion !== 'off' && !rm.matches && document.startViewTransition;
-        if (!animate) return set(n);
+        if (!on || n === page || turning || curl) return;
+        if (!moving()) return set(n);
+        if (kind === 'next' || kind === 'prev') { var c = curlOpen(n); if (c) curlRun(c, 1, TURN_MS, TURN_EASE); return; }
+        if (!document.startViewTransition) return set(n);
         turning = true;
         root.dataset.turn = kind;
         var t = document.startViewTransition(function () { set(n); });
         t.finished.finally(function () { delete root.dataset.turn; turning = false; });
       }
+
+      // Page curl (F4c-26). A clone of the page box (the leaf) lies over the real one and is clipped along a curved
+      // fold; the part beyond the fold is drawn as the back of the page, folded over and foreshortened, with
+      // cylinder shading and a shadow on the page underneath. Turning forward, the real box already shows the next
+      // page and the leaf (current page) curls away; turning back, the leaf (previous page) uncurls onto it.
+      // q = how far the turn has gone (0 = not turned, 1 = turned); a drag sets q = distance / page width, so the
+      // fold sits under the finger or the mouse; release past half completes the turn, otherwise the page returns.
+      var TURN_MS = 1150, TURN_EASE = 'cubic-bezier(.45, .05, .25, 1)', FORE = 0.7, SVGNS = 'http://www.w3.org/2000/svg';
+      var curl = null;
+      function el(tag, attrs, parent) {
+        var e = document.createElementNS(SVGNS, tag);
+        for (var a in attrs) e.setAttribute(a, attrs[a]);
+        if (parent) parent.append(e);
+        return e;
+      }
+      function curlOpen(n, lead) {
+        var r = view.getBoundingClientRect(), dir = n > page ? 1 : -1, from = page;
+        var ov = document.createElement('div');
+        ov.className = 'reader-curl';
+        ov.setAttribute('aria-hidden', 'true');
+        ov.inert = true;
+        ov.style.cssText = 'left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px';
+        var leaf = view.cloneNode(true);
+        leaf.className += ' reader-leaf';
+        [leaf].concat(Array.prototype.slice.call(leaf.querySelectorAll('[id], [data-reader-view], [data-reader-flow]'))).forEach(function (e) {
+          e.removeAttribute('id'); e.removeAttribute('data-reader-view'); e.removeAttribute('data-reader-flow');
+        });
+        var svg = el('svg', { class: 'reader-fold', width: r.width, height: r.height, viewBox: '0 0 ' + r.width + ' ' + r.height });
+        var defs = el('defs', {}, svg);
+        var gu = el('linearGradient', { id: 'rc-under', gradientUnits: 'userSpaceOnUse' }, defs);
+        el('stop', { offset: 0, 'stop-color': '#000', 'stop-opacity': 0.38 }, gu);
+        el('stop', { offset: 1, 'stop-color': '#000', 'stop-opacity': 0 }, gu);
+        var gf = el('linearGradient', { id: 'rc-back', gradientUnits: 'userSpaceOnUse' }, defs);
+        [[0, '#000', 0.34], [0.18, '#000', 0.08], [0.42, '#fff', 0.14], [0.75, '#000', 0.04], [1, '#000', 0.22]].forEach(function (s) {
+          el('stop', { offset: s[0], 'stop-color': s[1], 'stop-opacity': s[2] }, gf);
+        });
+        var blur = el('filter', { id: 'rc-blur', x: '-20%', y: '-20%', width: '140%', height: '140%' }, defs);
+        el('feGaussianBlur', { stdDeviation: 7 }, blur);
+        var under = el('path', { fill: 'url(#rc-under)' }, svg);
+        var drop = el('path', { fill: '#000', filter: 'url(#rc-blur)' }, svg);
+        var back = el('path', { class: 'rc-paper' }, svg);
+        var shade = el('path', { fill: 'url(#rc-back)', class: 'rc-shade' }, svg);
+        ov.append(leaf, svg);
+        document.body.append(ov);
+        leaf.scrollLeft = (dir > 0 ? from : n) * step;
+        if (dir > 0) set(n);
+        turning = true;
+        curl = { ov: ov, leaf: leaf, W: r.width, H: r.height, dir: dir, from: from, to: n, q: 0, lead: lead || 1,
+          parts: { under: under, drop: drop, back: back, shade: shade, gu: gu, gf: gf }, anim: null };
+        curlDraw(curl, 0);
+        return curl;
+      }
+      function curlDraw(c, q) {
+        c.q = q;
+        c.ov.dataset.q = q.toFixed(3);
+        var W = c.W, H = c.H, p = c.dir > 0 ? q : 1 - q, s = Math.sin(Math.PI * p);
+        var xm = W * (1 - p), t = 0.28 * W * s * c.lead, bow = 0.05 * W * s;
+        var xt = Math.min(W, xm + t / 2), xb = Math.min(W, xm - t / 2);
+        var N = 12, fold = [];
+        for (var i = 0; i <= N; i++) { var y = (H * i) / N; fold.push([xt + (xb - xt) * (i / N) + bow * Math.sin((Math.PI * i) / N), y]); }
+        c.ov.dataset.fold = (fold[N / 2][0]).toFixed(1);
+        var pts = function (a) { return a.map(function (v) { return v[0].toFixed(1) + ' ' + v[1].toFixed(1); }).join(' L '); };
+        c.leaf.style.clipPath = 'polygon(0 0, ' + fold.map(function (v) { return v[0].toFixed(1) + 'px ' + v[1].toFixed(1) + 'px'; }).join(', ') + ', 0 ' + H + 'px)';
+        // Fold direction and its normal towards the free edge; corners reflected over the fold and foreshortened.
+        var dx = xb - xt, dy = H, len = Math.hypot(dx, dy), nx = dy / len, ny = -dx / len;
+        var corner = function (cx, cy) {
+          var d = Math.max(0, (cx - xt) * nx + (cy - 0) * ny);
+          return [cx - (1 + FORE) * d * nx, cy - (1 + FORE) * d * ny, d];
+        };
+        var ct = corner(W, 0), cb = corner(W, H);
+        var flap = 'M ' + pts(fold) + ' L ' + cb[0].toFixed(1) + ' ' + cb[1].toFixed(1) + ' L ' + ct[0].toFixed(1) + ' ' + ct[1].toFixed(1) + ' Z';
+        var mx = fold[N / 2][0], my = H / 2, reach = Math.max(1, FORE * (ct[2] + cb[2]) / 2), a = Math.pow(s, 0.6);
+        var P = c.parts;
+        P.back.setAttribute('d', flap);
+        P.shade.setAttribute('d', flap);
+        P.drop.setAttribute('d', flap);
+        P.drop.setAttribute('transform', 'translate(' + (-nx * 6).toFixed(1) + ' ' + (-ny * 6 + 3).toFixed(1) + ')');
+        P.drop.setAttribute('opacity', (0.32 * a).toFixed(3));
+        P.gf.setAttribute('x1', mx); P.gf.setAttribute('y1', my);
+        P.gf.setAttribute('x2', (mx - nx * reach).toFixed(1)); P.gf.setAttribute('y2', (my - ny * reach).toFixed(1));
+        P.under.setAttribute('d', 'M ' + pts(fold) + ' L ' + (W + 2) + ' ' + H + ' L ' + (W + 2) + ' 0 Z');
+        P.under.setAttribute('opacity', a.toFixed(3));
+        P.gu.setAttribute('x1', mx); P.gu.setAttribute('y1', my);
+        P.gu.setAttribute('x2', (mx + nx * 0.16 * W).toFixed(1)); P.gu.setAttribute('y2', (my + ny * 0.16 * W).toFixed(1));
+      }
+      // Play the curl from its current q to `to` (1 = turn, 0 = back). The clock is a WAAPI animation on the overlay,
+      // so timing and easing are inspectable and the motion control can finish it at once.
+      function curlRun(c, to, ms, ease) {
+        if (!moving()) { curlDraw(c, to); return curlClose(c, to === 1); }
+        var q0 = c.q;
+        c.anim = c.ov.animate([{ opacity: 1 }, { opacity: 1 }], { duration: ms, easing: ease, fill: 'forwards' });
+        (function tick() {
+          if (!c.anim) return;
+          var pr = c.anim.effect.getComputedTiming().progress;
+          if (pr != null) curlDraw(c, q0 + (to - q0) * pr);
+          requestAnimationFrame(tick);
+        })();
+        c.anim.finished.then(function () { curlClose(c, to === 1); }, function () { curlClose(c, to === 1); });
+      }
+      function curlClose(c, turned) {
+        if (curl !== c) return;
+        c.anim = null;
+        if (c.dir < 0 && turned) set(c.to);
+        if (c.dir > 0 && !turned) set(c.from);
+        c.ov.remove();
+        curl = null;
+        turning = false;
+      }
+      // The Movimento control only switches CSS; WAAPI and the drag follow it here: an open curl ends at once.
+      new MutationObserver(function () {
+        if (moving() || !curl) return;
+        if (drag && drag.c) { var d = drag; drag = null; curlDraw(d.c, d.c.q > 0.5 ? 1 : 0); curlClose(d.c, d.c.q > 0.5); }
+        else if (curl.anim) curl.anim.finish();
+      }).observe(root, { attributes: true, attributeFilter: ['data-motion'] });
+      // Drag: begins once the pointer has moved 10 px mostly sideways; the fold follows it; release decides.
+      var drag = null;
+      function dragStart(x, y, edgeOnly) {
+        if (!on || turning || curl) return false;
+        var r = view.getBoundingClientRect();
+        if (edgeOnly && !(x > r.right - r.width * 0.2 || x < r.left + r.width * 0.2)) return false;
+        drag = { x: x, y: y, c: null, lead: y > r.top + r.height / 2 ? 1 : -1 };
+        return true;
+      }
+      function dragMove(x, y) {
+        if (!drag) return false;
+        var dx = x - drag.x;
+        if (!drag.c) {
+          if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(y - drag.y)) return false;
+          var n = page + (dx < 0 ? 1 : -1);
+          if (n < 0 || n >= pages || !moving()) { drag.dead = true; return false; }
+          drag.c = curlOpen(n, drag.lead);
+        }
+        if (drag.dead || !drag.c) return false;
+        var q = Math.max(0, Math.min(1, (dx * -drag.c.dir) / drag.c.W));
+        curlDraw(drag.c, q);
+        return true;
+      }
+      function dragEnd() {
+        var d = drag;
+        drag = null;
+        if (!d || !d.c) return false;
+        var turn = d.c.q > 0.5;
+        curlRun(d.c, turn ? 1 : 0, Math.max(180, TURN_MS * 0.6 * Math.abs((turn ? 1 : 0) - d.c.q)), 'cubic-bezier(.3, 0, .3, 1)');
+        return true;
+      }
+      // Mouse: the drag starts in the outer fifth of the page, like taking the edge of a sheet; elsewhere it selects text.
+      view.addEventListener('mousedown', function (e) {
+        if (e.button !== 0 || (e.target.closest && e.target.closest('a, button, input, summary, pre, table, figure'))) return;
+        if (dragStart(e.clientX, e.clientY, true)) e.preventDefault();
+      });
+      document.addEventListener('mousemove', function (e) { if (drag && dragMove(e.clientX, e.clientY)) e.preventDefault(); });
+      document.addEventListener('mouseup', function () { if (drag) dragEnd(); });
+      view.addEventListener('mousemove', function (e) {
+        if (!on || drag) return;
+        var r = view.getBoundingClientRect(), edge = e.clientX > r.right - r.width * 0.2 || e.clientX < r.left + r.width * 0.2;
+        view.classList.toggle('grab', edge && moving() && !(e.target.closest && e.target.closest('a, button, input, summary, pre, table, figure')));
+      });
+
       function nextPage() { go(page + 1, 'next'); }
       function prevPage() { go(page - 1, 'prev'); }
       function nextSec() { var k = secIndex(); if (k + 1 < secs.length) go(secs[k + 1].page, 'secnext'); }
@@ -307,13 +468,20 @@ const hasCode = /^```/m.test(post.body ?? '');
       }, { passive: false });
 
       // Touch: swipes on the page; those starting within 24 px of a screen edge belong to the browser (back/forward).
+      // A sideways drag curls the page under the finger (F4c-26); with motion off a 40 px swipe turns at once.
       var t0 = null;
       view.addEventListener('touchstart', function (e) {
-        if (!on || e.touches.length !== 1) { t0 = null; return; }
+        if (!on || e.touches.length !== 1) { t0 = null; drag = null; return; }
         var p = e.touches[0];
         t0 = p.clientX < 24 || p.clientX > innerWidth - 24 ? null : { x: p.clientX, y: p.clientY };
+        if (t0) dragStart(p.clientX, p.clientY, false);
       }, { passive: true });
+      view.addEventListener('touchmove', function (e) {
+        if (drag && e.touches.length === 1) dragMove(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: true });
+      view.addEventListener('touchcancel', function () { if (drag) dragEnd(); t0 = null; }, { passive: true });
       view.addEventListener('touchend', function (e) {
+        if (dragEnd()) { t0 = null; return; }
         if (!t0) return;
         var p = e.changedTouches[0], dx = p.clientX - t0.x, dy = p.clientY - t0.y;
         t0 = null;

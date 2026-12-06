@@ -98,6 +98,22 @@ F4c-c, lettura a pagine (tavola C3-Lettura approvata: continuità, indice a comp
 | F4c-22 | Intestazione su una riga da 320 a 1600 px; sotto 47,5rem le opzioni in un menu | DONE: altezza 76 px costante da 320 a 1600 px; menu con mouse e tastiera sotto 47,5rem; [CI verde su 224939c](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47673577943) |
 | F4c-23 | Pagina girata in 1,0–1,3 s, con accelerazione e ombreggiatura, senza salti | DONE: 1,15 s, non lineare, ombreggiatura su entrambe le pagine, angoli 41°, 62°, 98° al 25/50/75%; [CI verde su 224939c](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47673577943) |
 
+Modifiche chieste dall'autore il 2026-12-06 durante la revisione di Esplora (seguito di F4c-c, PR a parte):
+
+| # | Criterio | Stato |
+|---|---|---|
+| F4c-25 | Esagoni su tutta la pagina, dall'80% in alto al 20% in basso dell'intensità attuale, mai a zero; testo ≥ 4,5:1 | DONE: esagoni su tutta la finestra, maschera 0,8 → 0,2; contrasto minimo 5,20:1 (ambra), 7,16 (viola), 7,56 (corallo) a 1280 e 390 px; [CI verde su 65c633b](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47684506869) |
+| F4c-26 | La pagina si curva come in un Kindle; trascinando, la piega segue il dito o il mouse; oltre metà gira, altrimenti torna; rotella e tasti: animazione intera in 1,0–1,3 s | DONE: 1,15 s non lineare, retro della pagina con ombreggiatura, avanzamento monotono su 10 fotogrammi; trascinamento con mouse e dito: sotto metà torna, oltre gira; [CI verde su 65c633b](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47684506869) |
+
+F4c-d, Esplora (tavola C3-Esplora rivista dall'autore il 2026-12-06). F4c-14…18 e F4c-24 sono coperti da `tests/visual/esplora.spec.ts` e `esplora-fixture.spec.ts`; criteri nuovi:
+
+| # | Criterio | Stato |
+|---|---|---|
+| F4c-27 | Pavimento a rete curva 9×9 in rilievo, senza bordi, che sfuma; ogni cubo poggia su un quadrante e sale verso l'alto; legami curvi lungo la rete, accesi se scritti dall'autore, tenui se dai tag | DONE: 5 cubi su 5 nodi nei 3 temi, base = quadrante della rete (test unitario), rete che sfuma a < 0,05 ai bordi, legami curvi, accesi e con alone se scritti da te, tenui dai tag; [CI verde su 65c633b](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47684506869) |
+| F4c-28 | Rotazione solo con i pulsanti; zoom con pulsanti e, da desktop, con la rotella | DONE: ±90° solo dai pulsanti (il trascinamento non ruota), zoom ×1,25 dai pulsanti e con la rotella, limitato fra 0,55 e 2,8; [CI verde su 65c633b](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47684506869) |
+| F4c-29 | Pannello dei cursori spostabile con mouse, dito e tastiera, sempre dentro la scena | DONE: pannello spostato col mouse e con le frecce (16 px), resta dentro la scena; i cursori funzionano dopo lo spostamento; [CI verde su 65c633b](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47684506869) |
+| F4c-30 | Sotto i 980 px la pagina è leggibile e navigabile: pannelli a richiesta sopra la mappa, senza scorrimento e senza sbordare | DONE: a 390 e 820 px niente scorrimento né sbordamento; «Pannelli» e il tocco su un cubo aprono il foglio, Esc lo chiude; [CI verde su 65c633b](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47684506869) |
+
 ### F2 · Relazioni — `IN CORSO` (anticipata)
 **Obiettivo:** `/esplora` mostra come gli articoli si richiamano, con misure dichiarate.
 Stima: 3–5 gg. Spec: `docs/spec/F2-relazioni.md`.
@@ -201,6 +217,12 @@ Niente blocchi del copia-incolla lato client (rompono l'accessibilità e si aggi
 - **2026-12-06** — F4c-c, figure più alte di una pagina: i grafici si riducono fino al 60% e, se non basta, la figura scorre al suo interno. Sul telefono, in Riemann, succede alla figura a quattro pannelli e alla cronologia. Sul telefono l'intestazione dell'articolo è compatta (data · livello · minuti); la data di aggiornamento resta nel testo continuo.
 - **2026-12-06** — F4c-c, contrasto: con l'opacità degli esagoni a 0,2 l'etichetta di rubrica in ambra scendeva a 4,47:1; ora è a 0,15 e il minimo misurato è 4,70:1.
 - **2026-12-06** — F4c-c, intestazione: sul runner della CI il nome del sito andava su tre righe a una larghezza stretta e l'intestazione passava da 76 a 84 px; in locale no, perché i font sono resi diversamente. Sotto i 26rem il nome ora è più piccolo e anche su tre righe resta nei 40 px della riga.
+- **2026-12-06** — Revisione di Esplora (tavola C3-Esplora). Decisioni dell'autore: rete curva 9×9 in rilievo che sfuma ai bordi, cubi che salgono da un quadrante; legami curvi, accesi se scritti dall'autore e tenui se vengono dai tag; clic sul cubo, cammino e pannelli approvati; rotazione solo con i pulsanti, più zoom con pulsanti e rotella; pannello dei cursori spostabile; sotto i 980 px la pagina deve diventare leggibile (dal telefono, sotto la mappa, non si leggeva nulla). Criteri nuovi F4c-27…30.
+- **2026-12-06** — Lettura, modifiche chieste nella stessa revisione. Esagoni: con opacità assoluta all'80% il contrasto del testo scende a 1,93:1 (viola), 2,49 (corallo), 3,52 (ambra), misurato a 1280 px; l'autore ha scelto la lettura relativa, dall'80% al 20% dell'intensità attuale. Pagina: effetto Kindle che segue il dito. Criteri F4c-25 e F4c-26.
+- **2026-12-06** — Lettura: la pagina ora si piega come in un Kindle. Una copia della pagina viene tagliata lungo una piega curva; il retro e le ombre sono disegnati in SVG. Col mouse si trascina dal quinto esterno della pagina, così altrove resta la selezione del testo; col dito ovunque. Gli esagoni coprono tutta la finestra. JavaScript della lettura: 8,56 KB gzip in tutto, contro 35.
+- **2026-12-06** — Esplora 3D. Tutto è disegnato in un unico SVG con una piccola proiezione, senza WebGL né dipendenze: 7,1 KB gzip di JavaScript, contro 40. Il rilievo del pavimento è decorativo e la pagina lo dice. Senza JavaScript, o sotto 20em × 26em, resta la pagina di prima. Per provare le misure da 6 nodi in su, gli 8 articoli di prova dei test hanno una catena di relazioni inventate; non toccano il sito.
+- **2026-12-06** — F4c-25…30 DONE: CI verde su 65c633b (test e visual, con i riferimenti rigenerati in d57ee7b). Anche F4c-14…18 e F4c-24 hanno i loro test verdi nella stessa run; restano da segnare nella tabella generale quando chiuderemo F4c-d.
+- **2026-12-06** — Esplora, due reperti dalla CI. Il pannello dei cursori, in basso a sinistra, copriva il cubo di Riemann: ora parte in alto a sinistra, dove il pavimento è vuoto. Dopo il caricamento i font cambiano l'altezza della barra comandi e la scena si ridisegna, così un clic mirato a un cubo poteva finire altrove; i test ora aspettano una scena ferma (84 su 84 con 6 ripetizioni sotto carico).
 
 ---
 
@@ -209,3 +231,4 @@ Niente blocchi del copia-incolla lato client (rompono l'accessibilità e si aggi
 GSD (*Get Shit Done*, `get-shit-done-cc`) è un framework di spec-driven development e *context engineering* con ciclo discuss → plan → execute → verify. Si installa con `npx get-shit-done-cc@latest` e scrive i suoi comandi in `./.claude/` (locale) o `~/.claude/` (globale).
 
 Adottato come ciclo di esecuzione. Installazione, verifiche fatte, limiti dell'audit e ripartizione delle fonti di verità (`.planning/` per lo stato, questo documento per milestone, decisioni e reperti): vedi `docs/GSD.md`. La struttura di questa roadmap resta valida anche senza GSD.
+

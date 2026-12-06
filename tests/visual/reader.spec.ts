@@ -1,6 +1,6 @@
 import { test, expect, type Page, type Browser } from '@playwright/test';
 
-// Paged reader on the built site (spec F4c-c): F4c-5, 6, 7, 8, 9, 22, 23.
+// Paged reader on the built site (spec F4c-c): F4c-5, 6, 7, 8, 9, 22, 23; follow-up F4c-25, 26.
 const ARTICLE = '/p/lo-stesso-fiume/';
 const THEMES = ['neon-viola', 'neon-corallo', 'ambra'] as const;
 
@@ -26,12 +26,22 @@ function lum(r: number, g: number, b: number) {
 const ratio = (a: number[], b: number[]) => { const [x, y] = [lum(a[0], a[1], a[2]), lum(b[0], b[1], b[2])].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 
 for (const theme of THEMES) for (const [w, h] of [[1280, 800], [390, 844]]) {
-  test(`F4c-5 · hexagon background fades into --bg; body text ≥ 4.5:1 at sampled points · ${theme} · ${w}`, async ({ page }) => {
+  test(`F4c-5/25 · hexagon background covers the page, fades 80%→20%; body text ≥ 4.5:1 at sampled points · ${theme} · ${w}`, async ({ page }) => {
     await open(page, ARTICLE, { theme, w, h });
-    const bg = await page.locator('.reader-bg').evaluate((el) => { const s = getComputedStyle(el); return { d: s.display, mask: s.maskImage || (s as any).webkitMaskImage, polys: el.querySelectorAll('polygon, path').length }; });
+    const bg = await page.locator('.reader-bg').evaluate((el) => {
+      const s = getComputedStyle(el); const r = el.getBoundingClientRect();
+      return { d: s.display, mask: s.maskImage || (s as any).webkitMaskImage, polys: el.querySelectorAll('polygon, path').length,
+        cover: r.left <= 0 && r.top <= 0 && r.right >= innerWidth && r.bottom >= innerHeight };
+    });
     expect(bg.d).toBe('block');
-    expect(bg.mask).toContain('radial-gradient');
     expect(bg.polys).toBeGreaterThan(10);
+    // F4c-25: whole viewport, vertical fade from 80% to 20% of the base intensity (never zero).
+    expect(bg.cover).toBe(true);
+    const stops = /linear-gradient\((.*)\)/.exec(bg.mask)?.[1] ?? '';
+    // Alpha from either serialisation: rgba(0, 0, 0, 0.8) or rgb(0 0 0 / 0.8).
+    const alphas = [...stops.matchAll(/rgba?\([^)]*?[,/]\s*([\d.]+%?)\s*\)/g)].map((m) => (m[1].endsWith('%') ? parseFloat(m[1]) / 100 : Number(m[1])));
+    console.log(`F4c-25 ${theme} ${w}: mask ${bg.mask}`);
+    expect(alphas).toEqual([0.8, 0.2]);
     // Hide the glyphs, keep the boxes: sample the background under every visible text box, on the page
     // (two pages) and in the title column that sits over the hexagons (title, meta, section rail).
     const sample = async () => {
@@ -216,46 +226,123 @@ test('F4c-22 · reading header is one row from 320 to 1600 px; options menu belo
   expect(Math.max(...heights) - Math.min(...heights)).toBeLessThanOrEqual(1); // constant header height
 });
 
-test('F4c-23 · horizontal turn: 1.0–1.3 s, eased, shaded, no jump between frames', async ({ page }, info) => {
+const curlAnim = `document.getAnimations().find((a) => a.effect.target?.classList?.contains('reader-curl'))`;
+const curlState = (page: Page) => page.evaluate(() => {
+  const o = document.querySelector<HTMLElement>('.reader-curl');
+  return o ? { q: Number(o.dataset.q), fold: Number(o.dataset.fold), left: o.getBoundingClientRect().left, w: o.getBoundingClientRect().width } : null;
+});
+
+test('F4c-23/26 · page curl: 1.0–1.3 s, eased, shaded fold, no jump between frames', async ({ page }, info) => {
   await open(page, ARTICLE, { motion: 'on' });
   await page.click('[data-go="page-next"]');
-  await page.waitForFunction(() => document.getAnimations().some((a) => ((a.effect as KeyframeEffect).pseudoElement ?? '').includes('reader-page')));
-  const t = await page.evaluate(() => {
-    const anims = document.getAnimations().filter((a) => ((a.effect as KeyframeEffect).pseudoElement ?? '').includes('reader-page'));
-    anims.forEach((a) => a.pause());
-    return anims.map((a) => {
-      const e = a.effect as KeyframeEffect, tm = e.getComputedTiming();
-      return { pseudo: e.pseudoElement, dur: Number(tm.duration), easing: e.getKeyframes()[0].easing as string, name: (a as CSSAnimation).animationName, filter: e.getKeyframes().some((k) => 'filter' in k) };
-    });
-  });
-  const leaf = t.find((a) => a.pseudo?.includes('old'))!;
-  const under = t.find((a) => a.pseudo?.includes('new'))!;
-  expect(leaf.name).toBe('rp-peel');
-  expect(leaf.dur).toBeGreaterThanOrEqual(1000);
-  expect(leaf.dur).toBeLessThanOrEqual(1300);
-  expect(leaf.easing).not.toBe('linear');
-  expect(leaf.filter && under.filter).toBe(true); // shading on the leaf and on the page underneath
-  const angles: number[] = [];
-  for (const f of [0.25, 0.5, 0.75]) {
-    const a = await page.evaluate((f) => {
-      const anims = document.getAnimations().filter((a) => ((a.effect as KeyframeEffect).pseudoElement ?? '').includes('reader-page'));
-      anims.forEach((a) => { a.currentTime = Number((a.effect as KeyframeEffect).getComputedTiming().duration) * f; });
-      // Pseudo-element styles do not expose the animated value: replay the leaf's keyframes on a probe.
-      const leafA = anims.find((a) => (a.effect as KeyframeEffect).pseudoElement!.includes('old'))!;
-      const le = leafA.effect as KeyframeEffect, d = Number(le.getComputedTiming().duration);
-      const probe = document.body.appendChild(document.createElement('div'));
-      const pa = probe.animate(le.getKeyframes(), { duration: d, fill: 'both' });
-      pa.pause(); pa.currentTime = d * f;
-      const m = getComputedStyle(probe).transform;
-      probe.remove();
-      const v = m.slice(m.indexOf('(') + 1).split(',').map(Number); // matrix3d: v[0] = cos(rotateY) (skew aside)
-      return (Math.acos(Math.max(-1, Math.min(1, v[0]))) * 180) / Math.PI;
-    }, f);
-    angles.push(a);
-    await page.screenshot({ path: info.outputPath(`turn-${f * 100}.png`) });
+  await page.waitForFunction(`!!(${curlAnim})`);
+  const t = await page.evaluate(`(() => { const a = ${curlAnim}; a.pause(); const tm = a.effect.getTiming();
+    const o = document.querySelector('.reader-curl');
+    return { dur: Number(tm.duration), easing: tm.easing, back: !!o.querySelector('.rc-paper'), shade: o.querySelector('.rc-shade').getAttribute('fill'),
+      clip: getComputedStyle(o.querySelector('.reader-leaf')).clipPath }; })()`) as { dur: number; easing: string; back: boolean; shade: string; clip: string };
+  expect(t.dur).toBeGreaterThanOrEqual(1000);
+  expect(t.dur).toBeLessThanOrEqual(1300);
+  expect(t.easing).not.toBe('linear');
+  expect(t.back).toBe(true); // the back of the page is drawn
+  expect(t.shade).toContain('url(#rc-back)'); // cylinder shading across the fold
+  expect(t.clip).toContain('polygon'); // the page is cut along the fold
+  const qs: number[] = [];
+  for (let k = 1; k <= 10; k++) {
+    await page.evaluate(`(() => { const a = ${curlAnim}; a.currentTime = a.effect.getTiming().duration * ${k / 10}; })()`);
+    await page.waitForTimeout(60);
+    qs.push((await curlState(page))!.q);
+    if (k === 3 || k === 5 || k === 7) await page.screenshot({ path: info.outputPath(`curl-${k * 10}.png`) });
   }
-  console.log('F4c-23 leaf angle at 25/50/75%:', angles.map((a) => a.toFixed(1)).join(', '));
-  expect(angles[0]).toBeLessThan(angles[1]);
-  expect(angles[1]).toBeLessThan(angles[2]);
-  expect(Math.max(angles[0], angles[1] - angles[0], angles[2] - angles[1])).toBeLessThan(60); // no abrupt jump
+  console.log('F4c-26 curl progress at 10…100%:', qs.join(', '));
+  for (let k = 1; k < qs.length; k++) expect(qs[k]).toBeGreaterThanOrEqual(qs[k - 1]);
+  expect(Math.max(...qs.map((q, k) => q - (k ? qs[k - 1] : 0)))).toBeLessThan(0.35); // no abrupt jump
+  await page.evaluate(`(() => { ${curlAnim}.play(); })()`);
+  await page.waitForFunction(() => !document.querySelector('.reader-curl'));
+  expect((await state(page)).page).toBe(1);
+});
+
+test('F4c-26 · drag: the fold follows the mouse; release before half returns, past half turns', async ({ page }) => {
+  await open(page, ARTICLE, { motion: 'on' });
+  const r = (await page.locator('[data-reader-view]').boundingBox())!;
+  const y = r.y + r.height * 0.7, x0 = r.x + r.width - 12;
+  // Short drag: 30% of the width, then release.
+  await page.mouse.move(x0, y);
+  await page.mouse.down();
+  const seen: { d: number; fold: number; q: number }[] = [];
+  for (const f of [0.1, 0.2, 0.3]) {
+    await page.mouse.move(x0 - r.width * f, y, { steps: 3 });
+    const s = (await curlState(page))!;
+    seen.push({ d: f, fold: s.fold, q: s.q });
+  }
+  console.log('F4c-26 drag (fraction, fold x, q):', JSON.stringify(seen));
+  for (const s of seen) expect(Math.abs(s.q - s.d)).toBeLessThan(0.03); // q = drag distance / page width
+  expect(seen[0].fold).toBeGreaterThan(seen[1].fold); // the fold moves with the pointer
+  expect(seen[1].fold).toBeGreaterThan(seen[2].fold);
+  await page.mouse.up();
+  await page.waitForFunction(() => !document.querySelector('.reader-curl'));
+  expect((await state(page)).page).toBe(0);
+  // Long drag: 70%, release: the page turns.
+  await page.mouse.move(x0, y);
+  await page.mouse.down();
+  await page.mouse.move(x0 - r.width * 0.7, y, { steps: 6 });
+  expect((await curlState(page))!.q).toBeGreaterThan(0.5);
+  await page.mouse.up();
+  await page.waitForFunction(() => !document.querySelector('.reader-curl'));
+  expect((await state(page)).page).toBe(1);
+  // Back: drag rightwards from the left edge past half brings the previous page down.
+  await page.mouse.move(r.x + 12, y);
+  await page.mouse.down();
+  await page.mouse.move(r.x + 12 + r.width * 0.6, y, { steps: 6 });
+  await page.mouse.up();
+  await page.waitForFunction(() => !document.querySelector('.reader-curl'));
+  expect((await state(page)).page).toBe(0);
+});
+
+test('F4c-26 · touch drag curls under the finger; motion off turns at once', async ({ page }) => {
+  await open(page, ARTICLE, { motion: 'on', w: 390, h: 844 });
+  const r = (await page.locator('[data-reader-view]').boundingBox())!;
+  const touch = (type: string, x: number, y: number) => page.evaluate(([type, x, y]) => {
+    const v = document.querySelector('[data-reader-view]')!;
+    const t = new Touch({ identifier: 1, target: v, clientX: x as number, clientY: y as number });
+    v.dispatchEvent(new TouchEvent(type as string, { touches: type === 'touchend' ? [] : [t], changedTouches: [t], bubbles: true }));
+  }, [type, x, y] as const);
+  const y = r.y + r.height / 2, x0 = r.x + r.width - 40;
+  await touch('touchstart', x0, y);
+  for (const f of [0.15, 0.3, 0.45]) await touch('touchmove', x0 - r.width * f, y);
+  const s = (await curlState(page))!;
+  expect(Math.abs(s.q - 0.45)).toBeLessThan(0.03);
+  await touch('touchend', x0 - r.width * 0.45, y);
+  await page.waitForFunction(() => !document.querySelector('.reader-curl'));
+  expect((await state(page)).page).toBe(0);
+  await touch('touchstart', x0, y);
+  for (const f of [0.2, 0.4, 0.6]) await touch('touchmove', x0 - r.width * f, y);
+  await touch('touchend', x0 - r.width * 0.6, y);
+  await page.waitForFunction(() => !document.querySelector('.reader-curl'));
+  expect((await state(page)).page).toBe(1);
+  // Motion off: no curl, a 40 px swipe turns at once.
+  await page.evaluate(() => { document.documentElement.dataset.motion = 'off'; });
+  await touch('touchstart', x0, y);
+  await touch('touchmove', x0 - 80, y);
+  expect(await curlState(page)).toBeNull();
+  await touch('touchend', x0 - 80, y);
+  expect((await state(page)).page).toBe(2);
+});
+
+test('F4c-26 · switching Movimento off mid-turn ends the curl at once (also during a drag)', async ({ page }) => {
+  await open(page, ARTICLE, { motion: 'on' });
+  await page.click('[data-go="page-next"]');
+  await page.waitForSelector('.reader-curl');
+  await page.evaluate(() => { document.documentElement.dataset.motion = 'off'; });
+  await page.waitForFunction(() => !document.querySelector('.reader-curl'), undefined, { timeout: 300 });
+  expect((await state(page)).page).toBe(1);
+  await page.evaluate(() => { document.documentElement.dataset.motion = 'on'; });
+  const r = (await page.locator('[data-reader-view]').boundingBox())!;
+  const y = r.y + r.height * 0.7, x0 = r.x + r.width - 12;
+  await page.mouse.move(x0, y);
+  await page.mouse.down();
+  await page.mouse.move(x0 - r.width * 0.7, y, { steps: 6 });
+  await page.evaluate(() => { document.documentElement.dataset.motion = 'off'; });
+  await page.waitForFunction(() => !document.querySelector('.reader-curl'), undefined, { timeout: 300 });
+  await page.mouse.up();
+  expect((await state(page)).page).toBe(2);
 });

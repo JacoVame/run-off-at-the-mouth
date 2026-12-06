@@ -335,8 +335,10 @@ ul.related, section.related ul { padding-left: 1.2rem; }
   .js .reader.post-layout { flex: 1; min-height: 0; display: flex; }
   .js .reader .measure-article { flex: 1; min-height: 0; max-width: none; display: flex; }
   .js .reader .reading-aside { display: none !important; }
-  .js .reader-bg { display: block; position: fixed; z-index: 0; left: -40vmax; top: -34vmax; width: 92vmax; height: 92vmax; opacity: 0.15; /* 0.2 left the ambra rubric label at 4.47:1 over a hexagon (F4c-5) */ pointer-events: none;
-    -webkit-mask-image: radial-gradient(closest-side, #000 25%, transparent 100%); mask-image: radial-gradient(closest-side, #000 25%, transparent 100%); }
+  /* F4c-25: the hexagons cover the whole viewport and fade top to bottom from 80% to 20% of the base
+     intensity, never to zero. Base 0.15: at 0.2 the ambra rubric label measured 4.47:1 over a hexagon (F4c-5). */
+  .js .reader-bg { display: block; position: fixed; z-index: 0; inset: 0; width: 100%; height: 100%; opacity: 0.15; pointer-events: none;
+    -webkit-mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.8), rgb(0 0 0 / 0.2)); mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.8), rgb(0 0 0 / 0.2)); }
   .js .reader-main { flex: 1; min-width: 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); row-gap: 0.7rem; position: relative; z-index: 1; }
   .js .post-head h1 { font-size: 1.3rem; line-height: 1.15; }
   .js .post-head .series-label { margin: 0; }
@@ -393,32 +395,19 @@ ul.related, section.related ul { padding-left: 1.2rem; }
 }
 @media print { .reader-bar, .reader-rail, .reader-bg, .title-cube { display: none !important; } }
 
-/* Page turn (R6c) and section change (R6) via same-document View Transitions: only the page moves. */
+/* Section change (R6) via same-document View Transitions: only the page moves. Page turns curl (F4c-26, script). */
+.reader-curl { position: fixed; z-index: 5; pointer-events: none; overflow: hidden; }
+.reader-curl .reader-leaf { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; view-transition-name: none; }
+.reader-curl .reader-fold { position: absolute; inset: 0; overflow: visible; }
+.reader-curl .rc-paper { fill: var(--surface); stroke: var(--rule); stroke-width: 1; }
+.js .reader-view.grab { cursor: grab; }
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
 ::view-transition-old(reader-page), ::view-transition-new(reader-page) { mix-blend-mode: normal; }
 :root[data-turn]::view-transition-group(reader-page) { animation: none; }
-:root[data-turn="next"]::view-transition-old(reader-page) { z-index: 2; transform-origin: left center; backface-visibility: hidden;
-  animation: rp-peel 1.15s cubic-bezier(.45, .05, .25, 1) both; }
-:root[data-turn="next"]::view-transition-new(reader-page) { animation: rp-uncover 1.15s cubic-bezier(.3, 0, .3, 1) both; }
-:root[data-turn="prev"]::view-transition-new(reader-page) { z-index: 2; transform-origin: left center; backface-visibility: hidden;
-  animation: rp-lay 1.15s cubic-bezier(.45, .05, .25, 1) both; }
-:root[data-turn="prev"]::view-transition-old(reader-page) { animation: rp-cover 1.15s cubic-bezier(.3, 0, .3, 1) both; }
 :root[data-turn="secnext"]::view-transition-old(reader-page) { animation: rp-out-up 0.35s cubic-bezier(.4, 0, 1, 1) both; }
 :root[data-turn="secnext"]::view-transition-new(reader-page) { animation: rp-in-up 0.75s cubic-bezier(.2, .8, .2, 1) both; }
 :root[data-turn="secprev"]::view-transition-old(reader-page) { animation: rp-out-down 0.35s cubic-bezier(.4, 0, 1, 1) both; }
 :root[data-turn="secprev"]::view-transition-new(reader-page) { animation: rp-in-down 0.75s cubic-bezier(.2, .8, .2, 1) both; }
-@keyframes rp-peel {
-  0% { transform: perspective(4200px) rotateY(0deg); filter: brightness(1); }
-  55% { transform: perspective(4200px) rotateY(-62deg) skewY(-1.4deg); filter: brightness(0.8); }
-  100% { transform: perspective(4200px) rotateY(-118deg) skewY(0deg); filter: brightness(0.6); }
-}
-@keyframes rp-lay {
-  0% { transform: perspective(4200px) rotateY(-118deg) skewY(0deg); filter: brightness(0.6); }
-  45% { transform: perspective(4200px) rotateY(-56deg) skewY(1.4deg); filter: brightness(0.82); }
-  100% { transform: perspective(4200px) rotateY(0deg); filter: brightness(1); }
-}
-@keyframes rp-uncover { from { filter: brightness(0.6); } to { filter: brightness(1); } }
-@keyframes rp-cover { from { filter: brightness(1); } to { filter: brightness(0.6); } }
 @keyframes rp-out-up { to { transform: translateY(-3rem); opacity: 0; } }
 @keyframes rp-in-up { from { transform: translateY(3rem); opacity: 0; } }
 @keyframes rp-out-down { to { transform: translateY(3rem); opacity: 0; } }
