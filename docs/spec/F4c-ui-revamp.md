@@ -20,6 +20,11 @@ Rebuild home, reading page and Esplora around the site's own identity (the isome
 | R5 | Reading: the page is built as an aggregation of hexagons with texture and colours slowly fading into the theme background | Generated background (build-time SVG or canvas), theme-aware, fading to `--bg`; text contrast measured on the darkest/lightest point under text |
 | R6 | Reading: no scroll; content fixed; each section laid out as pages without scrollbars. Vertical wheel/swipe: elegant transition to next/previous section. Horizontal: book-like page turn to next/previous page | Paged reader (see Risks R6). Sections split into viewport-sized pages at runtime; vertical = section, horizontal = page |
 | R7 | Reading: the cube next to the title in 3D, slow constant rotation on 3 axes, plus a vibration-like animation along its whole perimeter | CSS 3D rotation + animated edge stroke; must be pausable (WCAG 2.2.2) |
+| R1b | Home (2026-12-06, second round): the 3D scene comes before the selected-article card; beside title and subtitle at medium/large widths, below them on small screens; the card follows the scene | Layout order: title block, scene, card |
+| R1c | Home: watermark cubes in the scene, empty slots filled as each new article is published | Ghost cubes = fixed number of slots minus published posts |
+| R6b | Reading: the header stays on one row at every width; on small screens the options (movimento, audio, muto, tema) live in a dedicated pop-up menu | No wrap; menu button with `aria-expanded` |
+| R6c | Reading: the horizontal page turn must feel soft, like leafing through a book (the first mock-up was too rigid) | Curved turn with shading, ≈ 1.1 s, eased |
+| X7 | Esplora: keep the persistence and steps sliders of the spreading activation | Same levers as today; above the metrics threshold (E7) |
 | R8 | Audio in home and reading, with pause/mute; music in a later phase | One audio control in the header (play/pause, mute), off until the reader presses play; preference remembered locally |
 | E | Esplora with the same intents | Author kept all six proposals X1–X6 (below) |
 
@@ -88,6 +93,11 @@ Home and Esplora must stay distinct: home is the showcase in time, Esplora is th
 | F4c-16 | Below 6 nodes no metric encoding; at ≥ 6, height = PageRank, top colour = group, bridge edge animated (X3) | build with fixture graphs of 5 and 6+ nodes |
 | F4c-17 | Esplora has no page scroll; panels turn like the reader (X4) | Playwright: `scrollHeight == innerHeight`; panel turns |
 | F4c-18 | Equivalent list in DOM; arrow keys move focus to neighbours (X5) | axe + keyboard test |
+| F4c-20 | Home order: title block → 3D scene → card at all widths; scene beside the title at ≥ 56rem, below it under (R1b) | Playwright bounding boxes at 390, 820, 1280 px |
+| F4c-21 | Watermark cubes: (slots − published posts) ghost cubes, never interactive, hidden from assistive tech (R1c) | DOM count with fixture of 5 and 7 posts |
+| F4c-22 | Reading header is one row at 320–1600 px; below 47.5rem the options are in a menu that opens and closes with mouse and keyboard (R6b) | Playwright: header height constant; menu toggle |
+| F4c-23 | Horizontal turn: duration 1.0–1.3 s, eased (no linear), with a shading layer; no abrupt jump in intermediate frames (R6c) | `getAnimations()` timing; frame captures at 25/50/75% |
+| F4c-24 | Esplora sliders for persistence and steps change the cube heights accordingly (X7) | Playwright: heights vs `spreadActivation` for two slider values |
 | F4c-19 | Movimento control stops all continuous animations; audio silent until play; both preferences persist (D2, D3) | Playwright: `getAnimations()`; no `play()` before click |
 
 ## Proposed sub-phases (one branch, PR per sub-phase)
@@ -104,3 +114,4 @@ Music content; online editing/publishing with an admin account (separate phase: 
 - 2026-12-06: author mock-ups rewrite article descriptions («Storia un po' comica…» for «goliardica»); the canvas and any implementation use the published frontmatter text.
 - 2026-12-06: sources for autoplay, WCAG 2.2.2/1.4.2, Remotion Player and cross-document View Transitions were retrieved via web search snippets in the session (pages not opened in full); re-verify the browser support figures before F4c-c.
 - 2026-12-06: author decisions D1–D6 and Esplora X1–X6 recorded. D1 «pages only»: the WCAG reflow/zoom fallback remains, because contrast and accessibility were fixed as hard limits by the author. D6 «40 KB» read as the ceiling for every page.
+- 2026-12-06: second round of author requests before approving the criteria (R1b, R1c, R6b, R6c, X7). X7 restores a feature already on the site (sliders) that the first Esplora mock-up had dropped.
