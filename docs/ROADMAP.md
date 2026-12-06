@@ -66,6 +66,15 @@ Stima: 4–6 gg (di cui buona parte già fatta).
 | F1c-8 | Un'esecuzione programmata pubblica davvero il sito | DONE: [Deploy #23](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47042306733), evento `schedule`, verde il 2026-12-03 |
 | F1c-9 | Limiti dei cron di GitHub documentati con fonte | **NOT-DONE**: docs.github.com non è raggiungibile dalla sessione. Il ripiego manuale (*Run workflow*) è documentato |
 
+**F4c · Revamp UI/UX, direzione C «Tassellazione viva» — `IN CORSO`.** Spec: `docs/spec/F4c-ui-revamp.md`, 24 criteri approvati dall'autore il 2026-12-06. Sotto-fasi:
+- F4c-a, fondamenta: font, comando Movimento, comando Audio, token 3D, screenshot di riferimento in CI;
+- F4c-b, home;
+- F4c-c, lettura a pagine;
+- F4c-d, Esplora;
+- F4c-e, audio.
+
+Tutto il 3D va riprogettato all'inizio di F4c-b: i mockup sul canvas sono solo uno schizzo.
+
 ### F2 · Relazioni — `IN CORSO` (anticipata)
 **Obiettivo:** `/esplora` mostra come gli articoli si richiamano, con misure dichiarate.
 Stima: 3–5 gg. Spec: `docs/spec/F2-relazioni.md`.
@@ -161,6 +170,8 @@ Niente blocchi del copia-incolla lato client (rompono l'accessibilità e si aggi
 - **2026-12-02** — F1c: `publishedAt` non decideva la visibilità; ora sì, con un deploy giornaliero. La documentazione di GitHub sui cron non è raggiungibile da qui (F1c-9 resta NOT-DONE).
 
 - **2026-12-03** — F1c-8: la prima esecuzione programmata è verde ([Deploy #23](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47042306733)). Il cron era impostato per le 05:10 UTC, ma l'esecuzione è partita alle 05:24, con 14 minuti di ritardo (un solo caso osservato). F1c-9 resta NOT-DONE.
+
+- **2026-12-06** — F4c-a, regressione visiva. Gli screenshot di riferimento generati nel container dell'agente non coincidono con quelli del runner di GitHub: il rendering dei font è diverso, e al primo giro 25 confronti su 36 avevano il 4–5% di pixel diversi. Da ora i riferimenti li genera solo la CI, con il workflow *Update visual references*: si lancia a mano, oppure con un push sul ramo il cui messaggio contiene `[visual-refs]`. La prima rigenerazione è il commit `db64ef9`.
 
 ---
 
