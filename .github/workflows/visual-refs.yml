@@ -1,25 +1,31 @@
 name: Update visual references
 
 # Regenerates the visual-regression references (spec F4c-13) on the CI runner itself, so they match the
-# environment that checks them, and commits them to the chosen branch. Manual only.
+# environment that checks them, and commits them to the branch. Never on main.
+# Triggers: manual (workflow_dispatch, once this file is on the default branch), or a push to a non-main branch
+# whose head commit message contains [visual-refs].
 on:
   workflow_dispatch:
     inputs:
       branch:
         description: Branch to update (never main)
         required: true
+  push:
+    branches-ignore: [main]
 
 permissions:
   contents: write
 
 jobs:
   refs:
-    if: inputs.branch != 'main'
+    if: >-
+      (github.event_name == 'workflow_dispatch' && inputs.branch != 'main') ||
+      (github.event_name == 'push' && contains(github.event.head_commit.message, '[visual-refs]'))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.branch }}
+          ref: ${{ inputs.branch || github.ref_name }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -35,4 +41,4 @@ jobs:
           git add tests/visual/__screenshots__
           if git diff --cached --quiet; then echo "References unchanged"; exit 0; fi
           git commit -m "Update visual references (generated on the CI runner)"
-          git push origin HEAD:${{ inputs.branch }}
+          git push origin HEAD:${{ inputs.branch || github.ref_name }}
