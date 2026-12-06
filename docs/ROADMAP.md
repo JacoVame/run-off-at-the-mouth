@@ -200,6 +200,7 @@ Niente blocchi del copia-incolla lato client (rompono l'accessibilità e si aggi
 - **2026-12-06** — F4c-c, lettura a pagine. Niente anime.js: la pagina che si gira è una View Transition con keyframe CSS, il cubo è CSS, il resto è WAAPI. Zero dipendenze, 5,4 KB gzip di JavaScript per la lettura contro un budget di 35. Se servirà, anime.js resta disponibile per Esplora.
 - **2026-12-06** — F4c-c, figure più alte di una pagina: i grafici si riducono fino al 60% e, se non basta, la figura scorre al suo interno. Sul telefono, in Riemann, succede alla figura a quattro pannelli e alla cronologia. Sul telefono l'intestazione dell'articolo è compatta (data · livello · minuti); la data di aggiornamento resta nel testo continuo.
 - **2026-12-06** — F4c-c, contrasto: con l'opacità degli esagoni a 0,2 l'etichetta di rubrica in ambra scendeva a 4,47:1; ora è a 0,15 e il minimo misurato è 4,70:1.
+- **2026-12-06** — F4c-c, intestazione: sul runner della CI il nome del sito andava su tre righe a una larghezza stretta e l'intestazione passava da 76 a 84 px; in locale no, perché i font sono resi diversamente. Sotto i 26rem il nome ora è più piccolo e anche su tre righe resta nei 40 px della riga.
 
 ---
 
