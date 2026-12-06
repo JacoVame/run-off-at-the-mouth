@@ -38,7 +38,8 @@ for (const theme of THEMES) for (const [w, h] of [[1280, 800], [390, 844]]) {
     // F4c-25: whole viewport, vertical fade from 80% to 20% of the base intensity (never zero).
     expect(bg.cover).toBe(true);
     const stops = /linear-gradient\((.*)\)/.exec(bg.mask)?.[1] ?? '';
-    const alphas = [...stops.matchAll(/rgba?\([^)]*?,\s*([\d.]+)\)/g)].map((m) => Number(m[1]));
+    // Alpha from either serialisation: rgba(0, 0, 0, 0.8) or rgb(0 0 0 / 0.8).
+    const alphas = [...stops.matchAll(/rgba?\([^)]*?[,/]\s*([\d.]+%?)\s*\)/g)].map((m) => (m[1].endsWith('%') ? parseFloat(m[1]) / 100 : Number(m[1])));
     console.log(`F4c-25 ${theme} ${w}: mask ${bg.mask}`);
     expect(alphas).toEqual([0.8, 0.2]);
     // Hide the glyphs, keep the boxes: sample the background under every visible text box, on the page
@@ -324,5 +325,24 @@ test('F4c-26 · touch drag curls under the finger; motion off turns at once', as
   await touch('touchmove', x0 - 80, y);
   expect(await curlState(page)).toBeNull();
   await touch('touchend', x0 - 80, y);
+  expect((await state(page)).page).toBe(2);
+});
+
+test('F4c-26 · switching Movimento off mid-turn ends the curl at once (also during a drag)', async ({ page }) => {
+  await open(page, ARTICLE, { motion: 'on' });
+  await page.click('[data-go="page-next"]');
+  await page.waitForSelector('.reader-curl');
+  await page.evaluate(() => { document.documentElement.dataset.motion = 'off'; });
+  await page.waitForFunction(() => !document.querySelector('.reader-curl'), undefined, { timeout: 300 });
+  expect((await state(page)).page).toBe(1);
+  await page.evaluate(() => { document.documentElement.dataset.motion = 'on'; });
+  const r = (await page.locator('[data-reader-view]').boundingBox())!;
+  const y = r.y + r.height * 0.7, x0 = r.x + r.width - 12;
+  await page.mouse.move(x0, y);
+  await page.mouse.down();
+  await page.mouse.move(x0 - r.width * 0.7, y, { steps: 6 });
+  await page.evaluate(() => { document.documentElement.dataset.motion = 'off'; });
+  await page.waitForFunction(() => !document.querySelector('.reader-curl'), undefined, { timeout: 300 });
+  await page.mouse.up();
   expect((await state(page)).page).toBe(2);
 });

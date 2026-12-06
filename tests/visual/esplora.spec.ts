@@ -147,6 +147,10 @@ test('F4c-17 · no page scroll; panels turn like the reader', async ({ page }) =
   const turn = await page.evaluate(() => document.querySelector('.x3d-leaf')!.getAnimations().map((a) => (a.effect as KeyframeEffect).getKeyframes()[0].transform));
   expect(turn.join()).toContain('rotateY');
   await expect(page.locator('.x3d-pnav-label')).toContainText('Da dove cominciare · 2/');
+  // Movimento off finishes the turn at once (WAAPI is not stopped by the CSS rule).
+  await page.click('[data-act="pnext"]');
+  await page.evaluate(() => { document.documentElement.dataset.motion = 'off'; });
+  await expect.poll(() => page.evaluate(() => document.querySelector('.x3d-leaf')!.getAnimations().filter((a) => a.playState === 'running').length), { timeout: 300 }).toBe(0);
   // The server-rendered order table is now in the panel (moved, not copied).
   await expect(page.locator('.x3d-pane[data-pane-src="order"] table')).toHaveCount(1);
   await expect(page.locator('.explore table')).toHaveCount(0);

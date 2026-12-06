@@ -403,7 +403,7 @@ function init(app: HTMLElement, data: Data) {
     p.querySelectorAll('details').forEach((d) => { d.open = true; });
   });
   // The movement control finishes every animation at once; follow it.
-  new MutationObserver(() => retarget()).observe(root, { attributes: true, attributeFilter: ['data-motion'] });
+  new MutationObserver(() => { if (!moving()) leafEl.getAnimations().forEach((a) => a.finish()); retarget(); }).observe(root, { attributes: true, attributeFilter: ['data-motion'] });
 
   showPanel(0, true);
   ui();

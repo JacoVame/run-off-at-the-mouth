@@ -291,6 +291,7 @@ const hasCode = /^```/m.test(post.body ?? '');
       // Play the curl from its current q to `to` (1 = turn, 0 = back). The clock is a WAAPI animation on the overlay,
       // so timing and easing are inspectable and the motion control can finish it at once.
       function curlRun(c, to, ms, ease) {
+        if (!moving()) { curlDraw(c, to); return curlClose(c, to === 1); }
         var q0 = c.q;
         c.anim = c.ov.animate([{ opacity: 1 }, { opacity: 1 }], { duration: ms, easing: ease, fill: 'forwards' });
         (function tick() {
@@ -310,6 +311,12 @@ const hasCode = /^```/m.test(post.body ?? '');
         curl = null;
         turning = false;
       }
+      // The Movimento control only switches CSS; WAAPI and the drag follow it here: an open curl ends at once.
+      new MutationObserver(function () {
+        if (moving() || !curl) return;
+        if (drag && drag.c) { var d = drag; drag = null; curlDraw(d.c, d.c.q > 0.5 ? 1 : 0); curlClose(d.c, d.c.q > 0.5); }
+        else if (curl.anim) curl.anim.finish();
+      }).observe(root, { attributes: true, attributeFilter: ['data-motion'] });
       // Drag: begins once the pointer has moved 10 px mostly sideways; the fold follows it; release decides.
       var drag = null;
       function dragStart(x, y, edgeOnly) {
