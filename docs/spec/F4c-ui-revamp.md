@@ -152,3 +152,4 @@ Music content; online editing/publishing with an admin account (separate phase: 
   - Header at 320 px: the brand wrapped to three lines and grew the header by 15 px; smaller brand below 22.5rem, header height now 76 px from 320 to 1600 px.
   - Reading JS (inline reader + copy button): 5.4 KB gzip, budget 35 KB.
   - Known trade-off: on phones a code block taller than the remaining space moves whole to the next page, leaving a short page.
+- 2026-12-06: F4c-22 failed on the CI runner (header 84 px at one width, 76 px elsewhere) while passing locally: the runner rasterises the brand wider and wraps it to three lines. Fix independent of font metrics: below 26rem the brand is 0.72rem with line-height 1.02, so even three lines (39.7 px) fit in the 40 px row set by the nav and the options button. Verified locally by forcing a three-line wrap: header stays 77 px.
