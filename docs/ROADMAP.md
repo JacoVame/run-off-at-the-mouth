@@ -66,6 +66,15 @@ Stima: 4–6 gg (di cui buona parte già fatta).
 | F1c-8 | Un'esecuzione programmata pubblica davvero il sito | DONE: [Deploy #23](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47042306733), evento `schedule`, verde il 2026-12-03 |
 | F1c-9 | Limiti dei cron di GitHub documentati con fonte | **NOT-DONE**: docs.github.com non è raggiungibile dalla sessione. Il ripiego manuale (*Run workflow*) è documentato |
 
+**F4c · Revamp UI/UX, direzione C «Tassellazione viva» — `IN CORSO`.** Spec: `docs/spec/F4c-ui-revamp.md`, 24 criteri approvati dall'autore il 2026-12-06. Sotto-fasi:
+- F4c-a, fondamenta: font, comando Movimento, comando Audio, token 3D, screenshot di riferimento in CI;
+- F4c-b, home;
+- F4c-c, lettura a pagine;
+- F4c-d, Esplora;
+- F4c-e, audio.
+
+Tutto il 3D va riprogettato all'inizio di F4c-b: i mockup sul canvas sono solo uno schizzo.
+
 ### F2 · Relazioni — `IN CORSO` (anticipata)
 **Obiettivo:** `/esplora` mostra come gli articoli si richiamano, con misure dichiarate.
 Stima: 3–5 gg. Spec: `docs/spec/F2-relazioni.md`.

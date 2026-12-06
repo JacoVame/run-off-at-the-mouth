@@ -2,9 +2,11 @@
 import '@fontsource-variable/source-serif-4';
 import '@fontsource-variable/source-serif-4/wght-italic.css';
 import '@fontsource-variable/jetbrains-mono';
+import '@fontsource-variable/fraunces';
+import '@fontsource-variable/fraunces/wght-italic.css';
 import '../styles/global.css';
 import { themeCss } from '../styles/tokens';
-import ThemeSwitcher from '../components/ThemeSwitcher.astro';
+import SiteControls from '../components/SiteControls.astro';
 import { AUTHOR, LICENSE } from '../lib/license';
 
 interface Props {
@@ -44,6 +46,11 @@ const path = Astro.url.pathname; // active nav item (review F4b, L5)
           var t = localStorage.getItem('theme');
           if (t === 'neon-viola' || t === 'neon-corallo' || t === 'ambra') d.dataset.theme = t;
         } catch (e) {}
+        // Motion (F4c D2): the reader's choice, else off when the system asks for reduced motion.
+        var m = null;
+        try { m = localStorage.getItem('motion'); } catch (e) {}
+        if (m !== 'on' && m !== 'off') m = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'off' : 'on';
+        d.dataset.motion = m;
       })();
     </script>
   </head>
@@ -62,7 +69,7 @@ const path = Astro.url.pathname; // active nav item (review F4b, L5)
         <nav aria-label="Principale">
           <a href="/leggi/" aria-current={path === '/leggi/' ? 'page' : path.startsWith('/p/') ? 'true' : undefined}>Leggi</a>
           <a href="/esplora/" aria-current={path === '/esplora/' ? 'page' : undefined}>Esplora</a>
-          <ThemeSwitcher />
+          <SiteControls />
         </nav>
       </div>
     </header>

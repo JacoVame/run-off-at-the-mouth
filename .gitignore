@@ -8,3 +8,7 @@ dist/
 
 # GSD install is per-environment (absolute paths): use scripts/install-gsd.sh
 .claude/
+
+# Playwright
+test-results/
+playwright-report/

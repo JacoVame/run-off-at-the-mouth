@@ -1,6 +1,6 @@
 # Phase spec: F4c · UI/UX revamp, direction C «Tassellazione viva»
 
-Status: DRAFT, decisions recorded 2026-12-06; awaiting final approval of the criteria (do not implement)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-06
+Status: APPROVED 2026-12-06 (criteria F4c-1…24); in progress: F4c-a   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-06
 
 ## Objective (one sentence)
 Rebuild home, reading page and Esplora around the site's own identity (the isometric cube tessellation), with 3D cubes, deliberate motion and paged reading, without giving up the three themes, zero tracking, contrast and accessibility.
@@ -115,3 +115,13 @@ Music content; online editing/publishing with an admin account (separate phase: 
 - 2026-12-06: sources for autoplay, WCAG 2.2.2/1.4.2, Remotion Player and cross-document View Transitions were retrieved via web search snippets in the session (pages not opened in full); re-verify the browser support figures before F4c-c.
 - 2026-12-06: author decisions D1–D6 and Esplora X1–X6 recorded. D1 «pages only»: the WCAG reflow/zoom fallback remains, because contrast and accessibility were fixed as hard limits by the author. D6 «40 KB» read as the ceiling for every page.
 - 2026-12-06: second round of author requests before approving the criteria (R1b, R1c, R6b, R6c, X7). X7 restores a feature already on the site (sliders) that the first Esplora mock-up had dropped.
+- 2026-12-06: criteria approved by the author. Author note at approval: «tutta la parte 3D è da rivedere/migliorare»: the canvas 3D (home cubes, reading cube, Esplora scene) is a sketch, not a reference; it gets its own design pass at the start of F4c-b, before any 3D code.
+- 2026-12-06: F4c-a implemented:
+  - Fraunces self-hosted (`@fontsource-variable/fraunces` 5.3.1) as `--display` for h1–h3 and the brand.
+  - 3D tokens `--cube-side`, `--cube-side2`, `--cube-ghost`, `--cube-floor` per theme.
+  - Header controls (`SiteControls.astro`) stay on one row; below 36rem they move into an «Opzioni» pop-up (icon only below 26rem), which closes on Escape and on an outside click.
+  - Motion switch: `data-motion` set before paint, off by default with reduced motion, stored in localStorage; when off, every animation completes at once and transitions are instant.
+  - Audio control (`AudioControl.astro`) renders nothing until `AUDIO_TRACK` is set. Tested with a temporary silent track, not committed: 0 `play()` calls before the click, play/pause and mute work, mute is remembered.
+  - Visual regression: `@playwright/test` 1.63.0 (same version as the preinstalled browser), 36 references (6 pages × 3 themes × 390/1280 px, above the fold), CI job `visual`.
+  - Trade-off: any content change visible above the fold (a new post on the home page) needs refreshed references.
+- 2026-12-06: Astro 7's `astro preview` keeps a lock and refuses a second server; the Playwright web server uses `--ignore-lock`.

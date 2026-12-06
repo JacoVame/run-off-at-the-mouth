@@ -1,0 +1,55 @@
+---
+// Header controls (spec F4c-a): theme, motion (D2) and audio (D3). On narrow screens they live in an
+// «Opzioni» pop-up so the header stays on one row (R6b). JS-only: every control here needs it.
+import ThemeSwitcher from './ThemeSwitcher.astro';
+import AudioControl from './AudioControl.astro';
+---
+
+<button type="button" class="opts-toggle ctl js-only" aria-expanded="false" aria-controls="site-opts" aria-label="Opzioni"><span class="lbl">Opzioni</span><svg class="dots" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="2" fill="currentColor"></circle><circle cx="12" cy="12" r="2" fill="currentColor"></circle><circle cx="19" cy="12" r="2" fill="currentColor"></circle></svg></button>
+<div class="opts js-only" id="site-opts" data-open="false">
+  <ThemeSwitcher />
+  <button type="button" class="motion-switch ctl" aria-pressed="true">Movimento: sì</button>
+  <AudioControl />
+</div>
+
+<script>
+  const root = document.documentElement;
+  const opts = document.getElementById('site-opts');
+  const toggle = document.querySelector<HTMLButtonElement>('.opts-toggle');
+  const motion = document.querySelector<HTMLButtonElement>('.motion-switch');
+
+  // Motion (D2): one switch for every continuous animation; the initial value is set before paint in Base.astro.
+  const syncMotion = () => {
+    const on = root.dataset.motion !== 'off';
+    motion?.setAttribute('aria-pressed', String(on));
+    if (motion) motion.textContent = on ? 'Movimento: sì' : 'Movimento: no';
+  };
+  motion?.addEventListener('click', () => {
+    root.dataset.motion = root.dataset.motion === 'off' ? 'on' : 'off';
+    try {
+      localStorage.setItem('motion', root.dataset.motion); // reader preference only, no tracking
+    } catch {
+      /* storage unavailable: the choice lasts for this page */
+    }
+    syncMotion();
+  });
+  syncMotion();
+
+  // «Opzioni» pop-up on narrow screens.
+  const setOpen = (open: boolean) => {
+    if (!opts || !toggle) return;
+    opts.dataset.open = String(open);
+    toggle.setAttribute('aria-expanded', String(open));
+  };
+  toggle?.addEventListener('click', () => setOpen(opts?.dataset.open !== 'true'));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && opts?.dataset.open === 'true') {
+      setOpen(false);
+      toggle?.focus();
+    }
+  });
+  document.addEventListener('click', (e) => {
+    const t = e.target as Node;
+    if (opts?.dataset.open === 'true' && !opts.contains(t) && !toggle?.contains(t)) setOpen(false);
+  });
+</script>

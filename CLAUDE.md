@@ -7,7 +7,7 @@ Project: "Run off at the mouth" — personal, non-profit, divulgative site at ww
 3. **Never fabricate** content, relations, concept nodes, metrics or sources. If data is missing, stop and ask the author. Editorial, structural and scope decisions belong to the author.
 4. **Language:** agent-facing files (specs, code comments, prompts) in English; human-facing text (site copy, ROADMAP, explanations) in Italian.
 5. **Findings are append-only and dated** (the "reperti" method): add, never rewrite history.
-6. **Before pushing:** `npm test`, `node scripts/check-contrast.mjs`, `npx astro build`, `node scripts/check-dist.mjs`. Never force-push; if the remote is ahead, fetch and rebase.
+6. **Before pushing:** `npm test`, `node scripts/check-contrast.mjs`, `npx astro build`, `node scripts/check-dist.mjs`, `npm run test:visual` (after an intended visual change, refresh the references with `-- --update-snapshots` and commit them). Never force-push; if the remote is ahead, fetch and rebase.
 7. **Verify visually** (headless Chrome screenshots in the 3 themes) for any UI change; check mobile overflow.
 8. Keep claims about the world (prices, tool versions, rules) tied to a source retrieved in the session.
 9. **GSD** (`get-shit-done-cc`, pinned 1.42.3) is the execution loop. `.claude/` is gitignored and generated per environment with `scripts/install-gsd.sh` (or `Install-Gsd.ps1`). `.planning/` owns operational state once initialised; `docs/ROADMAP.md` owns milestones, author decisions and findings. See `docs/GSD.md`. Do not commit `.claude/`.

@@ -1,0 +1,50 @@
+---
+// Audio control (spec F4c, R8 / D3): play/pause and mute, silent until the reader presses play.
+// Renders nothing while no track is configured (src/lib/audio.ts).
+import { AUDIO_TRACK } from '../lib/audio';
+const track = AUDIO_TRACK;
+---
+
+{
+  track && (
+    <div class="audio-ctl js-only" data-audio-src={track.src} data-audio-title={track.title}>
+      <button type="button" class="ctl" data-audio-play aria-pressed="false">Audio: play</button>
+      <button type="button" class="ctl" data-audio-mute aria-pressed="false">Muto: no</button>
+    </div>
+  )
+}
+
+{
+  track && (
+    <script is:inline>
+      (function () {
+        var box = document.querySelector('.audio-ctl');
+        if (!box) return;
+        var playBtn = box.querySelector('[data-audio-play]');
+        var muteBtn = box.querySelector('[data-audio-mute]');
+        var el = null;
+        var muted = false;
+        try { muted = localStorage.getItem('audio-muted') === '1'; } catch (e) {}
+        function sync() {
+          var playing = !!el && !el.paused;
+          playBtn.setAttribute('aria-pressed', String(playing));
+          playBtn.textContent = playing ? 'Audio: pausa' : 'Audio: play';
+          muteBtn.setAttribute('aria-pressed', String(muted));
+          muteBtn.textContent = muted ? 'Muto: sì' : 'Muto: no';
+        }
+        playBtn.addEventListener('click', function () {
+          if (!el) { el = new Audio(box.dataset.audioSrc); el.loop = true; el.preload = 'none'; el.addEventListener('pause', sync); el.addEventListener('play', sync); }
+          el.muted = muted;
+          if (el.paused) el.play().catch(sync); else el.pause();
+        });
+        muteBtn.addEventListener('click', function () {
+          muted = !muted;
+          if (el) el.muted = muted;
+          try { localStorage.setItem('audio-muted', muted ? '1' : '0'); } catch (e) {}
+          sync();
+        });
+        sync();
+      })();
+    </script>
+  )
+}
