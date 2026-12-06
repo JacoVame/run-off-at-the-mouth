@@ -23,8 +23,9 @@ const concepts = defineCollection({
   }),
 });
 
+// POSTS_DIR swaps the posts folder for a test fixture (Playwright project "fixture", spec F4c-4/F4c-21); never set in builds.
 const posts = defineCollection({
-  loader: glob({ pattern: ['**/*.md', '!**/_*'], base: './src/content/posts' }),
+  loader: glob({ pattern: ['**/*.md', '!**/_*'], base: process.env.POSTS_DIR ?? './src/content/posts' }),
   schema: z.object({
     title: z.string().min(3),
     description: z.string().min(10).max(200),

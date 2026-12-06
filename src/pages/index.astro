@@ -1,13 +1,13 @@
 ---
 import Base from '../layouts/Base.astro';
-import Tessellation from '../components/Tessellation.astro';
-import PostCard from '../components/PostCard.astro';
-import { getPublishedPosts } from '../lib/posts';
+import HomeScene from '../components/HomeScene.astro';
+import { groupOf, LEVEL_LABEL, readingMinutes, getPublishedPosts } from '../lib/posts';
 
-// Home shows the latest posts first (review 2026-12-02, P1): a first visit must land on content.
-const LATEST = 5;
-const posts = await getPublishedPosts();
-const latest = posts.slice(0, LATEST);
+// Home (spec F4c-b): title block → 3D scene → selected-article card → «Tutti i cubi» (R1, R1b, R2, R4).
+const posts = await getPublishedPosts(); // newest first
+const first = posts[0];
+const fmt = new Intl.DateTimeFormat('it-IT', { dateStyle: 'long', timeZone: 'Europe/Rome' });
+const PER_PAGE = 6;
 ---
 
 <Base>
@@ -16,22 +16,89 @@ const latest = posts.slice(0, LATEST);
       <h1>Run off at the mouth</h1>
       <p class="subtitle">Voli pindarici, con metodo</p>
       <p class="lede">Scrivo di numeri, suoni e programmi, e di quello che hanno in comune quando li si guarda abbastanza da vicino.</p>
-
-      {
-        latest.length === 0 ? (
-          <p class="empty">Il primo articolo è in preparazione. Torna presto.</p>
-        ) : (
-          <section class="latest" aria-labelledby="ultimi">
-            <h2 id="ultimi">Ultimi articoli</h2>
-            {latest.map((p) => <PostCard post={p} heading="h3" />)}
-            <p class="more">
-              <a href="/leggi/">Tutti gli articoli ({posts.length}) →</a>
-              <a href="/esplora/">La mappa delle idee →</a>
-            </p>
-          </section>
-        )
-      }
     </div>
-    <Tessellation class="hero-art" />
+    {posts.length > 0 && <div class="hero-scene"><HomeScene posts={posts} /></div>}
   </section>
+
+  {
+    !first ? (
+      <p class="empty">Il primo articolo è in preparazione. Torna presto.</p>
+    ) : (
+      <>
+        <article class="feature" data-feature data-lv={first.data.level} aria-live="polite" aria-atomic="true">
+          <div class="feature-body">
+            <p class="feature-meta mono">
+              <span class="lv-mark" aria-hidden="true"></span>
+              <span data-f="group">{groupOf(first).label}</span> · <span data-f="level">{LEVEL_LABEL[first.data.level]}</span> ·{' '}
+              <time data-f="date" datetime={first.data.publishedAt.toISOString()}>{fmt.format(first.data.publishedAt)}</time> ·{' '}
+              <span><span data-f="min">{readingMinutes(first)}</span> min</span>
+            </p>
+            <h2><a data-f="link" href={`/p/${first.id}/`}>{first.data.title}</a></h2>
+            <p class="feature-desc" data-f="desc">{first.data.description}</p>
+            <p class="feature-read"><a data-f="read" href={`/p/${first.id}/`}>Leggi <span aria-hidden="true">→</span></a></p>
+          </div>
+        </article>
+
+        <section class="all-cubes" aria-labelledby="tutti" data-pager data-per={PER_PAGE}>
+          <div class="all-head">
+            <h2 id="tutti">Tutti i cubi <span class="pager-count mono" data-pager-count aria-hidden="true" hidden></span></h2>
+            <div class="pager-nav">
+              <button type="button" class="ctl" data-pager-prev aria-label="Cubi precedenti" hidden>←</button>
+              <button type="button" class="ctl pager-next" data-pager-next aria-label="Altri cubi" hidden>→</button>
+            </div>
+          </div>
+          <ol class="tiles">
+            {posts.map((p) => (
+              <li class="tile" data-lv={p.data.level}>
+                <a href={`/p/${p.id}/`}>
+                  <span class="lv-bar" aria-hidden="true"></span>
+                  <span class="tile-title">{p.data.title}</span>
+                  <span class="tile-meta mono">
+                    {groupOf(p).label} · <time datetime={p.data.publishedAt.toISOString()}>{fmt.format(p.data.publishedAt)}</time> · {readingMinutes(p)} min
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ol>
+          <p class="more">
+            <a href="/leggi/">Tutti gli articoli ({posts.length}) →</a>
+            <a href="/esplora/">La mappa delle idee →</a>
+          </p>
+        </section>
+      </>
+    )
+  }
 </Base>
+
+<script>
+  // «Tutti i cubi» paging (R4): 6 per page, arrows; off-page items stay in the accessibility tree
+  // (visually hidden) and a keyboard focus on one of them turns to its page. Without JS: all items show.
+  const box = document.querySelector<HTMLElement>('[data-pager]');
+  if (box) {
+    const per = Number(box.dataset.per) || 6;
+    const items = [...box.querySelectorAll<HTMLElement>('.tile')];
+    const pages = Math.ceil(items.length / per);
+    const prev = box.querySelector<HTMLButtonElement>('[data-pager-prev]')!;
+    const next = box.querySelector<HTMLButtonElement>('[data-pager-next]')!;
+    const count = box.querySelector<HTMLElement>('[data-pager-count]')!;
+    let page = 0;
+    const show = (n: number) => {
+      page = Math.max(0, Math.min(pages - 1, n));
+      items.forEach((it, i) => it.classList.toggle('off', Math.floor(i / per) !== page));
+      prev.hidden = page === 0;
+      next.hidden = page >= pages - 1;
+      count.textContent = `${page + 1}/${pages}`;
+    };
+    if (pages > 1) {
+      count.hidden = false;
+      box.classList.add('paged');
+      prev.addEventListener('click', () => { show(page - 1); (prev.hidden ? next : prev).focus(); });
+      next.addEventListener('click', () => { show(page + 1); (next.hidden ? prev : next).focus(); });
+      box.addEventListener('focusin', (e) => {
+        const i = items.findIndex((it) => it.contains(e.target as Node));
+        if (i >= 0 && Math.floor(i / per) !== page) show(Math.floor(i / per));
+      });
+      show(0);
+    }
+  }
+</script>

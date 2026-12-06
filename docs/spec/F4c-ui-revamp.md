@@ -1,6 +1,6 @@
 # Phase spec: F4c · UI/UX revamp, direction C «Tassellazione viva»
 
-Status: APPROVED 2026-12-06 (criteria F4c-1…24); in progress: F4c-a   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-06
+Status: APPROVED 2026-12-06 (criteria F4c-1…24); in progress: F4c-b (F4c-a merged)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-06
 
 ## Objective (one sentence)
 Rebuild home, reading page and Esplora around the site's own identity (the isometric cube tessellation), with 3D cubes, deliberate motion and paged reading, without giving up the three themes, zero tracking, contrast and accessibility.
@@ -126,3 +126,15 @@ Music content; online editing/publishing with an admin account (separate phase: 
   - Trade-off: any content change visible above the fold (a new post on the home page) needs refreshed references.
 - 2026-12-06: Astro 7's `astro preview` keeps a lock and refuses a second server; the Playwright web server uses `--ignore-lock`.
 - 2026-12-06: first CI run of `visual` failed on 25 of 36 references, with 4–5% of pixels different (mostly text at 390 px and the essay page). The references had been generated in the agent's container; font rasterisation differs from the GitHub runner, so this is an environment difference, not a regression. Fix: the manual workflow `Update visual references` (`visual-refs.yml`) regenerates the references on the runner and commits them to a non-main branch. References are now always produced by CI.
+- 2026-12-06: F4c-b design pass (canvas board C3, approved by the author with two choices: 1 «logo», 2 «griglia 7×7»). The scene is a lattice of article columns seen from the exact isometric angle (rotateX 54.7356°, rotateZ 45°): at rest every column wears the logo's three faces, so the scene reads as the 2D tessellation. Selecting a cube moves the camera (62°, per-article rotation, ×1.45) and switches the faces to data: height = reading minutes, top = level, left = rubric. 49 slots (7 × 7), filled in a spiral from the centre, oldest first; a 50th post fails the build with an explicit message, because how the lattice grows is the author's call.
+- 2026-12-06: F4c-b implemented (`HomeScene.astro`, `src/lib/scene.ts`, home page, footer):
+  - Article cubes draw 3 faces (top, left, right), not 6: at every camera angle used only those three are visible. The R1 «six faces» reading is superseded by the approved design.
+  - Without JS the scene is decoration (`aria-hidden`, cubes not focusable); the «Tutti i cubi» list carries every post.
+  - «Tutti i cubi» tiles are links to the articles. On canvas C3 a tile also selected the cube: not kept, a link that does not navigate is a worse pattern, and selection already has the cubes.
+  - Off-page tiles are visually hidden but stay in the accessibility tree; a keyboard focus on one turns to its page.
+  - Card swap: fade out 400 ms + fade in 600 ms = 1000 ms; instant with motion off.
+  - In article view the floor drifts ±2.5° (9 s, alternate); it stops with the motion control.
+  - Footer motto «…più potenti del continuo…», right-aligned on every page, checked by `check-dist`.
+  - 7-post fixture: `POSTS_DIR` points the posts collection at `tests/fixtures/home-posts` (8 synthetic posts) for the Playwright project `dev-fixture` only. `astro dev` lists drafts, but the real drafts are only 1 (+1 ignored `_` file), so they were not enough.
+  - Home JS measured at 2.43 KB gzip (budget 25 KB).
+- 2026-12-06: test finding. Clicking the centre of a cube's bounding box can hit a taller neighbour once the camera has moved (the oldest, central article sits behind Riemann). The test clicks a point where the cube is actually visible, which every cube has; the camera is not changed.
