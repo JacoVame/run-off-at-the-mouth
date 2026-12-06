@@ -102,17 +102,17 @@ Modifiche chieste dall'autore il 2026-12-06 durante la revisione di Esplora (seg
 
 | # | Criterio | Stato |
 |---|---|---|
-| F4c-25 | Esagoni su tutta la pagina, dall'80% in alto al 20% in basso dell'intensità attuale, mai a zero; testo ≥ 4,5:1 | NOT-DONE |
-| F4c-26 | La pagina si curva come in un Kindle; trascinando, la piega segue il dito o il mouse; oltre metà gira, altrimenti torna; rotella e tasti: animazione intera in 1,0–1,3 s | NOT-DONE |
+| F4c-25 | Esagoni su tutta la pagina, dall'80% in alto al 20% in basso dell'intensità attuale, mai a zero; testo ≥ 4,5:1 | **NOT-DONE** — In attesa della CI. Locale: esagoni su tutta la finestra, maschera 0,8 → 0,2; contrasto minimo 5,20:1 (ambra), 7,16 (viola), 7,56 (corallo) a 1280 e 390 px |
+| F4c-26 | La pagina si curva come in un Kindle; trascinando, la piega segue il dito o il mouse; oltre metà gira, altrimenti torna; rotella e tasti: animazione intera in 1,0–1,3 s | **NOT-DONE** — In attesa della CI. Locale: 1,15 s non lineare, retro della pagina con ombreggiatura, avanzamento monotono su 10 fotogrammi; trascinamento con mouse e dito: sotto metà torna, oltre gira |
 
-F4c-d, Esplora (tavola C3-Esplora rivista dall'autore il 2026-12-06) — criteri nuovi oltre a F4c-14…18 e F4c-24:
+F4c-d, Esplora (tavola C3-Esplora rivista dall'autore il 2026-12-06). F4c-14…18 e F4c-24 sono coperti da `tests/visual/esplora.spec.ts` e `esplora-fixture.spec.ts`; criteri nuovi:
 
 | # | Criterio | Stato |
 |---|---|---|
-| F4c-27 | Pavimento a rete curva 9×9 in rilievo, senza bordi, che sfuma; ogni cubo poggia su un quadrante e sale verso l'alto; legami curvi lungo la rete, accesi se scritti dall'autore, tenui se dai tag | NOT-DONE |
-| F4c-28 | Rotazione solo con i pulsanti; zoom con pulsanti e, da desktop, con la rotella | NOT-DONE |
-| F4c-29 | Pannello dei cursori spostabile con mouse, dito e tastiera, sempre dentro la scena | NOT-DONE |
-| F4c-30 | Sotto i 980 px la pagina è leggibile e navigabile: pannelli a richiesta sopra la mappa, senza scorrimento e senza sbordare | NOT-DONE |
+| F4c-27 | Pavimento a rete curva 9×9 in rilievo, senza bordi, che sfuma; ogni cubo poggia su un quadrante e sale verso l'alto; legami curvi lungo la rete, accesi se scritti dall'autore, tenui se dai tag | **NOT-DONE** — In attesa della CI. Locale: 5 cubi su 5 nodi nei 3 temi, base = quadrante della rete (test unitario), rete che sfuma a < 0,05 ai bordi, legami curvi, accesi e con alone se scritti da te, tenui dai tag |
+| F4c-28 | Rotazione solo con i pulsanti; zoom con pulsanti e, da desktop, con la rotella | **NOT-DONE** — In attesa della CI. Locale: ±90° solo dai pulsanti (il trascinamento non ruota), zoom ×1,25 dai pulsanti e con la rotella, limitato fra 0,55 e 2,8 |
+| F4c-29 | Pannello dei cursori spostabile con mouse, dito e tastiera, sempre dentro la scena | **NOT-DONE** — In attesa della CI. Locale: pannello spostato col mouse e con le frecce (16 px), resta dentro la scena; i cursori funzionano dopo lo spostamento |
+| F4c-30 | Sotto i 980 px la pagina è leggibile e navigabile: pannelli a richiesta sopra la mappa, senza scorrimento e senza sbordare | **NOT-DONE** — In attesa della CI. Locale: a 390 e 820 px niente scorrimento né sbordamento; «Pannelli» e il tocco su un cubo aprono il foglio, Esc lo chiude |
 
 ### F2 · Relazioni — `IN CORSO` (anticipata)
 **Obiettivo:** `/esplora` mostra come gli articoli si richiamano, con misure dichiarate.
@@ -219,6 +219,9 @@ Niente blocchi del copia-incolla lato client (rompono l'accessibilità e si aggi
 - **2026-12-06** — F4c-c, intestazione: sul runner della CI il nome del sito andava su tre righe a una larghezza stretta e l'intestazione passava da 76 a 84 px; in locale no, perché i font sono resi diversamente. Sotto i 26rem il nome ora è più piccolo e anche su tre righe resta nei 40 px della riga.
 - **2026-12-06** — Revisione di Esplora (tavola C3-Esplora). Decisioni dell'autore: rete curva 9×9 in rilievo che sfuma ai bordi, cubi che salgono da un quadrante; legami curvi, accesi se scritti dall'autore e tenui se vengono dai tag; clic sul cubo, cammino e pannelli approvati; rotazione solo con i pulsanti, più zoom con pulsanti e rotella; pannello dei cursori spostabile; sotto i 980 px la pagina deve diventare leggibile (dal telefono, sotto la mappa, non si leggeva nulla). Criteri nuovi F4c-27…30.
 - **2026-12-06** — Lettura, modifiche chieste nella stessa revisione. Esagoni: con opacità assoluta all'80% il contrasto del testo scende a 1,93:1 (viola), 2,49 (corallo), 3,52 (ambra), misurato a 1280 px; l'autore ha scelto la lettura relativa, dall'80% al 20% dell'intensità attuale. Pagina: effetto Kindle che segue il dito. Criteri F4c-25 e F4c-26.
+- **2026-12-06** — Lettura: la pagina ora si piega come in un Kindle. Una copia della pagina viene tagliata lungo una piega curva; il retro e le ombre sono disegnati in SVG. Col mouse si trascina dal quinto esterno della pagina, così altrove resta la selezione del testo; col dito ovunque. Gli esagoni coprono tutta la finestra. JavaScript della lettura: 8,56 KB gzip in tutto, contro 35.
+- **2026-12-06** — Esplora 3D. Tutto è disegnato in un unico SVG con una piccola proiezione, senza WebGL né dipendenze: 7,1 KB gzip di JavaScript, contro 40. Il rilievo del pavimento è decorativo e la pagina lo dice. Senza JavaScript, o sotto 20em × 26em, resta la pagina di prima. Per provare le misure da 6 nodi in su, gli 8 articoli di prova dei test hanno una catena di relazioni inventate; non toccano il sito.
+- **2026-12-06** — Esplora, due reperti dalla CI. Il pannello dei cursori, in basso a sinistra, copriva il cubo di Riemann: ora parte in alto a sinistra, dove il pavimento è vuoto. Dopo il caricamento i font cambiano l'altezza della barra comandi e la scena si ridisegna, così un clic mirato a un cubo poteva finire altrove; i test ora aspettano una scena ferma (84 su 84 con 6 ripetizioni sotto carico).
 
 ---
 
