@@ -2,7 +2,7 @@ name: Test
 
 on:
   push:
- After an intended visual change: npm run build && npm run test:visual -- --update-snapshots, then commit the PNGs.branches: [main]
+    branches: [main]
   pull_request:
 
 permissions:
@@ -10,36 +10,36 @@ permissions:
 
 jobs:
   test:
- After an intended visual change: npm run build && npm run test:visual -- --update-snapshots, then commit the PNGs.runs-on: ubuntu-latest
- After an intended visual change: npm run build && npm run test:visual -- --update-snapshots, then commit the PNGs.steps:
- After an intended visual change: npm run build && npm run test:visual -- --update-snapshots, then commit the PNGs.  - uses: actions/checkout@v7
- After an intended visual change: npm run build && npm run test:visual -- --update-snapshots, then commit the PNGs.  - uses: actions/setup-node@v4
- After an intended visual change: npm run build && npm run test:visual -- --update-snapshots, then commit the PNGs.    with:
- After an intended visual change: npm run build && npm run test:visual -- --update-snapshots, then commit the PNGs.      node-version: 22
- After an intended visual change: npm run build && npm run test:visual -- --update-snapshots, then commit the PNGs.      cache: npm
- After an intended visual change: npm run build && npm run test:visual -- --update-snapshots, then commit the PNGs.  - run: npm ci
- After an intended visual change: npm run build && npm run test:visual -- --update-snapshots, then commit the PNGs.  - run: npm test
- After an intended visual change: npm run build && npm run test:visual -- --update-snapshots, then commit the PNGs.  - run: node scripts/check-contrast.mjs
- After an intended visual change: npm run build && npm run test:visual -- --update-snapshots, then commit the PNGs.  - run: npx astro build
- After an intended visual change: npm run build && npm run test:visual -- --update-snapshots, then commit the PNGs.  - run: node scripts/check-dist.mjs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: node scripts/check-contrast.mjs
+      - run: npx astro build
+      - run: node scripts/check-dist.mjs
 
   visual:
- After an intended visual change: npm run build && npm run test:visual -- --update-snapshots, then commit the PNGs.# Visual regression (spec F4c-13): above-the-fold references per page × theme × width.
- After an intended visual change: npm run build && npm run test:visual -- --update-snapshots, then commit the PNGs.# After an intended visual change: npm run build && npm run test:visual -- --update-snapshots, then commit the PNGs.
- After an intended visual change: npm run build && npm run test:visual -- --update-snapshots, then commit the PNGs.runs-on: ubuntu-latest
- After an intended visual change: npm run build && npm run test:visual -- --update-snapshots, then commit the PNGs.steps:
- After an intended visual change: npm run build && npm run test:visual -- --update-snapshots, then commit the PNGs.  - uses: actions/checkout@v7
- After an intended visual change: npm run build && npm run test:visual -- --update-snapshots, then commit the PNGs.  - uses: actions/setup-node@v4
- After an intended visual change: npm run build && npm run test:visual -- --update-snapshots, then commit the PNGs.    with:
- After an intended visual change: npm run build && npm run test:visual -- --update-snapshots, then commit the PNGs.      node-version: 22
- After an intended visual change: npm run build && npm run test:visual -- --update-snapshots, then commit the PNGs.      cache: npm
- After an intended visual change: npm run build && npm run test:visual -- --update-snapshots, then commit the PNGs.  - run: npm ci
- After an intended visual change: npm run build && npm run test:visual -- --update-snapshots, then commit the PNGs.  - run: npx playwright install --with-deps chromium
- After an intended visual change: npm run build && npm run test:visual -- --update-snapshots, then commit the PNGs.  - run: npx astro build
- After an intended visual change: npm run build && npm run test:visual -- --update-snapshots, then commit the PNGs.  - run: npx playwright test --trace off
- After an intended visual change: npm run build && npm run test:visual -- --update-snapshots, then commit the PNGs.  - if: failure()
- After an intended visual change: npm run build && npm run test:visual -- --update-snapshots, then commit the PNGs.    uses: actions/upload-artifact@v4
- After an intended visual change: npm run build && npm run test:visual -- --update-snapshots, then commit the PNGs.    with:
- After an intended visual change: npm run build && npm run test:visual -- --update-snapshots, then commit the PNGs.      name: visual-diff
- After an intended visual change: npm run build && npm run test:visual -- --update-snapshots, then commit the PNGs.      path: test-results/
- After an intended visual change: npm run build && npm run test:visual -- --update-snapshots, then commit the PNGs.      retention-days: 7
+    # Visual regression (spec F4c-13): above-the-fold references per page × theme × width.
+    # After an intended visual change: run the manual workflow "Update visual references" on the branch.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx astro build
+      - run: npx playwright test --trace off
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-diff
+          path: test-results/
+          retention-days: 7
