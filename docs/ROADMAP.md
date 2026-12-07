@@ -58,7 +58,7 @@ Stima: 4–6 gg (di cui buona parte già fatta).
 
 **F1b · Import dei tre saggi — `DONE`.** Spec: `docs/spec/F1b-essay-import.md`. 12 criteri su 12 PASS. Parolacce originali di Il vuoto ripristinate nelle due citazioni, come deciso dall'autore. Riemann pubblicato il 2026-12-02 (v2), con data 25 novembre.
 
-**F1c · Pubblicazione programmata — `DONE` (11/11).** Spec: `docs/spec/F1c-scheduled-publication.md`. Un articolo con `draft: false` e una data futura resta invisibile finché a Roma non arriva quel giorno; ogni giorno alle 05:10 UTC un deploy programmato lo pubblica.
+**F1c · Pubblicazione programmata — `DONE` (11/11).** Spec: `docs/spec/F1c-scheduled-publication.md`. Un articolo con `draft: false` e una data futura resta invisibile finché a Roma non arriva quel giorno; ogni giorno alle 05:10 UTC un deploy programmato lo pubblica. **Sospesa dall'autore il 2026-12-07** («la pubblicazione non deve essere automatica: devo rifletterci»): il deploy giornaliero è commentato in `deploy.yml`; gli articoli arrivati alla loro data escono al prossimo deploy, avviato a mano o da una modifica di `main`. I criteri restano DONE: descrivono un meccanismo che ha funzionato ed è pronto a ripartire.
 
 | # | Criterio | Stato |
 |---|---|---|
@@ -201,8 +201,8 @@ Stima: 7–11 gg. Prerequisiti: M1, ≥ 6 articoli. Contenuto: VPS + Cloudflare 
 | # | Criterio | Stato |
 |---|---|---|
 | F4-S1…S5 | Ricerca in cima a `/leggi/`: filtra elenco e sfera mentre scrivi (titolo, descrizione, argomenti, serie, livello), dice quando non trova nulla, senza JS resta l'elenco intero, accessibile da tastiera, contrasto ≥ 4,5:1, indice con i soli campi scelti e i soli articoli pubblicati, budget JS | **DONE**: [CI verde su 3bee0c4, run 47838775662](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47838775662), 155 test passati: ricerca per ogni tipo di campo sui 5 articoli veri e sugli 8 di prova, messaggio senza risultati, ripristino; senza JS l'elenco intero; nei 3 temi e nelle 2 larghezze tastiera, axe pulito, nessuno scroll, contrasto ≥ 4,5:1; indice controllato da `check-dist` (solo i campi scelti, solo gli articoli pubblicati); budget JS rispettato |
-| F4-O1…O4 | Immagini di anteprima per LinkedIn: PNG 1200 × 627 (fonti lette il 2026-12-07, nella spec), senza `twitter:card` (decisione dell'autore) | **NOT-DONE**: prima la bozza del disegno, da approvare |
-| F4-C1…C2 | Colophon, solo tecnico (decisione dell'autore del 2026-12-07; il testo personale andrà in `/chi`) | **NOT-DONE** |
+| F4-O1…O4 | Immagini di anteprima per LinkedIn: PNG 1200 × 627 (fonti lette il 2026-12-07, nella spec), senza `twitter:card` (decisione dell'autore) | **NOT-DONE**: bozza approvata (variante A, 2026-12-07); da implementare |
+| F4-C1…C2 | Colophon, solo tecnico (decisione dell'autore del 2026-12-07; il testo personale andrà in `/chi`), **in bozza finché non lo approvi**: non va online da solo | **NOT-DONE**: pagina pronta e provata in bozza; Lighthouse accessibilità 100 (mobile e desktop, in locale); manca la tua approvazione (poi `COLOPHON_APPROVED = true` in `src/lib/colophon.ts`) e la CI |
 | F4-G | Tutto in CI | **NOT-DONE** |
 
 **F4a · Protezione dei contenuti — `DONE`** (anticipata, approvata 2026-11-29; licenza scelta 2026-11-30). Spec: `docs/spec/F4a-content-protection.md`.
@@ -330,3 +330,4 @@ Adottato come ciclo di esecuzione. Installazione, verifiche fatte, limiti dell'a
 - **2026-12-07** — L'autore ha approvato la spec di F4 con tutte le scelte raccomandate («come raccomandi») e ha chiesto il merge: PR #28 unita in `main` (2a2cd52). Da qui il deploy programmato gira alle 06:10 di Roma.
 - **2026-12-07** — F4, ricerca: in cima a `/leggi/` c'è un campo che filtra mentre scrivi, senza dipendenze. Cerca in titolo, descrizione, argomenti, serie e livello, mai nel testo. I cubi esclusi sbiadiscono ed escono dall'ordine di Tab. Un controllo dopo il build verifica che l'indice contenga solo quei campi e solo gli articoli pubblicati: l'ho provato aggiungendo di proposito un campo e una bozza, e il controllo li ha segnalati.
 - **2026-12-07** — CI verde su 3bee0c4 ([run 47838775662](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47838775662), 155 passati): F4-S DONE. Riferimenti visivi aggiornati dal runner (33052af).
+- **2026-12-07** — Decisioni dell'autore: immagine di anteprima variante A (testo a sinistra, cubo a destra, Neon viola); la pubblicazione non dev'essere automatica, né per il colophon né per gli articoli programmati. Il deploy giornaliero delle 06:10 è sospeso (resta il pulsante manuale; anche una modifica di `main` ripubblica il sito, e con esso gli articoli arrivati alla loro data). Il colophon è pronto ma resta in bozza: si vede solo in `astro dev` e nelle anteprime con `COLOPHON_PREVIEW=1`; `check-dist` fallisce se la pagina, o un link a essa, finisce nel sito senza la tua approvazione. La domanda sui 60 giorni di inattività del cron non serve più finché la pubblicazione programmata è sospesa.

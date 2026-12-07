@@ -185,9 +185,34 @@ else {
   if (ids.join() !== published.join()) fail(`search: index ids ${ids.join()} differ from published posts ${published.join()}`);
 }
 
+// 10. Colophon (spec F4-C1; author decision 2026-12-07: technical only, never published automatically). Unless the
+// author has approved it (COLOPHON_APPROVED in src/lib/colophon.ts) or this is a preview build (COLOPHON_PREVIEW=1),
+// /colophon/ must not exist and no page may link to it. When it is built: linked from every page's footer, and every
+// version it shows equals package-lock.json.
+const { COLOPHON_APPROVED, lockedVersion } = await import('../src/lib/colophon.ts');
+const colophonFile = join(DIST, 'colophon', 'index.html');
+const colophonBuilt = files.includes(colophonFile);
+const colophonAllowed = COLOPHON_APPROVED || process.env.COLOPHON_PREVIEW === '1';
+let colophonVersions = 0;
+if (colophonBuilt && !colophonAllowed) fail('colophon: /colophon/ is built but the author has not approved it (COLOPHON_APPROVED is false)');
+for (const f of html) {
+  const linked = /<footer class="site">[\s\S]*?href="\/colophon\/"[\s\S]*?<\/footer>/.test(readFileSync(f, 'utf8'));
+  if (colophonBuilt && !linked) fail(`colophon: ${relative(DIST, f)} has no footer link to /colophon/`);
+  if (!colophonBuilt && linked) fail(`colophon: ${relative(DIST, f)} links to /colophon/, which is not built`);
+}
+if (colophonBuilt) {
+  const lock = JSON.parse(readFileSync('package-lock.json', 'utf8'));
+  for (const [, pkg, ver] of readFileSync(colophonFile, 'utf8').matchAll(/data-pkg="([^"]+)" data-version="([^"]+)"/g)) {
+    colophonVersions++;
+    const want = lockedVersion(lock, pkg);
+    if (ver !== want) fail(`colophon: ${pkg} shown as ${ver}, package-lock.json has ${want}`);
+  }
+  if (!colophonVersions) fail('colophon: no versions found on /colophon/');
+}
+
 if (failures.length) {
   console.error(failures.join('\n'));
   console.error(`\n${failures.length} failure(s).`);
   process.exit(1);
 }
-console.log(`OK  ${html.length} HTML pages, license, robots (${TRAINING_BOTS.length} training bots), feed, no copy-blocking, ${essaysChecked} essay(s) identical to bundle, JS ≤ budget (max ${(Math.max(...jsSizes) / KB).toFixed(2)} KB gzip), search index = ${indexed} published posts, allowed fields only.`);
+console.log(`OK  ${html.length} HTML pages, license, robots (${TRAINING_BOTS.length} training bots), feed, no copy-blocking, ${essaysChecked} essay(s) identical to bundle, JS ≤ budget (max ${(Math.max(...jsSizes) / KB).toFixed(2)} KB gzip), search index = ${indexed} published posts, allowed fields only, colophon ${colophonBuilt ? `built (${colophonVersions} versions = lockfile)` : 'not published (awaiting the author)'}.`);

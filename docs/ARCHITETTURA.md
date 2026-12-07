@@ -254,6 +254,8 @@ GitHub Actions: build Astro → test API → immagine container → deploy SSH/C
 
 ### 6.6 Pubblicazione programmata (F1c, 2026-12-02)
 
+> **Sospesa dall'autore il 2026-12-07**: il deploy giornaliero è commentato in `.github/workflows/deploy.yml`. Quanto segue descrive il meccanismo, pronto a ripartire.
+
 Spec: `docs/spec/F1c-scheduled-publication.md`.
 
 - **Regola.** Un articolo è visibile se ha `draft: false` e la data di `publishedAt` cade **oggi o prima**. Le date si confrontano come giorni di calendario di `Europe/Rome`, non come istanti in UTC. Il confronto sta in `src/lib/schedule.ts` (funzioni pure, testate in `tests/schedule.test.ts`).
