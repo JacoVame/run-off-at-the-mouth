@@ -256,7 +256,7 @@ test('F4c-18 · equivalent list in the DOM; arrow keys move to neighbours; no ax
   expect(axe.violations.map((v) => v.id)).toEqual([]);
 });
 
-test('F4c-28 · rotation only by buttons; zoom by buttons and wheel, clamped', async ({ page }) => {
+test('F4c-28/48 · buttons rotate by 90°; a left drag pans, never rotates; zoom by buttons and wheel, clamped', async ({ page }) => {
   await open(page);
   const stage = page.locator('.x3d-stage');
   const az = async () => Number(await stage.getAttribute('data-az'));
@@ -267,7 +267,7 @@ test('F4c-28 · rotation only by buttons; zoom by buttons and wheel, clamped', a
   await page.click('[data-act="rotl"]');
   await page.click('[data-act="rotl"]');
   expect(await az()).toBe(a0 - 90);
-  // Dragging on the stage does not rotate.
+  // Dragging on the stage pans, it does not rotate (F4c-48).
   const r = (await stage.boundingBox())!;
   await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
   await page.mouse.down(); await page.mouse.move(r.x + r.width / 2 + 200, r.y + r.height / 2, { steps: 5 }); await page.mouse.up();
@@ -551,5 +551,125 @@ test('F4c-45 · the closed levers panel is a circle that opens with mouse, touch
   await fold.focus(); await page.keyboard.press('Enter'); await expect(lev).not.toHaveClass(/closed/);
   const axe = await new AxeBuilder({ page }).include('.x3d-levers').analyze();
   expect(axe.violations).toEqual([]);
+  await ctx.close();
+});
+
+// F4c-48 (author 2026-12-07): gestures. Supersedes F4c-28 «rotation only by buttons» and F4c-36 «a pinch never rotates».
+const cam = (page: Page) => page.locator('.x3d-stage').evaluate((s: HTMLElement) => ({
+  az: Number(s.dataset.az), tilt: Number(s.dataset.tilt), zoom: Number(s.dataset.zoom), pan: s.dataset.pan!.split(' ').map(Number),
+}));
+// A stage point on the floor with no cube and no panel over it.
+async function emptyPoint(page: Page, from = 0.85) {
+  return page.evaluate((from) => {
+    const r = document.querySelector('.x3d-stage')!.getBoundingClientRect();
+    for (let fy = from; fy > 0.2; fy -= 0.05) for (let fx = 0.5; fx < 0.9; fx += 0.05) {
+      const x = r.left + r.width * fx, y = r.top + r.height * fy, el = document.elementFromPoint(x, y);
+      if (el?.closest('.x3d-svg') && !el.closest('.x-cube')) return { x, y };
+    }
+    throw new Error('no empty point');
+  }, from);
+}
+
+test('F4c-48 · mouse: left drag pans, middle drag rotates and tilts (clamped); a drag never selects, a click does', async ({ page }) => {
+  await open(page);
+  const c0 = await cam(page);
+  const p = await emptyPoint(page);
+  // Left drag on empty space: pan only.
+  await page.mouse.move(p.x, p.y); await page.mouse.down();
+  await page.mouse.move(p.x - 120, p.y - 40, { steps: 8 }); await page.mouse.up();
+  const c1 = await cam(page);
+  console.log('F4c-48 left drag:', JSON.stringify(c0), '→', JSON.stringify(c1));
+  expect(c1.pan[0] - c0.pan[0]).toBeCloseTo(-120, 0);
+  expect(c1.pan[1] - c0.pan[1]).toBeCloseTo(-40, 0);
+  expect([c1.az, c1.tilt, c1.zoom]).toEqual([c0.az, c0.tilt, c0.zoom]);
+  // Middle drag: rotate (horizontal) and tilt (vertical).
+  const q = await emptyPoint(page);
+  await page.mouse.move(q.x, q.y); await page.mouse.down({ button: 'middle' });
+  await page.mouse.move(q.x + 100, q.y + 40, { steps: 8 }); await page.mouse.up({ button: 'middle' });
+  const c2 = await cam(page);
+  expect(c2.az).toBeCloseTo(c1.az - 35, 0);
+  expect(c2.tilt).toBeCloseTo(c1.tilt + 10, 0);
+  expect(c2.pan).toEqual(c1.pan);
+  // A drag that starts on a cube pans and selects nothing.
+  const pt = await page.evaluate(() => { const b = document.querySelector('.x-cube .x-top')!.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; });
+  await page.mouse.move(pt.x, pt.y); await page.mouse.down(); await page.mouse.move(pt.x + 60, pt.y + 30, { steps: 6 }); await page.mouse.up();
+  await expect(page.locator('.x-cube[aria-pressed="true"]')).toHaveCount(0);
+  // A plain click still selects.
+  const id = await page.locator('.x-cube').first().getAttribute('data-id');
+  await clickCube(page, id!);
+  await expect(page.locator(`.x-cube[data-id="${id}"]`)).toHaveAttribute('aria-pressed', 'true');
+  // Tilt is clamped both ways (the floor stays seen from above): five 80 px middle drags each way = ±100°, with every
+  // drag kept on screen.
+  const lim: number[] = [];
+  for (const dy of [80, -80]) {
+    for (let i = 0; i < 5; i++) {
+      const r = await emptyPoint(page, dy > 0 ? 0.5 : 0.85);
+      await page.mouse.move(r.x, r.y); await page.mouse.down({ button: 'middle' });
+      await page.mouse.move(r.x, r.y + dy, { steps: 6 }); await page.mouse.up({ button: 'middle' });
+    }
+    lim.push((await cam(page)).tilt);
+  }
+  console.log('F4c-48 tilt after clamping drags:', lim);
+  expect(lim).toEqual([75, 25]);
+});
+
+test('F4c-48 · touch: one finger pans, two fingers twist = rotate, move together = tilt; no roll; a drag is not a tap', async ({ browser }) => {
+  const ctx = await browser.newContext({ baseURL: 'http://localhost:4329', hasTouch: true, viewport: { width: 412, height: 915 } });
+  const page = await ctx.newPage();
+  await open(page, { w: 412, h: 915 });
+  const cdp = await ctx.newCDPSession(page);
+  const touch = async (frames: { x: number; y: number }[][]) => {
+    const tp = (f: { x: number; y: number }[]) => f.map((p, i) => ({ ...p, id: i + 1 }));
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: tp(frames[0]) });
+    for (const f of frames.slice(1)) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: tp(f) });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  };
+  const steps = (n: number, f: (k: number) => { x: number; y: number }[]) => Array.from({ length: n + 1 }, (_, i) => f(i / n));
+  const c0 = await cam(page);
+  // One finger, starting on a cube: pan, no selection.
+  const pt = await page.evaluate(() => { const b = document.querySelector('.x-cube .x-top')!.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; });
+  await touch(steps(8, (k) => [{ x: pt.x - 80 * k, y: pt.y + 30 * k }]));
+  const c1 = await cam(page);
+  expect(c1.pan[0] - c0.pan[0]).toBeCloseTo(-80, 0);
+  expect(c1.pan[1] - c0.pan[1]).toBeCloseTo(30, 0);
+  expect(c1.az).toBe(c0.az);
+  await expect(page.locator('.x-cube[aria-pressed="true"]')).toHaveCount(0);
+  // Two fingers twist 30° around their midpoint (distance constant): rotation only.
+  const st = (await page.locator('.x3d-stage').boundingBox())!;
+  const mx = st.x + st.width / 2, my = st.y + st.height * 0.45, R = 70;
+  await touch(steps(10, (k) => { const a = (k * 30 * Math.PI) / 180; return [{ x: mx - R * Math.cos(a), y: my - R * Math.sin(a) }, { x: mx + R * Math.cos(a), y: my + R * Math.sin(a) }]; }));
+  const c2 = await cam(page);
+  expect(c2.az).toBeCloseTo(c1.az - 30, 0);
+  expect(c2.zoom).toBeCloseTo(c1.zoom, 3);
+  expect(c2.tilt).toBeCloseTo(c1.tilt, 3);
+  // Two fingers move down together by 40 px: tilt only.
+  await touch(steps(8, (k) => [{ x: mx - R, y: my + 40 * k }, { x: mx + R, y: my + 40 * k }]));
+  const c3 = await cam(page);
+  console.log('F4c-48 touch:', JSON.stringify([c0, c1, c2, c3]));
+  expect(c3.tilt).toBeCloseTo(c2.tilt + 10, 0);
+  expect(c3.az).toBeCloseTo(c2.az, 3);
+  expect(c3.zoom).toBeCloseTo(c2.zoom, 3);
+  await expect(page.locator('.x-cube[aria-pressed="true"]')).toHaveCount(0);
+  // No roll: with perspective, vertical cube edges lean in proportion to their distance from the vertical line through
+  // the camera focus, and are vertical on that line. A roll would move the zero-lean line away from it (or tilt it).
+  const fit = await page.evaluate(() => {
+    const pts: [number, number][] = [];
+    document.querySelectorAll<SVGGElement>('.x-cube').forEach((g) => g.querySelectorAll<SVGPathElement>('.x-side').forEach((s) => {
+      if (s.style.display === 'none') return;
+      const v = s.getAttribute('d')!.replace(/[MZ]/g, '').split('L').map((t) => t.trim().split(' ').map(Number));
+      for (let i = 0; i < 4; i++) {
+        const a = v[i], c = v[(i + 1) % 4], dx = c[0] - a[0], dy = c[1] - a[1];
+        if (Math.abs(dy) > Math.abs(dx) * 3) { const ang = (Math.atan2(dx, dy) * 180) / Math.PI; pts.push([(a[0] + c[0]) / 2, ang > 90 ? ang - 180 : ang < -90 ? ang + 180 : ang]); }
+      }
+    }));
+    const n = pts.length, mx = pts.reduce((t, p) => t + p[0], 0) / n, my = pts.reduce((t, p) => t + p[1], 0) / n;
+    const k = pts.reduce((t, p) => t + (p[0] - mx) * (p[1] - my), 0) / pts.reduce((t, p) => t + (p[0] - mx) ** 2, 0);
+    const res = Math.max(...pts.map((p) => Math.abs(p[1] - (my + k * (p[0] - mx)))));
+    return { n, zero: mx - my / k, res, w: (document.querySelector('.x3d-svg') as SVGSVGElement).viewBox.baseVal.width };
+  });
+  console.log('F4c-48 no roll:', JSON.stringify(fit), 'focus x', fit.w / 2 + c3.pan[0]);
+  expect(fit.n).toBeGreaterThan(10);
+  expect(Math.abs(fit.zero - (fit.w / 2 + c3.pan[0]))).toBeLessThan(20);
+  expect(fit.res).toBeLessThan(0.6);
   await ctx.close();
 });

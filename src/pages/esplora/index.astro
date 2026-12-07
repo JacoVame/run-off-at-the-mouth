@@ -405,7 +405,7 @@ const legend = (M ? 'altezza = PageRank · colore = gruppo · bordo che vibra = 
   .x3d-sheet-btn { display: none; }
   .x3d-hint { font: 0.75rem var(--mono); color: var(--muted); margin-left: 0.3rem; }
   .x3d-stage { position: relative; flex: 1; min-height: 0; overflow: hidden; border-radius: 0.8rem; }
-  .x3d-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; /* pinch zoom: handled by the stage */
+  .x3d-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; /* gestures (F4c-48): handled by the stage */
     -webkit-mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent), linear-gradient(to bottom, transparent, #000 7%, #000 93%, transparent);
     -webkit-mask-composite: source-in; mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent), linear-gradient(to bottom, transparent, #000 7%, #000 93%, transparent); mask-composite: intersect; }
   .x-quad { fill: var(--struct); }
@@ -466,6 +466,7 @@ const legend = (M ? 'altezza = PageRank · colore = gruppo · bordo che vibra = 
   .x3d-leaf { flex: 1; min-height: 0; overflow: auto; padding: 1.2rem 1.3rem; background: var(--surface); border: 1px solid var(--rule);
     border-radius: 0.3rem 0.8rem 0.8rem 0.3rem; box-shadow: inset 0.6rem 0 1rem -0.8rem rgba(0, 0, 0, 0.45); overscroll-behavior: contain; touch-action: pan-y; }
   .x3d-leaf.grab { cursor: grab; }
+  .x3d-stage.dragging .x3d-svg, .x3d-stage.dragging .x-cube { cursor: grabbing; }
   .x3d-leaf h2 { font-family: var(--display); font-size: 1.35rem; line-height: 1.15; margin: 0 0 0.7rem; }
   .x3d-leaf .measure { max-width: none; }
   .x3d-leaf p, .x3d-leaf li { font-size: 0.95rem; }

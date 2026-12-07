@@ -14,6 +14,8 @@ interface Data { nodes: N[]; edges: E[]; spread: { decay: number; steps: number;
 
 const GROUP = ['var(--face1)', 'var(--face2)', 'var(--face3)', 'var(--link)', 'var(--hi)', 'var(--struct)'];
 const ZMIN = 0.55, ZMAX = 2.8;
+// Tilt bounds (F4c-48): the floor is always seen from above, never edge-on or from below. Degrees from top-down.
+const TMIN = 25, TMAX = 75;
 
 const app = document.querySelector<HTMLElement>('[data-x3d]');
 const raw = document.getElementById('map-data');
@@ -66,7 +68,7 @@ function init(app: HTMLElement, data: Data) {
   const cubeOf = new Map(cubes.map((c) => [c.n.id, c]));
 
   // ---- State -----------------------------------------------------------------------------------------------------
-  let rot = 0, userZoom = 1, panX = 0, panY = 0;
+  let rot = 0, tiltOff = 0, userZoom = 1, panX = 0, panY = 0;
   let selected: string | null = null;
   let pathMode = false, pa: string | null = null, pb: string | null = null, path: string[] = [];
   let act: Map<string, number> | null = null;
@@ -112,19 +114,25 @@ function init(app: HTMLElement, data: Data) {
     const r = { width: box.w, height: box.h }, sheet = box.sheet;
     return { w: r.width, h: r.height - sheet, k: Math.min(r.width / (SPAN * (narrow.matches ? 1.3 : 1.5)), (r.height - sheet) / (SPAN * 1.02)) };
   }
+  const tiltOf = (base: number) => Math.min(TMAX, Math.max(TMIN, base + tiltOff));
   function camTarget(): Camera {
     const k = fit().k * userZoom;
     if (selected && !pathMode) {
       const c = cubeOf.get(selected)!, [cx, cy] = c.cell, x = (cx + 0.5) * CELL, y = (cy + 0.5) * CELL;
-      return { az: 45 + rot - 18, tilt: 60, zoom: k * 1.35, fx: x, fy: y, fz: relief(x, y) + c.to / 2, focal: 1500 };
+      return { az: 45 + rot - 18, tilt: tiltOf(60), zoom: k * 1.35, fx: x, fy: y, fz: relief(x, y) + c.to / 2, focal: 1500 };
     }
-    return { az: 45 + rot, tilt: ISO, zoom: k, fx: SPAN / 2, fy: SPAN / 2, fz: 0, focal: 4200 };
+    return { az: 45 + rot, tilt: tiltOf(ISO), zoom: k, fx: SPAN / 2, fy: SPAN / 2, fz: 0, focal: 4200 };
   }
   function retarget(heights = true) {
     targets();
     eng.fly(camTarget(), heights);
-    stage.dataset.zoom = (userZoom).toFixed(3);
-    stage.dataset.az = String(45 + rot);
+    camData();
+  }
+  function camData() {
+    stage.dataset.zoom = userZoom.toFixed(3);
+    stage.dataset.az = String(+(45 + rot).toFixed(2));
+    stage.dataset.tilt = tiltOf(ISO).toFixed(2);
+    stage.dataset.pan = panX.toFixed(1) + ' ' + panY.toFixed(1);
   }
 
   // ---- Interaction -----------------------------------------------------------------------------------------------
@@ -169,7 +177,7 @@ function init(app: HTMLElement, data: Data) {
     lsrc.textContent = src ? byId.get(src)!.title + (src === start && !selected ? ' (il più recente)' : '') : '—';
   }
   cubes.forEach((c) => {
-    c.g.addEventListener('click', () => { if (!pinched) pick(c.n.id); });
+    c.g.addEventListener('click', () => { if (!gestured) pick(c.n.id); });
     c.g.addEventListener('keydown', (ev) => {
       if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); pick(c.n.id); return; }
       const dir = ({ ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] } as Record<string, number[]>)[ev.key];
@@ -196,7 +204,7 @@ function init(app: HTMLElement, data: Data) {
     else if (a === 'rotr') rot += 90;
     else if (a === 'zin') userZoom = Math.min(ZMAX, userZoom * 1.25);
     else if (a === 'zout') userZoom = Math.max(ZMIN, userZoom / 1.25);
-    else if (a === 'reset') { selected = null; pa = pb = null; path = []; userZoom = 1; panX = panY = 0; litPath(); showPanel(0, true); }
+    else if (a === 'reset') { selected = null; pa = pb = null; path = []; userZoom = 1; panX = panY = 0; tiltOff = 0; litPath(); showPanel(0, true); }
     else if (a === 'path') { pathMode = !pathMode; selected = null; pa = pb = null; path = []; litPath(); showPanel(0, true); }
     else if (a === 'pprev') return showPanel(pane - 1, false, -1);
     else if (a === 'pnext') return showPanel(pane + 1);
@@ -215,40 +223,61 @@ function init(app: HTMLElement, data: Data) {
     const px = clientX - r.left - w / 2, py = clientY - r.top - h / 2;
     panX = px - (px - panX) * (z1 / z0); panY = py - (py - panY) * (z1 / z0);
     userZoom = z1;
-    // Continuous input: follow it without the camera tween.
-    targets(); eng.jump(camTarget());
-    stage.dataset.zoom = userZoom.toFixed(3);
-    ui();
+    follow();
   }
+  // Continuous input (wheel, gestures): the camera follows at once, no tween, one draw per frame.
+  function follow() { eng.jump(camTarget()); camData(); ui(); }
   // Wheel zoom (desktop).
   stage.addEventListener('wheel', (ev) => {
     if ((ev.target as Element).closest('.x3d-levers')) return;
     ev.preventDefault();
     zoomAt(userZoom * Math.exp(-ev.deltaY * (ev.deltaMode === 1 ? 0.05 : 0.0015)), ev.clientX, ev.clientY);
   }, { passive: false });
-  // Pinch zoom (touch, author 2026-12-07): two fingers on the map zoom towards their midpoint, same limits as the
-  // buttons. One finger still taps cubes; a pinch never rotates (rotation stays on the buttons, F4c-28).
-  const touches = new Map<number, { x: number; y: number }>();
-  let pinch: { d: number; z: number } | null = null, pinched = false;
-  const fingers = () => { const [a, b] = [...touches.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 }; };
+  // Gestures (F4c-48, author 2026-12-07; supersedes F4c-28 «rotation only by buttons» and F4c-36 «a pinch never
+  // rotates»). Mouse: left drag pans, middle drag rotates (horizontal) and tilts (vertical). Touch: one finger pans;
+  // two fingers pinch = zoom towards their midpoint, twist = rotate, move up/down together = tilt. No roll. Past
+  // DRAG px a gesture is a drag: the click that follows it does not select a cube; a tap or a click still does.
+  const DRAG = 6, ROT_PX = 0.35, TILT_PX = 0.25;
+  const ptrs = new Map<number, { x: number; y: number; x0: number; y0: number }>();
+  let gmode: 'pan' | 'orbit' | null = null, two: { d: number; a: number; my: number; z: number } | null = null, gestured = false;
+  const pair = () => { const [p, q] = [...ptrs.values()]; return { d: Math.hypot(p.x - q.x, p.y - q.y), a: Math.atan2(q.y - p.y, q.x - p.x), mx: (p.x + q.x) / 2, my: (p.y + q.y) / 2 }; };
   svg.addEventListener('pointerdown', (ev) => {
-    if (ev.pointerType !== 'touch') return;
-    touches.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
-    if (touches.size === 2) { pinch = { d: fingers().d, z: userZoom }; pinched = true; }
+    if (ev.pointerType === 'mouse' && ev.button !== 0 && ev.button !== 1) return;
+    if (ev.button === 1) ev.preventDefault(); // no autoscroll
+    ptrs.set(ev.pointerId, { x: ev.clientX, y: ev.clientY, x0: ev.clientX, y0: ev.clientY });
+    gmode = ev.pointerType === 'mouse' && ev.button === 1 ? 'orbit' : 'pan';
+    if (ptrs.size === 2) { const f = pair(); two = { d: f.d, a: f.a, my: f.my, z: userZoom }; gestured = true; }
   });
   svg.addEventListener('pointermove', (ev) => {
-    if (!touches.has(ev.pointerId)) return;
-    touches.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
-    if (!pinch || touches.size !== 2) return;
-    const s2 = fingers();
-    if (pinch.d > 0) zoomAt(pinch.z * (s2.d / pinch.d), s2.mx, s2.my);
+    const p = ptrs.get(ev.pointerId);
+    if (!p) return;
+    const dx = ev.clientX - p.x, dy = ev.clientY - p.y;
+    p.x = ev.clientX; p.y = ev.clientY;
+    if (ptrs.size === 2 && two) {
+      const f = pair();
+      let da = ((f.a - two.a) * 180) / Math.PI;
+      if (da > 180) da -= 360; if (da < -180) da += 360;
+      rot -= da; two.a = f.a;
+      tiltOff = Math.min(TMAX - ISO, Math.max(TMIN - ISO, tiltOff + (f.my - two.my) * TILT_PX)); two.my = f.my;
+      const z = two.d > 0 ? Math.min(ZMAX, Math.max(ZMIN, two.z * (f.d / two.d))) : userZoom;
+      if (z !== userZoom) zoomAt(z, f.mx, f.my); else follow();
+      return;
+    }
+    if (ptrs.size !== 1) return;
+    if (!gestured && Math.hypot(ev.clientX - p.x0, ev.clientY - p.y0) < DRAG) return;
+    if (!gestured) { gestured = true; stage.classList.add('dragging'); }
+    if (gmode === 'orbit') { rot -= dx * ROT_PX; tiltOff = Math.min(TMAX - ISO, Math.max(TMIN - ISO, tiltOff + dy * TILT_PX)); }
+    else { panX += dx; panY += dy; }
+    follow();
   });
   const lift = (ev: PointerEvent) => {
-    touches.delete(ev.pointerId);
-    if (touches.size < 2) pinch = null;
-    if (!touches.size) setTimeout(() => { pinched = false; }, 0); // the click that may follow a pinch is not a tap
+    if (!ptrs.delete(ev.pointerId)) return;
+    if (ptrs.size < 2) two = null;
+    if (!ptrs.size) { gmode = null; stage.classList.remove('dragging'); setTimeout(() => { gestured = false; }, 0); } // the click after a drag is not a tap
   };
   svg.addEventListener('pointerup', lift); svg.addEventListener('pointercancel', lift);
+  svg.addEventListener('auxclick', (ev) => { if (ev.button === 1) ev.preventDefault(); });
+
   // F4c-43: a lever refreshes the panel in place; it never opens the sheet, turns a page or selects a cube.
   const lever = (inp: HTMLInputElement, out: string) => inp.addEventListener('input', () => { $(out).textContent = inp.value; retarget(); showPanel(pane, true); });
   lever(decay, '#o-x-decay'); lever(steps, '#o-x-steps');
