@@ -1,10 +1,11 @@
 // Esplora 3D stage (spec F4c-d: X1–X7, criteria F4c-14…18, 24, 27…30).
 // The server renders the full page (map, tables, relations, method) for readers without JS; this script turns it
 // into a stage: a curved relief mesh with the articles as cubes standing on its quads, curved links along the
-// floor, a camera that rotates (buttons only) and zooms (buttons, wheel), panels that turn, and a movable levers
+// floor, a camera that rotates (buttons only) and zooms (buttons, wheel), panels that turn with the reader's curl, and a movable levers
 // panel. Everything is drawn in one SVG by a small projection (no WebGL, no dependency).
 import { dijkstra, pathTo, spreadActivation, type Adj } from '../lib/graph/algo';
 import { CELL, GRID, MARGIN, SPAN, floorAlpha, linkCurve, prism, project, relief, snapToLattice, displayActivation, facesViewer, type Camera } from '../lib/graph/stage';
+import { curlEndNow, curlOpen, curlRun, dragFollow, dragRelease, type Curl, type CurlDrag, type Dir } from './curl';
 
 interface N { id: string; kind: 'post' | 'concept'; href: string; title: string; label: string; minutes: number | null; readOrder: number | null; publishedAt: number | null; postCount: number; pagerank: number; betweenness: number; community: number; x: number; y: number }
 interface E { a: string; b: string; type: string; distance: number; derived: boolean }
@@ -297,7 +298,7 @@ function init(app: HTMLElement, data: Data) {
     else if (a === 'zout') userZoom = Math.max(ZMIN, userZoom / 1.25);
     else if (a === 'reset') { selected = null; pa = pb = null; path = []; userZoom = 1; panX = panY = 0; litPath(); showPanel(0, true); }
     else if (a === 'path') { pathMode = !pathMode; selected = null; pa = pb = null; path = []; litPath(); showPanel(0, true); }
-    else if (a === 'pprev') return showPanel(pane - 1);
+    else if (a === 'pprev') return showPanel(pane - 1, false, -1);
     else if (a === 'pnext') return showPanel(pane + 1);
     else if (a === 'sheet') return sheet(true);
     else if (a === 'sheet-close') return sheet(false);
@@ -458,20 +459,70 @@ function init(app: HTMLElement, data: Data) {
       box.append(ol);
     }
   }
-  function showPanel(i: number, quiet = false) {
-    const before = pane;
-    pane = (i + panes.length) % panes.length;
+  function render(i: number) {
+    pane = i;
     cubePane(panes[0]);
     panes.forEach((p, k) => { p.hidden = k !== pane; });
     pnavLabel.textContent = `${panes[pane].dataset.title} · ${pane + 1}/${panes.length}`;
-    if (before !== pane || !quiet) turn();
+  }
+  // F4c-46: a panel change turns the page with the reader's curl (src/scripts/curl.ts): same geometry, timing and
+  // drag-follow. Quiet refreshes (levers, hover) redraw in place; Movimento off or a closed sheet → no animation.
+  let curl: Curl | null = null;
+  function curlTo(to: number, dir: Dir, lead = 1) {
+    if (curl) curlEndNow(curl);
+    const from = pane, top = leafEl.scrollTop;
+    const c: Curl = curlOpen({
+      box: leafEl,
+      moving,
+      leaf: (d) => {
+        if (d < 0) render(to);
+        const l = leafEl.cloneNode(true) as HTMLElement;
+        if (d < 0) render(from);
+        [l, ...l.querySelectorAll('[id]')].forEach((e) => e.removeAttribute('id'));
+        l.removeAttribute('aria-live');
+        return l;
+      },
+      placed: (l, d) => { l.scrollTop = d > 0 ? top : 0; },
+      show: (w) => { render(w === 'to' ? to : from); leafEl.scrollTop = w === 'to' ? 0 : top; },
+      ended: () => { if (curl === c) curl = null; },
+    }, dir, lead);
+    curl = c;
+    return c;
+  }
+  function showPanel(i: number, quiet = false, dir: Dir = 1) {
+    const to = (i + panes.length) % panes.length;
+    const r = leafEl.getBoundingClientRect();
+    if ((to !== pane || !quiet) && moving() && r.width > 0 && r.height > 0) curlRun(curlTo(to, dir), 1);
+    else render(to);
     if (narrow.matches && !quiet) sheet(true);
   }
-  function turn() {
-    if (!moving()) return;
-    leafEl.animate([{ transform: 'perspective(1600px) rotateY(-75deg)', filter: 'brightness(.6)' }, { transform: 'none', filter: 'none' }],
-      { duration: 1100, easing: 'cubic-bezier(.45,.05,.25,1)' });
-  }
+  // Drag-follow, as in the reader: a sideways drag on the panel takes the page; a mouse takes it by the outer fifth
+  // (elsewhere it selects text); vertical moves scroll the panel.
+  let drag: { x: number; y: number; id: number; lead: number; d: CurlDrag | null; dead?: boolean } | null = null;
+  const edge = (x: number) => { const r = leafEl.getBoundingClientRect(); return x > r.right - r.width * 0.2 || x < r.left + r.width * 0.2; };
+  const noTake = (t: EventTarget | null) => !!(t as Element).closest?.('a, button, input, select, summary, table, pre');
+  leafEl.addEventListener('pointerdown', (ev) => {
+    if (curl || !moving() || !ev.isPrimary || (ev.pointerType === 'mouse' && ev.button !== 0) || noTake(ev.target)) return;
+    if (ev.pointerType === 'mouse') { if (!edge(ev.clientX)) return; ev.preventDefault(); }
+    const r = leafEl.getBoundingClientRect();
+    drag = { x: ev.clientX, y: ev.clientY, id: ev.pointerId, lead: ev.clientY > r.top + r.height / 2 ? 1 : -1, d: null };
+  });
+  document.addEventListener('pointermove', (ev) => {
+    if (!drag || ev.pointerId !== drag.id || drag.dead) return;
+    const dx = ev.clientX - drag.x, dy = ev.clientY - drag.y;
+    if (!drag.d) {
+      if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy)) { if (Math.abs(dy) >= 10) drag.dead = true; return; }
+      if (!moving()) { drag.dead = true; return; }
+      const dir: Dir = dx < 0 ? 1 : -1;
+      drag.d = { c: curlTo((pane + dir + panes.length) % panes.length, dir, drag.lead), samples: [] };
+    }
+    ev.preventDefault();
+    dragFollow(drag.d, dx);
+  });
+  const release = (ev: PointerEvent) => { if (!drag || ev.pointerId !== drag.id) return; const d = drag.d; drag = null; if (d) dragRelease(d); };
+  document.addEventListener('pointerup', release);
+  document.addEventListener('pointercancel', release);
+  leafEl.addEventListener('pointermove', (ev) => { if (ev.pointerType === 'mouse' && !drag) leafEl.classList.toggle('grab', moving() && edge(ev.clientX) && !noTake(ev.target)); });
   const panels = $('.x3d-panels');
   function sheet(open: boolean) {
     if (!narrow.matches) { panels.hidden = false; return; }
@@ -497,7 +548,7 @@ function init(app: HTMLElement, data: Data) {
     p.querySelectorAll('details').forEach((d) => { d.open = true; });
   });
   // The movement control finishes every animation at once; follow it.
-  new MutationObserver(() => { if (!moving()) leafEl.getAnimations().forEach((a) => a.finish()); retarget(); }).observe(root, { attributes: true, attributeFilter: ['data-motion'] });
+  new MutationObserver(() => { if (!moving() && curl) { drag = null; curlEndNow(curl); } retarget(); }).observe(root, { attributes: true, attributeFilter: ['data-motion'] });
 
   showPanel(0, true);
   ui();

@@ -127,8 +127,9 @@ for (const [slug, want] of Object.entries(ESSAYS)) {
   if (/fonts\.(googleapis|gstatic)\.com/.test(src)) fail(`essay: ${slug} references Google Fonts`);
   if (/Agency\/|navigator\s*,\s*['"]plugins['"]/.test(src)) fail(`essay: ${slug} contains the injected script pattern`);
   // The reading-margin script (review F4b, A7) is one of the two scripts article pages add to the site baseline.
-  // The paged reader (spec F4c-c) is the second one.
-  const pageScripts = (src.match(/<script\b(?![^>]*data-(?:reading-aside|reader))/g) ?? []).length;
+  // The paged reader (spec F4c-c) is the second one: since F4c-46 it is the page's own bundled module (it imports the
+  // curl shared with Esplora), recognised by its Astro bundle name.
+  const pageScripts = (src.match(/<script\b(?![^>]*(?:data-reading-aside|src="\/_astro\/_\.\.\.slug_\.astro_astro_type_script_index_0_lang\.[\w-]+\.js"))/g) ?? []).length;
   if (count(/<script\b/g) !== 0 || pageScripts !== baselineScripts) fail(`essay: ${slug} script count differs from site baseline (${baselineScripts})`);
 }
 

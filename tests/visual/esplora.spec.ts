@@ -2,7 +2,8 @@ import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { dijkstra, pathTo, spreadActivation, type Adj } from '../../src/lib/graph/algo.ts';
 
-// Esplora 3D stage on the built site (spec F4c-d): F4c-14, 15, 17, 18, 24, 27, 28, 29, 30 and F4c-16 below 6 nodes.
+// Esplora 3D stage on the built site (spec F4c-d): F4c-14, 15, 17, 18, 24, 27, 28, 29, 30 and F4c-16 below 6 nodes;
+// second revision: F4c-43…46.
 // F4c-16 at 6+ nodes runs on the dev fixture (esplora-fixture.spec.ts).
 const THEMES = ['neon-viola', 'neon-corallo', 'ambra'] as const;
 
@@ -146,22 +147,93 @@ test('F4c-24 · persistence and steps change the heights as spreading activation
   }
 });
 
-test('F4c-17 · no page scroll; panels turn like the reader', async ({ page }) => {
+const curlAnim = `document.getAnimations().find((a) => a.effect.target?.classList?.contains('reader-curl'))`;
+test('F4c-17/46 · no page scroll; panels turn with the reader\'s curl', async ({ page }) => {
   await open(page, { motion: 'on' });
   const s = await page.evaluate(() => ({ sh: document.documentElement.scrollHeight, ih: innerHeight, sw: document.documentElement.scrollWidth, iw: innerWidth }));
   expect(s.sh).toBe(s.ih);
   expect(s.sw).toBe(s.iw);
   await page.click('[data-act="pnext"]');
-  const turn = await page.evaluate(() => document.querySelector('.x3d-leaf')!.getAnimations().map((a) => (a.effect as KeyframeEffect).getKeyframes()[0].transform));
-  expect(turn.join()).toContain('rotateY');
+  await page.waitForFunction(`!!(${curlAnim})`);
+  const t = await page.evaluate(`(() => { const a = ${curlAnim}, tm = a.effect.getTiming(), o = document.querySelector('.reader-curl'),
+    leaf = o.querySelector('.reader-leaf'), box = document.querySelector('.x3d-leaf').getBoundingClientRect(), r = o.getBoundingClientRect();
+    return { dur: Number(tm.duration), easing: tm.easing, back: !!o.querySelector('.rc-paper'), clip: getComputedStyle(leaf).clipPath,
+      leaf: leaf.classList.contains('x3d-leaf'), ids: leaf.querySelectorAll('[id]').length, over: Math.abs(r.left - box.left) + Math.abs(r.top - box.top) + Math.abs(r.width - box.width) }; })()`) as
+    { dur: number; easing: string; back: boolean; clip: string; leaf: boolean; ids: number; over: number };
+  console.log('F4c-46 Esplora curl:', JSON.stringify(t));
+  expect(t.dur).toBeGreaterThanOrEqual(1000);
+  expect(t.dur).toBeLessThanOrEqual(1300);
+  expect(t.easing).not.toBe('linear');
+  expect(t.back).toBe(true);
+  expect(t.clip).toContain('polygon');
+  expect(t.leaf).toBe(true); // the leaf is a copy of the panel
+  expect(t.ids).toBe(0); // the copy duplicates no id
+  expect(t.over).toBeLessThan(2); // and lies exactly over it
   await expect(page.locator('.x3d-pnav-label')).toContainText('Da dove cominciare · 2/');
-  // Movimento off finishes the turn at once (WAAPI is not stopped by the CSS rule).
+  await page.waitForFunction(() => !document.querySelector('.reader-curl'));
+  // Back: the previous panel uncurls onto the current one.
+  await page.click('[data-act="pprev"]');
+  await page.waitForFunction(() => !!document.querySelector('.reader-curl'));
+  await expect(page.locator('.x3d-pnav-label')).toContainText('Da dove cominciare · 2/'); // still showing until the turn lands
+  await page.waitForFunction(() => !document.querySelector('.reader-curl'));
+  await expect(page.locator('.x3d-pnav-label')).toContainText('Cubo · 1/');
+  // Movimento off ends a turn at once, on the target panel.
   await page.click('[data-act="pnext"]');
+  await page.waitForFunction(() => !!document.querySelector('.reader-curl'));
   await page.evaluate(() => { document.documentElement.dataset.motion = 'off'; });
-  await expect.poll(() => page.evaluate(() => document.querySelector('.x3d-leaf')!.getAnimations().filter((a) => a.playState === 'running').length), { timeout: 300 }).toBe(0);
+  await page.waitForFunction(() => !document.querySelector('.reader-curl'), undefined, { timeout: 300 });
+  await expect(page.locator('.x3d-pnav-label')).toContainText('Da dove cominciare · 2/');
+  // With motion off a turn is instant: no curl at all.
+  await page.click('[data-act="pnext"]');
+  expect(await page.locator('.reader-curl').count()).toBe(0);
+  await expect(page.locator('.x3d-pnav-label')).toContainText('Relazioni · 3/');
   // The server-rendered order table is now in the panel (moved, not copied).
   await expect(page.locator('.x3d-pane[data-pane-src="order"] table')).toHaveCount(1);
   await expect(page.locator('.explore table')).toHaveCount(0);
+});
+
+test('F4c-46 · a sideways drag on the panel takes the page; release past half turns it, a short drag returns it', async ({ page }) => {
+  await open(page, { motion: 'on' });
+  const r = (await page.locator('.x3d-leaf').boundingBox())!;
+  const y = r.y + r.height * 0.7, x0 = r.x + r.width - 8;
+  // Short, slow drag: the fold follows, then the page falls back.
+  await page.mouse.move(x0, y);
+  await page.mouse.down();
+  await page.mouse.move(x0 - r.width * 0.25, y, { steps: 8 });
+  const q1 = await page.evaluate(() => Number(document.querySelector<HTMLElement>('.reader-curl')?.dataset.q));
+  await page.waitForTimeout(150); // hold still: no flick
+  await page.mouse.up();
+  await page.waitForFunction(() => !document.querySelector('.reader-curl'));
+  await expect(page.locator('.x3d-pnav-label')).toContainText('Cubo · 1/');
+  // Long drag: the page turns.
+  await page.mouse.move(x0, y);
+  await page.mouse.down();
+  await page.mouse.move(x0 - r.width * 0.75, y, { steps: 10 });
+  const q2 = await page.evaluate(() => Number(document.querySelector<HTMLElement>('.reader-curl')?.dataset.q));
+  await page.waitForTimeout(150);
+  await page.mouse.up();
+  await page.waitForFunction(() => !document.querySelector('.reader-curl'));
+  console.log('F4c-46 drag q at 25% / 75% of the width:', q1, q2);
+  expect(q1).toBeGreaterThan(0.15);
+  expect(q1).toBeLessThan(0.35);
+  expect(q2).toBeGreaterThan(0.65);
+  await expect(page.locator('.x3d-pnav-label')).toContainText('Da dove cominciare · 2/');
+  // A drag from the middle of the text selects it: no page taken.
+  await page.mouse.move(r.x + r.width / 2, y);
+  await page.mouse.down();
+  await page.mouse.move(r.x + r.width / 2 - 120, y, { steps: 6 });
+  expect(await page.locator('.reader-curl').count()).toBe(0);
+  await page.mouse.up();
+});
+
+test('F4c-46 · the curl code exists once in the source, shared by the reader and Esplora', async () => {
+  const { readFileSync, readdirSync } = await import('node:fs');
+  const { join } = await import('node:path');
+  const files = (readdirSync('src', { recursive: true }) as string[]).filter((f) => /\.(ts|astro|js|mjs)$/.test(f)).map((f) => join('src', f));
+  const defs = files.filter((f) => /function curlDraw\b/.test(readFileSync(f, 'utf8')));
+  expect(defs).toEqual([join('src', 'scripts', 'curl.ts')]);
+  const users = files.filter((f) => /from '[./]+(scripts\/)?curl'/.test(readFileSync(f, 'utf8'))).sort();
+  expect(users).toEqual([join('src', 'pages', 'p', '[...slug].astro'), join('src', 'scripts', 'explore3d.ts')].sort());
 });
 
 test('F4c-18 · equivalent list in the DOM; arrow keys move to neighbours; no axe violations', async ({ page }) => {
@@ -205,7 +277,10 @@ test('F4c-28 · rotation only by buttons; zoom by buttons and wheel, clamped', a
   expect(await zoom()).toBeCloseTo(z0 * 1.25, 3);
   await page.click('[data-act="zout"]');
   expect(await zoom()).toBeCloseTo(z0, 3);
-  await page.mouse.move(r.x + r.width * 0.3, r.y + r.height * 0.4);
+  // Wheel over the floor, below the levers panel (the wheel is ignored over it; with the «Parte da» line, F4c-44, the
+  // panel reaches 40% of the stage height on the runner).
+  await page.mouse.move(r.x + r.width * 0.55, r.y + r.height * 0.75);
+  expect(await page.evaluate(([x, y]) => !document.elementFromPoint(x, y)?.closest('.x3d-levers'), [r.x + r.width * 0.55, r.y + r.height * 0.75])).toBe(true);
   await page.mouse.wheel(0, -400);
   await page.waitForTimeout(100);
   expect(await zoom()).toBeGreaterThan(z0);
