@@ -2,6 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import { getPublishedPosts, SERIES, seriesOf } from '../../lib/posts';
 import PostCard from '../../components/PostCard.astro';
+import Tessellation from '../../components/Tessellation.astro';
 
 // Grouped by type (review F4b, L1): essays first, then each series; newest first inside each group.
 const posts = await getPublishedPosts();
@@ -12,6 +13,7 @@ const groups = [
 ---
 
 <Base title="Tutti gli articoli" description="Tutti gli articoli di Run off at the mouth: i saggi e la rubrica Il trucco sul tavolo, dal più recente.">
+  <Tessellation class="page-bg" cols={9} rows={10} r={44} seed={7} />
   <div class="measure">
   <h1>Tutti gli articoli</h1>
 
