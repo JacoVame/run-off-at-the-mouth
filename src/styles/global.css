@@ -70,8 +70,9 @@ a.brand { font-family: var(--display); }
 .opts-toggle .dots { display: none; width: 1.1rem; height: 1.1rem; }
 @media (max-width: 26rem) { .opts-toggle .lbl { display: none; } .opts-toggle .dots { display: block; } .opts-toggle { padding: 0.3rem 0.55rem; } }
 .js .opts-toggle.js-only { display: none; }
-/* R6b / F4c-22: below 47.5rem the options live in the «Opzioni» pop-up so the header stays on one row */
-@media (max-width: 47.5rem) {
+/* R6b / F4c-22: below 53rem the options live in the «Opzioni» pop-up so the header stays on one row. 47.5rem until
+   2026-12-07; moved by the author (FA) because the music credits link widens the inline controls. */
+@media (max-width: 53rem) {
   .js .opts-toggle.js-only { display: inline-flex; align-items: center; }
   .js .opts.js-only { display: none; }
   .js .opts.js-only[data-open="true"] { display: flex; flex-direction: column; align-items: stretch; position: absolute; right: 1rem; top: calc(100% - 0.25rem);

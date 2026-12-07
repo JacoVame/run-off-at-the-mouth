@@ -188,6 +188,23 @@ Stima: 3–5 gg. Spec: `docs/spec/F2-relazioni.md`.
 
 **F2b · Nodi concetto — `IMPLEMENTATA`, in attesa dei concetti reali.** Spec: `docs/spec/F2b-concept-nodes.md`; 6 criteri su 6 PASS (l'ultimo in modo vuoto: nessun concetto reale presente). Collezione `src/content/concepts/`, campo `concepts:` negli articoli, pagine `/c/<slug>/`, rombi sulla mappa, integrità verificata a build time.
 
+### FA · Musica — `IN CORSO`
+**Obiettivo:** il comando audio suona, solo al tocco del lettore, tre album interi in Creative Commons scelti dall'autore, serviti dal sito, in loop e con i crediti. Viene prima di F3 (decisione dell'autore del 2026-12-07). Spec: `docs/spec/FA-audio.md`, criteri approvati il 2026-12-07.
+
+| # | Criterio | Stato | Evidenza |
+|---|---|---|---|
+| FA-1 | Playlist = le 15 tracce approvate, nell'ordine approvato, con licenza, pagina FMA e sha256 | NOT-DONE | verde in locale (`npm test`, `check-dist`); manca la CI |
+| FA-2 | OGG Vorbis 44,1 kHz stereo 128 kbps, senza immagini; totale ≤ 55 MB | NOT-DONE | verde in locale: 53,8 MB; manca la CI |
+| FA-3 | Ogni traccia nei crediti del colophon; il comando audio porta ai crediti | NOT-DONE | verde in locale (`check-dist`, Playwright); manca la CI |
+| FA-4 | Una traccia finita fa partire la successiva; dopo l'ultima, la prima | NOT-DONE | verde in locale (fixture); manca la CI |
+| FA-5 | Nulla suona né si scarica prima del tocco; dopo, solo la traccia corrente | NOT-DONE | verde in locale (fixture e sito costruito); manca la CI |
+| FA-6 | Dopo un cambio di pagina «riprendi» riparte dalla stessa traccia e dallo stesso punto | NOT-DONE | verde in locale: salvato 2,5 s, ripartito da 2,51 s; manca la CI |
+| FA-7 | Volume in riproduzione: tracce più forti abbassate a −16 LUFS, le altre a volume pieno; file intatti | NOT-DONE | verde in locale; in Chromium la prima traccia suona a volume 0,733; manca la CI |
+| FA-8 | F4c-10, 19, 31, 33 restano verdi con il comando visibile in produzione | NOT-DONE | verde in locale dopo lo spostamento del menu «Opzioni» a 53 rem; manca la CI |
+| FA-9 | Budget JS di F4c rispettati | NOT-DONE | `check-dist`: massimo 15,4 KB gzip; manca la CI |
+| FA-10 | Nessuna richiesta audio a terzi | NOT-DONE | `check-dist`; manca la CI |
+| FA-11 | Lighthouse accessibilità ≥ 95 e axe senza errori con il comando visibile, 3 temi | NOT-DONE | in locale: Lighthouse 12.8.2 accessibilità 100 su home, «Lo stesso fiume», Esplora e colophon, mobile e desktop (tema predefinito); axe senza errori sull’intestazione (1280 px e menu a 390 px) e sul colophon nei 3 temi; manca la CI |
+
 ### F3 · Interazione — `NON INIZIATA`
 **Obiettivo:** reazioni e commenti pre-moderati funzionano, con restore del DB provato.
 Stima: 7–11 gg. Prerequisiti: M1, ≥ 6 articoli. Contenuto: VPS + Cloudflare + SQLite/Litestream, spike passkey, Turnstile, privacy.
@@ -314,6 +331,9 @@ Niente blocchi del copia-incolla lato client (rompono l'accessibilità e si aggi
 - **2026-12-07** — F1-4 su una pagina con formule KaTeX. Lighthouse 12.8.2 in locale, sulla bozza `prova-formule` resa visibile solo in una copia di lavoro (nel repository resta bozza): 95 su mobile e 96 su desktop, con una verifica fallita. Non erano le formule: era il pulsante «Copia» dei blocchi di codice, che con `opacity: 0.85` portava il testo `--muted` a 4,39:1 nel tema ambra (soglia 4,5). Gli altri due temi erano sopra soglia. Corretto togliendo l'opacità; dopo: 100/100 su mobile e desktop, nessuna verifica fallita. axe (WCAG 2 A e AA) sull'intera pagina, nei 3 temi a 390 e 1280 px: 0 errori; restano «da verificare» 9 glifi KaTeX di una sola lettera (apici e pedici), che axe giudica troppo corti per decidere; prendono il colore del testo, già coperto da `check-contrast`.
 - **2026-12-07** — Il difetto del pulsante «Copia» c'era anche sugli articoli pubblicati con codice («Lo stesso fiume», «Il test che deve poter fallire»), ma Lighthouse dava 100: il lettore a pagine tiene il codice fuori dalla prima pagina, e Lighthouse e axe non controllano ciò che non è visibile. Per questo il nuovo test `tests/visual/copy-code.spec.ts` calcola il rapporto dagli stili, nei 3 temi, senza dipendere dalla pagina mostrata; senza la correzione fallisce (ambra 4,41). Nessun test permanente sulle formule: nessun articolo pubblicato le usa, e aggiungere una bozza alle fixture cambierebbe la home di prova e i suoi screenshot.
 - **2026-12-07** — F1 chiusa (6/6) per decisione dell'autore; M2 `DONE`. M5 portata a «in corso»: F4 è `DONE`, ma la checklist pre-lancio prevista da M5 non è mai stata scritta. F2 resta in attesa dei nuovi articoli. Decisione dell'autore: prima di F3 va chiusa una fase audio, non ancora discussa (oggi c'è solo il cablaggio di F4c-e, senza traccia); F3 può aspettare.
+- **2026-12-07** — Dopo il merge della PR #33 su `main` (29a4190) non sono partiti né Test né Deploy: è girata solo la revisione di Copilot. Causa non trovata. Con il via dell'autore il deploy è stato avviato a mano ([run 47906898928](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47906898928), verde); sul sito pubblicato il pulsante «Copia» non ha più l'opacità. Da osservare al prossimo merge.
+- **2026-12-07** — Fase audio (FA). L'autore voleva musica nello stile di 65daysofstatic, *Wild Light*, possibilmente in streaming da YouTube. Scartato: le regole delle API di YouTube vietano di separare l'audio dal video e chiedono un player visibile di almeno 200×200 px (fonti trovate con una ricerca; il testo esatto non è stato letto perché developers.google.com non era raggiungibile). Scelta dell'autore: musica Creative Commons servita dal sito. Dopo l'ascolto: Remote, *Sub Rosa*; Björn & Gorden, *Electrr*; Dream Youth, *Thus restoring it*. Licenze lette traccia per traccia su Free Music Archive; testo delle licenze letto su creativecommons.org (la conversione di formato è permessa anche dalle 3.0). Scelte dell'autore: album uno dopo l'altro, remix tenuto, volume uniformato in riproduzione a −16 LUFS (solo abbassando), file nel repository, crediti nel colophon, «riprendi» sulla stessa traccia. Criteri FA-1…11 approvati.
+- **2026-12-07** — FA, intestazione: l'icona dei crediti allargava i comandi di circa 40 px e fra 780 e 820 px il nome del sito andava su due righe. Decisione dell'autore: il menu «Opzioni» compare sotto 53 rem invece che sotto 47,5 rem. Misurato ogni 20 px da 320 a 1600 px su home e articolo: altezza 76–77 px, nessuno sbordamento. Il testo di F4c-22 e F4c-33 nella spec F4c è aggiornato, con la data del cambio.
 
 ---
 

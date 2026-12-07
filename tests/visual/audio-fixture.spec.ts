@@ -127,7 +127,7 @@ test('F4c-33 · with the audio control the header stays one row from 320 to 1600
     console.log(`F4c-33 ${path} header heights:`, [...heights].join(', '));
     expect(Math.max(...heights) - Math.min(...heights), path).toBeLessThanOrEqual(1);
   }
-  // Below 47.5rem the audio buttons are inside the «Opzioni» menu and work from there.
+  // Below 53rem (47.5rem until 2026-12-07) the audio buttons are inside the «Opzioni» menu and work from there.
   await page.setViewportSize({ width: 390, height: 800 });
   await page.goto('/p/fixture-1/', { waitUntil: 'networkidle' });
   await expect(playBtn(page)).toBeHidden();

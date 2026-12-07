@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 import { PLAYLIST } from '../../src/lib/audio.ts';
 
 // FA on the built site (spec docs/spec/FA-audio.md): the real control is on every page type with the approved
@@ -50,3 +51,28 @@ test('FA-3 · the credits link opens the colophon «Musica» section with every 
     await expect(li.locator(`a[href="${t.page}"]`)).toHaveCount(1);
   }
 });
+
+// FA-11: axe on the header with the audio control visible (inline at 1280 px, in the open «Opzioni» menu at 390 px)
+// and on the whole colophon with the «Musica» section, in the 3 themes.
+for (const theme of ['neon-viola', 'neon-corallo', 'ambra'] as const) {
+  test(`FA-11 · axe: header with the audio control and the colophon · ${theme}`, async ({ page }) => {
+    await page.addInitScript((t) => { try { localStorage.setItem('theme', t); localStorage.setItem('motion', 'off'); } catch {} }, theme);
+    for (const path of ['/', '/p/lo-stesso-fiume/', '/esplora/']) {
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await page.goto(path, { waitUntil: 'networkidle' });
+      await expect(page.locator('[data-audio-play]'), path).toBeVisible();
+      let axe = await new AxeBuilder({ page }).include('header').analyze();
+      expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' ')}`), `${path} 1280`).toEqual([]);
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto(path, { waitUntil: 'networkidle' });
+      await page.locator('.opts-toggle').click();
+      await expect(page.locator('[data-audio-play]'), path).toBeVisible();
+      axe = await new AxeBuilder({ page }).include('header').analyze();
+      expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' ')}`), `${path} 390`).toEqual([]);
+    }
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/colophon/', { waitUntil: 'networkidle' });
+    const axe = await new AxeBuilder({ page }).analyze();
+    expect(axe.violations.map((v) => v.id), '/colophon/').toEqual([]);
+  });
+}
