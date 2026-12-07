@@ -65,6 +65,8 @@ a.brand { font-family: var(--display); }
 .ctl[aria-pressed="true"] { color: var(--fg); }
 .js .opts.js-only { display: inline-flex; align-items: center; gap: 0.4rem; }
 .audio-ctl { display: inline-flex; gap: 0.4rem; }
+.audio-credits { display: inline-flex; align-items: center; justify-content: center; padding: 0.3rem 0.55rem; text-decoration: none; }
+.audio-credits svg { width: 1rem; height: 1rem; }
 .opts-toggle .dots { display: none; width: 1.1rem; height: 1.1rem; }
 @media (max-width: 26rem) { .opts-toggle .lbl { display: none; } .opts-toggle .dots { display: block; } .opts-toggle { padding: 0.3rem 0.55rem; } }
 .js .opts-toggle.js-only { display: none; }

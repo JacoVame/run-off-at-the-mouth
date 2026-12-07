@@ -135,13 +135,42 @@ for (const [slug, want] of Object.entries(ESSAYS)) {
   if (count(/<script\b/g) !== 0 || pageScripts !== baselineScripts) fail(`essay: ${slug} script count differs from site baseline (${baselineScripts})`);
 }
 
-// 7. Audio (spec F4c-e): no track is published yet, so no page carries the audio control, and the Playwright test
-// track (AUDIO_FIXTURE) never reaches a build.
+// 7. Audio (spec docs/spec/FA-audio.md). dist/audio holds exactly the playlist files, byte-identical to the manifest
+// (FA-1), same-origin only (FA-10); every page carries the control with that playlist; the Playwright test tracks
+// (AUDIO_FIXTURE) never reach a build; the colophon credits every track with its licence and source (FA-3).
+const { PLAYLIST, licenseUrl } = await import('../src/lib/audio.ts');
+const { createHash } = await import('node:crypto');
+const audioFiles = files.filter((f) => /^dist[\\/]audio[\\/]/.test(f)).map((f) => '/' + relative(DIST, f).split(/[\\/]/).join('/')).sort();
+const wanted = PLAYLIST.map((t) => t.src).sort();
+if (JSON.stringify(audioFiles) !== JSON.stringify(wanted)) fail(`audio: dist/audio ${JSON.stringify(audioFiles)} differs from the playlist`);
+let audioBytes = 0;
+for (const t of PLAYLIST) {
+  if (!/^\/audio\/[a-z0-9-]+\.ogg$/.test(t.src)) fail(`audio: ${t.src} is not a same-origin OGG under /audio/`);
+  const f = join(DIST, t.src);
+  if (!files.includes(f)) continue;
+  const buf = readFileSync(f);
+  audioBytes += buf.length;
+  if (buf.length !== t.bytes) fail(`audio: ${t.src} is ${buf.length} bytes, manifest says ${t.bytes}`);
+  if (createHash('sha256').update(buf).digest('hex') !== t.sha256Ogg) fail(`audio: ${t.src} sha256 differs from the manifest`);
+}
+const playlistAttr = JSON.stringify(PLAYLIST.map((t) => t.src));
 for (const f of html) {
   const src = readFileSync(f, 'utf8');
-  if (/data-audio-src|__fixture__/.test(src)) fail(`audio: ${f} carries the audio control or the test track`);
+  if (/__fixture__/.test(src)) fail(`audio: ${relative(DIST, f)} carries the test track`);
+  const m = src.match(/data-audio-playlist="([^"]*)"/);
+  if (!m) { fail(`audio: ${relative(DIST, f)} has no audio control`); continue; }
+  const list = JSON.parse(m[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&'));
+  if (JSON.stringify(list.map((x) => x.src)) !== playlistAttr) fail(`audio: ${relative(DIST, f)} playlist differs from the manifest`);
 }
-if (files.some((f) => /[\\/]audio[\\/]/.test(f))) fail('audio: dist contains an audio/ folder while no track is configured');
+if (colophonFileForAudio()) {
+  const col = readFileSync(join(DIST, 'colophon', 'index.html'), 'utf8');
+  for (const t of PLAYLIST) {
+    const li = col.match(new RegExp(`<li[^>]*data-track="${t.src}"[^>]*>([\\s\\S]*?)</li>`));
+    if (!li) { fail(`audio: /colophon/ does not credit ${t.src}`); continue; }
+    if (!li[1].includes(`href="${licenseUrl(t.license)}"`) || !li[1].includes(`href="${t.page}"`)) fail(`audio: /colophon/ credit for ${t.src} lacks the licence or source link`);
+  }
+} else fail('audio: /colophon/ is not built, so the music is not credited (FA-3)');
+function colophonFileForAudio() { return files.includes(join(DIST, 'colophon', 'index.html')); }
 
 // 8. Per-page JS budgets (spec F4c, D6 / F4c-12), gzip level 9: inline scripts plus external modules and the chunks
 // they import. JSON data blocks are not code and are not counted.
@@ -278,4 +307,4 @@ if (failures.length) {
   console.error(`\n${failures.length} failure(s).`);
   process.exit(1);
 }
-console.log(`OK  ${html.length} HTML pages, license, robots (${TRAINING_BOTS.length} training bots), feed, no copy-blocking, ${essaysChecked} essay(s) identical to bundle, JS ≤ budget (max ${(Math.max(...jsSizes) / KB).toFixed(2)} KB gzip), search index = ${indexed} published posts, allowed fields only, og images ${ogImages.size} (${OG_WIDTH}×${OG_HEIGHT}, title ≥ ${worstOg.toFixed(2)}:1), colophon ${colophonBuilt ? `built (${colophonVersions} versions = lockfile)` : 'not published (awaiting the author)'}.`);
+console.log(`OK  ${html.length} HTML pages, license, robots (${TRAINING_BOTS.length} training bots), feed, no copy-blocking, ${essaysChecked} essay(s) identical to bundle, JS ≤ budget (max ${(Math.max(...jsSizes) / KB).toFixed(2)} KB gzip), search index = ${indexed} published posts, allowed fields only, og images ${ogImages.size} (${OG_WIDTH}×${OG_HEIGHT}, title ≥ ${worstOg.toFixed(2)}:1), colophon ${colophonBuilt ? `built (${colophonVersions} versions = lockfile)` : 'not published (awaiting the author)'}, audio ${PLAYLIST.length} tracks (${(audioBytes / 1e6).toFixed(1)} MB, sha256 = manifest).`);

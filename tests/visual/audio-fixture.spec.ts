@@ -1,9 +1,10 @@
 import { test, expect, type Page } from '@playwright/test';
 
-// F4c-e (audio wiring), on `astro dev` with AUDIO_FIXTURE=1: the control renders with a test track whose bytes
-// are generated here and served through page.route, so no audio file is committed or published.
+// F4c-e (audio wiring) and FA (playlist), on `astro dev` with AUDIO_FIXTURE=1: the control renders with three test
+// tracks whose bytes are generated here and served through page.route, so no test audio is committed or published.
 
-const TRACK = '/audio/__fixture__.wav';
+const TRACK = '/audio/__fixture__-1.wav';
+const TRACKS = [1, 2, 3].map((n) => `/audio/__fixture__-${n}.wav`);
 const PAGES = ['/', '/p/fixture-1/', '/esplora/', '/leggi/', '/non-esiste/'];
 
 /** Mono 16-bit PCM WAV of silence. */
@@ -20,7 +21,15 @@ const WAV = silentWav(30);
 
 async function prepare(page: Page, w = 1280) {
   await page.setViewportSize({ width: w, height: 800 });
-  await page.route(`**${TRACK}`, (r) => r.fulfill({ status: 200, contentType: 'audio/wav', body: WAV }));
+  // Range requests are answered (206) so the element is seekable, as with a real static server.
+  await page.route('**/audio/__fixture__-*.wav', (r) => {
+    const m = /bytes=(\d+)-(\d*)/.exec(r.request().headers()['range'] ?? '');
+    if (!m) return r.fulfill({ status: 200, contentType: 'audio/wav', headers: { 'accept-ranges': 'bytes' }, body: WAV });
+    const start = Number(m[1]);
+    const end = m[2] ? Math.min(Number(m[2]), WAV.length - 1) : WAV.length - 1;
+    return r.fulfill({ status: 206, contentType: 'audio/wav', body: WAV.subarray(start, end + 1),
+      headers: { 'accept-ranges': 'bytes', 'content-range': `bytes ${start}-${end}/${WAV.length}` } });
+  });
   // Count every play() call, from any media element, from the first script on.
   await page.addInitScript(() => {
     const w = window as unknown as { __plays: number; __el: HTMLMediaElement | null };
@@ -126,4 +135,75 @@ test('F4c-33 · with the audio control the header stays one row from 320 to 1600
   await expect(playBtn(page)).toBeVisible();
   await playBtn(page).click();
   await expect(playBtn(page)).toHaveAttribute('aria-pressed', 'true');
+});
+
+// --- FA (spec docs/spec/FA-audio.md) -------------------------------------------------------------------------------
+
+const el = (page: Page) => page.evaluate(() => {
+  const e = (window as unknown as { __el: HTMLMediaElement | null }).__el;
+  return e ? { src: new URL(e.src).pathname, t: e.currentTime, v: e.volume, paused: e.paused } : null;
+});
+/** Jump the playing element to just before its end, so `ended` fires. */
+const nearEnd = (page: Page) => page.evaluate(() => {
+  const e = (window as unknown as { __el: HTMLMediaElement }).__el;
+  e.currentTime = e.duration - 0.2;
+});
+
+test('FA-4/FA-7 · tracks play in order and loop; each at its playback volume', async ({ page }) => {
+  await prepare(page);
+  await page.goto('/', { waitUntil: 'networkidle' });
+  await playBtn(page).click();
+  await expect.poll(async () => (await el(page))?.src).toBe(TRACKS[0]);
+  const seen: { src: string; v: number }[] = [];
+  for (const next of [TRACKS[1], TRACKS[2], TRACKS[0]]) {
+    const cur = (await el(page))!;
+    seen.push({ src: cur.src, v: cur.v });
+    await page.waitForFunction(() => (window as unknown as { __el: HTMLMediaElement }).__el.duration > 0);
+    await nearEnd(page);
+    await expect.poll(async () => (await el(page))?.src, { timeout: 5000 }).toBe(next);
+    await expect.poll(async () => (await el(page))?.paused).toBe(false);
+  }
+  console.log('FA-4 order and volumes', JSON.stringify(seen));
+  // Fixture loudness −10, −16, −20 LUFS against the −16 target: 0.501, 1, 1.
+  expect(seen).toEqual([{ src: TRACKS[0], v: 0.501 }, { src: TRACKS[1], v: 1 }, { src: TRACKS[2], v: 1 }]);
+});
+
+test('FA-5 · no audio request before the press; after it, only the current track', async ({ page }) => {
+  await prepare(page);
+  const requested: string[] = [];
+  page.on('request', (r) => { if (/\/audio\//.test(r.url())) requested.push(new URL(r.url()).pathname); });
+  await page.goto('/', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(500);
+  expect(requested).toEqual([]);
+  expect(await plays(page)).toBe(0);
+  await playBtn(page).click();
+  await expect(playBtn(page)).toHaveAttribute('aria-pressed', 'true');
+  await page.waitForTimeout(1500);
+  console.log('FA-5 requests after the press', JSON.stringify(requested));
+  expect([...new Set(requested)]).toEqual([TRACKS[0]]);
+});
+
+test('FA-6 · after a page change «riprendi» resumes the same track at the saved point', async ({ page }) => {
+  await prepare(page);
+  await page.goto('/', { waitUntil: 'networkidle' });
+  await playBtn(page).click();
+  await page.waitForFunction(() => (window as unknown as { __el: HTMLMediaElement }).__el.duration > 0);
+  await nearEnd(page);
+  await expect.poll(async () => (await el(page))?.src, { timeout: 5000 }).toBe(TRACKS[1]);
+  await page.waitForTimeout(2500);
+  await page.goto('/p/fixture-1/', { waitUntil: 'networkidle' });
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('audio-pos') || 'null') as { src: string; t: number } | null);
+  console.log('FA-6 saved position', JSON.stringify(saved));
+  expect(saved?.src).toBe(TRACKS[1]);
+  expect(saved!.t).toBeGreaterThan(1.5);
+  await expect(playBtn(page)).toHaveText('Audio: riprendi');
+  await page.waitForTimeout(500);
+  expect(await plays(page)).toBe(0);
+  await playBtn(page).click();
+  await expect.poll(async () => (await el(page))?.src).toBe(TRACKS[1]);
+  // The resumed element's first position once it has metadata: the saved point, not 0 (FA-6, ±0.5 s).
+  await page.waitForFunction(() => (window as unknown as { __el: HTMLMediaElement }).__el.readyState >= 1);
+  const at = (await el(page))!.t;
+  console.log('FA-6 position after resume', at, 'saved before', saved!.t);
+  expect(Math.abs(at - saved!.t)).toBeLessThanOrEqual(0.5);
 });

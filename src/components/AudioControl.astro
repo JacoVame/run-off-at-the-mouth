@@ -1,65 +1,88 @@
 ---
-// Audio control (spec F4c, R8 / D3): play/pause and mute, silent until the reader presses play.
-// Renders nothing while no track is configured (src/lib/audio.ts). Shown on every page (author, F4c-e).
-import { AUDIO_TRACK } from '../lib/audio';
-const track = AUDIO_TRACK;
+// Audio control (spec F4c, R8 / D3; music spec docs/spec/FA-audio.md): play/pause and mute, silent until the reader
+// presses play. Plays the playlist in src/lib/audio.ts in order, in a loop (FA-4), each track at its playback volume
+// (FA-7). Renders nothing while the playlist is empty. Shown on every page (author, F4c-e).
+import { AUDIO_PLAYLIST, trackVolume } from '../lib/audio';
+import { colophonVisible } from '../lib/colophon';
+const list = AUDIO_PLAYLIST.map((t) => ({ src: t.src, v: trackVolume(t.lufs) }));
+const credits = colophonVisible(import.meta.env.DEV, process.env.COLOPHON_PREVIEW);
 ---
 
 {
-  track && (
-    <div class="audio-ctl js-only" data-audio-src={track.src} data-audio-title={track.title}>
+  list.length > 0 && (
+    <div class="audio-ctl js-only" data-audio-playlist={JSON.stringify(list)}>
       <button type="button" class="ctl" data-audio-play aria-pressed="false">Audio: play</button>
       <button type="button" class="ctl" data-audio-mute aria-pressed="false">Muto: no</button>
+      {credits && (
+        <a class="ctl audio-credits" href="/colophon/#musica" aria-label="Musica: crediti e licenze" title="Musica: crediti e licenze">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M9 18.5A2.5 2.5 0 1 1 7 16.05V5.5l11-2v11a2.5 2.5 0 1 1-2-2.45V7.1l-7 1.27z" /></svg>
+        </a>
+      )}
     </div>
   )
 }
 
 {
-  track && (
+  list.length > 0 && (
     <script is:inline>
-      // D3: nothing plays before the reader's press. F4c-e: mute and the position in the track are remembered in
-      // this browser only (no tracking); after a page change the button offers «riprendi» from that position.
+      // D3: nothing plays, and nothing is downloaded, before the reader's press. F4c-e / FA-6: mute and the position
+      // (track and time) are remembered in this browser only (no tracking); after a page change the button offers
+      // «riprendi» from that point. FA-4: when a track ends the next one starts; after the last, the first.
       (function () {
         var box = document.querySelector('.audio-ctl');
         if (!box) return;
         var playBtn = box.querySelector('[data-audio-play]');
         var muteBtn = box.querySelector('[data-audio-mute]');
-        var src = box.dataset.audioSrc;
+        var list = JSON.parse(box.dataset.audioPlaylist || '[]');
+        if (!list.length) return;
         var el = null;
+        var idx = 0;
         var muted = false;
         var saved = 0;
         var lastSave = 0;
         try { muted = localStorage.getItem('audio-muted') === '1'; } catch (e) {}
         try {
           var p = JSON.parse(localStorage.getItem('audio-pos') || 'null');
-          if (p && p.src === src && p.t > 0) saved = p.t;
+          if (p) {
+            for (var i = 0; i < list.length; i++) if (list[i].src === p.src) { idx = i; saved = p.t > 0 ? p.t : 0; }
+          }
         } catch (e) {}
         function save() {
           if (!el) return;
           lastSave = Date.now();
-          try { localStorage.setItem('audio-pos', JSON.stringify({ src: src, t: Math.round(el.currentTime * 10) / 10 })); } catch (e) {}
+          try { localStorage.setItem('audio-pos', JSON.stringify({ src: list[idx].src, t: Math.round(el.currentTime * 10) / 10 })); } catch (e) {}
+        }
+        function load(t) {
+          el.src = list[idx].src;
+          el.volume = list[idx].v; // FA-7; some browsers (iOS Safari) ignore it
+          if (t > 0) {
+            // Before metadata, currentTime sets the default start position; re-apply once metadata arrives.
+            el.currentTime = t;
+            el.addEventListener('loadedmetadata', function () { if (Math.abs(el.currentTime - t) > 0.5) el.currentTime = t; }, { once: true });
+          }
         }
         function sync() {
           var playing = !!el && !el.paused;
           var at = el ? el.currentTime : saved;
           playBtn.setAttribute('aria-pressed', String(playing));
-          playBtn.textContent = playing ? 'Audio: pausa' : at > 0 ? 'Audio: riprendi' : 'Audio: play';
+          playBtn.textContent = playing ? 'Audio: pausa' : at > 0 || idx > 0 ? 'Audio: riprendi' : 'Audio: play';
           muteBtn.setAttribute('aria-pressed', String(muted));
           muteBtn.textContent = muted ? 'Muto: sì' : 'Muto: no';
         }
         playBtn.addEventListener('click', function () {
           if (!el) {
-            el = new Audio(src);
-            el.loop = true;
+            el = new Audio();
             el.preload = 'none';
-            // Before metadata, currentTime sets the default start position; re-apply once metadata arrives.
-            if (saved > 0) {
-              el.currentTime = saved;
-              el.addEventListener('loadedmetadata', function () { if (Math.abs(el.currentTime - saved) > 0.5) el.currentTime = saved; }, { once: true });
-            }
+            load(saved);
             el.addEventListener('play', sync);
             el.addEventListener('pause', function () { save(); sync(); });
             el.addEventListener('timeupdate', function () { if (Date.now() - lastSave > 1000) save(); });
+            el.addEventListener('ended', function () {
+              idx = (idx + 1) % list.length;
+              load(0);
+              save();
+              el.play().catch(sync);
+            });
           }
           el.muted = muted;
           if (el.paused) el.play().catch(sync); else el.pause();
