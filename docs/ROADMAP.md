@@ -165,7 +165,7 @@ Decisioni dell'autore del 2026-12-07 dalla revisione 3D:
 | F4c-49 | Ogni gesto ha un'alternativa senza trascinamento (pulsanti e tastiera) | **NOT-DONE** |
 | F4c-50 | F4c-41 regge e un trascinamento continuo di 2 s su telefono emulato resta ≥ 45 fotogrammi al secondo | **NOT-DONE** |
 | F4c-51 | La home usa lo stesso motore: stesso pavimento, luce e ambiente di Esplora, cubi della stessa forma, niente legami, filigrana come cubi fantasma, stessi gesti | **NOT-DONE** |
-| F4c-52 | `/leggi/` ha lo sfondo a esagoni nei 3 temi, testo ≥ 4,5:1 | **NOT-DONE**: test locale verde (contrasto peggiore sul pixel di sfondo più sfavorevole: neon viola 6,61, neon corallo 7,53, ambra 5,45; con lo sfondo a piena opacità il test fallisce, 1,77 e 3,42); CI in attesa |
+| F4c-52 | `/leggi/` ha lo sfondo a esagoni nei 3 temi, testo ≥ 4,5:1 | **DONE**: [CI verde su b74d672, run 47783431874](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47783431874), contrasto peggiore sul pixel di sfondo più sfavorevole: neon viola 6,61, neon corallo 7,53, ambra 5,45 (uguale al locale); con lo sfondo a piena opacità il test fallisce (1,77 e 3,42) |
 | F4c-53 | Quattro tavole (scaffale, carosello, quaderno, sfera reticolata) mostrate all'autore, che ne sceglie una | **NOT-DONE** |
 | F4c-54 | Il disegno scelto: niente scroll a 1280×800 e 390×844 se il contenuto ci sta; ogni articolo raggiungibile senza JS e da tastiera; axe pulito | **NOT-DONE** |
 
