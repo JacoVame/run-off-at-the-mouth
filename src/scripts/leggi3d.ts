@@ -5,6 +5,7 @@
 // without JS and the «Elenco» view. Gestures, view pad and keys come from gestures3d.ts (this page fits the viewport,
 // so one finger and the wheel belong to the scene, as on Esplora).
 import { ballPoints } from '../lib/sphere';
+import type { FilterDetail } from './leggiSearch';
 import type { Camera } from '../lib/graph/stage';
 import { createEngine, type P3 } from './engine3d';
 import { attachViewInput, type ViewState } from './gestures3d';
@@ -119,7 +120,7 @@ function init(app: HTMLElement) {
     b.addEventListener('blur', () => g.classList.remove('kfocus'));
     const c = eng.addCube(g, [0, 0], false, { x: p[0] * RW, y: p[1] * RW, z: p[2] * RW - SIDE / 2, s: SIDE });
     c.h = c.to = SIDE;
-    return Object.assign(c, { b, n });
+    return Object.assign(c, { b, n, id: b.dataset.url!.replace(/^\/p\/|\/$/g, '') });
   });
   stage.dataset.cubes = String(cubes.length);
 
@@ -173,6 +174,17 @@ function init(app: HTMLElement) {
     const cx = Number(c.g.dataset.sx), cy = Number(c.g.dataset.sy);
     panTo(v.panX + free.x - cx, v.panY + free.y - cy);
   }
+  // ---- Search (F4-S, leggiSearch.ts): articles that do not match fade and leave the Tab order; a chosen one closes.
+  document.addEventListener('l:filter', (ev) => {
+    const { ids } = (ev as CustomEvent<FilterDetail>).detail;
+    for (const c of cubes) {
+      const on = ids.has(c.id);
+      c.b.hidden = !on;
+      c.g.classList.toggle('off', !on);
+    }
+    if (selected && !ids.has(selected.id)) select(null);
+    stage.dataset.shown = String(ids.size);
+  });
   for (const c of cubes) {
     c.g.addEventListener('click', () => { if (!input.gestured()) select(selected === c ? null : c); });
     c.b.addEventListener('click', () => select(selected === c ? null : c));

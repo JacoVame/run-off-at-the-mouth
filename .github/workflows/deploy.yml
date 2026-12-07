@@ -3,13 +3,13 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
-  workflow_dispatch: # manual "Run workflow" button; also the fallback if a scheduled run is late or skipped
-  schedule:
-    # Daily rebuild so posts scheduled for today (Europe/Rome) go live (spec F1c).
-    # 06:10 in Rome all year (author decision, 2026-12-07; was 05:10 UTC, i.e. 06:10 or 07:10 with DST). `timezone`
-    # takes an IANA name (GitHub docs, events-that-trigger-workflows, schedule; fetched 2026-12-07).
-    - cron: '10 6 * * *'
-      timezone: 'Europe/Rome'
+  workflow_dispatch: # manual "Run workflow" button: the way scheduled posts go live while the schedule is suspended
+  # Scheduled daily rebuild (spec F1c) SUSPENDED by the author on 2026-12-07 («la pubblicazione non deve essere
+  # automatica: devo rifletterci»). It was:
+  #   schedule:
+  #     - cron: '10 6 * * *'
+  #       timezone: 'Europe/Rome'
+  # Note: a push to main still rebuilds, and any post whose day has come goes live with it.
 
 permissions:
   contents: read

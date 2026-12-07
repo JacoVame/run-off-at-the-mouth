@@ -1,0 +1,62 @@
+---
+// /colophon/ (spec F4-C1/C2): how the site is built. Technical only (author decision 2026-12-07); built only when
+// colophonVisible() says so, see src/lib/colophon.ts. Every version and licence is read at build time from
+// package-lock.json and the packages' own package.json, so the page cannot drift from what was actually built.
+import { readFileSync } from 'node:fs';
+import Base from '../layouts/Base.astro';
+import { CHECKS, FONTS, STACK, colophonVisible, lockedVersion } from '../lib/colophon';
+import { LICENSE } from '../lib/license';
+
+export function getStaticPaths() {
+  return colophonVisible(import.meta.env.DEV, process.env.COLOPHON_PREVIEW) ? [{ params: { colophon: 'colophon' } }] : [];
+}
+
+const lock = JSON.parse(readFileSync('package-lock.json', 'utf8'));
+const licence = (pkg: string): string => JSON.parse(readFileSync(`node_modules/${pkg}/package.json`, 'utf8')).license;
+const row = (pkg: string) => ({ version: lockedVersion(lock, pkg), licence: licence(pkg) });
+---
+
+<Base title="Colophon" description="Come è costruito questo sito: strumenti, caratteri, controlli, e quello che non c'è.">
+  <div class="measure colophon">
+    <h1>Colophon</h1>
+    <p class="lede">Come è fatto questo sito. Ogni versione e ogni licenza qui sotto è letta dal progetto nel momento in cui il sito viene costruito.</p>
+
+    <h2>Con cosa è costruito</h2>
+    <p>È un sito statico: le pagine sono preparate tutte prima, una volta, e il server consegna solo file. Formule, colori del codice e mappa dei legami sono calcolati durante la costruzione, non nel tuo browser.</p>
+    <ul>
+      {STACK.map((s) => { const r = row(s.pkg); return <li data-pkg={s.pkg} data-version={r.version}><code>{s.pkg}</code> {r.version}: {s.role} <span class="lic">(licenza {r.licence})</span></li>; })}
+    </ul>
+
+    <h2>Caratteri</h2>
+    <p>I caratteri sono serviti dal sito stesso, senza richieste ad altri server.</p>
+    <ul>
+      {FONTS.map((f) => { const r = row(f.pkg); return <li data-pkg={f.pkg} data-version={r.version}>{f.name}, {f.role}: pacchetto <code>{f.pkg}</code> {r.version} <span class="lic">(licenza {r.licence})</span></li>; })}
+    </ul>
+
+    <h2>Dove vive</h2>
+    <p>Su GitHub Pages, all'indirizzo <code>www.gagliano.dev</code>, solo in HTTPS. Il sito viene ricostruito e pubblicato quando cambia il ramo principale del progetto, o quando la pubblicazione viene avviata a mano.</p>
+
+    <h2>Cosa viene controllato a ogni modifica</h2>
+    <ul>
+      <li>Test automatici sulle parti di calcolo: ricerca, date di pubblicazione, leggibilità, geometria delle scene.</li>
+      <li>Contrasto fra testo e sfondo di almeno 4,5:1 in tutti e tre i temi.</li>
+      <li>Il sito costruito: licenza dichiarata, <code>robots.txt</code>, feed solo con i riassunti, nessun blocco del copia-incolla, un tetto al JavaScript di ogni pagina, l'indice di ricerca con i soli articoli pubblicati.</li>
+      <li>Le pagine nel browser, nei tre temi e a più larghezze, con confronto delle immagini e controlli di accessibilità:{' '}
+        {CHECKS.map((c, i) => { const r = row(c.pkg); return <><span data-pkg={c.pkg} data-version={r.version}><code>{c.pkg}</code> {r.version}</span>{i < CHECKS.length - 1 ? ' e ' : '.'}</>; })}
+      </li>
+    </ul>
+
+    <h2>Cosa non c'è</h2>
+    <p>Niente tracciamento, niente cookie, niente statistiche, nessuna richiesta a servizi di terzi mentre leggi. Restano nel tuo browser, e solo lì, le scelte che fai: il tema, il movimento ridotto, l'audio e la posizione delle leve in Esplora.</p>
+
+    <h2>Licenza dei testi</h2>
+    <p>I testi sono sotto <a rel="license" href={LICENSE.url}>{LICENSE.short}</a> ({LICENSE.nameIt}). Il feed contiene solo i riassunti, e <code>robots.txt</code> chiede ai crawler che raccolgono testi per addestrare intelligenze artificiali di non entrare.</p>
+  </div>
+</Base>
+
+<style>
+  .colophon ul { padding-left: 1.2rem; }
+  .colophon li { margin: 0.35rem 0; }
+  .colophon .lic { color: var(--muted); }
+  .colophon code { overflow-wrap: anywhere; } /* long package names at 320 px */
+</style>

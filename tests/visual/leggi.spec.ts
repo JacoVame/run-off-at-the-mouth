@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { searchCases, shownIds } from './search-helpers';
 
 // /leggi/ (spec F4c, second revision, block R): F4c-52 hexagon background with readable text; F4c-54 the sphere.
 const THEMES = ['neon-viola', 'neon-corallo', 'ambra'] as const;
@@ -20,7 +21,7 @@ async function worstContrast(page: Page) {
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
       if (!n.textContent!.trim()) continue;
       const el = n.parentElement!, cs = getComputedStyle(el);
-      if (cs.visibility === 'hidden' || cs.display === 'none' || el.closest('[aria-hidden="true"], svg')) continue;
+      if (cs.visibility === 'hidden' || cs.display === 'none' || el.closest('[aria-hidden="true"], svg, .sr-only')) continue; // .sr-only: clipped to 1 px, never seen
       const range = document.createRange(); range.selectNodeContents(n);
       for (const r of range.getClientRects()) {
         if (r.width < 2 || r.bottom < 0 || r.top > innerHeight) continue;
@@ -221,3 +222,72 @@ test('F4c-54 · «Elenco» switches to the list and back', async ({ page }) => {
   await expect(page.locator('[data-l3d]')).toBeVisible();
   await expect(page.locator('.l3d-list')).toBeHidden();
 });
+
+// ---- F4-S (spec F4, author 2026-12-07): search at the top of /leggi/, over title, description, tags, series, level.
+test('F4-S1 · typing filters list and sphere by title, description, tag, series and level; no match says so; clearing restores', async ({ page }) => {
+  await open(page, 'neon-viola', 1280, 800, 'off');
+  const { idx, search, cases } = await searchCases(page);
+  const q = page.locator('#l-q');
+  for (const [kind, text] of cases) {
+    const want = search(idx, text).sort();
+    await q.fill(text);
+    const got = await shownIds(page);
+    console.log(`F4-S1 ${kind} «${text}» → ${want.length} (${want.join(', ')})`);
+    if (kind !== 'no match') expect(want.length, kind).toBeGreaterThan(0);
+    expect(got.list).toEqual(want);
+    expect(got.keys).toEqual(want);
+    expect(got.lit).toBe(want.length);
+    const status = await page.locator('.l-status').textContent();
+    if (!want.length) expect(status).toContain('Nessun articolo corrisponde');
+    else expect(status).toMatch(new RegExp(`^(${want.length} articol|Tutti i ${idx.length})`));
+  }
+  await q.fill('');
+  const all = await shownIds(page);
+  expect(all.list.length).toBe(idx.length);
+  expect(all.keys.length).toBe(idx.length);
+  await expect(page.locator('.l-status')).toBeEmpty();
+  // Escape in the field clears it; a chosen article that stops matching closes its card.
+  await page.locator('.l-cube').first().press('Enter');
+  await expect(page.locator('.l3d-card')).toBeVisible();
+  await q.fill('qqqzzz');
+  await expect(page.locator('.l3d-card')).toBeHidden();
+  await q.press('Escape');
+  await expect(q).toHaveValue('');
+});
+
+test('F4-S2 · without JS there is no search field and the whole list is there', async ({ browser }) => {
+  const ctx = await browser.newContext({ javaScriptEnabled: false, baseURL: 'http://localhost:4329' });
+  const page = await ctx.newPage();
+  await page.goto('/leggi/');
+  await expect(page.locator('[data-l-search]')).toBeHidden();
+  const n = (await page.evaluate(() => JSON.parse(document.getElementById('l-index')!.textContent!).length)) as number;
+  await expect(page.locator('.l3d-list .l-item')).toHaveCount(n);
+  for (const it of await page.locator('.l3d-list .l-item').all()) await expect(it).toBeVisible();
+  await ctx.close();
+});
+
+for (const theme of THEMES) for (const [w, h] of [[1280, 800], [390, 844]] as const) {
+  test(`F4-S3 · search is labelled, keyboard-only, announced, axe clean, text ≥ 4.5:1, no page scroll · ${theme} · ${w}`, async ({ page }) => {
+    await open(page, theme, w, h, 'off');
+    const q = page.locator('#l-q');
+    await expect(q).toHaveAccessibleName('Cerca fra gli articoli');
+    await expect(page.locator('.l-status')).toHaveAttribute('role', 'status');
+    // Keyboard only: Tab reaches the field, typing filters, Tab goes on to the matching cubes only.
+    await page.locator('h1').click();
+    for (let i = 0; i < 10 && !(await q.evaluate((e) => e === document.activeElement)); i++) await page.keyboard.press('Tab');
+    await expect(q).toBeFocused();
+    await page.keyboard.type('trucco');
+    const want = (await shownIds(page)).keys;
+    await page.keyboard.press('Tab'); // «Elenco»
+    const tabbed: string[] = [];
+    for (let i = 0; i < want.length; i++) { await page.keyboard.press('Tab'); tabbed.push(await page.evaluate(() => (document.activeElement as HTMLElement).dataset.url ?? 'other')); }
+    expect(tabbed.map((u) => u.replace(/^\/p\/|\/$/g, '')).sort()).toEqual(want);
+    expect(await page.evaluate(() => [document.documentElement.scrollHeight - innerHeight, document.documentElement.scrollWidth - innerWidth])).toEqual([0, 0]);
+    const axe = await new AxeBuilder({ page }).include('main').analyze();
+    expect(axe.violations.map((v) => v.id)).toEqual([]);
+    await q.fill('qqqzzz'); // the longest status line
+    const c = await worstContrast(page);
+    console.log(`F4-S3 ${theme} ${w}: worst text contrast ${c.ratio.toFixed(2)}:1 on "${c.t}" (${c.runs} text runs)`);
+    expect(c.ratio).toBeGreaterThanOrEqual(4.5);
+  });
+}

@@ -8,6 +8,7 @@ import '../styles/global.css';
 import { themeCss } from '../styles/tokens';
 import SiteControls from '../components/SiteControls.astro';
 import { AUTHOR, LICENSE } from '../lib/license';
+import { colophonVisible } from '../lib/colophon';
 
 interface Props {
   title?: string;
@@ -17,6 +18,7 @@ const { title, description = 'Voli pindarici, con metodo. Scrivo di numeri, suon
 const fullTitle = title ? `${title} · Run off at the mouth` : 'Run off at the mouth';
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const path = Astro.url.pathname; // active nav item (review F4b, L5)
+const showColophon = colophonVisible(import.meta.env.DEV, process.env.COLOPHON_PREVIEW); // F4-C, author decision 2026-12-07
 ---
 
 <!doctype html>
@@ -79,7 +81,7 @@ const path = Astro.url.pathname; // active nav item (review F4b, L5)
     <footer class="site">
       <div class="wrap">
         <p class="motto">…più potenti del continuo…</p>
-        <p class="license">© {AUTHOR} · <a rel="license" href={LICENSE.url} title={LICENSE.nameIt}>{LICENSE.short}</a> · niente tracciamento, niente cookie</p>
+        <p class="license">© {AUTHOR} · <a rel="license" href={LICENSE.url} title={LICENSE.nameIt}>{LICENSE.short}</a> · niente tracciamento, niente cookie{showColophon && <> · <a href="/colophon/">Colophon</a></>}</p>
       </div>
     </footer>
   </body>
