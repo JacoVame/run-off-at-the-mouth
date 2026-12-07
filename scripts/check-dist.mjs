@@ -210,9 +210,72 @@ if (colophonBuilt) {
   if (!colophonVersions) fail('colophon: no versions found on /colophon/');
 }
 
+// 11. Open Graph preview images (spec F4-O1, O2, O4; sources: ogp.me and LinkedIn's help page, fetched 2026-12-07).
+// O1: every page has og:url = its canonical, an absolute og:image on SITE, og:image:alt, width and height; articles
+// have og:type article, article:published_time and their own image /og/p/{id}.png. O2: the image is in dist, a PNG of
+// exactly OG_WIDTH × OG_HEIGHT, under LinkedIn's 5 MB. O4: the title ink, measured on the pixels, is ≥ 4.5:1 on the
+// background (ink = the most frequent non-background colour in the title area: glyph interiors).
+const { OG_WIDTH, OG_HEIGHT } = await import('../src/lib/og/size.ts');
+const { createRequire } = await import('node:module');
+const sharp = createRequire(import.meta.url)('sharp');
+const meta = (src, prop) => [...src.matchAll(new RegExp(`<meta property="${prop}" content="([^"]*)"`, 'g'))].map((m) => m[1]);
+const ogImages = new Set();
+for (const f of html) {
+  const src = readFileSync(f, 'utf8');
+  const rel = '/' + relative(DIST, f).replace(/\\/g, '/').replace(/index\.html$/, '').replace(/\.html$/, '/');
+  const one = (prop) => { const v = meta(src, prop); if (v.length !== 1) fail(`og: ${rel} has ${v.length} ${prop}`); return v[0] ?? ''; };
+  if (one('og:url') !== SITE + rel) fail(`og: ${rel} og:url is not its canonical`);
+  const img = one('og:image');
+  if (!img.startsWith(SITE + '/og/') || !img.endsWith('.png')) fail(`og: ${rel} og:image ${img} is not an absolute /og/*.png on ${SITE}`);
+  else ogImages.add(img.slice(SITE.length));
+  if (!one('og:image:alt').trim()) fail(`og: ${rel} has an empty og:image:alt`);
+  if (one('og:image:width') !== String(OG_WIDTH) || one('og:image:height') !== String(OG_HEIGHT)) fail(`og: ${rel} declares a size other than ${OG_WIDTH}×${OG_HEIGHT}`);
+  if (one('og:image:type') !== 'image/png') fail(`og: ${rel} og:image:type is not image/png`);
+  const post = rel.match(/^\/p\/([^/]+)\/$/);
+  if (post) {
+    if (one('og:type') !== 'article') fail(`og: ${rel} og:type is not article`);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(one('article:published_time'))) fail(`og: ${rel} article:published_time is not a date`);
+    if (img !== `${SITE}/og/p/${post[1]}.png`) fail(`og: ${rel} does not use its own image (${img})`);
+  } else {
+    if (one('og:type') !== 'website') fail(`og: ${rel} og:type is not website`);
+    if (meta(src, 'article:published_time').length) fail(`og: ${rel} is not an article but has article:published_time`);
+  }
+}
+const hexOf = (r, g, b) => '#' + [r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('');
+const lumRgb = (r, g, b) => { const c = [r, g, b].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+let worstOg = Infinity;
+for (const path of ogImages) {
+  const file = join(DIST, path);
+  let buf;
+  try { buf = readFileSync(file); } catch { fail(`og: ${path} is referenced but not in dist`); continue; }
+  if (buf.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a' || buf.subarray(12, 16).toString() !== 'IHDR') { fail(`og: ${path} is not a PNG`); continue; }
+  const w = buf.readUInt32BE(16), h = buf.readUInt32BE(20);
+  if (w !== OG_WIDTH || h !== OG_HEIGHT) fail(`og: ${path} is ${w}×${h}, expected ${OG_WIDTH}×${OG_HEIGHT}`);
+  if (buf.length >= 5 * 1024 * 1024) fail(`og: ${path} is ${buf.length} bytes (LinkedIn max 5 MB)`);
+  const { data, info } = await sharp(buf).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const px = (x, y) => { const i = (y * info.width + x) * 3; return [data[i], data[i + 1], data[i + 2]]; };
+  const bg = px(4, 4);
+  const lb = lumRgb(...bg);
+  const counts = new Map();
+  for (let y = 110; y < 420; y++) for (let x = 72; x < 800; x++) {
+    const k = hexOf(...px(x, y));
+    if (k === hexOf(...bg)) continue; // background; anti-aliased edges are many colours, each rare
+    counts.set(k, (counts.get(k) ?? 0) + 1);
+  }
+  const ink = [...counts].sort((a, b) => b[1] - a[1])[0];
+  if (!ink) { fail(`og: ${path} has no title ink in the title area`); continue; }
+  const n = parseInt(ink[0].slice(1), 16);
+  const li = lumRgb((n >> 16) & 255, (n >> 8) & 255, n & 255);
+  const ratio = (Math.max(li, lb) + 0.05) / (Math.min(li, lb) + 0.05);
+  worstOg = Math.min(worstOg, ratio);
+  if (ratio < 4.5) fail(`og: ${path} title ${ink[0]} on ${hexOf(...bg)} is ${ratio.toFixed(2)}:1 (< 4.5)`);
+}
+const ogPosts = published.filter((id) => !ogImages.has(`/og/p/${id}.png`));
+if (ogPosts.length) fail(`og: published posts without their own image: ${ogPosts.join(', ')}`);
+
 if (failures.length) {
   console.error(failures.join('\n'));
   console.error(`\n${failures.length} failure(s).`);
   process.exit(1);
 }
-console.log(`OK  ${html.length} HTML pages, license, robots (${TRAINING_BOTS.length} training bots), feed, no copy-blocking, ${essaysChecked} essay(s) identical to bundle, JS ≤ budget (max ${(Math.max(...jsSizes) / KB).toFixed(2)} KB gzip), search index = ${indexed} published posts, allowed fields only, colophon ${colophonBuilt ? `built (${colophonVersions} versions = lockfile)` : 'not published (awaiting the author)'}.`);
+console.log(`OK  ${html.length} HTML pages, license, robots (${TRAINING_BOTS.length} training bots), feed, no copy-blocking, ${essaysChecked} essay(s) identical to bundle, JS ≤ budget (max ${(Math.max(...jsSizes) / KB).toFixed(2)} KB gzip), search index = ${indexed} published posts, allowed fields only, og images ${ogImages.size} (${OG_WIDTH}×${OG_HEIGHT}, title ≥ ${worstOg.toFixed(2)}:1), colophon ${colophonBuilt ? `built (${colophonVersions} versions = lockfile)` : 'not published (awaiting the author)'}.`);

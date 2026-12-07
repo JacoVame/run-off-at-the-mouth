@@ -22,6 +22,12 @@ jobs:
       - run: node scripts/check-contrast.mjs
       - run: npx astro build
       - run: node scripts/check-dist.mjs
+      # F4-O3: preview images are deterministic: a second build gives the same bytes.
+      - run: |
+          find dist/og -name '*.png' -print0 | sort -z | xargs -0 sha256sum > /tmp/og-1.txt
+          npx astro build > /dev/null
+          find dist/og -name '*.png' -print0 | sort -z | xargs -0 sha256sum > /tmp/og-2.txt
+          diff /tmp/og-1.txt /tmp/og-2.txt && echo "og images identical across builds: $(wc -l < /tmp/og-1.txt)"
 
   visual:
     # Visual regression (spec F4c-13): above-the-fold references per page × theme × width.
