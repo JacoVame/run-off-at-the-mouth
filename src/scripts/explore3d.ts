@@ -226,11 +226,16 @@ function init(app: HTMLElement, data: Data) {
     links.forEach((l) => { if (!l.g.classList.contains('lit')) delete l.g.dataset.step; });
     gLinks.classList.toggle('dim', pathMode && path.length > 0);
   }
+  const legendEl = app.querySelector<HTMLElement>('.x3d-legend');
   function ui() {
     resetBtn.hidden = !selected && !pa && userZoom === 1 && !panX && !panY;
     pathBtn.setAttribute('aria-pressed', String(pathMode));
     pathBtn.textContent = 'Cammino: ' + (pathMode ? 'sì' : 'no');
     hint.textContent = pathMode ? (!pa ? 'scegli il cubo di partenza' : !pb ? 'ora il cubo di arrivo' : '') : selected ? '' : 'tocca un cubo';
+
+    // The legend steps aside while a cube or a path is chosen (author 2026-12-07): it overlaps cubes once the camera
+    // closes in. Faded, not removed, so it stays in the accessibility tree.
+    legendEl?.classList.toggle('away', !!selected || !!pa);
   }
   cubes.forEach((c) => {
     c.g.addEventListener('click', () => { if (!pinched) pick(c.n.id); });
@@ -371,7 +376,14 @@ function init(app: HTMLElement, data: Data) {
   }
   // Size changes (fonts, folding, resize): the home (or remembered) position is re-applied; a moved panel stays in the stage.
   new ResizeObserver(() => { if (moved) placeLevers(lx, ly); else placeHome(); }).observe(levers);
-  new ResizeObserver(() => { if (moved) placeLevers(lx, ly); else placeHome(); retarget(false); }).observe(stage);
+  // Below 980 px the sheet covers at most the lower half of the stage, never less than 12rem (author 2026-12-07). Its
+  // containing block is the whole app (toolbar included), so the height comes from the stage, not from a percentage.
+  function sheetSize() {
+    const st = stage.getBoundingClientRect(), ap = app.getBoundingClientRect();
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    app.style.setProperty('--sheet-h', `${Math.round(Math.max(12 * rem, st.height / 2 + (ap.bottom - st.bottom)))}px`);
+  }
+  new ResizeObserver(() => { sheetSize(); if (moved) placeLevers(lx, ly); else placeHome(); retarget(false); }).observe(stage);
 
   // ---- Panels (X4): they turn like the reader's pages. Below 980 px they open on request as a sheet over the map.
   const panes = [...app.querySelectorAll<HTMLElement>('.x3d-pane')];

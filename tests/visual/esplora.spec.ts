@@ -352,3 +352,49 @@ test('F4c-37 · the levers panel position is remembered across visits and stays 
   expect(Math.abs(big.fy - before.fy)).toBeLessThan(0.02);
   await expect(lev).toBeVisible();
 });
+
+// F4c-39 (author 2026-12-07): below 980 px the sheet covers at most the lower half of the stage (never less than 12rem),
+// and the chosen cube stays in the uncovered part of the map.
+for (const [w, h] of [[390, 844], [360, 640], [768, 1024]] as const) {
+  test(`F4c-39 · phone sheet covers at most half the stage; the chosen cube stays visible · ${w}×${h}`, async ({ page }) => {
+    await open(page, { w, h });
+    const id = (await mapData(page)).nodes[0].id;
+    await page.locator(`.x-cube[data-id="${id}"]`).focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.x3d-panels')).toBeVisible();
+    await settle(page);
+    const r = await page.evaluate((id) => {
+      const st = document.querySelector('.x3d-stage')!.getBoundingClientRect();
+      const sh = document.querySelector('.x3d-panels')!.getBoundingClientRect();
+      const c = document.querySelector(`.x-cube[data-id="${id}"]`)!.getBoundingClientRect();
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+      return { stTop: st.top, stH: st.height, shTop: sh.top, shH: sh.height, rem, cubeY: c.top + c.height / 2 };
+    }, id);
+    const covered = r.stTop + r.stH - r.shTop;
+    console.log(`F4c-39 ${w}×${h}: stage ${Math.round(r.stH)} px, sheet covers ${Math.round(covered)} px, map left ${Math.round(r.shTop - r.stTop)} px, cube centre ${Math.round(r.cubeY - r.stTop)} px`);
+    expect(r.shH).toBeGreaterThanOrEqual(12 * r.rem - 1);
+    if (r.shH > 12 * r.rem + 1) expect(covered).toBeLessThanOrEqual(r.stH / 2 + 1);
+    expect(r.cubeY).toBeLessThan(r.shTop);
+    expect(r.cubeY).toBeGreaterThan(r.stTop);
+  });
+}
+
+// F4c-40 (author 2026-12-07): on desktop the legend steps aside while a cube or a path is chosen, and comes back after.
+test('F4c-40 · the legend fades out during a selection and comes back with the overall view', async ({ page }) => {
+  await open(page);
+  const legend = page.locator('.x3d-legend');
+  const opacity = () => legend.evaluate((e) => Number(getComputedStyle(e).opacity));
+  expect(await opacity()).toBe(1);
+  const [a, b] = (await mapData(page)).nodes.map((n) => n.id);
+  await clickCube(page, a);
+  await expect.poll(opacity).toBe(0);
+  await expect(legend).toHaveText(/.+/); // still in the DOM and the accessibility tree
+  await page.locator('[data-act="reset"]').click();
+  await expect.poll(opacity).toBe(1);
+  await page.locator('[data-act="path"]').click();
+  expect(await opacity()).toBe(1);
+  await clickCube(page, b);
+  await expect.poll(opacity).toBe(0);
+  await page.locator('[data-act="path"]').click();
+  await expect.poll(opacity).toBe(1);
+});

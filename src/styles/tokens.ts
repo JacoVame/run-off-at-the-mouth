@@ -19,8 +19,10 @@ export interface Theme {
   face1: string;
   face2: string;
   face3: string;
-  /** 3D cubes (F4c): side faces in shadow, empty "watermark" slots, the floor glow under a scene. */
-  cube: { side: string; side2: string; ghost: string; floor: string };
+  /** 3D cubes (F4c): side faces in shadow, empty "watermark" slots, the floor glow under a scene, and the base the
+   *  unselected home columns fade towards (the page background on light themes; lifted on dark ones so their walls do
+   *  not sink into the background: author 2026-12-07). */
+  cube: { side: string; side2: string; ghost: string; floor: string; dim: string };
   // Code (Shiki "css-variables" theme)
   code: {
     keyword: string;
@@ -49,7 +51,7 @@ export const THEMES: Record<ThemeId, Theme> = {
     face1: '#f2d55c',
     face2: '#8a68f0',
     face3: '#2fc9b8',
-    cube: { side: '#2b2350', side2: '#3a3166', ghost: '#4a4180', floor: 'rgba(169,140,255,0.20)' },
+    cube: { side: '#2b2350', side2: '#3a3166', ghost: '#4a4180', floor: 'rgba(169,140,255,0.20)', dim: '#413d50' /* muted 35% over bg */ },
     code: { keyword: '#b9a1ff', string: '#f2d55c', func: '#44dccb', constant: '#ff9ec0', comment: '#8f88ad', punct: '#a39cbf' },
   },
   // Dark, complementary: lime + blue + coral
@@ -68,7 +70,7 @@ export const THEMES: Record<ThemeId, Theme> = {
     face1: '#7aa6ff',
     face2: '#a6d34a',
     face3: '#f0627c',
-    cube: { side: '#1b3236', side2: '#264448', ghost: '#3a5c60', floor: 'rgba(183,228,90,0.16)' },
+    cube: { side: '#1b3236', side2: '#264448', ghost: '#3a5c60', floor: 'rgba(183,228,90,0.16)', dim: '#3d4849' /* muted 35% over bg */ },
     code: { keyword: '#b7e45a', string: '#7aa6ff', func: '#ff7f95', constant: '#f4c95d', comment: '#8aa09f', punct: '#9db1b0' },
   },
   // Light, soft amber / yellow
@@ -87,7 +89,7 @@ export const THEMES: Record<ThemeId, Theme> = {
     face1: '#f3d067',
     face2: '#dca33a',
     face3: '#c67a2e',
-    cube: { side: '#d9b871', side2: '#c9a35a', ghost: '#cdb57a', floor: 'rgba(166,114,0,0.16)' },
+    cube: { side: '#d9b871', side2: '#c9a35a', ghost: '#cdb57a', floor: 'rgba(166,114,0,0.16)', dim: '#fbf2d9' /* = bg */ },
     code: { keyword: '#a33f08', string: '#4a6610', func: '#1b6682', constant: '#8a4f00', comment: '#7d6c48', punct: '#6e5a36' },
   },
 };
@@ -116,6 +118,7 @@ function vars(t: Theme): string {
     `--cube-side2:${t.cube.side2}`,
     `--cube-ghost:${t.cube.ghost}`,
     `--cube-floor:${t.cube.floor}`,
+    `--cube-dim:${t.cube.dim}`,
     // Shiki css-variables theme
     `--astro-code-foreground:${t.fg}`,
     `--astro-code-background:${t.surface}`,

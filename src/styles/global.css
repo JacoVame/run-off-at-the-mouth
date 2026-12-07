@@ -160,9 +160,9 @@ h2 { font-size: 1.35rem; margin-top: 2.2rem; }
 .cube:focus-visible .top { outline: 3px solid var(--link); outline-offset: 2px; }
 /* Article view: faces carry data (top = level, left = rubric, right = shadow); the rest dims */
 .scene[data-view="article"] .cube { --h: var(--ha); }
-.scene[data-view="article"] .cube .top { background-color: color-mix(in srgb, var(--lv) 45%, var(--bg)); }
-.scene[data-view="article"] .cube .sl { background-color: color-mix(in srgb, var(--rb) 45%, var(--bg)); }
-.scene[data-view="article"] .cube .sr { background-color: color-mix(in srgb, var(--cube-side2) 45%, var(--bg)); }
+.scene[data-view="article"] .cube .top { background-color: color-mix(in srgb, var(--lv) 45%, var(--cube-dim)); }
+.scene[data-view="article"] .cube .sl { background-color: color-mix(in srgb, var(--rb) 45%, var(--cube-dim)); }
+.scene[data-view="article"] .cube .sr { background-color: color-mix(in srgb, var(--cube-side2) 45%, var(--cube-dim)); }
 .scene[data-view="article"] .cube[aria-pressed="true"] { transform: translateZ(16px); }
 .scene[data-view="article"] .cube[aria-pressed="true"] .top { background-color: var(--hi); }
 .scene[data-view="article"] .cube[aria-pressed="true"] .sl { background-color: var(--rb); }

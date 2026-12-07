@@ -444,6 +444,8 @@ const legend = (M ? 'altezza = PageRank · colore = gruppo · bordo che vibra = 
   .x3d-lbody output { font: 0.8rem var(--mono); }
   .x3d-lbody input { grid-column: 1 / -1; width: 100%; accent-color: var(--link); }
   .x3d-legend { position: absolute; right: 0.5rem; bottom: 0.5rem; margin: 0; max-width: 46%; text-align: right; font: 0.72rem/1.5 var(--mono); color: var(--muted); pointer-events: none; }
+  .x3d-legend { transition: opacity 0.4s; }
+  .x3d-legend.away { opacity: 0; }
   .x3d-panels { min-height: 0; display: flex; flex-direction: column; gap: 0.5rem; }
   .x3d-close { display: none; }
   .x3d-leaf { flex: 1; min-height: 0; overflow: auto; padding: 1.2rem 1.3rem; background: var(--surface); border: 1px solid var(--rule);
@@ -457,13 +459,14 @@ const legend = (M ? 'altezza = PageRank · colore = gruppo · bordo che vibra = 
   .x3d-open { display: inline-block; margin: 0.2rem 0 0.8rem; }
   .x3d-pnav { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
   .x3d-pnav-label { font: 0.75rem var(--mono); color: var(--muted); text-align: center; }
-  /* Below 980 px (F4c-30): the map takes the space; panels open on request as a sheet over it, levers start folded. */
+  /* Below 980 px (F4c-30): the map takes the space; panels open on request as a sheet over it, levers start folded.
+     The sheet covers at most half the stage, so the map stays usable with a cube open (author 2026-12-07). */
   @media (max-width: 61.24em) {
     html.x3d .x3d-app { grid-template-columns: minmax(0, 1fr); padding-top: 0.5rem; }
     .x3d-sheet-btn { display: inline-block; }
     .x3d-btn { padding: 0 0.6rem; }
     .x3d-hint { flex-basis: 100%; margin: 0; }
-    .x3d-panels { position: absolute; left: 0; right: 0; bottom: 0; height: min(62%, 30rem); z-index: 4; padding: 0.6rem 0 0.4rem;
+    .x3d-panels { position: absolute; left: 0; right: 0; bottom: 0; height: var(--sheet-h, 50%); z-index: 4; padding: 0.6rem 0 0.4rem;
       background: var(--bg); border-top: 1px solid var(--rule); box-shadow: 0 -0.6rem 1.4rem rgba(0, 0, 0, 0.3); }
     .x3d-panels[hidden] { display: none; }
     .x3d-close { display: inline-block; position: absolute; right: 0; top: -3.1rem; }
