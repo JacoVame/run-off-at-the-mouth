@@ -33,7 +33,9 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npx astro build
-      - run: npx playwright test --trace off --update-snapshots
+      # "all": rewrite every reference, not only those beyond the 2% tolerance (a fix smaller than the tolerance
+      # would otherwise leave the old rendering in the references).
+      - run: npx playwright test --trace off --update-snapshots=all
       - name: Commit references
         run: |
           git config user.name "github-actions[bot]"

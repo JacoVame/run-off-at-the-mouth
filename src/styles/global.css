@@ -160,9 +160,9 @@ h2 { font-size: 1.35rem; margin-top: 2.2rem; }
 .cube:focus-visible .top { outline: 3px solid var(--link); outline-offset: 2px; }
 /* Article view: faces carry data (top = level, left = rubric, right = shadow); the rest dims */
 .scene[data-view="article"] .cube { --h: var(--ha); }
-.scene[data-view="article"] .cube .top { background-color: color-mix(in srgb, var(--lv) 45%, var(--bg)); }
-.scene[data-view="article"] .cube .sl { background-color: color-mix(in srgb, var(--rb) 45%, var(--bg)); }
-.scene[data-view="article"] .cube .sr { background-color: color-mix(in srgb, var(--cube-side2) 45%, var(--bg)); }
+.scene[data-view="article"] .cube .top { background-color: color-mix(in srgb, var(--lv) 45%, var(--cube-dim)); }
+.scene[data-view="article"] .cube .sl { background-color: color-mix(in srgb, var(--rb) 45%, var(--cube-dim)); }
+.scene[data-view="article"] .cube .sr { background-color: color-mix(in srgb, var(--cube-side2) 45%, var(--cube-dim)); }
 .scene[data-view="article"] .cube[aria-pressed="true"] { transform: translateZ(16px); }
 .scene[data-view="article"] .cube[aria-pressed="true"] .top { background-color: var(--hi); }
 .scene[data-view="article"] .cube[aria-pressed="true"] .sl { background-color: var(--rb); }
@@ -237,6 +237,7 @@ ul.related, section.related ul { padding-left: 1.2rem; }
 .prose figcaption { color: var(--muted); font-size: 0.85rem; text-align: center; margin-top: 0.4rem; }
 .prose table { border-collapse: collapse; width: 100%; font-size: 0.92rem; display: block; overflow-x: auto; }
 .prose th, .prose td { border-bottom: 1px solid var(--rule); padding: 0.45rem 0.6rem; text-align: left; }
+.prose tbody th[scope="row"] { font-weight: inherit; } /* row headers (rehype-row-headers): same look as the cells they replace */
 .prose :not(pre) > code { font-size: 0.85em; background: var(--surface); border: 1px solid var(--rule); padding: 0.08em 0.35em; border-radius: 0.3em; }
 .prose pre { overflow-x: auto; padding: 1rem; border-radius: 0.6rem; border: 1px solid var(--rule); font-size: 0.85rem; line-height: 1.55; }
 .prose pre code { background: none; border: 0; padding: 0; font-size: inherit; }
@@ -384,7 +385,9 @@ ul.related, section.related ul { padding-left: 1.2rem; }
 }
 @media screen and (min-width: 54.5rem) and (min-height: 29.25em) {
   .js .reader-main { grid-template-columns: 15rem minmax(0, 48rem); grid-template-rows: minmax(0, 1fr); column-gap: 2.5rem; }
-  .js .post-head { display: flex; flex-direction: column; align-items: flex-start; gap: 1rem; min-height: 0; overflow: auto; padding-top: 0.4rem; }
+  /* The tumbling title cube overhangs its box by up to 21 px above and 3 px left (measured over a full cycle,
+     2026-12-07); this column scrolls, so it would clip it. Room inside, given back outside: text moves ~5 px. */
+  .js .post-head { display: flex; flex-direction: column; align-items: flex-start; gap: 1rem; min-height: 0; overflow: auto; padding: 1.75rem 0 0 0.3rem; margin: -0.85rem 0 0 -0.3rem; }
   .js .title-cube { width: 7rem; height: 6.5rem; }
   .js .tc { --s: 4.2rem; }
   .js .post-head h1 { font-size: 1.75rem; }

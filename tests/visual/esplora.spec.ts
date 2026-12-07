@@ -64,13 +64,15 @@ for (const theme of THEMES) {
       const op = (s: string) => [...document.querySelectorAll<SVGElement>(s)].map((e) => Number(e.getAttribute('stroke-opacity') ?? e.getAttribute('fill-opacity')));
       const st = (s: string) => { const e = document.querySelector(s); if (!e) return null; const c = getComputedStyle(e); return { o: Number(c.opacity), w: parseFloat(c.strokeWidth) }; };
       const curved = [...document.querySelectorAll('.x-link .x-stroke')].every((p) => (p.getAttribute('d')!.match(/L/g) ?? []).length >= 20);
-      return { lines: op('.x-line'), quads: op('.x-quad').length, authored: st('.x-link.authored .x-stroke'), tag: st('.x-link.tag .x-stroke'),
+      return { lines: op('.x-line'), quads: [...document.querySelectorAll('.x-quad')].reduce((n, e) => n + (e.getAttribute('d')!.match(/M/g) ?? []).length, 0), // quads of one opacity share a path
+        floorPaths: document.querySelectorAll('.x-quad, .x-line').length, authored: st('.x-link.authored .x-stroke'), tag: st('.x-link.tag .x-stroke'),
         halo: document.querySelectorAll('.x-link.authored .x-halo').length, curved };
     });
     // Borderless: the mesh fades to (almost) nothing at its edge, opaque in the middle.
     expect(Math.min(...m.lines)).toBeLessThan(0.05);
     expect(Math.max(...m.lines)).toBeGreaterThan(0.4);
     expect(m.quads).toBeGreaterThan(81);
+    expect(m.floorPaths).toBeLessThanOrEqual(60); // F4c-41: one path per opacity step, not one per piece
     expect(m.curved).toBe(true);
     const authored = d.edges.filter((e) => !e.derived).length, tags = d.edges.length - authored;
     expect(m.halo).toBe(authored);
@@ -284,4 +286,117 @@ test('No JS: the static map, tables and relations are all there', async ({ brows
   await expect(page.locator('.explore table').first()).toBeVisible();
   await expect(page.locator('.x3d-app')).toBeHidden();
   await ctx.close();
+});
+
+test('F4c-36 · pinch: two fingers zoom towards their midpoint, within the button limits; a pinch is not a tap', async ({ browser }) => {
+  const ctx = await browser.newContext({ baseURL: 'http://localhost:4329', hasTouch: true, viewport: { width: 820, height: 1180 } });
+  const page = await ctx.newPage();
+  await open(page, { w: 820, h: 1180 });
+  const cdp = await ctx.newCDPSession(page);
+  const st = (await page.locator('.x3d-stage').boundingBox())!;
+  const cx = st.x + st.width / 2, cy = st.y + st.height / 2;
+  const pts = (d: number) => [{ x: cx - d, y: cy, id: 1 }, { x: cx + d, y: cy, id: 2 }];
+  const pinch = async (d0: number, d1: number) => {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pts(d0) });
+    for (let i = 1; i <= 8; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: pts(d0 + ((d1 - d0) * i) / 8) });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  };
+  const zoom = async () => Number(await page.locator('.x3d-stage').getAttribute('data-zoom') ?? 1);
+  const az0 = await page.locator('.x3d-stage').getAttribute('data-az');
+  const z0 = await zoom();
+  await pinch(60, 120); // fingers twice as far apart
+  const z1 = await zoom();
+  console.log('F4c-36 zoom before/after a ×2 spread:', z0, z1);
+  expect(z1 / z0).toBeGreaterThan(1.9);
+  expect(z1 / z0).toBeLessThan(2.1);
+  await pinch(60, 600); // far beyond the limit
+  expect(await zoom()).toBeCloseTo(2.8, 2);
+  await pinch(300, 20);
+  expect(await zoom()).toBeCloseTo(0.55, 2);
+  // No cube was selected by the pinches, and the view did not rotate.
+  await expect(page.locator('.x-cube[aria-pressed="true"]')).toHaveCount(0);
+  expect(await page.locator('.x3d-stage').getAttribute('data-az')).toBe(az0);
+  // The page itself is not zoomed by the browser (the stage handles the gesture).
+  expect(await page.evaluate(() => visualViewport!.scale)).toBe(1);
+  await ctx.close();
+});
+
+test('F4c-37 · the levers panel position is remembered across visits and stays inside a different window', async ({ page }) => {
+  await open(page);
+  const lev = page.locator('.x3d-levers'), grip = page.locator('.x3d-grip');
+  const g = (await grip.boundingBox())!;
+  await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(g.x + 300, g.y + 200, { steps: 6 });
+  await page.mouse.up();
+  const rel = async () => page.evaluate(() => {
+    const s = document.querySelector('.x3d-stage')!.getBoundingClientRect(), b = document.querySelector('.x3d-levers')!.getBoundingClientRect();
+    return { x: b.left - s.left, y: b.top - s.top, fx: (b.left - s.left) / (s.width - b.width), fy: (b.top - s.top) / (s.height - b.height), inside: b.left >= s.left - 0.5 && b.right <= s.right + 0.5 && b.top >= s.top - 0.5 && b.bottom <= s.bottom + 0.5 };
+  });
+  const before = await rel();
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('x3d-levers') || 'null'));
+  expect(saved).not.toBeNull();
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForSelector('[data-x3d][data-ready]');
+  await settle(page);
+  const after = await rel();
+  console.log('F4c-37 levers before/after reload:', JSON.stringify(before), JSON.stringify(after));
+  expect(Math.abs(after.x - before.x)).toBeLessThan(2);
+  expect(Math.abs(after.y - before.y)).toBeLessThan(2);
+  // Another window size: same fraction of the free space, still inside the stage.
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForSelector('[data-x3d][data-ready]');
+  await settle(page);
+  const big = await rel();
+  expect(big.inside).toBe(true);
+  expect(Math.abs(big.fx - before.fx)).toBeLessThan(0.02);
+  expect(Math.abs(big.fy - before.fy)).toBeLessThan(0.02);
+  await expect(lev).toBeVisible();
+});
+
+// F4c-39 (author 2026-12-07): below 980 px the sheet covers at most the lower half of the stage (never less than 12rem),
+// and the chosen cube stays in the uncovered part of the map.
+for (const [w, h] of [[390, 844], [360, 640], [768, 1024]] as const) {
+  test(`F4c-39 · phone sheet covers at most half the stage; the chosen cube stays visible · ${w}×${h}`, async ({ page }) => {
+    await open(page, { w, h });
+    const id = (await mapData(page)).nodes[0].id;
+    await page.locator(`.x-cube[data-id="${id}"]`).focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.x3d-panels')).toBeVisible();
+    await settle(page);
+    const r = await page.evaluate((id) => {
+      const st = document.querySelector('.x3d-stage')!.getBoundingClientRect();
+      const sh = document.querySelector('.x3d-panels')!.getBoundingClientRect();
+      const c = document.querySelector(`.x-cube[data-id="${id}"]`)!.getBoundingClientRect();
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+      return { stTop: st.top, stH: st.height, shTop: sh.top, shH: sh.height, rem, cubeY: c.top + c.height / 2 };
+    }, id);
+    const covered = r.stTop + r.stH - r.shTop;
+    console.log(`F4c-39 ${w}×${h}: stage ${Math.round(r.stH)} px, sheet covers ${Math.round(covered)} px, map left ${Math.round(r.shTop - r.stTop)} px, cube centre ${Math.round(r.cubeY - r.stTop)} px`);
+    expect(r.shH).toBeGreaterThanOrEqual(12 * r.rem - 1);
+    if (r.shH > 12 * r.rem + 1) expect(covered).toBeLessThanOrEqual(r.stH / 2 + 1);
+    expect(r.cubeY).toBeLessThan(r.shTop);
+    expect(r.cubeY).toBeGreaterThan(r.stTop);
+  });
+}
+
+// F4c-40 (author 2026-12-07): on desktop the legend steps aside while a cube or a path is chosen, and comes back after.
+test('F4c-40 · the legend fades out during a selection and comes back with the overall view', async ({ page }) => {
+  await open(page);
+  const legend = page.locator('.x3d-legend');
+  const opacity = () => legend.evaluate((e) => Number(getComputedStyle(e).opacity));
+  expect(await opacity()).toBe(1);
+  const [a, b] = (await mapData(page)).nodes.map((n) => n.id);
+  await clickCube(page, a);
+  await expect.poll(opacity).toBe(0);
+  await expect(legend).toHaveText(/.+/); // still in the DOM and the accessibility tree
+  await page.locator('[data-act="reset"]').click();
+  await expect.poll(opacity).toBe(1);
+  await page.locator('[data-act="path"]').click();
+  expect(await opacity()).toBe(1);
+  await clickCube(page, b);
+  await expect.poll(opacity).toBe(0);
+  await page.locator('[data-act="path"]').click();
+  await expect.poll(opacity).toBe(1);
 });

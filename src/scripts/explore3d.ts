@@ -4,7 +4,7 @@
 // floor, a camera that rotates (buttons only) and zooms (buttons, wheel), panels that turn, and a movable levers
 // panel. Everything is drawn in one SVG by a small projection (no WebGL, no dependency).
 import { dijkstra, pathTo, spreadActivation, type Adj } from '../lib/graph/algo';
-import { CELL, GRID, MARGIN, SPAN, floorAlpha, linkCurve, prism, project, relief, snapToLattice, displayActivation, type Camera } from '../lib/graph/stage';
+import { CELL, GRID, MARGIN, SPAN, floorAlpha, linkCurve, prism, project, relief, snapToLattice, displayActivation, facesViewer, type Camera } from '../lib/graph/stage';
 
 interface N { id: string; kind: 'post' | 'concept'; href: string; title: string; label: string; minutes: number | null; readOrder: number | null; postCount: number; pagerank: number; betweenness: number; community: number; x: number; y: number }
 interface E { a: string; b: string; type: string; distance: number; derived: boolean }
@@ -54,8 +54,17 @@ function init(app: HTMLElement, data: Data) {
 
   // Floor: quads and lines from -MARGIN to GRID+MARGIN cells; the lines are subdivided so they bend with the relief.
   const SUB = 3, lo = -MARGIN, hi = GRID + MARGIN;
-  const fQuads: { el: SVGPathElement; pts: [number, number, number][] }[] = [];
-  const fLines: { el: SVGPathElement; pts: [number, number, number][] }[] = [];
+  // Floor pieces of the same opacity (rounded to 0.02, an invisible step) share one <path>: ~30 elements to update per
+  // frame instead of ~420, which is what keeps the camera flight above the F4c-41 frame rate on a slow phone.
+  type Shape = [number, number, number][];
+  const fQuads = new Map<string, { el: SVGPathElement; shapes: Shape[] }>();
+  const fLines = new Map<string, { el: SVGPathElement; shapes: Shape[] }>();
+  const bucket = (m: typeof fQuads, cls: string, attr: string, op: number, shape: Shape) => {
+    const key = (Math.round(op * 50) / 50).toFixed(2);
+    let g = m.get(key);
+    if (!g) { g = { el: mk('path', { class: cls, [attr]: key }, gFloor), shapes: [] }; m.set(key, g); }
+    g.shapes.push(shape);
+  };
   const L: [number, number, number] = (() => { const v = [-0.45, -0.6, 0.66], l = Math.hypot(...v); return v.map((x) => x / l) as [number, number, number]; })();
   for (let j = lo; j < hi; j++) for (let i = lo; i < hi; i++) {
     const cx = (i + 0.5) * CELL, cy = (j + 0.5) * CELL, a = floorAlpha(cx, cy);
@@ -67,12 +76,12 @@ function init(app: HTMLElement, data: Data) {
     let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
     const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl; if (nz < 0) { nx = -nx; ny = -ny; nz = -nz; }
     const lit = Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]);
-    fQuads.push({ el: mk('path', { class: 'x-quad', 'fill-opacity': (a * (0.05 + 0.5 * Math.max(0, lit - 0.6))).toFixed(3) }, gFloor), pts });
+    bucket(fQuads, 'x-quad', 'fill-opacity', a * (0.05 + 0.5 * Math.max(0, lit - 0.6)), pts);
   }
   const line = (pts: [number, number][]) => {
     const mid = pts[Math.floor(pts.length / 2)], a = floorAlpha(mid[0], mid[1]);
     if (a <= 0.02) return;
-    fLines.push({ el: mk('path', { class: 'x-line', 'stroke-opacity': (0.45 * a).toFixed(3) }, gFloor), pts: pts.map(([x, y]) => [x, y, relief(x, y)]) });
+    bucket(fLines, 'x-line', 'stroke-opacity', 0.45 * a, pts.map(([x, y]) => [x, y, relief(x, y)]));
   };
   for (let k = lo; k <= hi; k++) for (let s = lo; s < hi; s++) {
     const h: [number, number][] = [], v: [number, number][] = [];
@@ -128,9 +137,15 @@ function init(app: HTMLElement, data: Data) {
   const cam: Camera = { az: 45, tilt: ISO, zoom: 1, fx: SPAN / 2, fy: SPAN / 2, fz: 0, focal: 4200 };
   let camFrom = { ...cam }, camTo = { ...cam }, camT0 = 0, hT0 = 0;
   const CAM_MS = 1200, H_MS = 900;
+  // Stage and sheet sizes are read once per size change, not in every frame: a read after the previous frame's writes
+  // forces a layout. `box = null` (resize, sheet toggle) makes the next fit() measure again.
+  let box: { w: number; h: number; sheet: number } | null = null;
   function fit() {
-    const r = stage.getBoundingClientRect();
-    const sheet = narrow.matches && !app.querySelector<HTMLElement>('.x3d-panels')!.hidden ? app.querySelector<HTMLElement>('.x3d-panels')!.getBoundingClientRect().height : 0;
+    if (!box) {
+      const r = stage.getBoundingClientRect(), pn = app.querySelector<HTMLElement>('.x3d-panels')!;
+      box = { w: r.width, h: r.height, sheet: narrow.matches && !pn.hidden ? pn.getBoundingClientRect().height : 0 };
+    }
+    const r = { width: box.w, height: box.h }, sheet = box.sheet;
     return { w: r.width, h: r.height - sheet, k: Math.min(r.width / (SPAN * (narrow.matches ? 1.3 : 1.5)), (r.height - sheet) / (SPAN * 1.02)) };
   }
   function camTarget(): Camera {
@@ -170,20 +185,19 @@ function init(app: HTMLElement, data: Data) {
   function draw() {
     const { w, h } = fit();
     const ox = w / 2 + panX, oy = h / 2 + panY;
-    svg.setAttribute('viewBox', `0 0 ${f1(w)} ${f1(stage.getBoundingClientRect().height)}`);
+    svg.setAttribute('viewBox', `0 0 ${f1(w)} ${f1(box!.h)}`);
     const P = (p: [number, number, number]) => { const q = project(cam, p); return [ox + q[0], oy + q[1], q[2]]; };
     const d = (pts: [number, number, number][], close = false) => pts.map((p, i) => { const q = P(p); return (i ? 'L' : 'M') + f1(q[0]) + ' ' + f1(q[1]); }).join('') + (close ? 'Z' : '');
-    for (const q of fQuads) q.el.setAttribute('d', d(q.pts, true));
-    for (const l of fLines) l.el.setAttribute('d', d(l.pts));
+    for (const g of fQuads.values()) g.el.setAttribute('d', g.shapes.map((q) => d(q, true)).join(''));
+    for (const g of fLines.values()) g.el.setAttribute('d', g.shapes.map((l) => d(l)).join(''));
     for (const l of links) { const s = d(l.pts); l.path.setAttribute('d', s); l.run.setAttribute('d', s); if (l.halo) l.halo.setAttribute('d', s); }
     // Cubes: back faces culled by winding; cubes painted far to near.
     const order = cubes.map((c) => {
       const pr = prism(c.cell[0], c.cell[1], Math.max(1, c.h));
       const top = pr.top.map(P), sides = pr.sides.map((f) => f.map(P));
-      const area = (f: number[][]) => f.reduce((s, p, i) => { const q = f[(i + 1) % f.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0);
       const cxs = top.reduce((s, p) => s + p[0], 0) / 4;
       c.sides.forEach((el, i) => {
-        const f = sides[i], vis = area(f) < 0;
+        const f = sides[i], vis = facesViewer(f);
         el.style.display = vis ? '' : 'none';
         if (!vis) return;
         el.setAttribute('d', 'M' + f.map((p) => f1(p[0]) + ' ' + f1(p[1])).join('L') + 'Z');
@@ -227,14 +241,19 @@ function init(app: HTMLElement, data: Data) {
     links.forEach((l) => { if (!l.g.classList.contains('lit')) delete l.g.dataset.step; });
     gLinks.classList.toggle('dim', pathMode && path.length > 0);
   }
+  const legendEl = app.querySelector<HTMLElement>('.x3d-legend');
   function ui() {
     resetBtn.hidden = !selected && !pa && userZoom === 1 && !panX && !panY;
     pathBtn.setAttribute('aria-pressed', String(pathMode));
     pathBtn.textContent = 'Cammino: ' + (pathMode ? 'sì' : 'no');
     hint.textContent = pathMode ? (!pa ? 'scegli il cubo di partenza' : !pb ? 'ora il cubo di arrivo' : '') : selected ? '' : 'tocca un cubo';
+
+    // The legend steps aside while a cube or a path is chosen (author 2026-12-07): it overlaps cubes once the camera
+    // closes in. Faded, not removed, so it stays in the accessibility tree.
+    legendEl?.classList.toggle('away', !!selected || !!pa);
   }
   cubes.forEach((c) => {
-    c.g.addEventListener('click', () => pick(c.n.id));
+    c.g.addEventListener('click', () => { if (!pinched) pick(c.n.id); });
     c.g.addEventListener('keydown', (ev) => {
       if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); pick(c.n.id); return; }
       const dir = ({ ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] } as Record<string, number[]>)[ev.key];
@@ -272,21 +291,48 @@ function init(app: HTMLElement, data: Data) {
     retarget(a === 'reset' || a === 'path');
     ui();
   });
-  // Wheel zoom (desktop), towards the pointer: the point under the cursor stays put.
-  stage.addEventListener('wheel', (ev) => {
-    if ((ev.target as Element).closest('.x3d-levers')) return;
-    ev.preventDefault();
-    const z0 = userZoom, z1 = Math.min(ZMAX, Math.max(ZMIN, z0 * Math.exp(-ev.deltaY * (ev.deltaMode === 1 ? 0.05 : 0.0015))));
+  // Continuous zoom towards a stage point (wheel, pinch): the point under the cursor or fingers stays put.
+  function zoomAt(z: number, clientX: number, clientY: number) {
+    const z0 = userZoom, z1 = Math.min(ZMAX, Math.max(ZMIN, z));
     if (z1 === z0) return;
     const r = stage.getBoundingClientRect(), { w, h } = fit();
-    const px = ev.clientX - r.left - w / 2, py = ev.clientY - r.top - h / 2;
+    const px = clientX - r.left - w / 2, py = clientY - r.top - h / 2;
     panX = px - (px - panX) * (z1 / z0); panY = py - (py - panY) * (z1 / z0);
     userZoom = z1;
-    // The wheel is continuous: follow it without the camera tween.
+    // Continuous input: follow it without the camera tween.
     targets(); Object.assign(cam, camTarget()); camTo = { ...cam };
     stage.dataset.zoom = userZoom.toFixed(3);
     ui(); kick();
+  }
+  // Wheel zoom (desktop).
+  stage.addEventListener('wheel', (ev) => {
+    if ((ev.target as Element).closest('.x3d-levers')) return;
+    ev.preventDefault();
+    zoomAt(userZoom * Math.exp(-ev.deltaY * (ev.deltaMode === 1 ? 0.05 : 0.0015)), ev.clientX, ev.clientY);
   }, { passive: false });
+  // Pinch zoom (touch, author 2026-12-07): two fingers on the map zoom towards their midpoint, same limits as the
+  // buttons. One finger still taps cubes; a pinch never rotates (rotation stays on the buttons, F4c-28).
+  const touches = new Map<number, { x: number; y: number }>();
+  let pinch: { d: number; z: number } | null = null, pinched = false;
+  const fingers = () => { const [a, b] = [...touches.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 }; };
+  svg.addEventListener('pointerdown', (ev) => {
+    if (ev.pointerType !== 'touch') return;
+    touches.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+    if (touches.size === 2) { pinch = { d: fingers().d, z: userZoom }; pinched = true; }
+  });
+  svg.addEventListener('pointermove', (ev) => {
+    if (!touches.has(ev.pointerId)) return;
+    touches.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+    if (!pinch || touches.size !== 2) return;
+    const s2 = fingers();
+    if (pinch.d > 0) zoomAt(pinch.z * (s2.d / pinch.d), s2.mx, s2.my);
+  });
+  const lift = (ev: PointerEvent) => {
+    touches.delete(ev.pointerId);
+    if (touches.size < 2) pinch = null;
+    if (!touches.size) setTimeout(() => { pinched = false; }, 0); // the click that may follow a pinch is not a tap
+  };
+  svg.addEventListener('pointerup', lift); svg.addEventListener('pointercancel', lift);
   decay.addEventListener('input', () => { $('#o-x-decay').textContent = decay.value; retarget(); showPanel(pane === 0 ? 0 : pane); });
   steps.addEventListener('input', () => { $('#o-x-steps').textContent = steps.value; retarget(); showPanel(pane === 0 ? 0 : pane); });
 
@@ -300,12 +346,32 @@ function init(app: HTMLElement, data: Data) {
   }
   // Home: top-left of the stage, where the isometric floor leaves empty space (bottom-left covered a real cube).
   function homeLevers() { placeLevers(8, 8); }
+  // The moved position is remembered in this browser (author 2026-12-07), as a fraction of the free space in the stage,
+  // so it maps onto another window size. No tracking: localStorage only.
+  const LKEY = 'x3d-levers';
+  function saveLevers() {
+    const s = stage.getBoundingClientRect(), b = levers.getBoundingClientRect();
+    const fx = s.width > b.width ? lx / (s.width - b.width) : 0, fy = s.height > b.height ? ly / (s.height - b.height) : 0;
+    try { localStorage.setItem(LKEY, JSON.stringify({ fx: +fx.toFixed(4), fy: +fy.toFixed(4) })); } catch { /* storage unavailable */ }
+  }
+  let savedL: { fx: number; fy: number } | null = null;
+  try {
+    const v = JSON.parse(localStorage.getItem(LKEY) || 'null');
+    if (v && Number.isFinite(v.fx) && Number.isFinite(v.fy)) savedL = { fx: Math.min(1, Math.max(0, v.fx)), fy: Math.min(1, Math.max(0, v.fy)) };
+  } catch { /* none */ }
+  function restoreLevers() {
+    if (!savedL) return false;
+    const s = stage.getBoundingClientRect(), b = levers.getBoundingClientRect();
+    placeLevers(savedL.fx * (s.width - b.width), savedL.fy * (s.height - b.height));
+    return true;
+  }
+  function placeHome() { if (!restoreLevers()) homeLevers(); }
   grip.addEventListener('pointerdown', (ev) => {
     ev.preventDefault();
     grip.setPointerCapture(ev.pointerId);
     const b = levers.getBoundingClientRect(), dx = ev.clientX - b.left, dy = ev.clientY - b.top;
     const move = (e: PointerEvent) => { moved = true; const s = stage.getBoundingClientRect(); placeLevers(e.clientX - s.left - dx, e.clientY - s.top - dy); };
-    const up = () => { grip.removeEventListener('pointermove', move); grip.removeEventListener('pointerup', up); grip.removeEventListener('pointercancel', up); };
+    const up = () => { grip.removeEventListener('pointermove', move); grip.removeEventListener('pointerup', up); grip.removeEventListener('pointercancel', up); if (moved) { savedL = null; saveLevers(); } };
     grip.addEventListener('pointermove', move); grip.addEventListener('pointerup', up); grip.addEventListener('pointercancel', up);
   });
   grip.addEventListener('keydown', (ev) => {
@@ -315,15 +381,24 @@ function init(app: HTMLElement, data: Data) {
     const k = ev.shiftKey ? 64 : 16;
     moved = true;
     placeLevers(lx + d[0] * k, ly + d[1] * k);
+    savedL = null;
+    saveLevers();
   });
   function toggleLevers(force?: boolean) {
     const open = force ?? levers.classList.contains('closed');
     levers.classList.toggle('closed', !open);
     $('[data-act="levers"]').setAttribute('aria-expanded', String(open));
   }
-  // Size changes (fonts, folding, resize): the home position sticks to the top-left; a moved panel stays in the stage.
-  new ResizeObserver(() => { if (moved) placeLevers(lx, ly); else homeLevers(); }).observe(levers);
-  new ResizeObserver(() => { if (moved) placeLevers(lx, ly); else homeLevers(); retarget(false); }).observe(stage);
+  // Size changes (fonts, folding, resize): the home (or remembered) position is re-applied; a moved panel stays in the stage.
+  new ResizeObserver(() => { if (moved) placeLevers(lx, ly); else placeHome(); }).observe(levers);
+  // Below 980 px the sheet covers at most the lower half of the stage, never less than 12rem (author 2026-12-07). Its
+  // containing block is the whole app (toolbar included), so the height comes from the stage, not from a percentage.
+  function sheetSize() {
+    const st = stage.getBoundingClientRect(), ap = app.getBoundingClientRect();
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    app.style.setProperty('--sheet-h', `${Math.round(Math.max(12 * rem, st.height / 2 + (ap.bottom - st.bottom)))}px`);
+  }
+  new ResizeObserver(() => { box = null; sheetSize(); if (moved) placeLevers(lx, ly); else placeHome(); retarget(false); }).observe(stage);
 
   // ---- Panels (X4): they turn like the reader's pages. Below 980 px they open on request as a sheet over the map.
   const panes = [...app.querySelectorAll<HTMLElement>('.x3d-pane')];
@@ -383,16 +458,18 @@ function init(app: HTMLElement, data: Data) {
   function sheet(open: boolean) {
     if (!narrow.matches) { panels.hidden = false; return; }
     panels.hidden = !open;
+    box = null;
     $('[data-act="sheet"]').setAttribute('aria-expanded', String(open));
     if (open) panels.querySelector<HTMLElement>('.x3d-close')?.focus({ preventScroll: true });
     retarget(false);
   }
   function mode() {
     panels.hidden = narrow.matches;
+    box = null;
     $('[data-act="sheet"]').setAttribute('aria-expanded', 'false');
     levers.classList.toggle('closed', narrow.matches);
     $('[data-act="levers"]').setAttribute('aria-expanded', String(!narrow.matches));
-    requestAnimationFrame(() => { if (!moved) homeLevers(); retarget(false); });
+    requestAnimationFrame(() => { if (!moved) placeHome(); retarget(false); });
   }
   narrow.addEventListener('change', mode);
   document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && narrow.matches && !panels.hidden) { sheet(false); $<HTMLButtonElement>('[data-act="sheet"]').focus(); } });

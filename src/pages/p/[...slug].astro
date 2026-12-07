@@ -319,6 +319,22 @@ const hasCode = /^```/m.test(post.body ?? '');
       }).observe(root, { attributes: true, attributeFilter: ['data-motion'] });
       // Drag: begins once the pointer has moved 10 px mostly sideways; the fold follows it; release decides.
       var drag = null;
+      // Flick threshold, in page widths per second, measured over the last FLICK_WINDOW ms before release.
+      var FLICK = 1.2, FLICK_WINDOW = 100;
+      function flickSpeed(samples) {
+        var now = performance.now(), last = samples[samples.length - 1];
+        if (!last || now - last.t > FLICK_WINDOW) return 0;
+        // Position at the start of the window, interpolated between the samples around it (a pause before the window
+        // must not dilute the speed inside it).
+        var t0 = now - FLICK_WINDOW, q0 = samples[0].q, s0 = samples[0].t;
+        for (var i = 1; i < samples.length; i++) {
+          var a = samples[i - 1], b = samples[i];
+          if (b.t >= t0) { var k = b.t > a.t ? Math.max(0, Math.min(1, (t0 - a.t) / (b.t - a.t))) : 1; q0 = a.q + (b.q - a.q) * k; s0 = Math.max(a.t, t0); break; }
+          q0 = b.q; s0 = b.t;
+        }
+        var dt = (last.t - s0) / 1000;
+        return dt > 0.008 ? (last.q - q0) / dt : 0;
+      }
       function dragStart(x, y, edgeOnly) {
         if (!on || turning || curl) return false;
         var r = view.getBoundingClientRect();
@@ -338,14 +354,22 @@ const hasCode = /^```/m.test(post.body ?? '');
         if (drag.dead || !drag.c) return false;
         var q = Math.max(0, Math.min(1, (dx * -drag.c.dir) / drag.c.W));
         curlDraw(drag.c, q);
+        (drag.samples || (drag.samples = [])).push({ t: performance.now(), q: q });
+        if (drag.samples.length > 12) drag.samples.shift();
         return true;
       }
       function dragEnd() {
         var d = drag;
         drag = null;
         if (!d || !d.c) return false;
-        var turn = d.c.q > 0.5;
-        curlRun(d.c, turn ? 1 : 0, Math.max(180, TURN_MS * 0.6 * Math.abs((turn ? 1 : 0) - d.c.q)), 'cubic-bezier(.3, 0, .3, 1)');
+        // Flick (author 2026-12-07): the speed of the last FLICK_WINDOW ms decides before the position does. A finger that
+        // stops before lifting has no speed, so a held drag still follows the half-page rule.
+        var v = flickSpeed(d.samples || []);
+        var turn = v > FLICK ? true : v < -FLICK ? false : d.c.q > 0.5;
+        var rest = Math.abs((turn ? 1 : 0) - d.c.q);
+        var ms = TURN_MS * 0.6 * rest;
+        if (Math.abs(v) > FLICK) ms = Math.min(ms, (rest / Math.abs(v)) * 1000 * 1.6);
+        curlRun(d.c, turn ? 1 : 0, Math.max(180, ms), 'cubic-bezier(.3, 0, .3, 1)');
         return true;
       }
       // Mouse: the drag starts in the outer fifth of the page, like taking the edge of a sheet; elsewhere it selects text.
