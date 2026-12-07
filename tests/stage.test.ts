@@ -1,7 +1,7 @@
 // Esplora 3D stage geometry (spec F4c-d: F4c-14, F4c-27).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { GRID, CELL, SPAN, MARGIN, relief, floorAlpha, snapToLattice, quad, prism, linkCurve, project, displayActivation } from '../src/lib/graph/stage.ts';
+import { GRID, CELL, SPAN, MARGIN, relief, floorAlpha, snapToLattice, quad, prism, linkCurve, project, displayActivation, facesViewer, type Camera } from '../src/lib/graph/stage.ts';
 
 const VIEW = { w: 1000, h: 640, pad: 70 };
 // Real positions of the 5 published posts (build of 2026-12-06).
@@ -70,4 +70,18 @@ test('displayActivation: source = 1, strongest neighbour = top, order preserved'
   assert.equal(d.get('s'), 1);
   assert.ok(Math.abs(d.get('a')! - 0.85) < 1e-9);
   assert.ok(d.get('a')! > d.get('b')! && d.get('b')! > d.get('c')!);
+});
+
+test('facesViewer keeps exactly the sides nearer than the cube centre, at every camera the stage uses', () => {
+  // Independent criterion: a side faces the viewer iff its centroid is nearer (larger depth) than the prism's axis.
+  for (const az of [45, 135, 225, 315, 27, 63, 117, 207]) for (const tilt of [54.7356, 60, 70]) for (const focal of [1500, 4200]) {
+    const cam: Camera = { az, tilt, zoom: 1, fx: SPAN / 2, fy: SPAN / 2, fz: 0, focal };
+    const pr = prism(4, 4, 80);
+    const mid = [(4.5) * CELL, (4.5) * CELL, (pr.base.reduce((s, p) => s + p[2], 0) / 4) + 40] as [number, number, number];
+    const centre = project(cam, mid)[2];
+    const shown = pr.sides.map((f) => facesViewer(f.map((p) => project(cam, p))));
+    const nearer = pr.sides.map((f) => f.map((p) => project(cam, p)[2]).reduce((s, d) => s + d, 0) / 4 > centre);
+    assert.deepEqual(shown, nearer, `az ${az} tilt ${tilt} focal ${focal}`);
+    assert.equal(shown.filter(Boolean).length, 2); // no camera of the stage looks along a face
+  }
 });

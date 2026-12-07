@@ -4,7 +4,7 @@
 // floor, a camera that rotates (buttons only) and zooms (buttons, wheel), panels that turn, and a movable levers
 // panel. Everything is drawn in one SVG by a small projection (no WebGL, no dependency).
 import { dijkstra, pathTo, spreadActivation, type Adj } from '../lib/graph/algo';
-import { CELL, GRID, MARGIN, SPAN, floorAlpha, linkCurve, prism, project, relief, snapToLattice, displayActivation, type Camera } from '../lib/graph/stage';
+import { CELL, GRID, MARGIN, SPAN, floorAlpha, linkCurve, prism, project, relief, snapToLattice, displayActivation, facesViewer, type Camera } from '../lib/graph/stage';
 
 interface N { id: string; kind: 'post' | 'concept'; href: string; title: string; label: string; minutes: number | null; readOrder: number | null; postCount: number; pagerank: number; betweenness: number; community: number; x: number; y: number }
 interface E { a: string; b: string; type: string; distance: number; derived: boolean }
@@ -180,10 +180,9 @@ function init(app: HTMLElement, data: Data) {
     const order = cubes.map((c) => {
       const pr = prism(c.cell[0], c.cell[1], Math.max(1, c.h));
       const top = pr.top.map(P), sides = pr.sides.map((f) => f.map(P));
-      const area = (f: number[][]) => f.reduce((s, p, i) => { const q = f[(i + 1) % f.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0);
       const cxs = top.reduce((s, p) => s + p[0], 0) / 4;
       c.sides.forEach((el, i) => {
-        const f = sides[i], vis = area(f) < 0;
+        const f = sides[i], vis = facesViewer(f);
         el.style.display = vis ? '' : 'none';
         if (!vis) return;
         el.setAttribute('d', 'M' + f.map((p) => f1(p[0]) + ' ' + f1(p[1])).join('L') + 'Z');

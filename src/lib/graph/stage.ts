@@ -111,6 +111,17 @@ export function project(c: Camera, p: [number, number, number]): [number, number
   return [x1 * s * c.zoom, sy * s * c.zoom, depth];
 }
 
+/**
+ * Is a projected face turned towards the viewer? Screen y grows downwards, so a face whose world corners run
+ * counter-clockwise seen from outside has a positive shoelace area on screen. (Found on 2026-12-07: the sign was
+ * inverted, and every cube showed its two back walls, like an open box seen from inside.)
+ */
+export function facesViewer(f: number[][]): boolean {
+  let a = 0;
+  for (let i = 0; i < f.length; i++) { const p = f[i], q = f[(i + 1) % f.length]; a += p[0] * q[1] - q[0] * p[1]; }
+  return a > 0;
+}
+
 /** Normalised activation for display: the source is 1, the others are scaled so the strongest neighbour is `top`. */
 export function displayActivation(act: Map<string, number>, source: string, top = 0.85): Map<string, number> {
   let max = 0;

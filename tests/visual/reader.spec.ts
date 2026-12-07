@@ -193,6 +193,29 @@ test('F4c-9 · title cube rotates with a running edge; stops with Movimento and 
   await ctx.close();
 });
 
+test('F4c-9 · the tumbling title cube is never clipped by its scrolling column (full cycle, desktop and phone)', async ({ page }) => {
+  for (const w of [1280, 390]) {
+    await open(page, '/p/riemann-e-le-macchine/', { motion: 'on', w, h: w > 500 ? 800 : 844 });
+    const r = await page.evaluate(() => {
+      const tc = document.querySelector('.tc')!;
+      let clip: Element | null = tc.parentElement;
+      while (clip && getComputedStyle(clip).overflow === 'visible') clip = clip.parentElement;
+      const cb = clip!.getBoundingClientRect();
+      const tumble = tc.getAnimations().filter((a) => (a as CSSAnimation).animationName === 'tc-tumble');
+      tumble.forEach((a) => a.pause());
+      const dur = Number(tumble[0].effect!.getComputedTiming().duration);
+      let worst = 0;
+      for (let t = 0; t < dur; t += dur / 240) {
+        tumble.forEach((a) => (a.currentTime = t));
+        for (const f of tc.querySelectorAll('i')) { const b = f.getBoundingClientRect(); worst = Math.max(worst, cb.top - b.top, cb.left - b.left, b.right - cb.right); }
+      }
+      return { worst, clip: clip!.tagName + '.' + clip!.className };
+    });
+    console.log(`F4c-9 title cube overhang beyond ${r.clip} at ${w}px:`, r.worst.toFixed(2));
+    expect(r.worst, `${w}px`).toBeLessThanOrEqual(0.5);
+  }
+});
+
 test('F4c-22 · reading header is one row from 320 to 1600 px; options menu below 47.5rem', async ({ page }) => {
   const heights = new Set<number>();
   for (let w = 320; w <= 1600; w += 80) {

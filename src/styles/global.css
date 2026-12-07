@@ -385,7 +385,9 @@ ul.related, section.related ul { padding-left: 1.2rem; }
 }
 @media screen and (min-width: 54.5rem) and (min-height: 29.25em) {
   .js .reader-main { grid-template-columns: 15rem minmax(0, 48rem); grid-template-rows: minmax(0, 1fr); column-gap: 2.5rem; }
-  .js .post-head { display: flex; flex-direction: column; align-items: flex-start; gap: 1rem; min-height: 0; overflow: auto; padding-top: 0.4rem; }
+  /* The tumbling title cube overhangs its box by up to 21 px above and 3 px left (measured over a full cycle,
+     2026-12-07); this column scrolls, so it would clip it. Room inside, given back outside: text moves ~5 px. */
+  .js .post-head { display: flex; flex-direction: column; align-items: flex-start; gap: 1rem; min-height: 0; overflow: auto; padding: 1.75rem 0 0 0.3rem; margin: -0.85rem 0 0 -0.3rem; }
   .js .title-cube { width: 7rem; height: 6.5rem; }
   .js .tc { --s: 4.2rem; }
   .js .post-head h1 { font-size: 1.75rem; }
