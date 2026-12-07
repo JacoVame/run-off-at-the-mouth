@@ -20,8 +20,8 @@ export interface Theme {
   face2: string;
   face3: string;
   /** 3D cubes (F4c): side faces in shadow, empty "watermark" slots, the floor glow under a scene, and the base the
-   *  unselected home columns fade towards (the page background on light themes; lifted on dark ones so their walls do
-   *  not sink into the background: author 2026-12-07). */
+   *  unselected home columns fade towards: a step towards `muted`, so their walls do not melt into the background,
+   *  lighter on dark themes and darker on light ones (author 2026-12-07). */
   cube: { side: string; side2: string; ghost: string; floor: string; dim: string };
   // Code (Shiki "css-variables" theme)
   code: {
@@ -89,7 +89,7 @@ export const THEMES: Record<ThemeId, Theme> = {
     face1: '#f3d067',
     face2: '#dca33a',
     face3: '#c67a2e',
-    cube: { side: '#d9b871', side2: '#c9a35a', ghost: '#cdb57a', floor: 'rgba(166,114,0,0.16)', dim: '#fbf2d9' /* = bg */ },
+    cube: { side: '#d9b871', side2: '#c9a35a', ghost: '#cdb57a', floor: 'rgba(166,114,0,0.16)', dim: '#d8ccb0' /* muted 25% over bg: darker columns (author 2026-12-07) */ },
     code: { keyword: '#a33f08', string: '#4a6610', func: '#1b6682', constant: '#8a4f00', comment: '#7d6c48', punct: '#6e5a36' },
   },
 };

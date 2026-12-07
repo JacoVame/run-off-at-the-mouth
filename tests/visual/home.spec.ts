@@ -126,12 +126,12 @@ test('no JS: scene is decoration, all posts listed, no arrows', async ({ browser
 });
 
 // F4c-38 (author 2026-12-07): with a column selected, the walls of the other columns no longer sink into the background
-// on the dark themes. Contrast against the page background, read from the rendered colours: ≥ 1.5:1 (before: 1.12–1.25).
-// Ambra is unchanged by this decision; its values are logged.
+// in any theme. Contrast against the page background, read from the rendered colours: ≥ 1.5:1 (before: 1.12–1.25 on the
+// dark themes, lightened; 1.26 on ambra, darkened).
 const lum = (c: number[]) => { const [r, g, b] = c.map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
 const ratio = (a: number[], b: number[]) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
 for (const theme of THEMES) {
-  test(`F4c-38 · unselected columns keep visible walls · ${theme}`, async ({ page }) => {
+  test(`F4c-38/42 · unselected columns keep visible walls · ${theme}`, async ({ page }) => {
     await open(page, theme);
     await page.locator('.cube').nth(1).press('Enter');
     await expect(page.locator('[data-scene]')).toHaveAttribute('data-view', 'article');
@@ -148,6 +148,6 @@ for (const theme of THEMES) {
     expect(r.walls.length).toBeGreaterThan(0);
     const min = Math.min(...r.walls.map((w) => ratio(w, r.bg)));
     console.log(`F4c-38 ${theme} min wall contrast vs background:`, min.toFixed(2), `(${r.walls.length} walls)`);
-    if (theme !== 'ambra') expect(min).toBeGreaterThanOrEqual(1.5);
+    expect(min).toBeGreaterThanOrEqual(1.5);
   });
 }
