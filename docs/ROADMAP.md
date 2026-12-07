@@ -58,13 +58,13 @@ Stima: 4–6 gg (di cui buona parte già fatta).
 
 **F1b · Import dei tre saggi — `DONE`.** Spec: `docs/spec/F1b-essay-import.md`. 12 criteri su 12 PASS. Parolacce originali di Il vuoto ripristinate nelle due citazioni, come deciso dall'autore. Riemann pubblicato il 2026-12-02 (v2), con data 25 novembre.
 
-**F1c · Pubblicazione programmata — `IN CORSO` (10/11).** Spec: `docs/spec/F1c-scheduled-publication.md`. Un articolo con `draft: false` e una data futura resta invisibile finché a Roma non arriva quel giorno; ogni giorno alle 05:10 UTC un deploy programmato lo pubblica.
+**F1c · Pubblicazione programmata — `DONE` (11/11).** Spec: `docs/spec/F1c-scheduled-publication.md`. Un articolo con `draft: false` e una data futura resta invisibile finché a Roma non arriva quel giorno; ogni giorno alle 05:10 UTC un deploy programmato lo pubblica.
 
 | # | Criterio | Stato |
 |---|---|---|
 | F1c-1…7, 10, 11 | Regola, test, assenza e comparsa dell'articolo, legami nascosti, un solo accesso, workflow | DONE (evidenze nella spec) |
 | F1c-8 | Un'esecuzione programmata pubblica davvero il sito | DONE: [Deploy #23](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47042306733), evento `schedule`, verde il 2026-12-03 |
-| F1c-9 | Limiti dei cron di GitHub documentati con fonte | **NOT-DONE**: docs.github.com non è raggiungibile dalla sessione. Il ripiego manuale (*Run workflow*) è documentato |
+| F1c-9 | Limiti dei cron di GitHub documentati con fonte | DONE: citazioni testuali da [Events that trigger workflows](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows), letta il 2026-12-07, in `docs/ARCHITETTURA.md` §6.6, con il ripiego manuale (*Run workflow*) |
 
 **F4c · Revamp UI/UX, direzione C «Tassellazione viva» — `DONE` (2026-12-07, tutte le righe con evidenza CI).** Spec: `docs/spec/F4c-ui-revamp.md`, 24 criteri approvati dall'autore il 2026-12-06. Sotto-fasi:
 - F4c-a, fondamenta: font, comando Movimento, comando Audio, token 3D, screenshot di riferimento in CI;
@@ -316,3 +316,4 @@ Adottato come ciclo di esecuzione. Installazione, verifiche fatte, limiti dell'a
 - **2026-12-07** — CI verde su 24878d2 ([run 47818269560](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47818269560), 145 passati), sopra i riferimenti rigenerati dal runner (6d62c23): F4c-51 e F4c-54 DONE. Fotogrammi sul runner a CPU ×6: home volo 58,0 e deriva 60,0, Leggi 59,5, Esplora 58,5.
 - **2026-12-07** — Decisione dell'autore per la chiusura di F4c: l'ordine del focus di Esplora si corregge come su home e Leggi (nuovo criterio F4c-55). Reperto durante il lavoro: su Esplora il cubo di partenza (il più recente, col bordo tratteggiato) è anche il primo nell'ordine di Tab, e il suo tratteggio copriva l'anello di focus; ora l'anello ha la precedenza su tutte e tre le scene.
 - **2026-12-07** — CI verde su 928b283 ([run 47819976472](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47819976472), 146 passati): F4c-55 DONE. Tutte le righe di F4c sono DONE.
+- **2026-12-07** — F1c-9 chiuso: la documentazione di GitHub sui workflow programmati ora si legge dalla sessione (host aggiunto all'ambiente con l'approvazione dell'autore). Due cose da decidere: il repository è pubblico, quindi dopo 60 giorni senza attività GitHub spegne da solo il deploy giornaliero; e il cron può avere un fuso orario, così l'ora di pubblicazione resterebbe uguale tutto l'anno invece di passare dalle 06:10 alle 07:10 con l'ora legale. Non ho cambiato nulla.
