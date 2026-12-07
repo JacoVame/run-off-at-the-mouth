@@ -196,6 +196,8 @@ Stima: 7–11 gg. Prerequisiti: M1, ≥ 6 articoli. Contenuto: VPS + Cloudflare 
 ### F4 · Rifinitura — `NON INIZIATA`
 **Obiettivo:** checklist pre-lancio chiusa. Stima: 3–4 gg. Ricerca, OG image, colophon, EN opzionale.
 
+**F4 · Ricerca, immagini di anteprima, colophon — `PROPOSTA`.** Spec: `docs/spec/F4-rifinitura.md` (2026-12-07), 12 criteri in bozza. Prima di scrivere codice servono 7 decisioni dell'autore: cosa si cerca (titoli e descrizioni, o anche il testo intero), con che strumento, dove sta il campo, come sono le immagini di anteprima e come si generano, chi scrive il colophon, se l'inglese resta fuori.
+
 **F4a · Protezione dei contenuti — `DONE`** (anticipata, approvata 2026-11-29; licenza scelta 2026-11-30). Spec: `docs/spec/F4a-content-protection.md`.
 Niente blocchi del copia-incolla lato client (rompono l'accessibilità e si aggirano): licenza dichiarata, canonical, data visibile, `robots.txt` contro i crawler di addestramento AI, feed solo riassunto. Tutto controllato dopo il build da `scripts/check-dist.mjs`, anche in CI.
 
@@ -317,3 +319,4 @@ Adottato come ciclo di esecuzione. Installazione, verifiche fatte, limiti dell'a
 - **2026-12-07** — Decisione dell'autore per la chiusura di F4c: l'ordine del focus di Esplora si corregge come su home e Leggi (nuovo criterio F4c-55). Reperto durante il lavoro: su Esplora il cubo di partenza (il più recente, col bordo tratteggiato) è anche il primo nell'ordine di Tab, e il suo tratteggio copriva l'anello di focus; ora l'anello ha la precedenza su tutte e tre le scene.
 - **2026-12-07** — CI verde su 928b283 ([run 47819976472](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47819976472), 146 passati): F4c-55 DONE. Tutte le righe di F4c sono DONE.
 - **2026-12-07** — F1c-9 chiuso: la documentazione di GitHub sui workflow programmati ora si legge dalla sessione (host aggiunto all'ambiente con l'approvazione dell'autore). Due cose da decidere: il repository è pubblico, quindi dopo 60 giorni senza attività GitHub spegne da solo il deploy giornaliero; e il cron può avere un fuso orario, così l'ora di pubblicazione resterebbe uguale tutto l'anno invece di passare dalle 06:10 alle 07:10 con l'ora legale. Non ho cambiato nulla.
+- **2026-12-07** — Decisione dell'autore: la pubblicazione programmata segue l'ora di Roma. Il cron ora parte alle 06:10 di Roma tutto l'anno (`timezone: 'Europe/Rome'`); prima erano le 06:10 d'inverno e le 07:10 d'estate. La prova sarà la prossima esecuzione programmata. Resta aperta la questione dei 60 giorni di inattività.
