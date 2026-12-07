@@ -58,16 +58,19 @@ Licence basis (legal code read on creativecommons.org, 2026-12-07):
 GitHub limits (docs.github.com, 2026-12-07): Pages sites «may be no larger than 1 GB»; the recommended repository
 size is under 1 GB; GitHub blocks files over 100 MiB.
 
-## Open decisions (author)
+## Decisions (author)
 
-| # | Decision | Options | Agent recommendation |
-|---|---|---|---|
-| FA-D1 | Loop order | (a) album by album, as in the table; (b) another album order; (c) shuffle | (a) or (b): whole albums in sequence keep each album's arc |
-| FA-D2 | Electrr track 11, the remix, at −19.6 LUFS (about 10 dB quieter than the rest of the album) | keep / drop | Your ear decides |
-| FA-D3 | Loudness: the albums differ (Remote about −14, the others about −9 LUFS) | (a) none; (b) per-track playback volume to a common target, attenuation only, files untouched | (b): no jump in volume between albums, no change to the files |
-| FA-D4 | Where the 54 MB live | (a) in the repository under `public/audio/` (stays in history for good); (b) Git LFS; (c) GitHub release assets fetched at build time | (a): well under the limits, and the simplest build; re-encoding later would add to history |
-| FA-D5 | Credits | (a) colophon section «Musica» plus a link from the audio control; (b) also the current track's name next to the control | (a); (b) costs header space at 320 px (F4c-33) |
-| FA-D6 | After a page change | resume the same track at the saved position (extends F4c-31) | yes |
+Answered by the author on 2026-12-07: FA-D1 (a), FA-D2 keep, FA-D3 (b), FA-D4 (a), FA-D5 (a), FA-D6 yes.
+
+
+| # | Decision | Options | Agent recommendation | Author's choice |
+|---|---|---|---|---|
+| FA-D1 | Loop order | (a) album by album, as in the table; (b) another album order; (c) shuffle | (a) or (b): whole albums in sequence keep each album's arc | (a) album by album: Remote, Björn & Gorden, Dream Youth |
+| FA-D2 | Electrr track 11, the remix, at −19.6 LUFS (about 10 dB quieter than the rest of the album) | keep / drop | Your ear decides | keep |
+| FA-D3 | Loudness: the albums differ (Remote about −14, the others about −9 LUFS) | (a) none; (b) per-track playback volume to a common target, attenuation only, files untouched | (b): no jump in volume between albums, no change to the files | (b) |
+| FA-D4 | Where the 54 MB live | (a) in the repository under `public/audio/` (stays in history for good); (b) Git LFS; (c) GitHub release assets fetched at build time | (a): well under the limits, and the simplest build; re-encoding later would add to history | (a) `public/audio/` |
+| FA-D5 | Credits | (a) colophon section «Musica» plus a link from the audio control; (b) also the current track's name next to the control | (a); (b) costs header space at 320 px (F4c-33) | (a) |
+| FA-D6 | After a page change | resume the same track at the saved position (extends F4c-31) | yes | yes |
 
 ## Scope
 
@@ -85,7 +88,7 @@ Out (explicitly): any third-party player or request; streaming services; visuali
 | FA-4 | When a track ends the next one starts; after the last, the first | Playwright on the fixture (short silent tracks): `ended` → next `src`, last → first | NOT-VERIFIED | |
 | FA-5 | Nothing plays and nothing is downloaded before the press; after it, only the current track is requested | Playwright: 0 audio requests and 0 `play()` before the click; 1 request after | NOT-VERIFIED | |
 | FA-6 | After a page change, «Audio: riprendi» resumes the same track at the saved position (FA-D6) | Playwright on the fixture: track index and time kept, ±0.5 s | NOT-VERIFIED | |
-| FA-7 | (if FA-D3 = b) Per-track playback volume puts every track at the target loudness ±1 LU; files unchanged | unit test: volume = 10^((target − LUFS)/20) ≤ 1; sha256 unchanged | NOT-VERIFIED | |
+| FA-7 | Per-track playback volume (FA-D3 b): every track louder than the target (proposed −16 LUFS) plays at the target ±1 LU; quieter tracks play at full volume (the `volume` property cannot exceed 1, so they are not raised); files unchanged | unit test: volume = min(1, 10^((target − LUFS)/20)); sha256 unchanged | NOT-VERIFIED | |
 | FA-8 | F4c-10, F4c-19, F4c-31, F4c-33 still pass with the real control in production (mute remembered, Movimento, one header row 320–1600 px) | existing Playwright tests, run on the built site too | NOT-VERIFIED | |
 | FA-9 | JS budgets of F4c still hold (home ≤ 25 KB, reading ≤ 35 KB gzip) | `check-dist` budget line | NOT-VERIFIED | |
 | FA-10 | No third-party request for audio: every audio URL is same-origin | `check-dist`: no external URL in the manifest or the pages | NOT-VERIFIED | |
@@ -101,6 +104,7 @@ Out (explicitly): any third-party player or request; streaming services; visuali
 All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.md. No silent downgrades.
 
 ## Findings log (append-only, dated, never revisionist)
+- 2026-12-07: Author's choices recorded (FA-D1…D6). Consequence of FA-D3 (b) with attenuation only: with a −16 LUFS target, 12 tracks are lowered (by up to 8.8 dB, «Endurance»); «Where Some Are Lost…» (−16.2) and «Old Oaks…» (−16.4) stay within 0.4 dB; the remix (−19.6) stays 3.6 dB below the rest. Raising it would need gain above 1 (Web Audio), with a clipping risk not measured; not proposed.
 - 2026-12-07: Draft. Sources were reached after the author approved environment hosts freemusicarchive.org,
   creativecommons.org and files.freemusicarchive.org. The MP3 sources were downloaded to the session scratchpad only;
   nothing is committed until the author approves this spec. The style match rests on the author's listening:
