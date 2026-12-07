@@ -66,6 +66,16 @@ export function prism(cx: number, cy: number, h: number) {
   return { base, top, sides };
 }
 
+/** A free-standing cube (F4c-54: cubes inside the Leggi sphere): base square of side s centred on (x, y) at height z,
+ *  top raised by h. Same corner order and face winding as `prism`. */
+export function box(x: number, y: number, z: number, s: number, h: number) {
+  const r = s / 2;
+  const base = [[x - r, y - r], [x + r, y - r], [x + r, y + r], [x - r, y + r]].map(([a, b]) => [a, b, z] as [number, number, number]);
+  const top = base.map(([a, b, c]) => [a, b, c + h] as [number, number, number]);
+  const sides = [0, 1, 2, 3].map((i) => [base[i], base[(i + 1) % 4], top[(i + 1) % 4], top[i]]);
+  return { base, top, sides };
+}
+
 /**
  * A link between two cells as a curve that lies on the floor: a quadratic Bezier in plan, bowed sideways by an
  * amount that depends on the pair (deterministic), sampled and lifted onto the relief. Returns world points.

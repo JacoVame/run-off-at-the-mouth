@@ -81,7 +81,7 @@ export function attachViewInput(o: ViewInputOptions) {
 
   // ---- Keys on the scene (the SVG or a focused cube): Shift+arrows pan (plain arrows move between cubes), Q/E rotate,
   // R/F tilt, +/- zoom.
-  (o.keys ?? svg).addEventListener('keydown', (ev) => {
+  ((o.keys ?? svg) as HTMLElement).addEventListener('keydown', (ev) => {
     if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
     const arrows: Record<string, string> = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
     const keys: Record<string, string> = { q: 'rot-', e: 'rot+', r: 'tilt-', f: 'tilt+', '+': 'zin', '=': 'zin', '-': 'zout' };

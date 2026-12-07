@@ -39,7 +39,8 @@ function init(app: HTMLElement, data: Data) {
   const decay = $<HTMLInputElement>('#x-decay'), steps = $<HTMLInputElement>('#x-steps');
   const pad = $('.x3d-pad');
   const hint = $('.x3d-hint'), resetBtn = $<HTMLButtonElement>('[data-act="reset"]'), pathBtn = $<HTMLButtonElement>('[data-act="path"]');
-  const moving = () => root.dataset.motion !== 'off' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)'); // one live query, read per frame
+  const moving = () => root.dataset.motion !== 'off' && !reduce.matches;
   const narrow = matchMedia('(max-width: 61.24em)');
 
   // ---- Scene: the shared engine (F4c-47) draws the floor, the cubes and the camera; this page adds the links (drawn

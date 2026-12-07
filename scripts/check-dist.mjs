@@ -103,7 +103,9 @@ const decode = (s) => s
   .replace(/&nbsp;/g, '\u00a0').replace(/&quot;/g, '"').replace(/&apos;/g, "'")
   .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 const visible = (s) => decode(s.replace(/<(script|style)\b[\s\S]*?<\/\1>/g, '').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
-const baselineScripts = (readFileSync(join(DIST, 'leggi', 'index.html'), 'utf8').match(/<script\b/g) ?? []).length;
+// Site baseline = the scripts every page has: read from the 404 page, which adds none of its own (/leggi/ was the
+// baseline until it got its sphere script, F4c-54; both had 3).
+const baselineScripts = (readFileSync(join(DIST, '404.html'), 'utf8').match(/<script\b/g) ?? []).length;
 let essaysChecked = 0;
 for (const [slug, want] of Object.entries(ESSAYS)) {
   const page = join(DIST, 'p', slug, 'index.html');

@@ -25,7 +25,7 @@ test('F4c-21 · ghosts with the fixture = 49 − posts', async ({ page }) => {
   await page.goto('/', { waitUntil: 'networkidle' });
   const posts = await page.locator('.h-cube').count();
   expect(posts).toBeGreaterThanOrEqual(7);
-  await expect(page.locator('.x-ghost')).toHaveCount(49 - posts);
+  await expect(page.locator('.x-ghost')).toHaveAttribute('data-count', String(49 - posts)); // one merged layer of tiles
   await expect(page.locator('.gh')).toHaveCount(49 - posts);
 });
 

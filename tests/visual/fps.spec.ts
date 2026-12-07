@@ -27,6 +27,8 @@ const SCENES: { name: string; path: string; before?: (p: Page) => Promise<void>;
   { name: 'esplora · camera flies to a cube', path: '/esplora/', during: (p) => p.locator('.x-cube').first().press('Enter') },
   { name: 'esplora · at rest', path: '/esplora/' },
   { name: 'reading · title cube tumbles', path: '/p/riemann-e-le-macchine/' },
+  // F4c-54e: the Leggi sphere (frosted glass included) while a selection pans the scene.
+  { name: 'leggi · selection pans the sphere', path: '/leggi/', during: (p) => p.locator('.l-cube').first().press('Enter') },
 ];
 
 for (const s of SCENES) {

@@ -115,8 +115,8 @@ for (const width of [390, 820, 1280]) {
 test('F4c-21/51 · watermark ghost cubes = 49 − posts, inert, hidden from assistive tech', async ({ page }) => {
   await open(page, 'neon-viola');
   const posts = await page.locator('.h-cube').count();
-  await expect(page.locator('.x-ghost')).toHaveCount(49 - posts);
-  expect(await page.locator('.x-ghost').evaluateAll((els) => els.every((e) => e.getAttribute('aria-hidden') === 'true' && !e.hasAttribute('tabindex') && !e.hasAttribute('role')))).toBe(true);
+  await expect(page.locator('.x-ghost')).toHaveAttribute('data-count', String(49 - posts)); // one merged layer of tiles
+  expect(await page.locator('.x-ghost').evaluateAll((els) => els.every((e) => e.closest('[aria-hidden="true"]') && !e.querySelector('[tabindex], [role]') && !e.hasAttribute('tabindex') && !e.hasAttribute('role')))).toBe(true);
   // No-JS picture: the CSS lattice keeps the same count, hidden.
   await expect(page.locator('.gh')).toHaveCount(49 - posts);
   expect(await page.locator('.decor').getAttribute('aria-hidden')).toBe('true');

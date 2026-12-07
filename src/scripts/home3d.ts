@@ -27,7 +27,8 @@ if (scene && card) init(scene, card);
 
 function init(scene: HTMLElement, card: HTMLElement) {
   const root = document.documentElement;
-  const moving = () => root.dataset.motion !== 'off' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)'); // one live query, read per frame
+  const moving = () => root.dataset.motion !== 'off' && !reduce.matches;
   const stage = scene.querySelector<HTMLElement>('.x3d-stage')!;
   const svg = stage.querySelector<SVGSVGElement>('.x3d-svg')!;
   const pad = stage.querySelector<HTMLElement>('.x3d-pad');
@@ -66,7 +67,7 @@ function init(scene: HTMLElement, card: HTMLElement) {
   const keys = document.createElement('div');
   keys.className = 'h-keys sr-only';
   stage.append(keys);
-  const ghosts = ghostCells.map((cell) => eng.addCube(mk('g', { class: 'x-ghost', 'aria-hidden': 'true' }, gCubes), cell));
+  const ghosts = eng.addTiles(ghostCells, 'x-ghost', GHOST_H);
   const cubes = src.map((b) => {
     const d = b.dataset;
     keys.append(b);
@@ -80,7 +81,6 @@ function init(scene: HTMLElement, card: HTMLElement) {
     return Object.assign(eng.addCube(g, [Number(d.x), Number(d.y)]), { b, n: Number(d.n), min: Number(d.min) });
   });
   cubes.forEach((c) => { c.to = c.h = REST_H; });
-  ghosts.forEach((c) => { c.to = c.h = GHOST_H; });
 
   let selected: (typeof cubes)[number] | null = null;
   const tiltOf = (base: number) => Math.min(TMAX, Math.max(TMIN, base + v.tiltOff));

@@ -1,22 +1,31 @@
 ---
 import Base from '../../layouts/Base.astro';
-import { getPublishedPosts, SERIES, seriesOf } from '../../lib/posts';
+import { getPublishedPosts, groupOf, LEVEL_LABEL, readingMinutes, SERIES, seriesOf } from '../../lib/posts';
 import PostCard from '../../components/PostCard.astro';
 import Tessellation from '../../components/Tessellation.astro';
+import ViewPad from '../../components/ViewPad.astro';
+import '../../styles/scene3d.css';
 
-// Grouped by type (review F4b, L1): essays first, then each series; newest first inside each group.
-const posts = await getPublishedPosts();
+// Grouped by type (review F4b, L1): essays first, then each series; newest first inside each group. This list is the
+// page without JS and the «Elenco» view with JS. With JS the sphere (spec F4c, F4c-54) is the default view: one cube
+// per article inside a faint wireframe sphere, drawn by the shared engine (src/scripts/leggi3d.ts).
+const posts = await getPublishedPosts(); // newest first
 const groups = [
   { id: 'saggi', title: 'Saggi', posts: posts.filter((p) => !seriesOf(p)) },
   ...SERIES.map((s) => ({ id: s.tag.replace(/\s+/g, '-'), title: s.title, posts: posts.filter((p) => seriesOf(p)?.tag === s.tag) })),
 ].filter((g) => g.posts.length > 0);
+const fmt = new Intl.DateTimeFormat('it-IT', { dateStyle: 'long', timeZone: 'Europe/Rome' });
+// Placement order = oldest first, so a new article adds a cube without moving the others (F4c-54b).
+const order = new Map([...posts].reverse().map((p, i) => [p.id, i]));
 ---
 
 <Base title="Tutti gli articoli" description="Tutti gli articoli di Run off at the mouth: i saggi e la rubrica Il trucco sul tavolo, dal più recente.">
   <Tessellation class="page-bg" cols={9} rows={10} r={44} seed={7} />
-  <div class="measure">
-  <h1>Tutti gli articoli</h1>
-
+  <div class="l3d-bar">
+    <h1>Tutti gli articoli</h1>
+    <button type="button" class="ctl l3d-mode" data-l3d-mode aria-pressed="false" hidden>Elenco</button>
+  </div>
+  <div class="measure l3d-list">
   {
     posts.length === 0 ? (
       <p class="empty">Il primo articolo è in preparazione. Torna presto.</p>
@@ -30,4 +39,90 @@ const groups = [
     )
   }
   </div>
+  {posts.length > 0 && (
+    <div class="l3d-app" data-l3d hidden>
+      <div class="x3d-stage l3d-stage" role="group" aria-label="Gli articoli come cubi dentro una sfera: scegline uno">
+        <div class="l3d-glass" aria-hidden="true"></div>
+        <svg class="x3d-svg l3d-svg"></svg>
+        <div class="l3d-keys sr-only">
+          {posts.map((p) => (
+            <button type="button" class="l-cube" aria-pressed="false"
+              aria-label={`${p.data.title}, ${LEVEL_LABEL[p.data.level]}, ${readingMinutes(p)} minuti`}
+              data-n={order.get(p.id)} data-url={`/p/${p.id}/`} data-title={p.data.title} data-desc={p.data.description}
+              data-group={groupOf(p).label} data-level={LEVEL_LABEL[p.data.level]} data-lv={p.data.level}
+              data-min={readingMinutes(p)} data-date={fmt.format(p.data.publishedAt)} data-iso={p.data.publishedAt.toISOString()}></button>
+          ))}
+        </div>
+        <ViewPad noun="la sfera" />
+        <article class="l3d-card" aria-live="polite" hidden>
+          <button type="button" class="l3d-close" aria-label="Chiudi la scheda">×</button>
+          <p class="l3d-meta mono"><span class="lv-mark" aria-hidden="true"></span><span data-f="group"></span> · <span data-f="level"></span></p>
+          <h2><a data-f="link" href="/"></a></h2>
+          <p class="l3d-desc" data-f="desc"></p>
+          <p class="l3d-meta mono"><time data-f="date"></time> · <span data-f="min"></span> min</p>
+          <p class="l3d-read"><a data-f="read" href="/">Leggi <span aria-hidden="true">→</span></a></p>
+        </article>
+      </div>
+    </div>
+  )}
 </Base>
+
+<style is:global>
+  .l3d-bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; max-width: var(--measure, 42rem); }
+  .l3d-bar h1 { margin-bottom: 0.4rem; }
+  .l3d-mode[hidden] { display: none; }
+  /* Sphere view (F4c-54): the page fits the viewport like Esplora; the list stays in the DOM for the «Elenco» view. */
+  html.l3d body { height: 100vh; height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }
+  html.l3d main { flex: 1; min-height: 0; display: flex; flex-direction: column; padding-top: 0.4rem; padding-bottom: 0.2rem; }
+  html.l3d main > .wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; width: 100%; }
+  html.l3d .l3d-bar { max-width: none; }
+  html.l3d .l3d-bar h1 { font-size: 1.35rem; margin: 0; }
+  html.l3d .l3d-list { display: none; }
+  html.l3d footer.site { padding: 0.35rem 0 0.5rem; }
+  html.l3d footer.site .wrap { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: baseline; gap: 0 1.1rem; }
+  html.l3d footer.site .motto { font-size: 1rem; margin: 0; }
+  html.l3d footer.site .license { font-size: 0.72rem; }
+  .l3d-app[hidden] { display: none; }
+  .l3d-app { flex: 1; min-height: 0; display: flex; padding: 0.4rem 0 0.4rem; }
+  .l3d-stage { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+  .l3d-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+  /* Frosted glass on the sphere (author 2026-12-07: weak): translucent fill, the hexagons behind slightly blurred, a
+     soft highlight and a light rim. Placed by the script on the sphere's outline. */
+  .l3d-glass { position: absolute; border-radius: 50%; pointer-events: none;
+    background: radial-gradient(circle at 32% 28%, color-mix(in srgb, #fff 9%, transparent), transparent 42%), color-mix(in srgb, var(--surface) 14%, transparent);
+    -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--struct) 55%, transparent), inset 0 0 2.2rem color-mix(in srgb, var(--struct) 12%, transparent); }
+  .l3d-wire { fill: none; stroke: var(--struct); stroke-width: 1; }
+  .l3d-wire.back { opacity: 0.16; }
+  .l3d-wire.near { opacity: 0.3; }
+  .l3d-sel { fill: url(#l3d-sel-fill); stroke: color-mix(in srgb, var(--hi) 55%, transparent); stroke-width: 1; }
+  .l3d-sel-stop1 { stop-color: #fff; stop-opacity: 0.16; }
+  .l3d-sel-stop2 { stop-color: var(--hi); stop-opacity: 0.06; }
+  .l3d-card { position: absolute; z-index: 3; right: 0.6rem; top: 0.6rem; width: min(24rem, 38%); max-height: calc(100% - 1.2rem); overflow: auto;
+    padding: 1rem 1.2rem 0.6rem; background: var(--surface); border: 1px solid var(--rule); border-radius: 0.8rem; box-shadow: 0 0.6rem 1.6rem rgba(0, 0, 0, 0.3); }
+  .l3d-card[hidden] { display: none; }
+  .l3d-card h2 { font-size: 1.3rem; line-height: 1.2; margin: 0.3rem 2rem 0.5rem 0; }
+  .l3d-card p { margin: 0 0 0.5rem; }
+  .l3d-desc { font-size: 0.98rem; }
+  .l3d-meta { font-size: 0.75rem; color: var(--muted); display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
+  .l3d-meta .lv-mark { width: 0.7rem; height: 0.7rem; background: var(--lvc, var(--face2)); display: inline-block; }
+  .l3d-close { all: unset; box-sizing: border-box; position: absolute; right: 0.3rem; top: 0.3rem; width: 2.75rem; height: 2.75rem; display: grid; place-items: center;
+    color: var(--fg); font-size: 1.2rem; border-radius: 0.4rem; cursor: pointer; }
+  .l3d-close:focus-visible { outline: 2px solid var(--hi); }
+  .l3d-stage .x3d-pad { z-index: 4; }
+  .l3d-card .l3d-meta:first-of-type { padding-right: 2.4rem; }
+  @media (max-width: 40rem) {
+    .l3d-card { left: 0.5rem; right: 0.5rem; top: auto; bottom: 0.5rem; width: auto; max-height: 55%; }
+    .l3d-card { padding: 0.7rem 0.9rem 0.3rem; }
+    .l3d-card h2 { font-size: 1.15rem; }
+    /* The whole card must fit without scrolling (date and «Leggi» visible): the summary stops at 3 lines; the full
+       text is the article's own subtitle. */
+    .l3d-desc { font-size: 0.92rem; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+    .l3d-stage.carded .x3d-pad { bottom: auto; top: 0.5rem; } /* the card takes the bottom: the view pad moves up */
+    html.l3d .l3d-bar h1 { font-size: 1.15rem; }
+  }
+</style>
+
+<script>
+  import '../../scripts/leggi3d';
+</script>
