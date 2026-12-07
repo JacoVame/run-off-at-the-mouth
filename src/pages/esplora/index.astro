@@ -297,10 +297,24 @@ const legend = (M ? 'altezza = PageRank · colore = gruppo · bordo che vibra = 
           <span class="x3d-hint" aria-live="polite"></span>
         </div>
         <div class="x3d-stage">
-          <svg class="x3d-svg" role="group" aria-label="Mappa 3D: ogni cubo è un articolo. L'elenco equivalente è nei pannelli «Da dove cominciare» e «Relazioni»."></svg>
+          <svg class="x3d-svg" role="group" aria-label="Mappa 3D: ogni cubo è un articolo. L'elenco equivalente è nei pannelli «Da dove cominciare» e «Relazioni». Tasti: Maiuscole più frecce spostano la mappa, Q ed E ruotano, R e F inclinano, più e meno avvicinano e allontanano." aria-keyshortcuts="Shift+ArrowLeft Shift+ArrowRight Shift+ArrowUp Shift+ArrowDown Q E R F + -"></svg>
+          <div class="x3d-pad closed" role="group" aria-label="Comandi della vista">
+            <button type="button" class="x3d-pad-toggle" data-act="pad" aria-expanded="false" aria-label="Comandi della vista: apri"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 3.5h-2v5h5v-2l3.5 3.5-3.5 3.5v-2h-5v5h2L12 22l-3-3.5h2v-5h-5v2L2.5 12 6 8.5v2h5v-5H9z" /></svg></button>
+            <div class="x3d-pad-grid">
+              <button type="button" class="x3d-pbtn" data-cam="rot-" aria-label="Ruota di 15° a sinistra">⟲</button>
+              <button type="button" class="x3d-pbtn" data-cam="up" aria-label="Sposta la mappa in su">▲</button>
+              <button type="button" class="x3d-pbtn" data-cam="rot+" aria-label="Ruota di 15° a destra">⟳</button>
+              <button type="button" class="x3d-pbtn" data-cam="left" aria-label="Sposta la mappa a sinistra">◀</button>
+              <button type="button" class="x3d-pbtn" data-act="pad" aria-label="Chiudi i comandi della vista">×</button>
+              <button type="button" class="x3d-pbtn" data-cam="right" aria-label="Sposta la mappa a destra">▶</button>
+              <button type="button" class="x3d-pbtn" data-cam="tilt-" aria-label="Guarda più dall'alto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l8 8-8 8-8-8z" /></svg></button>
+              <button type="button" class="x3d-pbtn" data-cam="down" aria-label="Sposta la mappa in giù">▼</button>
+              <button type="button" class="x3d-pbtn" data-cam="tilt+" aria-label="Guarda più di lato"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9l10 3-10 3-10-3z" /></svg></button>
+            </div>
+          </div>
           <div class="x3d-levers" role="group" aria-labelledby="x3d-lt">
             <div class="x3d-lhead">
-              <button type="button" class="x3d-grip" aria-label="Sposta il pannello (frecce della tastiera)" title="Trascina per spostare">⠿</button>
+              <button type="button" class="x3d-grip" aria-label="Sposta il pannello: un tocco lo porta all'angolo successivo, oppure frecce della tastiera" title="Trascina, o tocca per cambiare angolo">⠿</button>
               <span id="x3d-lt">Propagazione dell'attenzione</span>
               <button type="button" class="x3d-fold" data-act="levers" aria-expanded="true" aria-label="Chiudi i cursori della propagazione dell'attenzione"><span class="x3d-fold-chev" aria-hidden="true">▾</span><svg class="x3d-fold-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.6" /><circle cx="12" cy="12" r="6" /><circle cx="12" cy="12" r="9.6" /></svg></button>
             </div>
@@ -454,6 +468,21 @@ const legend = (M ? 'altezza = PageRank · colore = gruppo · bordo che vibra = 
   .x3d-levers.closed .x3d-fold { display: grid; width: 100%; height: 100%; min-width: 0; min-height: 0; border-radius: 50%; }
   .x3d-levers.closed .x3d-fold-chev { display: none; }
   .x3d-levers.closed .x3d-fold-icon { display: block; }
+  /* View pad (F4c-49, WCAG 2.2 SC 2.5.7/2.5.1): every gesture has a single-pointer, no-drag alternative. Closed, a 3rem
+     circle like the levers; open, a 3x3 grid of 2.75rem targets in the bottom-right corner of the stage. */
+  .x3d-pad { position: absolute; right: 0.5rem; bottom: 0.5rem; z-index: 2; background: var(--surface); border: 1px solid var(--rule);
+    border-radius: 0.6rem; box-shadow: 0 0.4rem 1.2rem rgba(0, 0, 0, 0.25); padding: 0.25rem; }
+  .x3d-pad-grid { display: grid; grid-template-columns: repeat(3, 2.75rem); grid-auto-rows: 2.75rem; gap: 0.15rem; }
+  .x3d-pad-toggle, .x3d-pbtn { all: unset; box-sizing: border-box; display: grid; place-items: center; min-width: 2.75rem; min-height: 2.75rem;
+    color: var(--fg); font: 0.95rem var(--mono); border-radius: 0.4rem; cursor: pointer; }
+  .x3d-pbtn:hover { background: color-mix(in srgb, var(--link) 14%, transparent); }
+  .x3d-pad-toggle:focus-visible, .x3d-pbtn:focus-visible { outline: 2px solid var(--hi); }
+  .x3d-pad svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
+  .x3d-pad-toggle svg { fill: var(--link); stroke: none; }
+  .x3d-pad-toggle { display: none; }
+  .x3d-pad.closed { width: 3rem; height: 3rem; padding: 0; border-radius: 50%; box-shadow: 0 0.15rem 0.4rem rgba(0, 0, 0, 0.22); }
+  .x3d-pad.closed .x3d-pad-grid { display: none; }
+  .x3d-pad.closed .x3d-pad-toggle { display: grid; width: 100%; height: 100%; border-radius: 50%; }
   .x3d-lbody { display: grid; gap: 0.5rem; }
   .x3d-lbody label { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.1rem 0.5rem; font-size: 0.9rem; }
   .x3d-lbody output { font: 0.8rem var(--mono); }

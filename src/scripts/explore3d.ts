@@ -36,6 +36,7 @@ function init(app: HTMLElement, data: Data) {
   const stage = $('.x3d-stage'), svg = $<SVGSVGElement>('.x3d-svg');
   const leafEl = $('.x3d-leaf'), pnavLabel = $('.x3d-pnav-label');
   const decay = $<HTMLInputElement>('#x-decay'), steps = $<HTMLInputElement>('#x-steps');
+  const pad = $('.x3d-pad');
   const hint = $('.x3d-hint'), resetBtn = $<HTMLButtonElement>('[data-act="reset"]'), pathBtn = $<HTMLButtonElement>('[data-act="path"]');
   const moving = () => root.dataset.motion !== 'off' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
   const narrow = matchMedia('(max-width: 61.24em)');
@@ -165,14 +166,14 @@ function init(app: HTMLElement, data: Data) {
   const legendEl = app.querySelector<HTMLElement>('.x3d-legend');
   const lsrc = $('[data-lsrc]');
   function ui() {
-    resetBtn.hidden = !selected && !pa && userZoom === 1 && !panX && !panY;
+    resetBtn.hidden = !selected && !pa && userZoom === 1 && !panX && !panY && !tiltOff;
     pathBtn.setAttribute('aria-pressed', String(pathMode));
     pathBtn.textContent = 'Cammino: ' + (pathMode ? 'sì' : 'no');
     hint.textContent = pathMode ? (!pa ? 'scegli il cubo di partenza' : !pb ? 'ora il cubo di arrivo' : '') : selected ? '' : 'tocca un cubo';
 
     // The legend steps aside while a cube or a path is chosen (author 2026-12-07): it overlaps cubes once the camera
     // closes in. Faded, not removed, so it stays in the accessibility tree.
-    legendEl?.classList.toggle('away', !!selected || !!pa);
+    legendEl?.classList.toggle('away', !!selected || !!pa || !pad.classList.contains('closed'));
     const src = pathMode ? null : selected ?? start;
     lsrc.textContent = src ? byId.get(src)!.title + (src === start && !selected ? ' (il più recente)' : '') : '—';
   }
@@ -211,10 +212,45 @@ function init(app: HTMLElement, data: Data) {
     else if (a === 'sheet') return sheet(true);
     else if (a === 'sheet-close') return sheet(false);
     else if (a === 'levers') return toggleLevers();
+    else if (a === 'pad') return togglePad();
     else return;
     retarget(a === 'reset' || a === 'path');
     ui();
   });
+  // ---- Single-pointer and keyboard alternatives to the gestures (F4c-49; WCAG 2.2 SC 2.5.7 Dragging Movements and
+  // 2.5.1 Pointer Gestures, retrieved 2026-12-07: a tap or click, not keys alone, must reach what a drag or a pinch
+  // does). Steps: pan 60 px, rotate 15°, tilt 5°; zoom keeps the ×1.25 buttons. The camera tweens like the buttons.
+  const PAN_STEP = 60, ROT_STEP = 15, TILT_STEP = 5;
+  function togglePad(force?: boolean) {
+    const open = force ?? pad.classList.contains('closed');
+    pad.classList.toggle('closed', !open);
+    const t = $<HTMLButtonElement>('.x3d-pad-toggle');
+    t.setAttribute('aria-expanded', String(open));
+    ui();
+    (open ? pad.querySelector<HTMLButtonElement>('[data-cam="up"]')! : t).focus({ preventScroll: true });
+  }
+  function camStep(k: string) {
+    if (k === 'left') panX -= PAN_STEP; else if (k === 'right') panX += PAN_STEP;
+    else if (k === 'up') panY -= PAN_STEP; else if (k === 'down') panY += PAN_STEP;
+    else if (k === 'rot-') rot -= ROT_STEP; else if (k === 'rot+') rot += ROT_STEP;
+    else if (k === 'tilt-') tiltOff = Math.max(TMIN - ISO, tiltOff - TILT_STEP);
+    else if (k === 'tilt+') tiltOff = Math.min(TMAX - ISO, tiltOff + TILT_STEP);
+    else if (k === 'zin') userZoom = Math.min(ZMAX, userZoom * 1.25);
+    else if (k === 'zout') userZoom = Math.max(ZMIN, userZoom / 1.25);
+    else return false;
+    eng.fly(camTarget(), false); camData(); ui();
+    return true;
+  }
+  pad.addEventListener('click', (ev) => { const b = (ev.target as Element).closest<HTMLElement>('[data-cam]'); if (b) camStep(b.dataset.cam!); });
+  // Keys on the map (the stage or a focused cube): Shift+arrows pan (plain arrows move between cubes, X5), Q/E rotate,
+  // R/F tilt, +/- zoom.
+  svg.addEventListener('keydown', (ev) => {
+    if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    const arrows: Record<string, string> = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
+    const keys: Record<string, string> = { q: 'rot-', e: 'rot+', r: 'tilt-', f: 'tilt+', '+': 'zin', '=': 'zin', '-': 'zout' };
+    const k = ev.shiftKey && arrows[ev.key] ? arrows[ev.key] : keys[ev.key.toLowerCase()];
+    if (k && camStep(k)) { ev.preventDefault(); ev.stopPropagation(); }
+  }, true);
   // Continuous zoom towards a stage point (wheel, pinch): the point under the cursor or fingers stays put.
   function zoomAt(z: number, clientX: number, clientY: number) {
     const z0 = userZoom, z1 = Math.min(ZMAX, Math.max(ZMIN, z));
@@ -229,7 +265,7 @@ function init(app: HTMLElement, data: Data) {
   function follow() { eng.jump(camTarget()); camData(); ui(); }
   // Wheel zoom (desktop).
   stage.addEventListener('wheel', (ev) => {
-    if ((ev.target as Element).closest('.x3d-levers')) return;
+    if ((ev.target as Element).closest('.x3d-levers, .x3d-pad')) return;
     ev.preventDefault();
     zoomAt(userZoom * Math.exp(-ev.deltaY * (ev.deltaMode === 1 ? 0.05 : 0.0015)), ev.clientX, ev.clientY);
   }, { passive: false });
@@ -316,10 +352,28 @@ function init(app: HTMLElement, data: Data) {
     ev.preventDefault();
     grip.setPointerCapture(ev.pointerId);
     const b = levers.getBoundingClientRect(), dx = ev.clientX - b.left, dy = ev.clientY - b.top;
-    const move = (e: PointerEvent) => { moved = true; const s = stage.getBoundingClientRect(); placeLevers(e.clientX - s.left - dx, e.clientY - s.top - dy); };
-    const up = () => { grip.removeEventListener('pointermove', move); grip.removeEventListener('pointerup', up); grip.removeEventListener('pointercancel', up); if (moved) { savedL = null; saveLevers(); } };
+    const x0 = ev.clientX, y0 = ev.clientY;
+    let dragged = false;
+    const move = (e: PointerEvent) => {
+      if (!dragged && Math.hypot(e.clientX - x0, e.clientY - y0) < 4) return;
+      dragged = moved = true; const s = stage.getBoundingClientRect(); placeLevers(e.clientX - s.left - dx, e.clientY - s.top - dy);
+    };
+    const up = (e: PointerEvent) => {
+      grip.removeEventListener('pointermove', move); grip.removeEventListener('pointerup', up); grip.removeEventListener('pointercancel', up);
+      if (dragged) { savedL = null; saveLevers(); } else if (e.type === 'pointerup') nextCorner();
+    };
     grip.addEventListener('pointermove', move); grip.addEventListener('pointerup', up); grip.addEventListener('pointercancel', up);
   });
+  // Single-pointer alternative to dragging the panel (F4c-49, SC 2.5.7): a tap or click on the handle moves it to the
+  // next corner of the stage, clockwise from the top left.
+  function nextCorner() {
+    const s = stage.getBoundingClientRect(), b = levers.getBoundingClientRect(), W = s.width - b.width, H = s.height - b.height;
+    const corners = [[8, 8], [W - 8, 8], [W - 8, H - 8], [8, H - 8]];
+    const here = corners.reduce((best, c, i) => (Math.hypot(c[0] - lx, c[1] - ly) < Math.hypot(corners[best][0] - lx, corners[best][1] - ly) ? i : best), 0);
+    const [x, y] = corners[(here + 1) % 4];
+    moved = true; placeLevers(x, y); savedL = null; saveLevers();
+  }
+  grip.addEventListener('click', (ev) => { if (ev.detail === 0) nextCorner(); }); // Enter or Space on the handle
   grip.addEventListener('keydown', (ev) => {
     const d = ({ ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] } as Record<string, number[]>)[ev.key];
     if (!d) return;

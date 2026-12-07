@@ -673,3 +673,63 @@ test('F4c-48 · touch: one finger pans, two fingers twist = rotate, move togethe
   expect(fit.res).toBeLessThan(0.6);
   await ctx.close();
 });
+
+// F4c-49 (WCAG 2.2 SC 2.5.7 and 2.5.1, retrieved 2026-12-07): every gesture has a single-pointer, no-drag alternative,
+// and keys on the map do the same.
+test('F4c-49 · view pad buttons and map keys pan, rotate, tilt and zoom without dragging; tilt stays clamped', async ({ page }) => {
+  await open(page);
+  const pad = page.locator('.x3d-pad');
+  await expect(pad).toHaveClass(/closed/);
+  await page.click('.x3d-pad-toggle');
+  await expect(page.locator('.x3d-pad-toggle')).toHaveAttribute('aria-expanded', 'true');
+  for (const b of await pad.locator('.x3d-pbtn').all()) {
+    const r = (await b.boundingBox())!;
+    expect(Math.min(r.width, r.height)).toBeGreaterThanOrEqual(44); // 2.75rem targets
+    expect(await b.getAttribute('aria-label')).toBeTruthy();
+  }
+  const c0 = await cam(page);
+  const press = async (k: string, n = 1) => { for (let i = 0; i < n; i++) await pad.locator(`[data-cam="${k}"]`).click(); };
+  await press('left'); await press('down');
+  await press('rot+');
+  await press('tilt+', 2);
+  const c1 = await cam(page);
+  console.log('F4c-49 pad:', JSON.stringify(c0), '→', JSON.stringify(c1));
+  expect(c1.pan).toEqual([c0.pan[0] - 60, c0.pan[1] + 60]);
+  expect(c1.az).toBeCloseTo(c0.az + 15, 2);
+  expect(c1.tilt).toBeCloseTo(c0.tilt + 10, 2);
+  await press('tilt+', 10);
+  expect((await cam(page)).tilt).toBe(75);
+  await press('tilt-', 20);
+  expect((await cam(page)).tilt).toBe(25);
+  await pad.locator('.x3d-pbtn[data-act="pad"]').click();
+  await expect(pad).toHaveClass(/closed/);
+  await expect(page.locator('.x3d-pad-toggle')).toBeFocused();
+  // Keys on a focused cube: Shift+arrows pan, Q/E rotate, R/F tilt, +/- zoom; plain arrows still move between cubes.
+  await page.locator('.x-cube').first().focus();
+  const k0 = await cam(page);
+  await page.keyboard.press('Shift+ArrowRight'); await page.keyboard.press('Shift+ArrowUp');
+  await page.keyboard.press('q'); await page.keyboard.press('f'); await page.keyboard.press('+');
+  const k1 = await cam(page);
+  expect(k1.pan).toEqual([k0.pan[0] + 60, k0.pan[1] - 60]);
+  expect(k1.az).toBeCloseTo(k0.az - 15, 2);
+  expect(k1.tilt).toBeCloseTo(k0.tilt + 5, 2);
+  expect(k1.zoom).toBeCloseTo(k0.zoom * 1.25, 3);
+  await expect(page.locator('.x-cube[aria-pressed="true"]')).toHaveCount(0);
+});
+
+test('F4c-49 · the levers panel moves without dragging: a tap on its handle goes to the next corner, and so does Enter', async ({ page }) => {
+  await open(page);
+  const pos = () => page.evaluate(() => { const s = document.querySelector('.x3d-stage')!.getBoundingClientRect(), b = document.querySelector('.x3d-levers')!.getBoundingClientRect(); return [Math.round(b.left - s.left), Math.round(b.top - s.top), Math.round(s.right - b.right), Math.round(s.bottom - b.bottom)]; });
+  const p0 = await pos();
+  expect(p0.slice(0, 2)).toEqual([8, 8]);
+  await page.locator('.x3d-grip').click();
+  const p1 = await pos();
+  expect([p1[1], p1[2]]).toEqual([8, 8]); // top right
+  await page.locator('.x3d-grip').focus(); await page.keyboard.press('Enter');
+  const p2 = await pos();
+  expect([p2[2], p2[3]]).toEqual([8, 8]); // bottom right
+  await page.locator('.x3d-grip').click();
+  const p3 = await pos();
+  expect([p3[0], p3[3]]).toEqual([8, 8]); // bottom left
+  console.log('F4c-49 levers corners:', JSON.stringify([p0, p1, p2, p3]));
+});
