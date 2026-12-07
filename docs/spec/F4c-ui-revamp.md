@@ -118,7 +118,7 @@ Home and Esplora must stay distinct: home is the showcase in time, Esplora is th
 | F4c-41 | On an emulated phone (Pixel 7 profile, CDP CPU throttling ×6) every 3D scene keeps ≥ 45 fps (rAF intervals over 2 s): home camera flight and drift, Esplora camera flight and rest, title cube (author 2026-12-07; «45%» read as 45 fps) | Playwright `fps.spec.ts`, in CI |
 | F4c-42 | Home, article view, ambra: the unselected walls darken to ≥ 1.5:1 against the background (were 1.26) and stay lighter than the selected column's (author 2026-12-07) | Playwright: same check as F4c-38, now on all 3 themes |
 
-## Second revision (author 2026-12-07) — PROPOSED, awaiting author approval
+## Second revision (author 2026-12-07) — APPROVED by the author on 2026-12-07
 Requests after the merge of PR #27, with the author's answers to the follow-up questions. Nothing here is implemented
 before the author approves these criteria. Order = execution order; one PR per block.
 
@@ -134,13 +134,14 @@ Findings behind the requests (measured 2026-12-07 on main 48cb57c):
 
 Superseded decisions (recorded, not deleted): F4c-28 «rotation only with buttons» and F4c-36 «a pinch never rotates»
 give way to free rotation by gesture (G2). F4c-16 «below 6 nodes, equal heights at rest»: with L2 the levers act at
-rest from a start cube, so heights at rest follow the activation; PageRank/group still encode nothing below 6 nodes.
+rest from a start cube (the most recent article), so heights at rest follow the activation; PageRank/group still encode
+nothing below 6 nodes.
 
 ### Block L — Esplora levers and panels
 | # | Criterion | Verification |
 |---|---|---|
 | F4c-43 | Using a lever (pointer, touch, keyboard) never opens the sheet, never turns a page and never selects a cube | Playwright desktop + Pixel 7: sheet state, running animations, selection unchanged after slider input |
-| F4c-44 | The levers always act: cube heights and link width/brightness follow the spreading activation; with no selection it starts from the start cube (highest PageRank, ties by id), marked in the scene | Playwright: heights and link styles change with persistence/steps, with and without a selection, in activation order |
+| F4c-44 | The levers always act: cube heights and link width/brightness follow the spreading activation; with no selection it starts from the start cube (the most recent article, by publication date; author 2026-12-07), marked in the scene | Playwright: heights and link styles change with persistence/steps, with and without a selection, in activation order |
 | F4c-45 | Closed, the levers panel is a circle (diameter ≥ 44 px, ≤ 56 px) with an icon and an accessible name; click/tap/Enter opens it; its position is still remembered (F4c-37) | Playwright: size, role/name, open by mouse/touch/keyboard, axe |
 | F4c-46 | Esplora panels turn with the article curl (same module, 1.0–1.3 s, drag-follow); Movimento off → no animation | Playwright: same WAAPI timing as the reader; the curl code exists once in the source |
 
@@ -257,3 +258,4 @@ Music content; online editing/publishing with an admin account (separate phase: 
 - 2026-12-07: F4c-41 failed on the next head (83b69a1, docs only; run 47767278904): Esplora camera flight 41.2 fps. Root cause in the code, not the runner: 5 local runs of the old build gave 44.6 / 47.0 / 47.1 / 50.1 / 50.6 (one below 45). Profile at CPU ×6: setAttribute on 456 paths 266 ms, path-string building 189 ms, getBoundingClientRect 54 ms (forced layout after the previous frame's writes). Fix: floor pieces bucketed by opacity rounded to 0.02 share one path (64 paths in all), stage/sheet size cached and invalidated by the ResizeObserver and sheet toggles. 5 local runs: 55.5 / 55.5 / 55.5 / 56.5 / 57.5. F4c-14/27 test now counts quads as subpaths and caps the floor at 60 paths. F4c-41 back to NOT-DONE until CI is green on the fix.
 - 2026-12-07: CI green on 1afa821 (run 47768370433, 110 passed): F4c-41 DONE again. Runner FPS at ×6: 59.5 / 59.0 / 55.5 / 60.0 / 60.0 (Esplora flight was 41.2–47.1 before the fix). The refs bot (mode `all`) also rewrote home and essay references the change does not touch: sub-tolerance rendering noise.
 - 2026-12-07: second revision requested by the author after PR #27 (Esplora gestures, levers, panel curl; home on the Esplora engine; Leggi in 3D with the hexagon background). Answers: no roll; levers act on cubes and links, from a start cube when nothing is selected; home keeps the watermark and gets the gestures; four Leggi mock-ups, the fourth (wireframe sphere) proposed by the author. Criteria F4c-43…54 written as PROPOSED, awaiting approval.
+- 2026-12-07: the author approved F4c-43…54. Start cube for the levers with no selection: the most recent article (not the highest PageRank, which below 6 nodes the site itself calls not meaningful).
