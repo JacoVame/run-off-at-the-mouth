@@ -2,7 +2,8 @@ import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { dijkstra, pathTo, spreadActivation, type Adj } from '../../src/lib/graph/algo.ts';
 
-// Esplora 3D stage on the built site (spec F4c-d): F4c-14, 15, 17, 18, 24, 27, 28, 29, 30 and F4c-16 below 6 nodes.
+// Esplora 3D stage on the built site (spec F4c-d): F4c-14, 15, 17, 18, 24, 27, 28, 29, 30 and F4c-16 below 6 nodes;
+// second revision: F4c-43…46.
 // F4c-16 at 6+ nodes runs on the dev fixture (esplora-fixture.spec.ts).
 const THEMES = ['neon-viola', 'neon-corallo', 'ambra'] as const;
 
@@ -41,7 +42,7 @@ async function clickCube(page: Page, id: string) {
   expect(pt, `no visible point on ${id}`).not.toBeNull();
   await page.mouse.click(pt![0], pt![1]);
 }
-type MapData = { nodes: { id: string }[]; edges: { a: string; b: string; distance: number; derived: boolean }[]; spread: { threshold: number } };
+type MapData = { nodes: { id: string; publishedAt: number | null }[]; edges: { a: string; b: string; distance: number; derived: boolean }[]; spread: { threshold: number } };
 const mapData = (page: Page) => page.evaluate(() => JSON.parse(document.getElementById('map-data')!.textContent!)) as Promise<MapData>;
 const adjOf = (d: MapData): Adj => {
   const adj: Adj = new Map(d.nodes.map((n) => [n.id, []]));
@@ -90,7 +91,7 @@ test('F4c-15 · click: the view flies to the cube; heights follow spreading acti
   const src = 'p:lo-stesso-fiume';
   const z0 = await page.locator('.x3d-stage').getAttribute('data-zoom');
   await clickCube(page, src);
-  await expect(page.locator(`.x-cube[data-id="${src}"]`)).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator(`.x-key[data-id="${src}"]`)).toHaveAttribute('aria-pressed', 'true');
   const act = spreadActivation(adj, [src], { decay: 0.6, steps: 3, threshold: d.spread.threshold });
   for (const n of d.nodes) if (!act.has(n.id)) act.set(n.id, 0);
   const h = await heights(page);
@@ -113,12 +114,18 @@ test('F4c-15 · click: the view flies to the cube; heights follow spreading acti
   await expect(page.locator('.x3d-pane').first()).toContainText(`${want.length - 1} passi`);
 });
 
-test('F4c-16 · below 6 nodes: no metric encoding (equal heights, one top colour, no bridge)', async ({ page }) => {
+// The most recent article: where the levers start when nothing is selected (F4c-44).
+const startOf = (d: MapData) => d.nodes.filter((n) => n.publishedAt != null).sort((a, b) => b.publishedAt! - a.publishedAt! || (a.id < b.id ? -1 : 1))[0].id;
+
+// F4c-16 «equal heights at rest» was superseded on 2026-12-07 (F4c-44): below 6 nodes the heights at rest follow the
+// levers' activation from the most recent article. Still no metric encoding: one top colour, no bridge.
+test('F4c-16/44 · below 6 nodes: no metric encoding; heights at rest follow the activation from the most recent article', async ({ page }) => {
   await open(page);
   const d = await mapData(page);
   test.skip(d.nodes.length >= 6, 'site has 6+ nodes: covered by the fixture test');
-  const h = Object.values(await heights(page));
-  expect(new Set(h).size).toBe(1);
+  const src = startOf(d);
+  expectMonotonic(spreadActivation(adjOf(d), [src], { decay: 0.6, steps: 3, threshold: d.spread.threshold }), await heights(page));
+  await expect(page.locator(`.x-cube[data-id="${src}"]`)).toHaveClass(/origin/);
   const tops = await page.$$eval('.x-top', (els) => [...new Set(els.map((e) => getComputedStyle(e).fill))]);
   expect(tops.length).toBe(1);
   await expect(page.locator('.x-bridge')).toHaveCount(0);
@@ -140,29 +147,100 @@ test('F4c-24 · persistence and steps change the heights as spreading activation
   }
 });
 
-test('F4c-17 · no page scroll; panels turn like the reader', async ({ page }) => {
+const curlAnim = `document.getAnimations().find((a) => a.effect.target?.classList?.contains('reader-curl'))`;
+test('F4c-17/46 · no page scroll; panels turn with the reader\'s curl', async ({ page }) => {
   await open(page, { motion: 'on' });
   const s = await page.evaluate(() => ({ sh: document.documentElement.scrollHeight, ih: innerHeight, sw: document.documentElement.scrollWidth, iw: innerWidth }));
   expect(s.sh).toBe(s.ih);
   expect(s.sw).toBe(s.iw);
   await page.click('[data-act="pnext"]');
-  const turn = await page.evaluate(() => document.querySelector('.x3d-leaf')!.getAnimations().map((a) => (a.effect as KeyframeEffect).getKeyframes()[0].transform));
-  expect(turn.join()).toContain('rotateY');
+  await page.waitForFunction(`!!(${curlAnim})`);
+  const t = await page.evaluate(`(() => { const a = ${curlAnim}, tm = a.effect.getTiming(), o = document.querySelector('.reader-curl'),
+    leaf = o.querySelector('.reader-leaf'), box = document.querySelector('.x3d-leaf').getBoundingClientRect(), r = o.getBoundingClientRect();
+    return { dur: Number(tm.duration), easing: tm.easing, back: !!o.querySelector('.rc-paper'), clip: getComputedStyle(leaf).clipPath,
+      leaf: leaf.classList.contains('x3d-leaf'), ids: leaf.querySelectorAll('[id]').length, over: Math.abs(r.left - box.left) + Math.abs(r.top - box.top) + Math.abs(r.width - box.width) }; })()`) as
+    { dur: number; easing: string; back: boolean; clip: string; leaf: boolean; ids: number; over: number };
+  console.log('F4c-46 Esplora curl:', JSON.stringify(t));
+  expect(t.dur).toBeGreaterThanOrEqual(1000);
+  expect(t.dur).toBeLessThanOrEqual(1300);
+  expect(t.easing).not.toBe('linear');
+  expect(t.back).toBe(true);
+  expect(t.clip).toContain('polygon');
+  expect(t.leaf).toBe(true); // the leaf is a copy of the panel
+  expect(t.ids).toBe(0); // the copy duplicates no id
+  expect(t.over).toBeLessThan(2); // and lies exactly over it
   await expect(page.locator('.x3d-pnav-label')).toContainText('Da dove cominciare · 2/');
-  // Movimento off finishes the turn at once (WAAPI is not stopped by the CSS rule).
+  await page.waitForFunction(() => !document.querySelector('.reader-curl'));
+  // Back: the previous panel uncurls onto the current one.
+  await page.click('[data-act="pprev"]');
+  await page.waitForFunction(() => !!document.querySelector('.reader-curl'));
+  await expect(page.locator('.x3d-pnav-label')).toContainText('Da dove cominciare · 2/'); // still showing until the turn lands
+  await page.waitForFunction(() => !document.querySelector('.reader-curl'));
+  await expect(page.locator('.x3d-pnav-label')).toContainText('Cubo · 1/');
+  // Movimento off ends a turn at once, on the target panel.
   await page.click('[data-act="pnext"]');
+  await page.waitForFunction(() => !!document.querySelector('.reader-curl'));
   await page.evaluate(() => { document.documentElement.dataset.motion = 'off'; });
-  await expect.poll(() => page.evaluate(() => document.querySelector('.x3d-leaf')!.getAnimations().filter((a) => a.playState === 'running').length), { timeout: 300 }).toBe(0);
+  await page.waitForFunction(() => !document.querySelector('.reader-curl'), undefined, { timeout: 300 });
+  await expect(page.locator('.x3d-pnav-label')).toContainText('Da dove cominciare · 2/');
+  // With motion off a turn is instant: no curl at all.
+  await page.click('[data-act="pnext"]');
+  expect(await page.locator('.reader-curl').count()).toBe(0);
+  await expect(page.locator('.x3d-pnav-label')).toContainText('Relazioni · 3/');
   // The server-rendered order table is now in the panel (moved, not copied).
   await expect(page.locator('.x3d-pane[data-pane-src="order"] table')).toHaveCount(1);
   await expect(page.locator('.explore table')).toHaveCount(0);
+});
+
+test('F4c-46 · a sideways drag on the panel takes the page; release past half turns it, a short drag returns it', async ({ page }) => {
+  await open(page, { motion: 'on' });
+  const r = (await page.locator('.x3d-leaf').boundingBox())!;
+  const y = r.y + r.height * 0.7, x0 = r.x + r.width - 8;
+  // Short, slow drag: the fold follows, then the page falls back.
+  await page.mouse.move(x0, y);
+  await page.mouse.down();
+  await page.mouse.move(x0 - r.width * 0.25, y, { steps: 8 });
+  const q1 = await page.evaluate(() => Number(document.querySelector<HTMLElement>('.reader-curl')?.dataset.q));
+  await page.waitForTimeout(150); // hold still: no flick
+  await page.mouse.up();
+  await page.waitForFunction(() => !document.querySelector('.reader-curl'));
+  await expect(page.locator('.x3d-pnav-label')).toContainText('Cubo · 1/');
+  // Long drag: the page turns.
+  await page.mouse.move(x0, y);
+  await page.mouse.down();
+  await page.mouse.move(x0 - r.width * 0.75, y, { steps: 10 });
+  const q2 = await page.evaluate(() => Number(document.querySelector<HTMLElement>('.reader-curl')?.dataset.q));
+  await page.waitForTimeout(150);
+  await page.mouse.up();
+  await page.waitForFunction(() => !document.querySelector('.reader-curl'));
+  console.log('F4c-46 drag q at 25% / 75% of the width:', q1, q2);
+  expect(q1).toBeGreaterThan(0.15);
+  expect(q1).toBeLessThan(0.35);
+  expect(q2).toBeGreaterThan(0.65);
+  await expect(page.locator('.x3d-pnav-label')).toContainText('Da dove cominciare · 2/');
+  // A drag from the middle of the text selects it: no page taken.
+  await page.mouse.move(r.x + r.width / 2, y);
+  await page.mouse.down();
+  await page.mouse.move(r.x + r.width / 2 - 120, y, { steps: 6 });
+  expect(await page.locator('.reader-curl').count()).toBe(0);
+  await page.mouse.up();
+});
+
+test('F4c-46 · the curl code exists once in the source, shared by the reader and Esplora', async () => {
+  const { readFileSync, readdirSync } = await import('node:fs');
+  const { join } = await import('node:path');
+  const files = (readdirSync('src', { recursive: true }) as string[]).filter((f) => /\.(ts|astro|js|mjs)$/.test(f)).map((f) => join('src', f));
+  const defs = files.filter((f) => /function curlDraw\b/.test(readFileSync(f, 'utf8')));
+  expect(defs).toEqual([join('src', 'scripts', 'curl.ts')]);
+  const users = files.filter((f) => /from '[./]+(scripts\/)?curl'/.test(readFileSync(f, 'utf8'))).sort();
+  expect(users).toEqual([join('src', 'pages', 'p', '[...slug].astro'), join('src', 'scripts', 'explore3d.ts')].sort());
 });
 
 test('F4c-18 · equivalent list in the DOM; arrow keys move to neighbours; no axe violations', async ({ page }) => {
   await open(page);
   const d = await mapData(page);
   await expect(page.locator('.x3d-equiv li')).toHaveCount(d.nodes.length);
-  const first = page.locator('.x-cube').first();
+  const first = page.locator('.x-key').first();
   await first.focus();
   const id0 = await first.getAttribute('data-id');
   const seen = new Set([id0]);
@@ -173,12 +251,12 @@ test('F4c-18 · equivalent list in the DOM; arrow keys move to neighbours; no ax
   seen.delete(null);
   expect(seen.size).toBeGreaterThan(1); // focus moved across cubes
   await page.keyboard.press('Enter');
-  await expect(page.locator('.x-cube[aria-pressed="true"]')).toHaveCount(1);
+  await expect(page.locator('.x-key[aria-pressed="true"]')).toHaveCount(1);
   const axe = await new AxeBuilder({ page }).include('[data-x3d]').analyze();
   expect(axe.violations.map((v) => v.id)).toEqual([]);
 });
 
-test('F4c-28 · rotation only by buttons; zoom by buttons and wheel, clamped', async ({ page }) => {
+test('F4c-28/48 · buttons rotate by 90°; a left drag pans, never rotates; zoom by buttons and wheel, clamped', async ({ page }) => {
   await open(page);
   const stage = page.locator('.x3d-stage');
   const az = async () => Number(await stage.getAttribute('data-az'));
@@ -189,7 +267,7 @@ test('F4c-28 · rotation only by buttons; zoom by buttons and wheel, clamped', a
   await page.click('[data-act="rotl"]');
   await page.click('[data-act="rotl"]');
   expect(await az()).toBe(a0 - 90);
-  // Dragging on the stage does not rotate.
+  // Dragging on the stage pans, it does not rotate (F4c-48).
   const r = (await stage.boundingBox())!;
   await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
   await page.mouse.down(); await page.mouse.move(r.x + r.width / 2 + 200, r.y + r.height / 2, { steps: 5 }); await page.mouse.up();
@@ -199,7 +277,10 @@ test('F4c-28 · rotation only by buttons; zoom by buttons and wheel, clamped', a
   expect(await zoom()).toBeCloseTo(z0 * 1.25, 3);
   await page.click('[data-act="zout"]');
   expect(await zoom()).toBeCloseTo(z0, 3);
-  await page.mouse.move(r.x + r.width * 0.3, r.y + r.height * 0.4);
+  // Wheel over the floor, below the levers panel (the wheel is ignored over it; with the «Parte da» line, F4c-44, the
+  // panel reaches 40% of the stage height on the runner).
+  await page.mouse.move(r.x + r.width * 0.55, r.y + r.height * 0.75);
+  expect(await page.evaluate(([x, y]) => !document.elementFromPoint(x, y)?.closest('.x3d-levers'), [r.x + r.width * 0.55, r.y + r.height * 0.75])).toBe(true);
   await page.mouse.wheel(0, -400);
   await page.waitForTimeout(100);
   expect(await zoom()).toBeGreaterThan(z0);
@@ -314,7 +395,7 @@ test('F4c-36 · pinch: two fingers zoom towards their midpoint, within the butto
   await pinch(300, 20);
   expect(await zoom()).toBeCloseTo(0.55, 2);
   // No cube was selected by the pinches, and the view did not rotate.
-  await expect(page.locator('.x-cube[aria-pressed="true"]')).toHaveCount(0);
+  await expect(page.locator('.x-key[aria-pressed="true"]')).toHaveCount(0);
   expect(await page.locator('.x3d-stage').getAttribute('data-az')).toBe(az0);
   // The page itself is not zoomed by the browser (the stage handles the gesture).
   expect(await page.evaluate(() => visualViewport!.scale)).toBe(1);
@@ -361,7 +442,7 @@ for (const [w, h] of [[390, 844], [360, 640], [768, 1024]] as const) {
   test(`F4c-39 · phone sheet covers at most half the stage; the chosen cube stays visible · ${w}×${h}`, async ({ page }) => {
     await open(page, { w, h });
     const id = (await mapData(page)).nodes[0].id;
-    await page.locator(`.x-cube[data-id="${id}"]`).focus();
+    await page.locator(`.x-key[data-id="${id}"]`).focus();
     await page.keyboard.press('Enter');
     await expect(page.locator('.x3d-panels')).toBeVisible();
     await settle(page);
@@ -399,4 +480,290 @@ test('F4c-40 · the legend fades out during a selection and comes back with the 
   await expect.poll(opacity).toBe(0);
   await page.locator('[data-act="path"]').click();
   await expect.poll(opacity).toBe(1);
+});
+
+// F4c-43 (author 2026-12-07): a lever never opens the sheet, never turns a page, never selects a cube.
+for (const [label, w, h] of [['desktop', 1280, 800], ['phone', 412, 915]] as const) {
+  test(`F4c-43 · using a lever changes nothing but the activation · ${label}`, async ({ page }) => {
+    await open(page, { w, h, motion: 'on' });
+    if (label === 'phone') await page.locator('[data-act="levers"]').click();
+    const state = () => page.evaluate(() => ({ sheet: !document.querySelector<HTMLElement>('.x3d-panels')!.hidden,
+      pressed: document.querySelectorAll('.x-key[aria-pressed="true"]').length,
+      turning: document.getAnimations().filter((a) => (a.effect as KeyframeEffect | null)?.target?.closest?.('.x3d-leaf')).length }));
+    const before = await state();
+    const s = page.locator('#x-decay'); const bb = (await s.boundingBox())!;
+    await page.mouse.click(bb.x + bb.width * 0.2, bb.y + bb.height / 2);   // pointer
+    await s.focus(); await page.keyboard.press('ArrowRight');               // keyboard
+    await page.locator('#x-steps').fill('5');
+    await page.waitForTimeout(100);
+    const after = await state();
+    console.log(`F4c-43 ${label}`, JSON.stringify(before), '→', JSON.stringify(after));
+    expect(after.sheet).toBe(before.sheet);
+    expect(after.pressed).toBe(0);
+    expect(after.turning).toBe(0);
+  });
+}
+
+// F4c-44: the levers always act. No selection: from the most recent article, on heights (below 6 nodes) and on links.
+test('F4c-44 · with no selection the levers move heights and links, from the most recent article', async ({ page }) => {
+  await open(page);
+  const d = await mapData(page);
+  const src = startOf(d);
+  await expect(page.locator('[data-lsrc]')).toContainText('(il più recente)');
+  const links = () => page.$$eval('.x-link', (els) => els.map((e) => Number((e as SVGElement).style.getPropertyValue('--la'))));
+  const read = async () => ({ h: await heights(page), la: await links() });
+  const r1 = await read();
+  await page.locator('#x-decay').fill('0.2'); await page.locator('#x-steps').fill('1');
+  await settle(page);
+  const r2 = await read();
+  console.log('F4c-44 heights', JSON.stringify(r1.h), '→', JSON.stringify(r2.h), 'links', r1.la.join(','), '→', r2.la.join(','));
+  expect(r2.la).not.toEqual(r1.la);
+  if (d.nodes.length < 6) {
+    expect(r2.h).not.toEqual(r1.h);
+    expectMonotonic(spreadActivation(adjOf(d), [src], { decay: 0.2, steps: 1, threshold: d.spread.threshold }), r2.h);
+  }
+  // Authored links stay wider and brighter than tag links whatever the activation.
+  const w = await page.evaluate(() => {
+    const m = (s: string) => [...document.querySelectorAll(s)].map((e) => parseFloat(getComputedStyle(e).strokeWidth));
+    return { authoredMin: Math.min(...m('.x-link.authored .x-stroke')), tagMax: Math.max(...m('.x-link.tag .x-stroke')) };
+  });
+  if (Number.isFinite(w.authoredMin) && Number.isFinite(w.tagMax)) expect(w.authoredMin).toBeGreaterThan(w.tagMax);
+});
+
+// F4c-45: closed, the levers panel is a circle with an icon; one press opens it.
+test('F4c-45 · the closed levers panel is a circle that opens with mouse, touch and keyboard', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 412, height: 915 }, hasTouch: true });
+  const page = await ctx.newPage();
+  await page.addInitScript(() => { try { localStorage.setItem('motion', 'off'); } catch {} });
+  await page.goto('/esplora/', { waitUntil: 'networkidle' });
+  await page.waitForSelector('[data-x3d][data-ready]');
+  const lev = page.locator('.x3d-levers'), fold = page.locator('[data-act="levers"]');
+  const box = async () => { const b = (await lev.boundingBox())!; const r = await lev.evaluate((e) => getComputedStyle(e).borderRadius); return { w: b.width, h: b.height, r }; };
+  await expect(lev).toHaveClass(/closed/);
+  const c = await box();
+  console.log('F4c-45 closed', JSON.stringify(c));
+  expect(c.w).toBeGreaterThanOrEqual(44); expect(c.w).toBeLessThanOrEqual(56); expect(Math.abs(c.w - c.h)).toBeLessThanOrEqual(1);
+  await expect(page.locator('.x3d-fold-icon')).toBeVisible();
+  await expect(fold).toHaveAccessibleName(/Propagazione dell'attenzione/);
+  await fold.tap();
+  await expect(lev).not.toHaveClass(/closed/); await expect(page.locator('#x-decay')).toBeVisible();
+  await fold.click(); await expect(lev).toHaveClass(/closed/);
+  await fold.focus(); await page.keyboard.press('Enter'); await expect(lev).not.toHaveClass(/closed/);
+  const axe = await new AxeBuilder({ page }).include('.x3d-levers').analyze();
+  expect(axe.violations).toEqual([]);
+  await ctx.close();
+});
+
+// F4c-48 (author 2026-12-07): gestures. Supersedes F4c-28 «rotation only by buttons» and F4c-36 «a pinch never rotates».
+const cam = (page: Page) => page.locator('.x3d-stage').evaluate((s: HTMLElement) => ({
+  az: Number(s.dataset.az), tilt: Number(s.dataset.tilt), zoom: Number(s.dataset.zoom), pan: s.dataset.pan!.split(' ').map(Number),
+}));
+// A stage point on the floor with no cube and no panel over it.
+async function emptyPoint(page: Page, from = 0.85) {
+  return page.evaluate((from) => {
+    const r = document.querySelector('.x3d-stage')!.getBoundingClientRect();
+    for (let fy = from; fy > 0.2; fy -= 0.05) for (let fx = 0.5; fx < 0.9; fx += 0.05) {
+      const x = r.left + r.width * fx, y = r.top + r.height * fy, el = document.elementFromPoint(x, y);
+      if (el?.closest('.x3d-svg') && !el.closest('.x-cube')) return { x, y };
+    }
+    throw new Error('no empty point');
+  }, from);
+}
+
+test('F4c-48 · mouse: left drag pans, middle drag rotates and tilts (clamped); a drag never selects, a click does', async ({ page }) => {
+  await open(page);
+  const c0 = await cam(page);
+  const p = await emptyPoint(page);
+  // Left drag on empty space: pan only.
+  await page.mouse.move(p.x, p.y); await page.mouse.down();
+  await page.mouse.move(p.x - 120, p.y - 40, { steps: 8 }); await page.mouse.up();
+  const c1 = await cam(page);
+  console.log('F4c-48 left drag:', JSON.stringify(c0), '→', JSON.stringify(c1));
+  expect(c1.pan[0] - c0.pan[0]).toBeCloseTo(-120, 0);
+  expect(c1.pan[1] - c0.pan[1]).toBeCloseTo(-40, 0);
+  expect([c1.az, c1.tilt, c1.zoom]).toEqual([c0.az, c0.tilt, c0.zoom]);
+  // Middle drag: rotate (horizontal) and tilt (vertical).
+  const q = await emptyPoint(page);
+  await page.mouse.move(q.x, q.y); await page.mouse.down({ button: 'middle' });
+  await page.mouse.move(q.x + 100, q.y + 40, { steps: 8 }); await page.mouse.up({ button: 'middle' });
+  const c2 = await cam(page);
+  expect(c2.az).toBeCloseTo(c1.az - 35, 0);
+  expect(c2.tilt).toBeCloseTo(c1.tilt + 10, 0);
+  expect(c2.pan).toEqual(c1.pan);
+  // A drag that starts on a cube pans and selects nothing.
+  const pt = await page.evaluate(() => { const b = document.querySelector('.x-cube .x-top')!.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; });
+  await page.mouse.move(pt.x, pt.y); await page.mouse.down(); await page.mouse.move(pt.x + 60, pt.y + 30, { steps: 6 }); await page.mouse.up();
+  await expect(page.locator('.x-key[aria-pressed="true"]')).toHaveCount(0);
+  // A plain click still selects.
+  const id = await page.locator('.x-cube').first().getAttribute('data-id');
+  await clickCube(page, id!);
+  await expect(page.locator(`.x-key[data-id="${id}"]`)).toHaveAttribute('aria-pressed', 'true');
+  // Tilt is clamped both ways (the floor stays seen from above): five 80 px middle drags each way = ±100°, with every
+  // drag kept on screen.
+  const lim: number[] = [];
+  for (const dy of [80, -80]) {
+    for (let i = 0; i < 5; i++) {
+      const r = await emptyPoint(page, dy > 0 ? 0.5 : 0.85);
+      await page.mouse.move(r.x, r.y); await page.mouse.down({ button: 'middle' });
+      await page.mouse.move(r.x, r.y + dy, { steps: 6 }); await page.mouse.up({ button: 'middle' });
+    }
+    lim.push((await cam(page)).tilt);
+  }
+  console.log('F4c-48 tilt after clamping drags:', lim);
+  expect(lim).toEqual([75, 25]);
+});
+
+test('F4c-48 · touch: one finger pans, two fingers twist = rotate, move together = tilt; no roll; a drag is not a tap', async ({ browser }) => {
+  const ctx = await browser.newContext({ baseURL: 'http://localhost:4329', hasTouch: true, viewport: { width: 412, height: 915 } });
+  const page = await ctx.newPage();
+  await open(page, { w: 412, h: 915 });
+  const cdp = await ctx.newCDPSession(page);
+  const touch = async (frames: { x: number; y: number }[][]) => {
+    const tp = (f: { x: number; y: number }[]) => f.map((p, i) => ({ ...p, id: i + 1 }));
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: tp(frames[0]) });
+    for (const f of frames.slice(1)) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: tp(f) });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  };
+  const steps = (n: number, f: (k: number) => { x: number; y: number }[]) => Array.from({ length: n + 1 }, (_, i) => f(i / n));
+  const c0 = await cam(page);
+  // One finger, starting on a cube: pan, no selection.
+  const pt = await page.evaluate(() => { const b = document.querySelector('.x-cube .x-top')!.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; });
+  await touch(steps(8, (k) => [{ x: pt.x - 80 * k, y: pt.y + 30 * k }]));
+  const c1 = await cam(page);
+  expect(c1.pan[0] - c0.pan[0]).toBeCloseTo(-80, 0);
+  expect(c1.pan[1] - c0.pan[1]).toBeCloseTo(30, 0);
+  expect(c1.az).toBe(c0.az);
+  await expect(page.locator('.x-key[aria-pressed="true"]')).toHaveCount(0);
+  // Two fingers twist 30° around their midpoint (distance constant): rotation only.
+  const st = (await page.locator('.x3d-stage').boundingBox())!;
+  const mx = st.x + st.width / 2, my = st.y + st.height * 0.45, R = 70;
+  await touch(steps(10, (k) => { const a = (k * 30 * Math.PI) / 180; return [{ x: mx - R * Math.cos(a), y: my - R * Math.sin(a) }, { x: mx + R * Math.cos(a), y: my + R * Math.sin(a) }]; }));
+  const c2 = await cam(page);
+  expect(c2.az).toBeCloseTo(c1.az - 30, 0);
+  expect(c2.zoom).toBeCloseTo(c1.zoom, 3);
+  expect(c2.tilt).toBeCloseTo(c1.tilt, 3);
+  // Two fingers move down together by 40 px: tilt only.
+  await touch(steps(8, (k) => [{ x: mx - R, y: my + 40 * k }, { x: mx + R, y: my + 40 * k }]));
+  const c3 = await cam(page);
+  console.log('F4c-48 touch:', JSON.stringify([c0, c1, c2, c3]));
+  expect(c3.tilt).toBeCloseTo(c2.tilt + 10, 0);
+  expect(c3.az).toBeCloseTo(c2.az, 3);
+  expect(c3.zoom).toBeCloseTo(c2.zoom, 3);
+  await expect(page.locator('.x-key[aria-pressed="true"]')).toHaveCount(0);
+  // No roll: with perspective, vertical cube edges lean in proportion to their distance from the vertical line through
+  // the camera focus, and are vertical on that line. A roll would move the zero-lean line away from it (or tilt it).
+  const fit = await page.evaluate(() => {
+    const pts: [number, number][] = [];
+    document.querySelectorAll<SVGGElement>('.x-cube').forEach((g) => g.querySelectorAll<SVGPathElement>('.x-side').forEach((s) => {
+      if (s.style.display === 'none') return;
+      const v = s.getAttribute('d')!.replace(/[MZ]/g, '').split('L').map((t) => t.trim().split(' ').map(Number));
+      for (let i = 0; i < 4; i++) {
+        const a = v[i], c = v[(i + 1) % 4], dx = c[0] - a[0], dy = c[1] - a[1];
+        if (Math.abs(dy) > Math.abs(dx) * 3) { const ang = (Math.atan2(dx, dy) * 180) / Math.PI; pts.push([(a[0] + c[0]) / 2, ang > 90 ? ang - 180 : ang < -90 ? ang + 180 : ang]); }
+      }
+    }));
+    const n = pts.length, mx = pts.reduce((t, p) => t + p[0], 0) / n, my = pts.reduce((t, p) => t + p[1], 0) / n;
+    const k = pts.reduce((t, p) => t + (p[0] - mx) * (p[1] - my), 0) / pts.reduce((t, p) => t + (p[0] - mx) ** 2, 0);
+    const res = Math.max(...pts.map((p) => Math.abs(p[1] - (my + k * (p[0] - mx)))));
+    return { n, zero: mx - my / k, res, w: (document.querySelector('.x3d-svg') as SVGSVGElement).viewBox.baseVal.width };
+  });
+  console.log('F4c-48 no roll:', JSON.stringify(fit), 'focus x', fit.w / 2 + c3.pan[0]);
+  expect(fit.n).toBeGreaterThan(10);
+  expect(Math.abs(fit.zero - (fit.w / 2 + c3.pan[0]))).toBeLessThan(20);
+  expect(fit.res).toBeLessThan(0.6);
+  await ctx.close();
+});
+
+// F4c-49 (WCAG 2.2 SC 2.5.7 and 2.5.1, retrieved 2026-12-07): every gesture has a single-pointer, no-drag alternative,
+// and keys on the map do the same.
+test('F4c-49 · view pad buttons and map keys pan, rotate, tilt and zoom without dragging; tilt stays clamped', async ({ page }) => {
+  await open(page);
+  const pad = page.locator('.x3d-pad');
+  await expect(pad).toHaveClass(/closed/);
+  await page.click('.x3d-pad-toggle');
+  await expect(page.locator('.x3d-pad-toggle')).toHaveAttribute('aria-expanded', 'true');
+  for (const b of await pad.locator('.x3d-pbtn').all()) {
+    const r = (await b.boundingBox())!;
+    expect(Math.min(r.width, r.height)).toBeGreaterThanOrEqual(44); // 2.75rem targets
+    expect(await b.getAttribute('aria-label')).toBeTruthy();
+  }
+  const c0 = await cam(page);
+  const press = async (k: string, n = 1) => { for (let i = 0; i < n; i++) await pad.locator(`[data-cam="${k}"]`).click(); };
+  await press('left'); await press('down');
+  await press('rot+');
+  await press('tilt+', 2);
+  const c1 = await cam(page);
+  console.log('F4c-49 pad:', JSON.stringify(c0), '→', JSON.stringify(c1));
+  expect(c1.pan).toEqual([c0.pan[0] - 60, c0.pan[1] + 60]);
+  expect(c1.az).toBeCloseTo(c0.az + 15, 2);
+  expect(c1.tilt).toBeCloseTo(c0.tilt + 10, 2);
+  await press('tilt+', 10);
+  expect((await cam(page)).tilt).toBe(75);
+  await press('tilt-', 20);
+  expect((await cam(page)).tilt).toBe(25);
+  await pad.locator('.x3d-pbtn[data-act="pad"]').click();
+  await expect(pad).toHaveClass(/closed/);
+  await expect(page.locator('.x3d-pad-toggle')).toBeFocused();
+  // Keys on a focused cube: Shift+arrows pan, Q/E rotate, R/F tilt, +/- zoom; plain arrows still move between cubes.
+  await page.locator('.x-key').first().focus();
+  const k0 = await cam(page);
+  await page.keyboard.press('Shift+ArrowRight'); await page.keyboard.press('Shift+ArrowUp');
+  await page.keyboard.press('q'); await page.keyboard.press('f'); await page.keyboard.press('+');
+  const k1 = await cam(page);
+  expect(k1.pan).toEqual([k0.pan[0] + 60, k0.pan[1] - 60]);
+  expect(k1.az).toBeCloseTo(k0.az - 15, 2);
+  expect(k1.tilt).toBeCloseTo(k0.tilt + 5, 2);
+  expect(k1.zoom).toBeCloseTo(k0.zoom * 1.25, 3);
+  await expect(page.locator('.x-key[aria-pressed="true"]')).toHaveCount(0);
+});
+
+test('F4c-49 · the levers panel moves without dragging: a tap on its handle goes to the next corner, and so does Enter', async ({ page }) => {
+  await open(page);
+  const pos = () => page.evaluate(() => { const s = document.querySelector('.x3d-stage')!.getBoundingClientRect(), b = document.querySelector('.x3d-levers')!.getBoundingClientRect(); return [Math.round(b.left - s.left), Math.round(b.top - s.top), Math.round(s.right - b.right), Math.round(s.bottom - b.bottom)]; });
+  const p0 = await pos();
+  expect(p0.slice(0, 2)).toEqual([8, 8]);
+  await page.locator('.x3d-grip').click();
+  const p1 = await pos();
+  expect([p1[1], p1[2]]).toEqual([8, 8]); // top right
+  await page.locator('.x3d-grip').focus(); await page.keyboard.press('Enter');
+  const p2 = await pos();
+  expect([p2[2], p2[3]]).toEqual([8, 8]); // bottom right
+  await page.locator('.x3d-grip').click();
+  const p3 = await pos();
+  expect([p3[0], p3[3]]).toEqual([8, 8]); // bottom left
+  console.log('F4c-49 levers corners:', JSON.stringify([p0, p1, p2, p3]));
+});
+
+// F4c-55 (author 2026-12-07): the Tab order of the cubes is fixed (articles newest first, then concepts), whatever the
+// camera does; the painted cube under the focused button shows the focus.
+test('F4c-55 · Tab order of the cubes is fixed after a rotation; the focus ring shows on the painted cube', async ({ page }) => {
+  await open(page);
+  const d = await mapData(page);
+  const tabRun = async () => {
+    await page.locator('.x-key').first().focus();
+    const ids: string[] = [];
+    for (let i = 0; i < d.nodes.length; i++) {
+      ids.push(await page.evaluate(() => { const a = document.activeElement as HTMLElement; return a.classList.contains('x-key') && document.querySelector(`.x-cube[data-id="${a.dataset.id}"]`)!.classList.contains('kfocus') ? a.dataset.id! : 'other'; }));
+      await page.keyboard.press('Tab');
+    }
+    return ids;
+  };
+  const before = await tabRun();
+  expect(before).not.toContain('other');
+  // The ring is drawn even on the start cube, whose dashed marker would otherwise win.
+  await page.locator('.x-key').first().focus();
+  const ring = await page.evaluate(() => { const id = (document.activeElement as HTMLElement).dataset.id; const t = getComputedStyle(document.querySelector(`.x-cube[data-id="${id}"] .x-top`)!); return { w: t.strokeWidth, dash: t.strokeDasharray, origin: document.querySelector(`.x-cube[data-id="${id}"]`)!.classList.contains('origin') }; });
+  expect(ring).toEqual({ w: '3px', dash: 'none', origin: true });
+  const posts = d.nodes.filter((n: { publishedAt: number | null }) => n.publishedAt != null).sort((a: { publishedAt: number }, b: { publishedAt: number }) => b.publishedAt - a.publishedAt).map((n: { id: string }) => n.id);
+  expect(before.slice(0, posts.length)).toEqual(posts);
+  const paint0 = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.x-cubes .x-cube')].map((g) => g.dataset.id).join());
+  await page.locator('[data-act="rotr"]').click();
+  await page.locator('[data-act="rotr"]').click();
+  await settle(page);
+  const paint1 = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.x-cubes .x-cube')].map((g) => g.dataset.id).join());
+  console.log(`F4c-55 paint order ${paint0} → ${paint1}; Tab order ${before.join()}`);
+  expect(paint1).not.toBe(paint0); // the engine did re-sort the painted cubes
+  expect(await tabRun()).toEqual(before);
+  expect(await page.locator('.x-cube[tabindex], .x-cube[role]').count()).toBe(0);
+  expect(await page.locator('.x-cube').evaluateAll((els) => els.every((e) => e.getAttribute('aria-hidden') === 'true'))).toBe(true);
 });

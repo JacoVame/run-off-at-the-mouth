@@ -16,16 +16,19 @@ for (const path of PAGES) {
     await page.addInitScript(() => { try { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('motion', 'on'); sessionStorage.setItem('seeded', '1'); } } catch {} });
     await page.goto(path, { waitUntil: 'networkidle' });
     await expect(page.locator('.motion-switch')).toHaveText('Movimento: sì');
-    // On the home the scene drifts only once a cube is selected: select one (keyboard) so there is something to stop.
+    // On the home the camera drifts only once a cube is selected (F4c-51: a script loop, not a CSS animation, so it is
+    // checked through the stage's data-drift): select one (keyboard) so there is something to stop.
     if (path === '/') {
-      await page.locator('.cube').first().press('Enter');
+      await page.locator('.h-cube').first().press('Enter');
       await expect(page.locator('[data-scene]')).toHaveAttribute('data-view', 'article');
+      await expect(page.locator('[data-scene] .x3d-stage')).toHaveAttribute('data-drift', /./, { timeout: 3000 });
     }
     const before = await continuous(page);
     console.log(`F4c-19 ${path} continuous animations with Movimento on:`, before.length, JSON.stringify([...new Set(before)]));
     await page.locator('.motion-switch').click();
     await expect(page.locator('.motion-switch')).toHaveAttribute('aria-pressed', 'false');
     await expect.poll(() => continuous(page), { timeout: 500 }).toEqual([]);
+    if (path === '/') await expect(page.locator('[data-scene] .x3d-stage')).not.toHaveAttribute('data-drift', /./, { timeout: 500 });
     await page.reload({ waitUntil: 'networkidle' });
     await expect(page.locator('html')).toHaveAttribute('data-motion', 'off');
     await expect(page.locator('.motion-switch')).toHaveText('Movimento: no');

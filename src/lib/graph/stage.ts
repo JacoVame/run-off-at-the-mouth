@@ -66,6 +66,16 @@ export function prism(cx: number, cy: number, h: number) {
   return { base, top, sides };
 }
 
+/** A free-standing cube (F4c-54: cubes inside the Leggi sphere): base square of side s centred on (x, y) at height z,
+ *  top raised by h. Same corner order and face winding as `prism`. */
+export function box(x: number, y: number, z: number, s: number, h: number) {
+  const r = s / 2;
+  const base = [[x - r, y - r], [x + r, y - r], [x + r, y + r], [x - r, y + r]].map(([a, b]) => [a, b, z] as [number, number, number]);
+  const top = base.map(([a, b, c]) => [a, b, c + h] as [number, number, number]);
+  const sides = [0, 1, 2, 3].map((i) => [base[i], base[(i + 1) % 4], top[(i + 1) % 4], top[i]]);
+  return { base, top, sides };
+}
+
 /**
  * A link between two cells as a curve that lies on the floor: a quadratic Bezier in plan, bowed sideways by an
  * amount that depends on the pair (deterministic), sampled and lifted onto the relief. Returns world points.
@@ -101,14 +111,20 @@ export interface Camera {
 
 /** Project a world point: returns screen offset from the stage centre (before zoom) and depth (larger = nearer). */
 export function project(c: Camera, p: [number, number, number]): [number, number, number] {
+  return projector(c)(p[0], p[1], p[2]);
+}
+
+/** `project` with the camera's trigonometry computed once: for per-frame loops over many points. */
+export function projector(c: Camera): (x: number, y: number, z: number) => [number, number, number] {
   const a = (c.az * Math.PI) / 180, t = (c.tilt * Math.PI) / 180;
-  const x = p[0] - c.fx, y = p[1] - c.fy, z = p[2] - c.fz;
-  const x1 = x * Math.cos(a) - y * Math.sin(a);
-  const y1 = x * Math.sin(a) + y * Math.cos(a);
-  const sy = y1 * Math.cos(t) - z * Math.sin(t);
-  const depth = y1 * Math.sin(t) + z * Math.cos(t);
-  const s = c.focal / Math.max(1, c.focal - depth);
-  return [x1 * s * c.zoom, sy * s * c.zoom, depth];
+  const ca = Math.cos(a), sa = Math.sin(a), ct = Math.cos(t), st = Math.sin(t);
+  return (px, py, pz) => {
+    const x = px - c.fx, y = py - c.fy, z = pz - c.fz;
+    const x1 = x * ca - y * sa, y1 = x * sa + y * ca;
+    const sy = y1 * ct - z * st, depth = y1 * st + z * ct;
+    const s = c.focal / Math.max(1, c.focal - depth);
+    return [x1 * s * c.zoom, sy * s * c.zoom, depth];
+  };
 }
 
 /**
@@ -129,4 +145,62 @@ export function displayActivation(act: Map<string, number>, source: string, top 
   const out = new Map<string, number>();
   for (const [k, v] of act) out.set(k, k === source ? 1 : max > 0 ? Math.min(1, v / max) * top : 0);
   return out;
+}
+
+/** One floor path: every piece of the same opacity (rounded to 0.02, an invisible step), as lists of vertex indices. */
+export interface FloorBucket { op: string; shapes: number[][] }
+export interface Floor {
+  /** Vertex table, x y z per vertex: each floor vertex once (a corner is shared by up to four quads and two lines). */
+  v: number[];
+  quads: FloorBucket[];
+  lines: FloorBucket[];
+}
+
+/**
+ * The relief mesh from -MARGIN to GRID+MARGIN cells (F4c-14/27, F4c-41): quads shaded by their slope against a fixed
+ * light, and grid lines subdivided so they bend with the relief. Pieces of equal opacity share one bucket, so the
+ * page updates ~60 paths per frame instead of ~420. Bucket order = creation order (it is the paint order).
+ */
+export function buildFloor(sub = 3): Floor {
+  const lo = -MARGIN, hi = GRID + MARGIN;
+  const v: number[] = [], index = new Map<string, number>();
+  const vert = (x: number, y: number) => {
+    const k = x.toFixed(3) + ',' + y.toFixed(3);
+    let i = index.get(k);
+    if (i === undefined) { i = v.length / 3; index.set(k, i); v.push(x, y, relief(x, y)); }
+    return i;
+  };
+  const bucketer = () => {
+    const m = new Map<string, FloorBucket>();
+    return { m, add: (op: number, shape: number[]) => {
+      const key = (Math.round(op * 50) / 50).toFixed(2);
+      let b = m.get(key);
+      if (!b) { b = { op: key, shapes: [] }; m.set(key, b); }
+      b.shapes.push(shape);
+    } };
+  };
+  const Q = bucketer(), Ln = bucketer();
+  const L = (() => { const w = [-0.45, -0.6, 0.66], l = Math.hypot(...w); return w.map((x) => x / l); })();
+  for (let j = lo; j < hi; j++) for (let i = lo; i < hi; i++) {
+    const a = floorAlpha((i + 0.5) * CELL, (j + 0.5) * CELL);
+    if (a <= 0.01) continue;
+    const pts = ([[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]] as const).map(([x, y]) => [x * CELL, y * CELL, relief(x * CELL, y * CELL)]);
+    // Shade by the slope: the normal of the quad against the light, so hills and valleys read as relief.
+    const ux = pts[2][0] - pts[0][0], uy = pts[2][1] - pts[0][1], uz = pts[2][2] - pts[0][2];
+    const vx = pts[3][0] - pts[1][0], vy = pts[3][1] - pts[1][1], vz = pts[3][2] - pts[1][2];
+    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl; if (nz < 0) { nx = -nx; ny = -ny; nz = -nz; }
+    const lit = Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]);
+    Q.add(a * (0.05 + 0.5 * Math.max(0, lit - 0.6)), pts.map((q) => vert(q[0], q[1])));
+  }
+  const line = (pts: [number, number][]) => {
+    const mid = pts[Math.floor(pts.length / 2)], a = floorAlpha(mid[0], mid[1]);
+    if (a > 0.02) Ln.add(0.45 * a, pts.map(([x, y]) => vert(x, y)));
+  };
+  for (let k = lo; k <= hi; k++) for (let s = lo; s < hi; s++) {
+    const h: [number, number][] = [], w: [number, number][] = [];
+    for (let t = 0; t <= sub; t++) { h.push([(s + t / sub) * CELL, k * CELL]); w.push([k * CELL, (s + t / sub) * CELL]); }
+    line(h); line(w);
+  }
+  return { v, quads: [...Q.m.values()], lines: [...Ln.m.values()] };
 }

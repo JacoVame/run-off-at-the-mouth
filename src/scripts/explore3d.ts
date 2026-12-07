@@ -1,19 +1,22 @@
 // Esplora 3D stage (spec F4c-d: X1–X7, criteria F4c-14…18, 24, 27…30).
 // The server renders the full page (map, tables, relations, method) for readers without JS; this script turns it
 // into a stage: a curved relief mesh with the articles as cubes standing on its quads, curved links along the
-// floor, a camera that rotates (buttons only) and zooms (buttons, wheel), panels that turn, and a movable levers
-// panel. Everything is drawn in one SVG by a small projection (no WebGL, no dependency).
+// floor, a camera that rotates (buttons only) and zooms (buttons, wheel), panels that turn with the reader's curl, and
+// a movable levers panel. Floor, cubes and camera come from the shared engine (engine3d.ts, F4c-47).
 import { dijkstra, pathTo, spreadActivation, type Adj } from '../lib/graph/algo';
-import { CELL, GRID, MARGIN, SPAN, floorAlpha, linkCurve, prism, project, relief, snapToLattice, displayActivation, facesViewer, type Camera } from '../lib/graph/stage';
+import { CELL, SPAN, linkCurve, relief, snapToLattice, displayActivation, type Camera } from '../lib/graph/stage';
+import { createEngine, ISO } from './engine3d';
+import { attachViewInput, type ViewState } from './gestures3d';
+import { curlEndNow, curlOpen, curlRun, dragFollow, dragRelease, type Curl, type CurlDrag, type Dir } from './curl';
 
-interface N { id: string; kind: 'post' | 'concept'; href: string; title: string; label: string; minutes: number | null; readOrder: number | null; postCount: number; pagerank: number; betweenness: number; community: number; x: number; y: number }
+interface N { id: string; kind: 'post' | 'concept'; href: string; title: string; label: string; minutes: number | null; readOrder: number | null; publishedAt: number | null; postCount: number; pagerank: number; betweenness: number; community: number; x: number; y: number }
 interface E { a: string; b: string; type: string; distance: number; derived: boolean }
 interface Data { nodes: N[]; edges: E[]; spread: { decay: number; steps: number; threshold: number }; view: { w: number; h: number; pad: number }; meaningful: boolean }
 
-const SVGNS = 'http://www.w3.org/2000/svg';
 const GROUP = ['var(--face1)', 'var(--face2)', 'var(--face3)', 'var(--link)', 'var(--hi)', 'var(--struct)'];
-const ISO = 54.7356;
 const ZMIN = 0.55, ZMAX = 2.8;
+// Tilt bounds (F4c-48): the floor is always seen from above, never edge-on or from below. Degrees from top-down.
+const TMIN = 25, TMAX = 75;
 
 const app = document.querySelector<HTMLElement>('[data-x3d]');
 const raw = document.getElementById('map-data');
@@ -34,60 +37,20 @@ function init(app: HTMLElement, data: Data) {
   const stage = $('.x3d-stage'), svg = $<SVGSVGElement>('.x3d-svg');
   const leafEl = $('.x3d-leaf'), pnavLabel = $('.x3d-pnav-label');
   const decay = $<HTMLInputElement>('#x-decay'), steps = $<HTMLInputElement>('#x-steps');
+  const pad = $('.x3d-pad');
   const hint = $('.x3d-hint'), resetBtn = $<HTMLButtonElement>('[data-act="reset"]'), pathBtn = $<HTMLButtonElement>('[data-act="path"]');
-  const moving = () => root.dataset.motion !== 'off' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)'); // one live query, read per frame
+  const moving = () => root.dataset.motion !== 'off' && !reduce.matches;
   const narrow = matchMedia('(max-width: 61.24em)');
 
-  // ---- SVG scaffolding -------------------------------------------------------------------------------------------
-  const mk = <K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number>, parent?: Element) => {
-    const e = document.createElementNS(SVGNS, tag);
-    for (const k in attrs) e.setAttribute(k, String(attrs[k]));
-    if (parent) parent.append(e);
-    return e;
-  };
-  const defs = mk('defs', {}, svg);
-  const glow = mk('filter', { id: 'x-glow', x: '-50%', y: '-50%', width: '200%', height: '200%' }, defs);
-  mk('feGaussianBlur', { stdDeviation: 3.2 }, glow);
-  const gFloor = mk('g', { class: 'x-floor', 'aria-hidden': 'true' }, svg);
-  const gLinks = mk('g', { class: 'x-links', 'aria-hidden': 'true' }, svg);
-  const gCubes = mk('g', { class: 'x-cubes' }, svg);
-
-  // Floor: quads and lines from -MARGIN to GRID+MARGIN cells; the lines are subdivided so they bend with the relief.
-  const SUB = 3, lo = -MARGIN, hi = GRID + MARGIN;
-  // Floor pieces of the same opacity (rounded to 0.02, an invisible step) share one <path>: ~30 elements to update per
-  // frame instead of ~420, which is what keeps the camera flight above the F4c-41 frame rate on a slow phone.
-  type Shape = [number, number, number][];
-  const fQuads = new Map<string, { el: SVGPathElement; shapes: Shape[] }>();
-  const fLines = new Map<string, { el: SVGPathElement; shapes: Shape[] }>();
-  const bucket = (m: typeof fQuads, cls: string, attr: string, op: number, shape: Shape) => {
-    const key = (Math.round(op * 50) / 50).toFixed(2);
-    let g = m.get(key);
-    if (!g) { g = { el: mk('path', { class: cls, [attr]: key }, gFloor), shapes: [] }; m.set(key, g); }
-    g.shapes.push(shape);
-  };
-  const L: [number, number, number] = (() => { const v = [-0.45, -0.6, 0.66], l = Math.hypot(...v); return v.map((x) => x / l) as [number, number, number]; })();
-  for (let j = lo; j < hi; j++) for (let i = lo; i < hi; i++) {
-    const cx = (i + 0.5) * CELL, cy = (j + 0.5) * CELL, a = floorAlpha(cx, cy);
-    if (a <= 0.01) continue;
-    const pts = ([[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]] as [number, number][]).map(([x, y]) => [x * CELL, y * CELL, relief(x * CELL, y * CELL)] as [number, number, number]);
-    // Shade by the slope: the normal of the quad against a fixed light, so hills and valleys read as relief.
-    const ux = pts[2][0] - pts[0][0], uy = pts[2][1] - pts[0][1], uz = pts[2][2] - pts[0][2];
-    const vx = pts[3][0] - pts[1][0], vy = pts[3][1] - pts[1][1], vz = pts[3][2] - pts[1][2];
-    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
-    const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl; if (nz < 0) { nx = -nx; ny = -ny; nz = -nz; }
-    const lit = Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]);
-    bucket(fQuads, 'x-quad', 'fill-opacity', a * (0.05 + 0.5 * Math.max(0, lit - 0.6)), pts);
-  }
-  const line = (pts: [number, number][]) => {
-    const mid = pts[Math.floor(pts.length / 2)], a = floorAlpha(mid[0], mid[1]);
-    if (a <= 0.02) return;
-    bucket(fLines, 'x-line', 'stroke-opacity', 0.45 * a, pts.map(([x, y]) => [x, y, relief(x, y)]));
-  };
-  for (let k = lo; k <= hi; k++) for (let s = lo; s < hi; s++) {
-    const h: [number, number][] = [], v: [number, number][] = [];
-    for (let t = 0; t <= SUB; t++) { h.push([(s + t / SUB) * CELL, k * CELL]); v.push([k * CELL, (s + t / SUB) * CELL]); }
-    line(h); line(v);
-  }
+  // ---- Scene: the shared engine (F4c-47) draws the floor, the cubes and the camera; this page adds the links (drawn
+  // between floor and cubes), its state and its gestures.
+  const eng = createEngine(svg, {
+    moving,
+    view: () => { const { w, h } = fit(); return { vw: w, vh: box!.h, ox: w / 2 + v.panX, oy: h / 2 + v.panY }; },
+    overlay: (_P, d) => { for (const l of links) { const s = d(l.pts); l.path.setAttribute('d', s); l.run.setAttribute('d', s); if (l.halo) l.halo.setAttribute('d', s); } },
+  });
+  const { mk, gLinks, gCubes } = eng;
 
   // Links: curves on the floor. Written by the author = lit (glow), from shared tags = faint.
   const links = edges.map((e) => {
@@ -99,44 +62,67 @@ function init(app: HTMLElement, data: Data) {
     return { e, pts, g, halo, path, run };
   });
 
-  // Cubes: one <g> per node with five faces (four sides and the top), focusable, with an accessible name.
+  // Cubes: one <g> per node with five faces (four sides and the top). The engine paints them far to near by reordering
+  // them in the SVG, so a painted cube cannot carry focus: the Tab order would change with the camera (WCAG 2.4.3).
+  // As on the home and on Leggi (F4c-55, author 2026-12-07), visually hidden buttons in a fixed order carry name, state
+  // and focus: articles newest first, then concepts by title. The painted cube answers the pointer and shows the focus.
+  const keys = document.createElement('div');
+  keys.className = 'x-keys sr-only';
+  stage.append(keys);
+  const tabOrder = [...nodes].sort((a, b) => (b.publishedAt ?? -Infinity) - (a.publishedAt ?? -Infinity) || a.title.localeCompare(b.title, 'it') || (a.id < b.id ? -1 : 1));
+  const keyOf = new Map(tabOrder.map((n) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'x-key'; b.dataset.id = n.id;
+    b.setAttribute('aria-pressed', 'false');
+    b.setAttribute('aria-label', n.kind === 'post' ? `${n.title}, ${n.label}, ${n.minutes} minuti` : `${n.title}, ${n.label}`);
+    keys.append(b);
+    return [n.id, b];
+  }));
   const cubes = nodes.map((n) => {
-    const g = mk('g', { class: 'x-cube', tabindex: 0, role: 'button', 'aria-pressed': 'false', 'data-id': n.id,
-      'aria-label': n.kind === 'post' ? `${n.title}, ${n.label}, ${n.minutes} minuti` : `${n.title}, ${n.label}` }, gCubes);
-    const sides = [0, 1, 2, 3].map(() => mk('path', { class: 'x-side' }, g));
-    const top = mk('path', { class: 'x-top' }, g);
-    const ring = n === bridge ? mk('path', { class: 'x-bridge', pathLength: 1 }, g) : null;
-    return { n, g, sides, top, ring, cell: cells.get(n.id)!, h: 0, from: 0, to: 0, o: 1 };
+    const g = mk('g', { class: 'x-cube', 'aria-hidden': 'true', 'data-id': n.id }, gCubes);
+    const b = keyOf.get(n.id)!;
+    b.addEventListener('focus', () => g.classList.add('kfocus'));
+    b.addEventListener('blur', () => g.classList.remove('kfocus'));
+    return Object.assign(eng.addCube(g, cells.get(n.id)!, n === bridge), { n, o: 1, b });
   });
   const cubeOf = new Map(cubes.map((c) => [c.n.id, c]));
 
   // ---- State -----------------------------------------------------------------------------------------------------
-  let rot = 0, userZoom = 1, panX = 0, panY = 0;
+  const v: ViewState = { rot: 0, tiltOff: 0, zoom: 1, panX: 0, panY: 0 };
   let selected: string | null = null;
   let pathMode = false, pa: string | null = null, pb: string | null = null, path: string[] = [];
   let act: Map<string, number> | null = null;
 
   const baseH = (n: N) => (M ? 30 + n.pagerank * 110 : 60);
+  // With no selection the levers still act, from the start cube: the most recent article (author 2026-12-07, F4c-44).
+  const start = nodes.filter((n) => n.publishedAt != null).sort((a, b) => b.publishedAt! - a.publishedAt! || (a.id < b.id ? -1 : 1))[0]?.id ?? null;
   function targets() {
     act = null;
-    if (selected && !pathMode) act = displayActivation(spreadActivation(adj, [selected], { decay: +decay.value, steps: +steps.value, threshold: spread.threshold }), selected);
+    const src = pathMode ? null : selected ?? start;
+    if (src) act = displayActivation(spreadActivation(adj, [src], { decay: +decay.value, steps: +steps.value, threshold: spread.threshold }), src);
+    // Links carry the activation too: width and brightness follow the weaker end (F4c-44).
+    for (const l of links) {
+      if (act) l.g.style.setProperty('--la', Math.min(act.get(l.e.a) ?? 0, act.get(l.e.b) ?? 0).toFixed(3));
+      else l.g.style.removeProperty('--la');
+    }
     for (const c of cubes) {
       const onPath = path.includes(c.n.id);
-      c.to = pathMode ? baseH(c.n) + (onPath ? 40 : 0) : act ? 18 + (act.get(c.n.id) ?? 0) * 160 : baseH(c.n);
-      c.o = pathMode ? (path.length && !onPath ? 0.35 : 1) : act ? ((act.get(c.n.id) ?? 0) > 0 ? 1 : 0.3) : 1;
+      // At rest from 6 nodes up the heights keep showing PageRank; the levers then act on links and transparency only
+      // (author 2026-12-07). With a selection, or below 6 nodes, the heights follow the activation.
+      const byAct = act && (selected || !M);
+      c.to = pathMode ? baseH(c.n) + (onPath ? 40 : 0) : byAct ? 18 + (act!.get(c.n.id) ?? 0) * 160 : baseH(c.n);
+      c.o = pathMode ? (path.length && !onPath ? 0.35 : 1) : act ? ((act.get(c.n.id) ?? 0) > 0 ? 1 : selected ? 0.3 : 0.55) : 1;
       c.g.dataset.h = c.to.toFixed(2);
       c.g.dataset.act = act ? (act.get(c.n.id) ?? 0).toFixed(4) : '';
-      c.g.setAttribute('aria-pressed', String(selected === c.n.id || (pathMode && (pa === c.n.id || pb === c.n.id))));
+      c.b.setAttribute('aria-pressed', String(selected === c.n.id || (pathMode && (pa === c.n.id || pb === c.n.id))));
       c.g.classList.toggle('hot', (!pathMode && selected === c.n.id) || onPath || (pathMode && pa === c.n.id));
+      c.g.classList.toggle('origin', !pathMode && !selected && start === c.n.id);
       c.g.style.setProperty('--top', M ? GROUP[c.n.community % GROUP.length] : 'var(--face2)');
       c.g.style.opacity = String(c.o);
     }
   }
 
   // Camera: overview = the logo's isometric angle turned by the buttons; a selection flies to its cube.
-  const cam: Camera = { az: 45, tilt: ISO, zoom: 1, fx: SPAN / 2, fy: SPAN / 2, fz: 0, focal: 4200 };
-  let camFrom = { ...cam }, camTo = { ...cam }, camT0 = 0, hT0 = 0;
-  const CAM_MS = 1200, H_MS = 900;
   // Stage and sheet sizes are read once per size change, not in every frame: a read after the previous frame's writes
   // forces a layout. `box = null` (resize, sheet toggle) makes the next fit() measure again.
   let box: { w: number; h: number; sheet: number } | null = null;
@@ -148,70 +134,25 @@ function init(app: HTMLElement, data: Data) {
     const r = { width: box.w, height: box.h }, sheet = box.sheet;
     return { w: r.width, h: r.height - sheet, k: Math.min(r.width / (SPAN * (narrow.matches ? 1.3 : 1.5)), (r.height - sheet) / (SPAN * 1.02)) };
   }
+  const tiltOf = (base: number) => Math.min(TMAX, Math.max(TMIN, base + v.tiltOff));
   function camTarget(): Camera {
-    const k = fit().k * userZoom;
+    const k = fit().k * v.zoom;
     if (selected && !pathMode) {
       const c = cubeOf.get(selected)!, [cx, cy] = c.cell, x = (cx + 0.5) * CELL, y = (cy + 0.5) * CELL;
-      return { az: 45 + rot - 18, tilt: 60, zoom: k * 1.35, fx: x, fy: y, fz: relief(x, y) + c.to / 2, focal: 1500 };
+      return { az: 45 + v.rot - 18, tilt: tiltOf(60), zoom: k * 1.35, fx: x, fy: y, fz: relief(x, y) + c.to / 2, focal: 1500 };
     }
-    return { az: 45 + rot, tilt: ISO, zoom: k, fx: SPAN / 2, fy: SPAN / 2, fz: 0, focal: 4200 };
+    return { az: 45 + v.rot, tilt: tiltOf(ISO), zoom: k, fx: SPAN / 2, fy: SPAN / 2, fz: 0, focal: 4200 };
   }
-  const ease = (t: number) => 1 - Math.pow(1 - t, 3); // close to cubic-bezier(.25,.8,.25,1)
   function retarget(heights = true) {
     targets();
-    camFrom = { ...cam }; camTo = camTarget(); camT0 = performance.now();
-    if (heights) { cubes.forEach((c) => { c.from = c.h; }); hT0 = camT0; }
-    if (!moving()) { Object.assign(cam, camTo); cubes.forEach((c) => { c.h = c.to; }); }
-    stage.dataset.zoom = (userZoom).toFixed(3);
-    stage.dataset.az = String(45 + rot);
-    kick();
+    eng.fly(camTarget(), heights);
+    camData();
   }
-
-  // ---- Drawing ---------------------------------------------------------------------------------------------------
-  let raf = 0;
-  function kick() { if (!raf) raf = requestAnimationFrame(frame); }
-  function frame(now: number) {
-    raf = 0;
-    let busy = false;
-    const tc = Math.min(1, (now - camT0) / CAM_MS), th = Math.min(1, (now - hT0) / H_MS);
-    if (tc < 1 && moving()) { busy = true; const k = ease(tc); for (const key of Object.keys(cam) as (keyof Camera)[]) cam[key] = camFrom[key] + (camTo[key] - camFrom[key]) * k; }
-    else Object.assign(cam, camTo);
-    for (const c of cubes) c.h = th < 1 && moving() ? c.from + (c.to - c.from) * ease(th) : c.to;
-    if (th < 1 && moving()) busy = true;
-    draw();
-    if (busy) kick();
-  }
-  const f1 = (v: number) => (Math.round(v * 10) / 10).toString();
-  function draw() {
-    const { w, h } = fit();
-    const ox = w / 2 + panX, oy = h / 2 + panY;
-    svg.setAttribute('viewBox', `0 0 ${f1(w)} ${f1(box!.h)}`);
-    const P = (p: [number, number, number]) => { const q = project(cam, p); return [ox + q[0], oy + q[1], q[2]]; };
-    const d = (pts: [number, number, number][], close = false) => pts.map((p, i) => { const q = P(p); return (i ? 'L' : 'M') + f1(q[0]) + ' ' + f1(q[1]); }).join('') + (close ? 'Z' : '');
-    for (const g of fQuads.values()) g.el.setAttribute('d', g.shapes.map((q) => d(q, true)).join(''));
-    for (const g of fLines.values()) g.el.setAttribute('d', g.shapes.map((l) => d(l)).join(''));
-    for (const l of links) { const s = d(l.pts); l.path.setAttribute('d', s); l.run.setAttribute('d', s); if (l.halo) l.halo.setAttribute('d', s); }
-    // Cubes: back faces culled by winding; cubes painted far to near.
-    const order = cubes.map((c) => {
-      const pr = prism(c.cell[0], c.cell[1], Math.max(1, c.h));
-      const top = pr.top.map(P), sides = pr.sides.map((f) => f.map(P));
-      const cxs = top.reduce((s, p) => s + p[0], 0) / 4;
-      c.sides.forEach((el, i) => {
-        const f = sides[i], vis = facesViewer(f);
-        el.style.display = vis ? '' : 'none';
-        if (!vis) return;
-        el.setAttribute('d', 'M' + f.map((p) => f1(p[0]) + ' ' + f1(p[1])).join('L') + 'Z');
-        const mx = f.reduce((s, p) => s + p[0], 0) / 4;
-        el.setAttribute('class', 'x-side ' + (mx < cxs ? 's-l' : 's-r'));
-      });
-      const td = 'M' + top.map((p) => f1(p[0]) + ' ' + f1(p[1])).join('L') + 'Z';
-      c.top.setAttribute('d', td);
-      if (c.ring) c.ring.setAttribute('d', td);
-      const ctr = P([(c.cell[0] + 0.5) * CELL, (c.cell[1] + 0.5) * CELL, relief((c.cell[0] + 0.5) * CELL, (c.cell[1] + 0.5) * CELL)]);
-      c.g.dataset.sx = f1(ctr[0]); c.g.dataset.sy = f1(ctr[1]);
-      return { c, depth: ctr[2] };
-    }).sort((a, b) => a.depth - b.depth);
-    order.forEach(({ c }, i) => { if (gCubes.children[i] !== c.g) gCubes.insertBefore(c.g, gCubes.children[i] ?? null); });
+  function camData() {
+    stage.dataset.zoom = v.zoom.toFixed(3);
+    stage.dataset.az = String(+(45 + v.rot).toFixed(2));
+    stage.dataset.tilt = tiltOf(ISO).toFixed(2);
+    stage.dataset.pan = v.panX.toFixed(1) + ' ' + v.panY.toFixed(1);
   }
 
   // ---- Interaction -----------------------------------------------------------------------------------------------
@@ -242,25 +183,28 @@ function init(app: HTMLElement, data: Data) {
     gLinks.classList.toggle('dim', pathMode && path.length > 0);
   }
   const legendEl = app.querySelector<HTMLElement>('.x3d-legend');
+  const lsrc = $('[data-lsrc]');
   function ui() {
-    resetBtn.hidden = !selected && !pa && userZoom === 1 && !panX && !panY;
+    resetBtn.hidden = !selected && !pa && v.zoom === 1 && !v.panX && !v.panY && !v.tiltOff;
     pathBtn.setAttribute('aria-pressed', String(pathMode));
     pathBtn.textContent = 'Cammino: ' + (pathMode ? 'sì' : 'no');
     hint.textContent = pathMode ? (!pa ? 'scegli il cubo di partenza' : !pb ? 'ora il cubo di arrivo' : '') : selected ? '' : 'tocca un cubo';
 
     // The legend steps aside while a cube or a path is chosen (author 2026-12-07): it overlaps cubes once the camera
     // closes in. Faded, not removed, so it stays in the accessibility tree.
-    legendEl?.classList.toggle('away', !!selected || !!pa);
+    legendEl?.classList.toggle('away', !!selected || !!pa || !pad.classList.contains('closed'));
+    const src = pathMode ? null : selected ?? start;
+    lsrc.textContent = src ? byId.get(src)!.title + (src === start && !selected ? ' (il più recente)' : '') : '—';
   }
   cubes.forEach((c) => {
-    c.g.addEventListener('click', () => { if (!pinched) pick(c.n.id); });
-    c.g.addEventListener('keydown', (ev) => {
-      if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); pick(c.n.id); return; }
+    c.g.addEventListener('click', () => { if (!input.gestured()) pick(c.n.id); });
+    c.b.addEventListener('click', () => pick(c.n.id)); // Enter, Space, assistive tech
+    c.b.addEventListener('keydown', (ev) => {
       const dir = ({ ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] } as Record<string, number[]>)[ev.key];
-      if (!dir) return;
+      if (!dir || ev.shiftKey) return; // Shift+arrows pan (gestures3d)
       ev.preventDefault();
       const next = neighbourTowards(c, dir);
-      if (next) next.g.focus();
+      if (next) next.b.focus();
     });
   });
   // Arrow keys (X5): to the linked neighbour that lies most in that screen direction; with none, the nearest cube there.
@@ -276,65 +220,35 @@ function init(app: HTMLElement, data: Data) {
     const b = (ev.target as Element).closest<HTMLElement>('[data-act]');
     if (!b) return;
     const a = b.dataset.act;
-    if (a === 'rotl') rot -= 90;
-    else if (a === 'rotr') rot += 90;
-    else if (a === 'zin') userZoom = Math.min(ZMAX, userZoom * 1.25);
-    else if (a === 'zout') userZoom = Math.max(ZMIN, userZoom / 1.25);
-    else if (a === 'reset') { selected = null; pa = pb = null; path = []; userZoom = 1; panX = panY = 0; litPath(); showPanel(0, true); }
+    if (a === 'rotl') v.rot -= 90;
+    else if (a === 'rotr') v.rot += 90;
+    else if (a === 'zin') v.zoom = Math.min(ZMAX, v.zoom * 1.25);
+    else if (a === 'zout') v.zoom = Math.max(ZMIN, v.zoom / 1.25);
+    else if (a === 'reset') { selected = null; pa = pb = null; path = []; v.zoom = 1; v.panX = v.panY = 0; v.tiltOff = 0; litPath(); showPanel(0, true); }
     else if (a === 'path') { pathMode = !pathMode; selected = null; pa = pb = null; path = []; litPath(); showPanel(0, true); }
-    else if (a === 'pprev') return showPanel(pane - 1);
+    else if (a === 'pprev') return showPanel(pane - 1, false, -1);
     else if (a === 'pnext') return showPanel(pane + 1);
     else if (a === 'sheet') return sheet(true);
     else if (a === 'sheet-close') return sheet(false);
     else if (a === 'levers') return toggleLevers();
+    else if (a === 'pad') return; // the view pad handles its own toggle
     else return;
     retarget(a === 'reset' || a === 'path');
     ui();
   });
-  // Continuous zoom towards a stage point (wheel, pinch): the point under the cursor or fingers stays put.
-  function zoomAt(z: number, clientX: number, clientY: number) {
-    const z0 = userZoom, z1 = Math.min(ZMAX, Math.max(ZMIN, z));
-    if (z1 === z0) return;
-    const r = stage.getBoundingClientRect(), { w, h } = fit();
-    const px = clientX - r.left - w / 2, py = clientY - r.top - h / 2;
-    panX = px - (px - panX) * (z1 / z0); panY = py - (py - panY) * (z1 / z0);
-    userZoom = z1;
-    // Continuous input: follow it without the camera tween.
-    targets(); Object.assign(cam, camTarget()); camTo = { ...cam };
-    stage.dataset.zoom = userZoom.toFixed(3);
-    ui(); kick();
-  }
-  // Wheel zoom (desktop).
-  stage.addEventListener('wheel', (ev) => {
-    if ((ev.target as Element).closest('.x3d-levers')) return;
-    ev.preventDefault();
-    zoomAt(userZoom * Math.exp(-ev.deltaY * (ev.deltaMode === 1 ? 0.05 : 0.0015)), ev.clientX, ev.clientY);
-  }, { passive: false });
-  // Pinch zoom (touch, author 2026-12-07): two fingers on the map zoom towards their midpoint, same limits as the
-  // buttons. One finger still taps cubes; a pinch never rotates (rotation stays on the buttons, F4c-28).
-  const touches = new Map<number, { x: number; y: number }>();
-  let pinch: { d: number; z: number } | null = null, pinched = false;
-  const fingers = () => { const [a, b] = [...touches.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 }; };
-  svg.addEventListener('pointerdown', (ev) => {
-    if (ev.pointerType !== 'touch') return;
-    touches.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
-    if (touches.size === 2) { pinch = { d: fingers().d, z: userZoom }; pinched = true; }
+  // Gestures, view pad and keys (F4c-48/49): the shared module changes `v` and asks for the camera.
+  const input = attachViewInput({
+    stage, svg, pad, v, lim: { zmin: ZMIN, zmax: ZMAX, tmin: TMIN, tmax: TMAX },
+    centre: () => { const r = stage.getBoundingClientRect(), { w, h } = fit(); return { x: r.left + w / 2, y: r.top + h / 2 }; },
+    follow, step: () => { eng.fly(camTarget(), false); camData(); ui(); },
+    touch: 'one', wheel: 'always', wheelIgnore: '.x3d-levers, .x3d-pad', padToggled: () => ui(), keys,
   });
-  svg.addEventListener('pointermove', (ev) => {
-    if (!touches.has(ev.pointerId)) return;
-    touches.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
-    if (!pinch || touches.size !== 2) return;
-    const s2 = fingers();
-    if (pinch.d > 0) zoomAt(pinch.z * (s2.d / pinch.d), s2.mx, s2.my);
-  });
-  const lift = (ev: PointerEvent) => {
-    touches.delete(ev.pointerId);
-    if (touches.size < 2) pinch = null;
-    if (!touches.size) setTimeout(() => { pinched = false; }, 0); // the click that may follow a pinch is not a tap
-  };
-  svg.addEventListener('pointerup', lift); svg.addEventListener('pointercancel', lift);
-  decay.addEventListener('input', () => { $('#o-x-decay').textContent = decay.value; retarget(); showPanel(pane === 0 ? 0 : pane); });
-  steps.addEventListener('input', () => { $('#o-x-steps').textContent = steps.value; retarget(); showPanel(pane === 0 ? 0 : pane); });
+  // Continuous input (wheel, gestures): the camera follows at once, no tween, one draw per frame.
+  function follow() { eng.jump(camTarget()); camData(); ui(); }
+
+  // F4c-43: a lever refreshes the panel in place; it never opens the sheet, turns a page or selects a cube.
+  const lever = (inp: HTMLInputElement, out: string) => inp.addEventListener('input', () => { $(out).textContent = inp.value; retarget(); showPanel(pane, true); });
+  lever(decay, '#o-x-decay'); lever(steps, '#o-x-steps');
 
   // ---- Movable levers panel (F4c-29): drag by its handle with mouse or touch, arrows on the handle; kept in the stage.
   const levers = $('.x3d-levers'), grip = $<HTMLButtonElement>('.x3d-grip');
@@ -370,10 +284,28 @@ function init(app: HTMLElement, data: Data) {
     ev.preventDefault();
     grip.setPointerCapture(ev.pointerId);
     const b = levers.getBoundingClientRect(), dx = ev.clientX - b.left, dy = ev.clientY - b.top;
-    const move = (e: PointerEvent) => { moved = true; const s = stage.getBoundingClientRect(); placeLevers(e.clientX - s.left - dx, e.clientY - s.top - dy); };
-    const up = () => { grip.removeEventListener('pointermove', move); grip.removeEventListener('pointerup', up); grip.removeEventListener('pointercancel', up); if (moved) { savedL = null; saveLevers(); } };
+    const x0 = ev.clientX, y0 = ev.clientY;
+    let dragged = false;
+    const move = (e: PointerEvent) => {
+      if (!dragged && Math.hypot(e.clientX - x0, e.clientY - y0) < 4) return;
+      dragged = moved = true; const s = stage.getBoundingClientRect(); placeLevers(e.clientX - s.left - dx, e.clientY - s.top - dy);
+    };
+    const up = (e: PointerEvent) => {
+      grip.removeEventListener('pointermove', move); grip.removeEventListener('pointerup', up); grip.removeEventListener('pointercancel', up);
+      if (dragged) { savedL = null; saveLevers(); } else if (e.type === 'pointerup') nextCorner();
+    };
     grip.addEventListener('pointermove', move); grip.addEventListener('pointerup', up); grip.addEventListener('pointercancel', up);
   });
+  // Single-pointer alternative to dragging the panel (F4c-49, SC 2.5.7): a tap or click on the handle moves it to the
+  // next corner of the stage, clockwise from the top left.
+  function nextCorner() {
+    const s = stage.getBoundingClientRect(), b = levers.getBoundingClientRect(), W = s.width - b.width, H = s.height - b.height;
+    const corners = [[8, 8], [W - 8, 8], [W - 8, H - 8], [8, H - 8]];
+    const here = corners.reduce((best, c, i) => (Math.hypot(c[0] - lx, c[1] - ly) < Math.hypot(corners[best][0] - lx, corners[best][1] - ly) ? i : best), 0);
+    const [x, y] = corners[(here + 1) % 4];
+    moved = true; placeLevers(x, y); savedL = null; saveLevers();
+  }
+  grip.addEventListener('click', (ev) => { if (ev.detail === 0) nextCorner(); }); // Enter or Space on the handle
   grip.addEventListener('keydown', (ev) => {
     const d = ({ ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] } as Record<string, number[]>)[ev.key];
     if (!d) return;
@@ -387,7 +319,9 @@ function init(app: HTMLElement, data: Data) {
   function toggleLevers(force?: boolean) {
     const open = force ?? levers.classList.contains('closed');
     levers.classList.toggle('closed', !open);
-    $('[data-act="levers"]').setAttribute('aria-expanded', String(open));
+    const fold = $('[data-act="levers"]');
+    fold.setAttribute('aria-expanded', String(open));
+    fold.setAttribute('aria-label', open ? "Chiudi i cursori della propagazione dell'attenzione" : "Propagazione dell'attenzione: apri i cursori");
   }
   // Size changes (fonts, folding, resize): the home (or remembered) position is re-applied; a moved panel stays in the stage.
   new ResizeObserver(() => { if (moved) placeLevers(lx, ly); else placeHome(); }).observe(levers);
@@ -440,20 +374,70 @@ function init(app: HTMLElement, data: Data) {
       box.append(ol);
     }
   }
-  function showPanel(i: number, quiet = false) {
-    const before = pane;
-    pane = (i + panes.length) % panes.length;
+  function render(i: number) {
+    pane = i;
     cubePane(panes[0]);
     panes.forEach((p, k) => { p.hidden = k !== pane; });
     pnavLabel.textContent = `${panes[pane].dataset.title} · ${pane + 1}/${panes.length}`;
-    if (before !== pane || !quiet) turn();
+  }
+  // F4c-46: a panel change turns the page with the reader's curl (src/scripts/curl.ts): same geometry, timing and
+  // drag-follow. Quiet refreshes (levers, hover) redraw in place; Movimento off or a closed sheet → no animation.
+  let curl: Curl | null = null;
+  function curlTo(to: number, dir: Dir, lead = 1) {
+    if (curl) curlEndNow(curl);
+    const from = pane, top = leafEl.scrollTop;
+    const c: Curl = curlOpen({
+      box: leafEl,
+      moving,
+      leaf: (d) => {
+        if (d < 0) render(to);
+        const l = leafEl.cloneNode(true) as HTMLElement;
+        if (d < 0) render(from);
+        [l, ...l.querySelectorAll('[id]')].forEach((e) => e.removeAttribute('id'));
+        l.removeAttribute('aria-live');
+        return l;
+      },
+      placed: (l, d) => { l.scrollTop = d > 0 ? top : 0; },
+      show: (w) => { render(w === 'to' ? to : from); leafEl.scrollTop = w === 'to' ? 0 : top; },
+      ended: () => { if (curl === c) curl = null; },
+    }, dir, lead);
+    curl = c;
+    return c;
+  }
+  function showPanel(i: number, quiet = false, dir: Dir = 1) {
+    const to = (i + panes.length) % panes.length;
+    const r = leafEl.getBoundingClientRect();
+    if ((to !== pane || !quiet) && moving() && r.width > 0 && r.height > 0) curlRun(curlTo(to, dir), 1);
+    else render(to);
     if (narrow.matches && !quiet) sheet(true);
   }
-  function turn() {
-    if (!moving()) return;
-    leafEl.animate([{ transform: 'perspective(1600px) rotateY(-75deg)', filter: 'brightness(.6)' }, { transform: 'none', filter: 'none' }],
-      { duration: 1100, easing: 'cubic-bezier(.45,.05,.25,1)' });
-  }
+  // Drag-follow, as in the reader: a sideways drag on the panel takes the page; a mouse takes it by the outer fifth
+  // (elsewhere it selects text); vertical moves scroll the panel.
+  let drag: { x: number; y: number; id: number; lead: number; d: CurlDrag | null; dead?: boolean } | null = null;
+  const edge = (x: number) => { const r = leafEl.getBoundingClientRect(); return x > r.right - r.width * 0.2 || x < r.left + r.width * 0.2; };
+  const noTake = (t: EventTarget | null) => !!(t as Element).closest?.('a, button, input, select, summary, table, pre');
+  leafEl.addEventListener('pointerdown', (ev) => {
+    if (curl || !moving() || !ev.isPrimary || (ev.pointerType === 'mouse' && ev.button !== 0) || noTake(ev.target)) return;
+    if (ev.pointerType === 'mouse') { if (!edge(ev.clientX)) return; ev.preventDefault(); }
+    const r = leafEl.getBoundingClientRect();
+    drag = { x: ev.clientX, y: ev.clientY, id: ev.pointerId, lead: ev.clientY > r.top + r.height / 2 ? 1 : -1, d: null };
+  });
+  document.addEventListener('pointermove', (ev) => {
+    if (!drag || ev.pointerId !== drag.id || drag.dead) return;
+    const dx = ev.clientX - drag.x, dy = ev.clientY - drag.y;
+    if (!drag.d) {
+      if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy)) { if (Math.abs(dy) >= 10) drag.dead = true; return; }
+      if (!moving()) { drag.dead = true; return; }
+      const dir: Dir = dx < 0 ? 1 : -1;
+      drag.d = { c: curlTo((pane + dir + panes.length) % panes.length, dir, drag.lead), samples: [] };
+    }
+    ev.preventDefault();
+    dragFollow(drag.d, dx);
+  });
+  const release = (ev: PointerEvent) => { if (!drag || ev.pointerId !== drag.id) return; const d = drag.d; drag = null; if (d) dragRelease(d); };
+  document.addEventListener('pointerup', release);
+  document.addEventListener('pointercancel', release);
+  leafEl.addEventListener('pointermove', (ev) => { if (ev.pointerType === 'mouse' && !drag) leafEl.classList.toggle('grab', moving() && edge(ev.clientX) && !noTake(ev.target)); });
   const panels = $('.x3d-panels');
   function sheet(open: boolean) {
     if (!narrow.matches) { panels.hidden = false; return; }
@@ -467,8 +451,7 @@ function init(app: HTMLElement, data: Data) {
     panels.hidden = narrow.matches;
     box = null;
     $('[data-act="sheet"]').setAttribute('aria-expanded', 'false');
-    levers.classList.toggle('closed', narrow.matches);
-    $('[data-act="levers"]').setAttribute('aria-expanded', String(!narrow.matches));
+    toggleLevers(!narrow.matches);
     requestAnimationFrame(() => { if (!moved) placeHome(); retarget(false); });
   }
   narrow.addEventListener('change', mode);
@@ -480,7 +463,7 @@ function init(app: HTMLElement, data: Data) {
     p.querySelectorAll('details').forEach((d) => { d.open = true; });
   });
   // The movement control finishes every animation at once; follow it.
-  new MutationObserver(() => { if (!moving()) leafEl.getAnimations().forEach((a) => a.finish()); retarget(); }).observe(root, { attributes: true, attributeFilter: ['data-motion'] });
+  new MutationObserver(() => { if (!moving() && curl) { drag = null; curlEndNow(curl); } retarget(); }).observe(root, { attributes: true, attributeFilter: ['data-motion'] });
 
   showPanel(0, true);
   ui();

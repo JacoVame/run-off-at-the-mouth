@@ -1,5 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
+import ViewPad from '../../components/ViewPad.astro';
+import '../../styles/scene3d.css';
 import { buildMap } from '../../lib/graph/build';
 import { RELATION_DISTANCE, TAG_DISTANCE_BASE, ABOUT_DISTANCE, MIN_NODES_FOR_METRICS, VIEW } from '../../lib/graph/config';
 import { SPREAD_DEFAULTS } from '../../lib/graph/algo';
@@ -297,16 +299,18 @@ const legend = (M ? 'altezza = PageRank · colore = gruppo · bordo che vibra = 
           <span class="x3d-hint" aria-live="polite"></span>
         </div>
         <div class="x3d-stage">
-          <svg class="x3d-svg" role="group" aria-label="Mappa 3D: ogni cubo è un articolo. L'elenco equivalente è nei pannelli «Da dove cominciare» e «Relazioni»."></svg>
+          <svg class="x3d-svg" role="group" aria-label="Mappa 3D: ogni cubo è un articolo. L'elenco equivalente è nei pannelli «Da dove cominciare» e «Relazioni». Tasti: Maiuscole più frecce spostano la mappa, Q ed E ruotano, R e F inclinano, più e meno avvicinano e allontanano." aria-keyshortcuts="Shift+ArrowLeft Shift+ArrowRight Shift+ArrowUp Shift+ArrowDown Q E R F + -"></svg>
+          <ViewPad noun="la mappa" />
           <div class="x3d-levers" role="group" aria-labelledby="x3d-lt">
             <div class="x3d-lhead">
-              <button type="button" class="x3d-grip" aria-label="Sposta il pannello (frecce della tastiera)" title="Trascina per spostare">⠿</button>
+              <button type="button" class="x3d-grip" aria-label="Sposta il pannello: un tocco lo porta all'angolo successivo, oppure frecce della tastiera" title="Trascina, o tocca per cambiare angolo">⠿</button>
               <span id="x3d-lt">Propagazione dell'attenzione</span>
-              <button type="button" class="x3d-fold" data-act="levers" aria-expanded="true" aria-label="Mostra o nascondi i cursori">▾</button>
+              <button type="button" class="x3d-fold" data-act="levers" aria-expanded="true" aria-label="Chiudi i cursori della propagazione dell'attenzione"><span class="x3d-fold-chev" aria-hidden="true">▾</span><svg class="x3d-fold-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.6" /><circle cx="12" cy="12" r="6" /><circle cx="12" cy="12" r="9.6" /></svg></button>
             </div>
             <div class="x3d-lbody">
               <label>Persistenza <output id="o-x-decay">{SPREAD_DEFAULTS.decay}</output><input id="x-decay" type="range" min="0.2" max="0.9" step="0.05" value={SPREAD_DEFAULTS.decay} /></label>
               <label>Passi <output id="o-x-steps">{SPREAD_DEFAULTS.steps}</output><input id="x-steps" type="range" min="1" max="5" step="1" value={SPREAD_DEFAULTS.steps} /></label>
+              <p class="x3d-lsrc" aria-live="polite">Parte da: <span data-lsrc></span></p>
             </div>
           </div>
           <p class="x3d-legend">{legend}</p>
@@ -404,28 +408,23 @@ const legend = (M ? 'altezza = PageRank · colore = gruppo · bordo che vibra = 
   .x3d-sheet-btn { display: none; }
   .x3d-hint { font: 0.75rem var(--mono); color: var(--muted); margin-left: 0.3rem; }
   .x3d-stage { position: relative; flex: 1; min-height: 0; overflow: hidden; border-radius: 0.8rem; }
-  .x3d-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; /* pinch zoom: handled by the stage */
+  .x3d-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; /* gestures (F4c-48): handled by the stage */
     -webkit-mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent), linear-gradient(to bottom, transparent, #000 7%, #000 93%, transparent);
     -webkit-mask-composite: source-in; mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent), linear-gradient(to bottom, transparent, #000 7%, #000 93%, transparent); mask-composite: intersect; }
-  .x-quad { fill: var(--struct); }
-  .x-line { fill: none; stroke: var(--struct); stroke-width: 0.9; }
   .x-link path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
-  .x-link.authored .x-stroke { stroke: var(--link); stroke-width: 2.6; }
-  .x-link.authored .x-halo { stroke: var(--link); stroke-width: 8; opacity: 0.5; }
-  .x-link.tag .x-stroke { stroke: var(--muted); stroke-width: 1.4; opacity: 0.4; }
+  /* --la = activation carried by the link, 0..1 (F4c-44). Authored links stay wider and brighter than tag links at any
+     activation: authored 1.6–3.2 px / 0.5–1, tag 0.6–1.4 px / 0.12–0.4. */
+  .x-link .x-stroke, .x-link .x-halo { transition: stroke-width 0.6s, opacity 0.6s; }
+  .x-link.authored .x-stroke { stroke: var(--link); stroke-width: calc(1.6px + 1.6px * var(--la, 0.625)); opacity: calc(0.5 + 0.5 * var(--la, 1)); }
+  .x-link.authored .x-halo { stroke: var(--link); stroke-width: 8; opacity: calc(0.5 * var(--la, 1)); }
+  .x-link.tag .x-stroke { stroke: var(--muted); stroke-width: calc(0.6px + 0.8px * var(--la, 1)); opacity: calc(0.12 + 0.28 * var(--la, 1)); }
   .x-run { stroke: var(--hi); stroke-width: 4.5; stroke-dasharray: 1 1; stroke-dashoffset: 1; opacity: 0; }
   .x-link.lit .x-run { opacity: 1; animation: x-walk 0.5s ease-out var(--delay, 0s) both; }
   .x-link.lit.rev .x-run { animation-name: x-walk-rev; }
   @keyframes x-walk { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
   @keyframes x-walk-rev { from { stroke-dashoffset: -1; } to { stroke-dashoffset: 0; } }
   .x-links.dim .x-link:not(.lit) { opacity: 0.25; }
-  .x-cube { cursor: pointer; transition: opacity 0.6s; outline: none; }
-  .x-cube path { stroke: var(--bg); stroke-width: 0.8; stroke-linejoin: round; }
-  .x-top { fill: var(--top, var(--face2)); }
-  .x-cube.hot .x-top { fill: var(--hi); }
-  .x-side.s-l { fill: var(--cube-side); }
-  .x-side.s-r { fill: var(--cube-side2); }
-  .x-cube:focus-visible .x-top { stroke: var(--fg); stroke-width: 3; }
+  .x-cube.origin .x-top { stroke: var(--hi); stroke-width: 2.2; stroke-dasharray: 5 3; }
   .x-cube path.x-bridge { fill: none; stroke: var(--hi); stroke-width: 2.5; stroke-dasharray: 0.04 0.04; animation: x-jit 0.45s steps(3) infinite; }
   @keyframes x-jit { to { stroke-dashoffset: -0.08; } }
   .x3d-levers { position: absolute; left: 0.5rem; top: 0.5rem; width: 15rem; max-width: calc(100% - 1rem); margin: 0; padding: 0.4rem 0.8rem 0.7rem;
@@ -436,9 +435,19 @@ const legend = (M ? 'altezza = PageRank · colore = gruppo · bordo che vibra = 
   .x3d-grip { cursor: grab; touch-action: none; font-size: 1.1rem; }
   .x3d-grip:active { cursor: grabbing; }
   .x3d-grip:focus-visible, .x3d-fold:focus-visible { outline: 2px solid var(--hi); }
-  .x3d-levers.closed { width: auto; }
-  .x3d-levers.closed .x3d-lbody { display: none; }
-  .x3d-levers.closed .x3d-fold { transform: rotate(-90deg); }
+  .x3d-lsrc { margin: 0; font: 0.72rem/1.4 var(--mono); color: var(--muted); }
+  .x3d-lsrc span { color: var(--fg); }
+  .x3d-fold-icon { display: none; width: 1.5rem; height: 1.5rem; }
+  .x3d-fold-icon circle { fill: none; stroke: var(--link); stroke-width: 1.6; }
+  .x3d-fold-icon circle:first-child { fill: var(--hi); stroke: none; }
+  .x3d-fold-icon circle:last-child { opacity: 0.45; }
+  /* Closed (F4c-45): a 3rem circle with an icon; one press opens the panel. */
+  .x3d-levers.closed { width: 3rem; height: 3rem; padding: 0; border-radius: 50%; box-shadow: 0 0.15rem 0.4rem rgba(0, 0, 0, 0.22); }
+  .x3d-levers.closed :is(.x3d-lbody, .x3d-grip, #x3d-lt) { display: none; }
+  .x3d-levers.closed .x3d-lhead { display: block; height: 100%; }
+  .x3d-levers.closed .x3d-fold { display: grid; width: 100%; height: 100%; min-width: 0; min-height: 0; border-radius: 50%; }
+  .x3d-levers.closed .x3d-fold-chev { display: none; }
+  .x3d-levers.closed .x3d-fold-icon { display: block; }
   .x3d-lbody { display: grid; gap: 0.5rem; }
   .x3d-lbody label { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.1rem 0.5rem; font-size: 0.9rem; }
   .x3d-lbody output { font: 0.8rem var(--mono); }
@@ -449,7 +458,8 @@ const legend = (M ? 'altezza = PageRank · colore = gruppo · bordo che vibra = 
   .x3d-panels { min-height: 0; display: flex; flex-direction: column; gap: 0.5rem; }
   .x3d-close { display: none; }
   .x3d-leaf { flex: 1; min-height: 0; overflow: auto; padding: 1.2rem 1.3rem; background: var(--surface); border: 1px solid var(--rule);
-    border-radius: 0.3rem 0.8rem 0.8rem 0.3rem; box-shadow: inset 0.6rem 0 1rem -0.8rem rgba(0, 0, 0, 0.45); transform-origin: left center; overscroll-behavior: contain; }
+    border-radius: 0.3rem 0.8rem 0.8rem 0.3rem; box-shadow: inset 0.6rem 0 1rem -0.8rem rgba(0, 0, 0, 0.45); overscroll-behavior: contain; touch-action: pan-y; }
+  .x3d-leaf.grab { cursor: grab; }
   .x3d-leaf h2 { font-family: var(--display); font-size: 1.35rem; line-height: 1.15; margin: 0 0 0.7rem; }
   .x3d-leaf .measure { max-width: none; }
   .x3d-leaf p, .x3d-leaf li { font-size: 0.95rem; }
@@ -473,10 +483,9 @@ const legend = (M ? 'altezza = PageRank · colore = gruppo · bordo che vibra = 
     .x3d-legend { display: none; }
     .x3d-wide { display: none; }
   }
-  @media (prefers-reduced-motion: reduce) { .x-cube { transition: none; } .x-link.lit .x-run { animation: none; stroke-dashoffset: 0; } .x-cube path.x-bridge { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .x-link.lit .x-run { animation: none; stroke-dashoffset: 0; } .x-cube path.x-bridge { animation: none; } }
   html[data-motion="off"] .x-link.lit .x-run { animation: none; stroke-dashoffset: 0; }
   html[data-motion="off"] .x-cube path.x-bridge { animation: none; }
-  html[data-motion="off"] .x-cube { transition: none; }
 </style>
 
 <script>

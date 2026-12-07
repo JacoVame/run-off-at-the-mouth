@@ -1,11 +1,13 @@
 ---
-// Home 3D scene (spec F4c-b, R1/R1b/R1c; canvas board C3, approved 2026-12-06).
-// A lattice of article columns seen from the exact isometric angle: every column wears the logo's
-// three faces, so at rest the scene IS the 2D tessellation. Selecting a cube moves the camera to it
-// and switches the faces to data (height = minutes, top = level, left = rubric).
-// Without JS the scene is decoration (aria-hidden); the «Tutti i cubi» list carries the content.
+// Home 3D scene (spec F4c-b, R1/R1b/R1c; second revision F4c-51).
+// Server side: a CSS lattice of article columns seen from the exact isometric angle, the logo's three faces on each:
+// the picture without JS (decoration, aria-hidden; the «Tutti i cubi» list carries the content). Its buttons carry
+// the article data. With JS, src/scripts/home3d.ts draws the scene on the shared engine (relief floor, light, cubes,
+// gestures) in the stage below and the CSS lattice is hidden.
 import { groupOf, LEVEL_LABEL, readingMinutes, type Post } from '../lib/posts';
 import { layout, ring, columnHeight, CELLS } from '../lib/scene';
+import ViewPad from './ViewPad.astro';
+import '../styles/scene3d.css';
 
 interface Props { posts: Post[] } // newest first, as returned by getPublishedPosts
 const { posts } = Astro.props;
@@ -36,7 +38,7 @@ const cubes = oldestFirst
     <div class="floor">
       <div class="decor" aria-hidden="true">
         {ring().map((c) => <span class:list={['rg', { corner: c.corner }]} style={at([c.x, c.y])}></span>)}
-        {ghosts.map((c) => <span class="gh" style={at(c)}></span>)}
+        {ghosts.map((c) => <span class="gh" style={at(c)} data-x={c[0]} data-y={c[1]}></span>)}
       </div>
       {
         cubes.map((c) => (
@@ -53,6 +55,10 @@ const cubes = oldestFirst
       }
     </div>
   </div>
+  <div class="x3d-stage">
+    <svg class="x3d-svg"></svg>
+    <ViewPad noun="la scena" />
+  </div>
 </div>
 <p class="scene-legend mono" data-scene-legend hidden>
   <span data-iso-text>{posts.length} cubi pubblicati · {ghosts.length} in filigrana · scegli un cubo</span>
@@ -61,70 +67,5 @@ const cubes = oldestFirst
 </p>
 
 <script>
-  // Camera, selection and card swap. Motion off (data-motion) or reduced motion: instant changes.
-  const scene = document.querySelector<HTMLElement>('[data-scene]');
-  const card = document.querySelector<HTMLElement>('[data-feature]');
-  if (scene && card) {
-    const P = 48, HALF = (Number.parseFloat(getComputedStyle(scene).getPropertyValue('--plane')) || 432) / 2;
-    const OFFS = [-16, 14, -28, 22, -6, 30, -20, 8, -32, 18];
-    const cubes = [...scene.querySelectorAll<HTMLButtonElement>('.cube')];
-    const legend = document.querySelector<HTMLElement>('[data-scene-legend]')!;
-    const reset = legend.querySelector<HTMLButtonElement>('[data-scene-reset]')!;
-    const isoText = legend.querySelector<HTMLElement>('[data-iso-text]')!;
-    const artText = legend.querySelector<HTMLElement>('[data-art-text]')!;
-    const body = card.querySelector<HTMLElement>('.feature-body')!;
-    const still = () => document.documentElement.dataset.motion === 'off';
-
-    // The scene becomes interactive only with JS.
-    scene.removeAttribute('aria-hidden');
-    scene.setAttribute('role', 'group');
-    scene.setAttribute('aria-label', 'Gli articoli come cubi: scegline uno');
-    cubes.forEach((b) => b.removeAttribute('tabindex'));
-    legend.hidden = false;
-
-    const fill = (b: HTMLButtonElement) => {
-      const d = b.dataset, q = (k: string) => body.querySelector<HTMLElement>(`[data-f="${k}"]`)!;
-      q('group').textContent = d.group!;
-      q('level').textContent = d.level!;
-      q('min').textContent = d.min!;
-      const t = q('date') as HTMLTimeElement; t.textContent = d.date!; t.dateTime = d.iso!;
-      const a = q('link') as HTMLAnchorElement; a.textContent = d.title!; a.href = d.url!;
-      q('desc').textContent = d.desc!;
-      (q('read') as HTMLAnchorElement).href = d.url!;
-      card.dataset.lv = d.lv!;
-    };
-
-    // Card content swap (R2): fade out 400 ms, swap, fade in 600 ms = 1000 ms total (≤ 2000 ms, F4c-2).
-    let pending: Animation | null = null;
-    const swap = (b: HTMLButtonElement) => {
-      pending?.cancel();
-      if (still()) return fill(b);
-      pending = body.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-0.6rem)' }], { duration: 400, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' });
-      const out = pending;
-      out.finished.then(() => {
-        fill(b);
-        out.cancel(); // drop the faded-out fill before fading in, or opacity 0 would stick
-        pending = body.animate([{ opacity: 0, transform: 'translateY(0.7rem)' }, { opacity: 1, transform: 'none' }], { duration: 600, easing: 'cubic-bezier(0,0,.2,1)', fill: 'none' });
-      }, () => {});
-    };
-
-    const select = (b: HTMLButtonElement | null) => {
-      cubes.forEach((c) => c.setAttribute('aria-pressed', String(c === b)));
-      const art = !!b;
-      scene.dataset.view = art ? 'article' : 'iso';
-      isoText.hidden = art; artText.hidden = !art; reset.hidden = !art;
-      if (b) {
-        const x = Number(b.dataset.x), y = Number(b.dataset.y), n = Number(b.dataset.n);
-        scene.style.setProperty('--tx', `${HALF - (x * P + P / 2)}px`);
-        scene.style.setProperty('--ty', `${HALF - (y * P + P / 2)}px`);
-        scene.style.setProperty('--rz', `${45 + OFFS[n % OFFS.length]}deg`);
-        swap(b);
-      } else {
-        ['--tx', '--ty', '--rz'].forEach((v) => scene.style.removeProperty(v));
-      }
-    };
-
-    cubes.forEach((b) => b.addEventListener('click', () => select(b.getAttribute('aria-pressed') === 'true' ? null : b)));
-    reset.addEventListener('click', () => select(null));
-  }
+  import '../scripts/home3d';
 </script>
