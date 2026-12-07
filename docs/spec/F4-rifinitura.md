@@ -1,6 +1,6 @@
 # Phase spec: F4 · Rifinitura (search, OG images, colophon)
 
-Status: APPROVED (2026-12-07), NOT STARTED   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-07
+Status: DONE (2026-12-07)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-07
 
 ## Objective (one sentence)
 Close the pre-launch checklist: a reader can search the articles, every page shares with a proper preview image, and a
@@ -98,3 +98,4 @@ All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.m
 - 2026-12-07: CI green on 2e3b150 (run 47865101422, test + visual): F4-O1…O4 PASS. PR #30 merged (7d9d7c4), deployed (run 47867082870). Live check from the session (host www.gagliano.dev added with the author's approval): /, /leggi/, /esplora/ and the 5 articles return 200 with their own og:image, which returns 200 image/png 1200×627, byte-identical to the build; /colophon/ is 404. LinkedIn's Post Inspector requires a login, so LinkedIn's own rendering was not verified; the author was given a simulation labelled as such.
 - 2026-12-07: Author decisions: colophon approved («Colophon Ok»): `COLOPHON_APPROVED = true`, check-dist rule 10 now requires /colophon/ and the footer link on every page (local build: 10 pages, 11 versions = lockfile); tests/visual/colophon.spec.ts now checks that /colophon/ is 200 and reachable from the home footer. og:title stays complete («Title · Run off at the mouth»). «Niente pubblicazione per ora»: nothing is posted on LinkedIn and nothing is merged into main (which would deploy) without the author's go-ahead. F4-C1 stays NOT-DONE until CI.
 - 2026-12-07: CI green on b5e3b67 (test + visual; the footer link stayed within the 2% screenshot tolerance); the runner refreshed 24 references with the new footer link (d9ad568). Author: «quando la CI è verde fai il merge».
+- 2026-12-07: CI green on 8030251 (run 47877011011): F4-C1, F4-C2 and F4-G PASS. PR #31 merged (fcf631f), deployed (run 47877800020); live: /colophon/ 200 with 11 data-version entries, footer link on the home page. All 12 criteria PASS; phase DONE.
