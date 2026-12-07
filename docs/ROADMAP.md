@@ -151,9 +151,9 @@ Decisioni dell'autore del 2026-12-07 dalla revisione 3D:
 
 | # | Criterio | Stato |
 |---|---|---|
-| F4c-38 | Home con un cubo selezionato: nei temi scuri le pareti delle colonne non selezionate si distinguono dallo sfondo (contrasto ≥ 1,5:1; prima 1,12–1,25); ambra invariato | **NOT-DONE**: test locale verde (neon viola 1,61, neon corallo 1,72; ambra 1,26 invariato); fallisce con i colori vecchi (1,12); in attesa della CI |
-| F4c-39 | Esplora su schermi stretti: il pannello copre al massimo la metà inferiore della mappa (minimo 12rem) e il cubo scelto resta nella parte scoperta | **NOT-DONE**: test locale verde a 390×844 (mappa scoperta 272 px, prima 129), 360×640 (134 px, prima 51; il pannello resta al minimo di 12rem), 768×1024 (411 px); in attesa della CI |
-| F4c-40 | Esplora su desktop: la legenda sparisce mentre c'è un cubo o un cammino scelto e torna con la vista d'insieme; resta leggibile da tastiera e lettori di schermo | **NOT-DONE**: test locale verde; in attesa della CI |
+| F4c-38 | Home con un cubo selezionato: nei temi scuri le pareti delle colonne non selezionate si distinguono dallo sfondo (contrasto ≥ 1,5:1; prima 1,12–1,25); ambra invariato | **DONE**: test locale verde (neon viola 1,61, neon corallo 1,72; ambra 1,26 invariato); fallisce con i colori vecchi (1,12); [CI verde su ee51d0f, run 47757319903](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47757319903) |
+| F4c-39 | Esplora su schermi stretti: il pannello copre al massimo la metà inferiore della mappa (minimo 12rem) e il cubo scelto resta nella parte scoperta | **DONE**: test locale verde a 390×844 (mappa scoperta 272 px, prima 129), 360×640 (134 px, prima 51; il pannello resta al minimo di 12rem), 768×1024 (411 px); [CI verde su ee51d0f, run 47757319903](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47757319903) |
+| F4c-40 | Esplora su desktop: la legenda sparisce mentre c'è un cubo o un cammino scelto e torna con la vista d'insieme; resta leggibile da tastiera e lettori di schermo | **DONE**: test locale verde; [CI verde su ee51d0f, run 47757319903](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47757319903) |
 
 ### F2 · Relazioni — `IN CORSO` (anticipata)
 **Obiettivo:** `/esplora` mostra come gli articoli si richiamano, con misure dichiarate.
