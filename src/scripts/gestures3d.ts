@@ -27,6 +27,8 @@ export interface ViewInputOptions {
   wheel: 'always' | 'ctrl';
   /** Wheel over these is not the scene's (floating panels). */
   wheelIgnore?: string;
+  /** Where the scene's keys are heard (default: the SVG, whose cubes take focus). */
+  keys?: HTMLElement;
   /** After the pad opens or closes. */
   padToggled?(open: boolean): void;
 }
@@ -79,7 +81,7 @@ export function attachViewInput(o: ViewInputOptions) {
 
   // ---- Keys on the scene (the SVG or a focused cube): Shift+arrows pan (plain arrows move between cubes), Q/E rotate,
   // R/F tilt, +/- zoom.
-  svg.addEventListener('keydown', (ev) => {
+  (o.keys ?? svg).addEventListener('keydown', (ev) => {
     if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
     const arrows: Record<string, string> = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
     const keys: Record<string, string> = { q: 'rot-', e: 'rot+', r: 'tilt-', f: 'tilt+', '+': 'zin', '=': 'zin', '-': 'zout' };

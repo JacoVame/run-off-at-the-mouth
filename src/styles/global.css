@@ -174,6 +174,23 @@ h2 { font-size: 1.35rem; margin-top: 2.2rem; }
 @media (max-width: 36rem) { .scene { height: 19rem; --k: 0.68; } }
 @media (max-width: 26rem) { .scene { height: 16rem; --k: 0.56; } }
 @media (prefers-reduced-motion: reduce) { .scene, .cam, .cube, .cube i { transition: none; } .floor { animation: none !important; } }
+/* F4c-51: with JS the engine draws the scene (home3d.ts); the CSS lattice above is the no-JS picture. One finger and the
+   wheel stay with the page (pan-y): the scene takes two fingers, Ctrl+wheel and the view pad (author 2026-12-07). */
+.scene .x3d-stage { display: none; }
+.scene.engine { perspective: none; -webkit-mask-image: none; mask-image: none; } /* the fade is on the SVG only, so the view pad stays crisp */
+.scene.engine .cam { display: none; }
+.scene.engine .x3d-stage { display: block; position: absolute; inset: 0; }
+.scene .x3d-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; cursor: grab;
+  -webkit-mask-image: radial-gradient(closest-side, #000 72%, transparent); mask-image: radial-gradient(closest-side, #000 72%, transparent);
+}
+.x-ghost path { fill: color-mix(in srgb, var(--cube-ghost) 14%, transparent); stroke: color-mix(in srgb, var(--cube-ghost) 85%, var(--fg)); stroke-width: 1; stroke-dasharray: 4 3; stroke-opacity: 0.7; }
+.x-ghost .x-side { fill: color-mix(in srgb, var(--cube-ghost) 8%, transparent); stroke: none; }
+.x-cube.kfocus .x-top { stroke: var(--fg); stroke-width: 3; }
+/* Article view: as the CSS scene (F4c-38/42 tokens): left face = rubric, the chosen column lit, the others dimmed. */
+.scene[data-view="article"] .x-cube .x-side.s-l { fill: var(--rb); }
+.scene[data-view="article"] .x-cube:not(.hot) .x-top { fill: color-mix(in srgb, var(--top) 45%, var(--cube-dim)); }
+.scene[data-view="article"] .x-cube:not(.hot) .x-side.s-l { fill: color-mix(in srgb, var(--rb) 45%, var(--cube-dim)); }
+.scene[data-view="article"] .x-cube:not(.hot) .x-side.s-r { fill: color-mix(in srgb, var(--cube-side2) 45%, var(--cube-dim)); }
 
 /* Selected-article card (R2): fixed styling, only its content changes */
 .feature { margin: 1.25rem 0 0; padding: clamp(1.1rem, 3vw, 1.75rem); background: var(--surface); border: 1px solid var(--rule); border-radius: 0.8rem; }
