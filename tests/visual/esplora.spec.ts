@@ -91,7 +91,7 @@ test('F4c-15 · click: the view flies to the cube; heights follow spreading acti
   const src = 'p:lo-stesso-fiume';
   const z0 = await page.locator('.x3d-stage').getAttribute('data-zoom');
   await clickCube(page, src);
-  await expect(page.locator(`.x-cube[data-id="${src}"]`)).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator(`.x-key[data-id="${src}"]`)).toHaveAttribute('aria-pressed', 'true');
   const act = spreadActivation(adj, [src], { decay: 0.6, steps: 3, threshold: d.spread.threshold });
   for (const n of d.nodes) if (!act.has(n.id)) act.set(n.id, 0);
   const h = await heights(page);
@@ -240,7 +240,7 @@ test('F4c-18 · equivalent list in the DOM; arrow keys move to neighbours; no ax
   await open(page);
   const d = await mapData(page);
   await expect(page.locator('.x3d-equiv li')).toHaveCount(d.nodes.length);
-  const first = page.locator('.x-cube').first();
+  const first = page.locator('.x-key').first();
   await first.focus();
   const id0 = await first.getAttribute('data-id');
   const seen = new Set([id0]);
@@ -251,7 +251,7 @@ test('F4c-18 · equivalent list in the DOM; arrow keys move to neighbours; no ax
   seen.delete(null);
   expect(seen.size).toBeGreaterThan(1); // focus moved across cubes
   await page.keyboard.press('Enter');
-  await expect(page.locator('.x-cube[aria-pressed="true"]')).toHaveCount(1);
+  await expect(page.locator('.x-key[aria-pressed="true"]')).toHaveCount(1);
   const axe = await new AxeBuilder({ page }).include('[data-x3d]').analyze();
   expect(axe.violations.map((v) => v.id)).toEqual([]);
 });
@@ -395,7 +395,7 @@ test('F4c-36 · pinch: two fingers zoom towards their midpoint, within the butto
   await pinch(300, 20);
   expect(await zoom()).toBeCloseTo(0.55, 2);
   // No cube was selected by the pinches, and the view did not rotate.
-  await expect(page.locator('.x-cube[aria-pressed="true"]')).toHaveCount(0);
+  await expect(page.locator('.x-key[aria-pressed="true"]')).toHaveCount(0);
   expect(await page.locator('.x3d-stage').getAttribute('data-az')).toBe(az0);
   // The page itself is not zoomed by the browser (the stage handles the gesture).
   expect(await page.evaluate(() => visualViewport!.scale)).toBe(1);
@@ -442,7 +442,7 @@ for (const [w, h] of [[390, 844], [360, 640], [768, 1024]] as const) {
   test(`F4c-39 · phone sheet covers at most half the stage; the chosen cube stays visible · ${w}×${h}`, async ({ page }) => {
     await open(page, { w, h });
     const id = (await mapData(page)).nodes[0].id;
-    await page.locator(`.x-cube[data-id="${id}"]`).focus();
+    await page.locator(`.x-key[data-id="${id}"]`).focus();
     await page.keyboard.press('Enter');
     await expect(page.locator('.x3d-panels')).toBeVisible();
     await settle(page);
@@ -488,7 +488,7 @@ for (const [label, w, h] of [['desktop', 1280, 800], ['phone', 412, 915]] as con
     await open(page, { w, h, motion: 'on' });
     if (label === 'phone') await page.locator('[data-act="levers"]').click();
     const state = () => page.evaluate(() => ({ sheet: !document.querySelector<HTMLElement>('.x3d-panels')!.hidden,
-      pressed: document.querySelectorAll('.x-cube[aria-pressed="true"]').length,
+      pressed: document.querySelectorAll('.x-key[aria-pressed="true"]').length,
       turning: document.getAnimations().filter((a) => (a.effect as KeyframeEffect | null)?.target?.closest?.('.x3d-leaf')).length }));
     const before = await state();
     const s = page.locator('#x-decay'); const bb = (await s.boundingBox())!;
@@ -593,11 +593,11 @@ test('F4c-48 · mouse: left drag pans, middle drag rotates and tilts (clamped); 
   // A drag that starts on a cube pans and selects nothing.
   const pt = await page.evaluate(() => { const b = document.querySelector('.x-cube .x-top')!.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; });
   await page.mouse.move(pt.x, pt.y); await page.mouse.down(); await page.mouse.move(pt.x + 60, pt.y + 30, { steps: 6 }); await page.mouse.up();
-  await expect(page.locator('.x-cube[aria-pressed="true"]')).toHaveCount(0);
+  await expect(page.locator('.x-key[aria-pressed="true"]')).toHaveCount(0);
   // A plain click still selects.
   const id = await page.locator('.x-cube').first().getAttribute('data-id');
   await clickCube(page, id!);
-  await expect(page.locator(`.x-cube[data-id="${id}"]`)).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator(`.x-key[data-id="${id}"]`)).toHaveAttribute('aria-pressed', 'true');
   // Tilt is clamped both ways (the floor stays seen from above): five 80 px middle drags each way = ±100°, with every
   // drag kept on screen.
   const lim: number[] = [];
@@ -633,7 +633,7 @@ test('F4c-48 · touch: one finger pans, two fingers twist = rotate, move togethe
   expect(c1.pan[0] - c0.pan[0]).toBeCloseTo(-80, 0);
   expect(c1.pan[1] - c0.pan[1]).toBeCloseTo(30, 0);
   expect(c1.az).toBe(c0.az);
-  await expect(page.locator('.x-cube[aria-pressed="true"]')).toHaveCount(0);
+  await expect(page.locator('.x-key[aria-pressed="true"]')).toHaveCount(0);
   // Two fingers twist 30° around their midpoint (distance constant): rotation only.
   const st = (await page.locator('.x3d-stage').boundingBox())!;
   const mx = st.x + st.width / 2, my = st.y + st.height * 0.45, R = 70;
@@ -649,7 +649,7 @@ test('F4c-48 · touch: one finger pans, two fingers twist = rotate, move togethe
   expect(c3.tilt).toBeCloseTo(c2.tilt + 10, 0);
   expect(c3.az).toBeCloseTo(c2.az, 3);
   expect(c3.zoom).toBeCloseTo(c2.zoom, 3);
-  await expect(page.locator('.x-cube[aria-pressed="true"]')).toHaveCount(0);
+  await expect(page.locator('.x-key[aria-pressed="true"]')).toHaveCount(0);
   // No roll: with perspective, vertical cube edges lean in proportion to their distance from the vertical line through
   // the camera focus, and are vertical on that line. A roll would move the zero-lean line away from it (or tilt it).
   const fit = await page.evaluate(() => {
@@ -705,7 +705,7 @@ test('F4c-49 · view pad buttons and map keys pan, rotate, tilt and zoom without
   await expect(pad).toHaveClass(/closed/);
   await expect(page.locator('.x3d-pad-toggle')).toBeFocused();
   // Keys on a focused cube: Shift+arrows pan, Q/E rotate, R/F tilt, +/- zoom; plain arrows still move between cubes.
-  await page.locator('.x-cube').first().focus();
+  await page.locator('.x-key').first().focus();
   const k0 = await cam(page);
   await page.keyboard.press('Shift+ArrowRight'); await page.keyboard.press('Shift+ArrowUp');
   await page.keyboard.press('q'); await page.keyboard.press('f'); await page.keyboard.press('+');
@@ -714,7 +714,7 @@ test('F4c-49 · view pad buttons and map keys pan, rotate, tilt and zoom without
   expect(k1.az).toBeCloseTo(k0.az - 15, 2);
   expect(k1.tilt).toBeCloseTo(k0.tilt + 5, 2);
   expect(k1.zoom).toBeCloseTo(k0.zoom * 1.25, 3);
-  await expect(page.locator('.x-cube[aria-pressed="true"]')).toHaveCount(0);
+  await expect(page.locator('.x-key[aria-pressed="true"]')).toHaveCount(0);
 });
 
 test('F4c-49 · the levers panel moves without dragging: a tap on its handle goes to the next corner, and so does Enter', async ({ page }) => {
@@ -732,4 +732,38 @@ test('F4c-49 · the levers panel moves without dragging: a tap on its handle goe
   const p3 = await pos();
   expect([p3[0], p3[3]]).toEqual([8, 8]); // bottom left
   console.log('F4c-49 levers corners:', JSON.stringify([p0, p1, p2, p3]));
+});
+
+// F4c-55 (author 2026-12-07): the Tab order of the cubes is fixed (articles newest first, then concepts), whatever the
+// camera does; the painted cube under the focused button shows the focus.
+test('F4c-55 · Tab order of the cubes is fixed after a rotation; the focus ring shows on the painted cube', async ({ page }) => {
+  await open(page);
+  const d = await mapData(page);
+  const tabRun = async () => {
+    await page.locator('.x-key').first().focus();
+    const ids: string[] = [];
+    for (let i = 0; i < d.nodes.length; i++) {
+      ids.push(await page.evaluate(() => { const a = document.activeElement as HTMLElement; return a.classList.contains('x-key') && document.querySelector(`.x-cube[data-id="${a.dataset.id}"]`)!.classList.contains('kfocus') ? a.dataset.id! : 'other'; }));
+      await page.keyboard.press('Tab');
+    }
+    return ids;
+  };
+  const before = await tabRun();
+  expect(before).not.toContain('other');
+  // The ring is drawn even on the start cube, whose dashed marker would otherwise win.
+  await page.locator('.x-key').first().focus();
+  const ring = await page.evaluate(() => { const id = (document.activeElement as HTMLElement).dataset.id; const t = getComputedStyle(document.querySelector(`.x-cube[data-id="${id}"] .x-top`)!); return { w: t.strokeWidth, dash: t.strokeDasharray, origin: document.querySelector(`.x-cube[data-id="${id}"]`)!.classList.contains('origin') }; });
+  expect(ring).toEqual({ w: '3px', dash: 'none', origin: true });
+  const posts = d.nodes.filter((n: { publishedAt: number | null }) => n.publishedAt != null).sort((a: { publishedAt: number }, b: { publishedAt: number }) => b.publishedAt - a.publishedAt).map((n: { id: string }) => n.id);
+  expect(before.slice(0, posts.length)).toEqual(posts);
+  const paint0 = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.x-cubes .x-cube')].map((g) => g.dataset.id).join());
+  await page.locator('[data-act="rotr"]').click();
+  await page.locator('[data-act="rotr"]').click();
+  await settle(page);
+  const paint1 = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.x-cubes .x-cube')].map((g) => g.dataset.id).join());
+  console.log(`F4c-55 paint order ${paint0} → ${paint1}; Tab order ${before.join()}`);
+  expect(paint1).not.toBe(paint0); // the engine did re-sort the painted cubes
+  expect(await tabRun()).toEqual(before);
+  expect(await page.locator('.x-cube[tabindex], .x-cube[role]').count()).toBe(0);
+  expect(await page.locator('.x-cube').evaluateAll((els) => els.every((e) => e.getAttribute('aria-hidden') === 'true'))).toBe(true);
 });

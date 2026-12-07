@@ -24,7 +24,7 @@ function stats(t: number[]) {
 const SCENES: { name: string; path: string; before?: (p: Page) => Promise<void>; during?: (p: Page) => Promise<void> }[] = [
   { name: 'home · camera flies to a column', path: '/', during: (p) => p.locator('.h-cube').nth(1).press('Enter') },
   { name: 'home · drift after a selection', path: '/', before: async (p) => { await p.locator('.h-cube').nth(1).press('Enter'); await p.waitForTimeout(1500); } },
-  { name: 'esplora · camera flies to a cube', path: '/esplora/', during: (p) => p.locator('.x-cube').first().press('Enter') },
+  { name: 'esplora · camera flies to a cube', path: '/esplora/', during: (p) => p.locator('.x-key').first().press('Enter') },
   { name: 'esplora · at rest', path: '/esplora/' },
   { name: 'reading · title cube tumbles', path: '/p/riemann-e-le-macchine/' },
   // F4c-54e: the Leggi sphere (frosted glass included) while a selection pans the scene.

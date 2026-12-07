@@ -185,7 +185,6 @@ h2 { font-size: 1.35rem; margin-top: 2.2rem; }
 }
 .x-ghost path { fill: color-mix(in srgb, var(--cube-ghost) 14%, transparent); stroke: color-mix(in srgb, var(--cube-ghost) 85%, var(--fg)); stroke-width: 1; stroke-dasharray: 4 3; stroke-opacity: 0.7; }
 .x-ghost .x-side { fill: color-mix(in srgb, var(--cube-ghost) 8%, transparent); stroke: none; }
-.x-cube.kfocus .x-top { stroke: var(--fg); stroke-width: 3; }
 /* Article view: as the CSS scene (F4c-38/42 tokens): left face = rubric, the chosen column lit, the others dimmed. */
 .scene[data-view="article"] .x-cube .x-side.s-l { fill: var(--rb); }
 .scene[data-view="article"] .x-cube:not(.hot) .x-top { fill: color-mix(in srgb, var(--top) 45%, var(--cube-dim)); }

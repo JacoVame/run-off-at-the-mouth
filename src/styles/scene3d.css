@@ -7,7 +7,9 @@
 .x-cube.hot .x-top { fill: var(--hi); }
 .x-side.s-l { fill: var(--cube-side); }
 .x-side.s-r { fill: var(--cube-side2); }
-.x-cube:focus-visible .x-top { stroke: var(--fg); stroke-width: 3; }
+/* Focus lives on visually hidden buttons in a fixed order (F4c-55); the painted cube shows it. */
+/* Wins over page markers on the same cube (Esplora's dashed start cube): the focus must always be visible. */
+.x-cubes .x-cube.kfocus .x-top { stroke: var(--fg); stroke-width: 3; stroke-dasharray: none; }
 .x3d-stage.dragging .x3d-svg, .x3d-stage.dragging .x-cube { cursor: grabbing; }
 html[data-motion="off"] .x-cube { transition: none; }
 /* View pad (F4c-49, WCAG 2.2 SC 2.5.7/2.5.1): every gesture has a single-pointer, no-drag alternative. Closed, a 3rem

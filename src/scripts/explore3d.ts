@@ -62,11 +62,28 @@ function init(app: HTMLElement, data: Data) {
     return { e, pts, g, halo, path, run };
   });
 
-  // Cubes: one <g> per node with five faces (four sides and the top), focusable, with an accessible name.
+  // Cubes: one <g> per node with five faces (four sides and the top). The engine paints them far to near by reordering
+  // them in the SVG, so a painted cube cannot carry focus: the Tab order would change with the camera (WCAG 2.4.3).
+  // As on the home and on Leggi (F4c-55, author 2026-12-07), visually hidden buttons in a fixed order carry name, state
+  // and focus: articles newest first, then concepts by title. The painted cube answers the pointer and shows the focus.
+  const keys = document.createElement('div');
+  keys.className = 'x-keys sr-only';
+  stage.append(keys);
+  const tabOrder = [...nodes].sort((a, b) => (b.publishedAt ?? -Infinity) - (a.publishedAt ?? -Infinity) || a.title.localeCompare(b.title, 'it') || (a.id < b.id ? -1 : 1));
+  const keyOf = new Map(tabOrder.map((n) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'x-key'; b.dataset.id = n.id;
+    b.setAttribute('aria-pressed', 'false');
+    b.setAttribute('aria-label', n.kind === 'post' ? `${n.title}, ${n.label}, ${n.minutes} minuti` : `${n.title}, ${n.label}`);
+    keys.append(b);
+    return [n.id, b];
+  }));
   const cubes = nodes.map((n) => {
-    const g = mk('g', { class: 'x-cube', tabindex: 0, role: 'button', 'aria-pressed': 'false', 'data-id': n.id,
-      'aria-label': n.kind === 'post' ? `${n.title}, ${n.label}, ${n.minutes} minuti` : `${n.title}, ${n.label}` }, gCubes);
-    return Object.assign(eng.addCube(g, cells.get(n.id)!, n === bridge), { n, o: 1 });
+    const g = mk('g', { class: 'x-cube', 'aria-hidden': 'true', 'data-id': n.id }, gCubes);
+    const b = keyOf.get(n.id)!;
+    b.addEventListener('focus', () => g.classList.add('kfocus'));
+    b.addEventListener('blur', () => g.classList.remove('kfocus'));
+    return Object.assign(eng.addCube(g, cells.get(n.id)!, n === bridge), { n, o: 1, b });
   });
   const cubeOf = new Map(cubes.map((c) => [c.n.id, c]));
 
@@ -97,7 +114,7 @@ function init(app: HTMLElement, data: Data) {
       c.o = pathMode ? (path.length && !onPath ? 0.35 : 1) : act ? ((act.get(c.n.id) ?? 0) > 0 ? 1 : selected ? 0.3 : 0.55) : 1;
       c.g.dataset.h = c.to.toFixed(2);
       c.g.dataset.act = act ? (act.get(c.n.id) ?? 0).toFixed(4) : '';
-      c.g.setAttribute('aria-pressed', String(selected === c.n.id || (pathMode && (pa === c.n.id || pb === c.n.id))));
+      c.b.setAttribute('aria-pressed', String(selected === c.n.id || (pathMode && (pa === c.n.id || pb === c.n.id))));
       c.g.classList.toggle('hot', (!pathMode && selected === c.n.id) || onPath || (pathMode && pa === c.n.id));
       c.g.classList.toggle('origin', !pathMode && !selected && start === c.n.id);
       c.g.style.setProperty('--top', M ? GROUP[c.n.community % GROUP.length] : 'var(--face2)');
@@ -181,13 +198,13 @@ function init(app: HTMLElement, data: Data) {
   }
   cubes.forEach((c) => {
     c.g.addEventListener('click', () => { if (!input.gestured()) pick(c.n.id); });
-    c.g.addEventListener('keydown', (ev) => {
-      if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); pick(c.n.id); return; }
+    c.b.addEventListener('click', () => pick(c.n.id)); // Enter, Space, assistive tech
+    c.b.addEventListener('keydown', (ev) => {
       const dir = ({ ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] } as Record<string, number[]>)[ev.key];
-      if (!dir) return;
+      if (!dir || ev.shiftKey) return; // Shift+arrows pan (gestures3d)
       ev.preventDefault();
       const next = neighbourTowards(c, dir);
-      if (next) next.g.focus();
+      if (next) next.b.focus();
     });
   });
   // Arrow keys (X5): to the linked neighbour that lies most in that screen direction; with none, the nearest cube there.
@@ -224,7 +241,7 @@ function init(app: HTMLElement, data: Data) {
     stage, svg, pad, v, lim: { zmin: ZMIN, zmax: ZMAX, tmin: TMIN, tmax: TMAX },
     centre: () => { const r = stage.getBoundingClientRect(), { w, h } = fit(); return { x: r.left + w / 2, y: r.top + h / 2 }; },
     follow, step: () => { eng.fly(camTarget(), false); camData(); ui(); },
-    touch: 'one', wheel: 'always', wheelIgnore: '.x3d-levers, .x3d-pad', padToggled: () => ui(),
+    touch: 'one', wheel: 'always', wheelIgnore: '.x3d-levers, .x3d-pad', padToggled: () => ui(), keys,
   });
   // Continuous input (wheel, gestures): the camera follows at once, no tween, one draw per frame.
   function follow() { eng.jump(camTarget()); camData(); ui(); }
