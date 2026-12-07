@@ -2,7 +2,8 @@
 // Run after `npx astro build`: node scripts/check-dist.mjs
 // Exits non-zero on the first category with failures; prints every failure found.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
+import { gzipSync } from 'node:zlib';
 
 const DIST = 'dist';
 const SITE = 'https://www.gagliano.dev';
@@ -139,9 +140,35 @@ for (const f of html) {
 }
 if (files.some((f) => /[\\/]audio[\\/]/.test(f))) fail('audio: dist contains an audio/ folder while no track is configured');
 
+// 8. Per-page JS budgets (spec F4c, D6 / F4c-12), gzip level 9: inline scripts plus external modules and the chunks
+// they import. JSON data blocks are not code and are not counted.
+const KB = 1024;
+const budgetOf = (f) => (/^dist[\\/]index\.html$/.test(f) ? 25 : /[\\/]p[\\/]/.test(f) ? 35 : 40);
+const gz = (s) => gzipSync(s, { level: 9 }).length;
+const chunksOf = (file, seen) => {
+  if (seen.has(file)) return;
+  seen.add(file);
+  for (const m of readFileSync(file, 'utf8').matchAll(/(?:import|from)\s*["']([^"']+\.js)["']/g)) chunksOf(resolve(dirname(file), m[1]), seen);
+};
+const jsSizes = [];
+for (const f of html) {
+  const src = readFileSync(f, 'utf8');
+  let bytes = 0;
+  const seen = new Set();
+  for (const m of src.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)) {
+    if (/type="application\/(?:ld\+)?json"/.test(m[1])) continue;
+    const ext = /\bsrc="([^"]+)"/.exec(m[1]);
+    if (ext) chunksOf(join(DIST, ext[1]), seen);
+    else bytes += gz(m[2]);
+  }
+  for (const c of seen) bytes += gz(readFileSync(c));
+  jsSizes.push(bytes);
+  if (bytes > budgetOf(f) * KB) fail(`js budget: ${f} ships ${(bytes / KB).toFixed(2)} KB gzip (budget ${budgetOf(f)} KB)`);
+}
+
 if (failures.length) {
   console.error(failures.join('\n'));
   console.error(`\n${failures.length} failure(s).`);
   process.exit(1);
 }
-console.log(`OK  ${html.length} HTML pages, license, robots (${TRAINING_BOTS.length} training bots), feed, no copy-blocking, ${essaysChecked} essay(s) identical to bundle.`);
+console.log(`OK  ${html.length} HTML pages, license, robots (${TRAINING_BOTS.length} training bots), feed, no copy-blocking, ${essaysChecked} essay(s) identical to bundle, JS ≤ budget (max ${(Math.max(...jsSizes) / KB).toFixed(2)} KB gzip).`);

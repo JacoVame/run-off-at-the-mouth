@@ -130,6 +130,14 @@ F4c-e, audio — 5/5 criteri, PR #20 (solo cablaggio: la musica arriva in una fa
 | F4c-32 | Con una traccia il comando è su tutte le pagine; senza traccia nessuna pagina pubblicata lo contiene | DONE: comando presente su home, articolo, Esplora, Leggi, 404; `check-dist` regola 7 verde senza traccia (rossa con la traccia di prova, provato in locale); [CI verde su 24a4d4e](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47697751223) |
 | F4c-33 | Con il comando audio l'intestazione resta su una riga da 320 a 1600 px, senza sbordare; sotto 47,5rem i pulsanti sono in «Opzioni» e funzionano | DONE: altezza 76–77 px su home e articolo, ogni 80 px da 320 a 1600, nessuno sbordamento; a 390 px i pulsanti funzionano da «Opzioni»; [CI verde su 24a4d4e](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47697751223) |
 
+Criteri trasversali di F4c (valgono per tutte le sotto-fasi):
+
+| # | Criterio | Stato |
+|---|---|---|
+| F4c-11 | Lighthouse accessibilità ≥ 95 e controllo del contrasto verde su home, lettura ed Esplora | DONE: Lighthouse 12.8.2 accessibilità 100 su home, Riemann, Lo stesso fiume, Esplora e Leggi, mobile e desktop (misura in sessione del 2026-12-07, tema predefinito); `check-contrast` verde nei 3 temi; [CI verde su b546078](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47713300927) |
+| F4c-12 | Budget di JS per pagina rispettati (D6) | DONE: `check-dist` regola 8 misura ogni pagina (gzip, script in linea più moduli e loro import): home 2,43 KB su 25, articoli 9,29–9,68 su 35, Esplora 8,01 su 40, altre 1,15 su 40; con un budget finto di 5 KB la regola fallisce; evidenza CI nella PR di questa modifica |
+| F4c-13 | Regressione visiva: screenshot di riferimento per pagina × tema × larghezza in CI | DONE: 36 riferimenti (6 pagine × 3 temi × 390/1280 px), generati solo dalla CI, job `visual`; [CI verde su b546078](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47713300927) |
+
 ### F2 · Relazioni — `IN CORSO` (anticipata)
 **Obiettivo:** `/esplora` mostra come gli articoli si richiamano, con misure dichiarate.
 Stima: 3–5 gg. Spec: `docs/spec/F2-relazioni.md`.
@@ -241,6 +249,7 @@ Niente blocchi del copia-incolla lato client (rompono l'accessibilità e si aggi
 - **2026-12-06** — F4c-d chiusa, 10/10: F4c-14…18 e F4c-24 segnati DONE con la CI verde su `main` dopo il merge della PR #18 (0140e03, run 47694974696, 84 test visivi passati). F4c-16 è provato in due modi: sotto i 6 nodi con i 5 articoli veri, da 6 in su con le 8 pagine di prova, perché il sito oggi non ha 6 articoli collegati.
 - **2026-12-06** — F4c-e, audio, iniziata. Scelte dell'autore: solo cablaggio (in produzione nessuna traccia e nessun pulsante; i test usano una traccia di silenzio generata dal test stesso, mai pubblicata), «riprendi» con un tocco dopo il cambio di pagina, comando su tutte le pagine, il browser ricorda Muto e posizione. Criteri nuovi F4c-31…33. Il cablaggio pesa 0,97 KB gzip e oggi non è in nessuna pagina; `check-dist` blocca una build che contenga il comando o la traccia di prova.
 - **2026-12-06** — F4c-e, 5/5 DONE: CI verde su 24a4d4e (test e visual, 93 test visivi passati). Sul runner la posizione salvata era 2,5 s e la ripresa a 2,8 s; in locale 2,4 e 2,8. Con F4c-e chiusa restano senza riga in tabella F4c-11, F4c-12 e F4c-13.
+- **2026-12-07** — F4c-11…13 aggiunti in tabella. Lighthouse dà 100 di accessibilità ovunque, ma su «Lo stesso fiume» segnala una verifica non superata che non pesa sul punteggio (`td-has-header`): nella tabella di confronto C#/Python la cella d'angolo è un'intestazione vuota e la prima colonna è fatta di celle normali, non di intestazioni di riga. Il testo dell'articolo non c'entra: si correggerebbe nella trasformazione da Markdown a HTML, facendo diventare intestazioni di riga le celle della prima colonna quando la cella d'angolo è vuota. Lighthouse non è in CI: la misura è in sessione, nel tema predefinito; il contrasto dei 3 temi lo verifica `check-contrast` a ogni CI. Il budget di JS ora è un controllo di `check-dist` (regola 8) e blocca la build se viene superato.
 - **2026-12-06** — Esplora, due reperti dalla CI. Il pannello dei cursori, in basso a sinistra, copriva il cubo di Riemann: ora parte in alto a sinistra, dove il pavimento è vuoto. Dopo il caricamento i font cambiano l'altezza della barra comandi e la scena si ridisegna, così un clic mirato a un cubo poteva finire altrove; i test ora aspettano una scena ferma (84 su 84 con 6 ripetizioni sotto carico).
 
 ---
