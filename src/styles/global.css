@@ -295,8 +295,8 @@ ul.related, section.related ul { padding-left: 1.2rem; }
 .next-reads .back { margin-top: 1rem; }
 .prose pre.has-copy { position: relative; padding-top: 2.4rem; } /* room for the copy button above the first line */
 .copy-code { position: absolute; top: 0.45rem; right: 0.45rem; font: 0.7rem var(--mono); color: var(--muted); background: var(--surface);
-  border: 1px solid var(--rule); border-radius: 0.35rem; padding: 0.15rem 0.5rem; cursor: pointer; opacity: 0.85; }
-.copy-code:hover, .copy-code:focus-visible { color: var(--fg); border-color: var(--link); opacity: 1; }
+  border: 1px solid var(--rule); border-radius: 0.35rem; padding: 0.15rem 0.5rem; cursor: pointer; } /* no opacity: it would dilute --muted below 4.5:1 in ambra */
+.copy-code:hover, .copy-code:focus-visible { color: var(--fg); border-color: var(--link); }
 .copy-code:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
 
 /* Long formulas scroll instead of breaking the layout */

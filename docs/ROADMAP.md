@@ -16,10 +16,10 @@ Fonte dell'architettura: `docs/ARCHITETTURA.md` (v0.3). Metodo: una fase = un ob
 | Milestone | Significato | Fasi | Stato |
 |---|---|---|---|
 | **M1 · Online** | Il sito risponde in HTTPS su `www.gagliano.dev` | F0 | **DONE** (2026-12-01) |
-| **M2 · Si legge** | 3 articoli veri, pubblicabili e leggibili bene | F1 | IN CORSO |
+| **M2 · Si legge** | 3 articoli veri, pubblicabili e leggibili bene | F1 | **DONE** (2026-12-07) |
 | **M3 · Si esplora** | La mappa ha materia da misurare | F2 | IN CORSO (codice fatto, contenuto no) |
 | **M4 · Si dialoga** | Reazioni e commenti pre-moderati | F3 | NON INIZIATA |
-| **M5 · Lancio** | Ricerca, OG image, checklist pre-lancio | F4 | NON INIZIATA |
+| **M5 · Lancio** | Ricerca, OG image, checklist pre-lancio | F4 | IN CORSO: F4 `DONE` (2026-12-07); la checklist pre-lancio non è ancora definita |
 
 Percorso critico: **M1 → articoli veri → M3 → M4**. La mappa (F2) è già costruita ma non significa nulla finché non ci sono ≥ 6 articoli collegati: il collo di bottiglia non è più il codice, sono i contenuti.
 
@@ -41,7 +41,7 @@ Stima: 0,5–1 gg + attesa DNS/certificato.
 
 **Gate:** superato il 2026-12-01 ([Verify domain #6](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/46632179686)). Il workflow resta attivo ogni lunedì come controllo di salute.
 
-### F1 · Lettura — `IN CORSO`
+### F1 · Lettura — `DONE` (2026-12-07)
 **Obiettivo:** un articolo si scrive in Markdown e si pubblica leggibile, con formule e codice, in tre temi.
 Stima: 4–6 gg (di cui buona parte già fatta).
 
@@ -50,7 +50,7 @@ Stima: 4–6 gg (di cui buona parte già fatta).
 | F1-1 | Pipeline MD → statico con KaTeX a build time e Shiki | DONE | `prova-formule.md` costruito e verificato in Chrome |
 | F1-2 | Tre temi, contrasto WCAG AA | DONE | `scripts/check-contrast.mjs` verde (CI `test.yml`) |
 | F1-3 | Feed RSS e sitemap | DONE | `feed.xml`, `sitemap-index.xml` generati dal build |
-| F1-4 | Lighthouse accessibilità ≥ 95 | DONE | 100/100 su `/`, `/esplora/`, `/leggi/` (2026-11-29) e sulle pagine dei 3 saggi reali (Lighthouse 12.8.2, in locale, 2026-12-01). Non misurato su una pagina con formule KaTeX: nessun articolo reale ne usa |
+| F1-4 | Lighthouse accessibilità ≥ 95 | DONE | 100/100 su `/`, `/esplora/`, `/leggi/` (2026-11-29) e sulle pagine dei 3 saggi reali (Lighthouse 12.8.2, in locale, 2026-12-01). Su una pagina con formule KaTeX, misurato il 2026-12-07 sulla bozza `prova-formule` (2 formule, una in linea e una a blocchi): 100/100 su mobile e desktop, dopo la correzione del pulsante «Copia» (vedi reperti) |
 | F1-5 | Budget JS ≤ 50 KB gzip sulla pagina articolo | DONE | 0 byte di JS esterno; JS inline 763 B (411 B gzip) sulle pagine dei saggi, 2026-12-01 |
 | F1-6 | 3 articoli reali pubblicati | DONE | 3 su 3 (2026-12-02): Il terzo mondo, Il vuoto, Riemann (v2 del 2 dicembre, data 25 novembre per decisione dell'autore). `check-dist`: «3 essay(s) identical to bundle» |
 
@@ -311,6 +311,10 @@ Niente blocchi del copia-incolla lato client (rompono l'accessibilità e si aggi
 - **2026-12-07** — Fonte WCAG recuperata in sessione, dopo che l'autore ha approvato un ambiente dedicato con accesso a www.w3.org. WCAG 2.2 (Raccomandazione W3C del 12 dicembre 2024), criteri 2.5.7 *Dragging Movements* (AA) e 2.5.1 *Pointer Gestures* (A): ogni trascinamento e ogni gesto a più dita deve avere un'alternativa con un solo tocco o clic, e la tastiera da sola non basta. Conseguenza: F4c-49 userà pulsanti. Trovata una lacuna già in produzione: il pannello degli slider si sposta solo trascinando o con le frecce; la proposta è coprirla in F4c-49.
 - **2026-12-07** — Leggi: l'autore ha scelto la tavola D, la sfera reticolata. Le sue parole: «con un effetto glass isomorfico sulla sfera, debole, senza appesantire il resto; alla selezione del cubo, al posto del tratteggio, una debole sfera traslucida che lo contiene con la scena che porta in evidenza la selezione (solo pan, niente zoom).» I criteri di F4c-54 sono stati precisati nella spec (54a…54e) e aspettano l'approvazione.
 - **2026-12-07** — L'autore ha approvato i criteri F4c-54a…e e la lettura di «glass isomorfico» come vetro smerigliato (trasparenza, esagoni dietro appena sfocati, riflesso morbido, bordo chiaro, tutto tenue). Se la sfocatura fa scendere i fotogrammi sotto soglia sul telefono emulato, si toglie e resta il resto.
+- **2026-12-07** — F1-4 su una pagina con formule KaTeX. Lighthouse 12.8.2 in locale, sulla bozza `prova-formule` resa visibile solo in una copia di lavoro (nel repository resta bozza): 95 su mobile e 96 su desktop, con una verifica fallita. Non erano le formule: era il pulsante «Copia» dei blocchi di codice, che con `opacity: 0.85` portava il testo `--muted` a 4,39:1 nel tema ambra (soglia 4,5). Gli altri due temi erano sopra soglia. Corretto togliendo l'opacità; dopo: 100/100 su mobile e desktop, nessuna verifica fallita. axe (WCAG 2 A e AA) sull'intera pagina, nei 3 temi a 390 e 1280 px: 0 errori; restano «da verificare» 9 glifi KaTeX di una sola lettera (apici e pedici), che axe giudica troppo corti per decidere; prendono il colore del testo, già coperto da `check-contrast`.
+- **2026-12-07** — Il difetto del pulsante «Copia» c'era anche sugli articoli pubblicati con codice («Lo stesso fiume», «Il test che deve poter fallire»), ma Lighthouse dava 100: il lettore a pagine tiene il codice fuori dalla prima pagina, e Lighthouse e axe non controllano ciò che non è visibile. Per questo il nuovo test `tests/visual/copy-code.spec.ts` calcola il rapporto dagli stili, nei 3 temi, senza dipendere dalla pagina mostrata; senza la correzione fallisce (ambra 4,41). Nessun test permanente sulle formule: nessun articolo pubblicato le usa, e aggiungere una bozza alle fixture cambierebbe la home di prova e i suoi screenshot.
+- **2026-12-07** — F1 chiusa (6/6) per decisione dell'autore; M2 `DONE`. M5 portata a «in corso»: F4 è `DONE`, ma la checklist pre-lancio prevista da M5 non è mai stata scritta. F2 resta in attesa dei nuovi articoli. Decisione dell'autore: prima di F3 va chiusa una fase audio, non ancora discussa (oggi c'è solo il cablaggio di F4c-e, senza traccia); F3 può aspettare.
+
 ---
 
 ## 5. Strumento di processo: GSD (adottato 2026-11-29)
