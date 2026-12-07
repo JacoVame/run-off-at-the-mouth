@@ -6,6 +6,8 @@ import '../../styles/essays.css'; // imported essays (F1b), article pages only
 import { getPublishedPosts, getConcepts, groupOf, sameGroup, LEVEL_LABEL, readingMinutes } from '../../lib/posts';
 import PostCard from '../../components/PostCard.astro';
 import ReadingAside from '../../components/ReadingAside.astro';
+import { postOgAlt } from '../../lib/og/inputs.ts';
+import { postDay } from '../../lib/schedule';
 import TitleCube from '../../components/TitleCube.astro';
 import Tessellation from '../../components/Tessellation.astro';
 
@@ -24,10 +26,15 @@ const { Content } = await render(post);
 const fmt = new Intl.DateTimeFormat('it-IT', { dateStyle: 'long', timeZone: 'Europe/Rome' });
 const group = groupOf(post);
 // Copy buttons only where there is fenced code (review F4b, A6); essays carry no script beyond the site's own.
+const og = {
+  image: `/og/p/${post.id}.png`,
+  alt: postOgAlt({ title: post.data.title, groupLabel: group.label, level: LEVEL_LABEL[post.data.level], publishedAt: post.data.publishedAt }),
+  publishedTime: postDay(post.data.publishedAt),
+};
 const hasCode = /^```/m.test(post.body ?? '');
 ---
 
-<Base title={post.data.title} description={post.data.description}>
+<Base title={post.data.title} description={post.data.description} og={og}>
   <!-- Paged reader (spec F4c-c, R5-R7). Without JS, on short or narrow viewports (zoom 200%, 320 CSS px) and in
        print the same markup reads as one continuous column; the whole text is always in the DOM. -->
   <div class="post-layout reader" data-reader>

@@ -17,6 +17,8 @@ export const STACK = [
   { pkg: 'katex', role: 'formule, composte durante la costruzione' },
   { pkg: 'shiki', role: 'colori del codice' },
   { pkg: 'graphology', role: 'grafo dei legami fra articoli, calcolato durante la costruzione' },
+  { pkg: 'fontkitten', role: 'immagini di anteprima per la condivisione: le lettere diventano tracciati' },
+  { pkg: 'sharp', role: 'immagini di anteprima: dal disegno vettoriale al PNG' },
 ] as const;
 
 export const FONTS = [
