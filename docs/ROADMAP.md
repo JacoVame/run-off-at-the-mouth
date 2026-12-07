@@ -201,8 +201,8 @@ Stima: 7–11 gg. Prerequisiti: M1, ≥ 6 articoli. Contenuto: VPS + Cloudflare 
 | # | Criterio | Stato |
 |---|---|---|
 | F4-S1…S5 | Ricerca in cima a `/leggi/`: filtra elenco e sfera mentre scrivi (titolo, descrizione, argomenti, serie, livello), dice quando non trova nulla, senza JS resta l'elenco intero, accessibile da tastiera, contrasto ≥ 4,5:1, indice con i soli campi scelti e i soli articoli pubblicati, budget JS | **DONE**: [CI verde su 3bee0c4, run 47838775662](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47838775662), 155 test passati: ricerca per ogni tipo di campo sui 5 articoli veri e sugli 8 di prova, messaggio senza risultati, ripristino; senza JS l'elenco intero; nei 3 temi e nelle 2 larghezze tastiera, axe pulito, nessuno scroll, contrasto ≥ 4,5:1; indice controllato da `check-dist` (solo i campi scelti, solo gli articoli pubblicati); budget JS rispettato |
-| F4-O1…O4 | Immagini di anteprima | **NOT-DONE**: prima la bozza del disegno, da approvare |
-| F4-C1…C2 | Colophon | **NOT-DONE**: serve il testo personale dell'autore |
+| F4-O1…O4 | Immagini di anteprima per LinkedIn: PNG 1200 × 627 (fonti lette il 2026-12-07, nella spec), senza `twitter:card` (decisione dell'autore) | **NOT-DONE**: prima la bozza del disegno, da approvare |
+| F4-C1…C2 | Colophon, solo tecnico (decisione dell'autore del 2026-12-07; il testo personale andrà in `/chi`) | **NOT-DONE** |
 | F4-G | Tutto in CI | **NOT-DONE** |
 
 **F4a · Protezione dei contenuti — `DONE`** (anticipata, approvata 2026-11-29; licenza scelta 2026-11-30). Spec: `docs/spec/F4a-content-protection.md`.
