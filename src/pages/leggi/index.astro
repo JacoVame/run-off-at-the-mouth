@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import { getPublishedPosts, groupOf, LEVEL_LABEL, readingMinutes, SERIES, seriesOf } from '../../lib/posts';
+import type { IndexEntry } from '../../lib/search';
 import PostCard from '../../components/PostCard.astro';
 import Tessellation from '../../components/Tessellation.astro';
 import ViewPad from '../../components/ViewPad.astro';
@@ -17,12 +18,24 @@ const groups = [
 const fmt = new Intl.DateTimeFormat('it-IT', { dateStyle: 'long', timeZone: 'Europe/Rome' });
 // Placement order = oldest first, so a new article adds a cube without moving the others (F4c-54b).
 const order = new Map([...posts].reverse().map((p, i) => [p.id, i]));
+// Search index (spec F4, F4-S4; author 2026-12-07): title, description, tags, series and level of published posts only,
+// never the text. Written into the page, read by src/scripts/leggiSearch.ts.
+const index: IndexEntry[] = posts.map((p) => ({
+  id: p.id, title: p.data.title, description: p.data.description, tags: p.data.tags, group: [...new Set([groupOf(p).title, groupOf(p).label])].join(' '), level: LEVEL_LABEL[p.data.level],
+}));
 ---
 
 <Base title="Tutti gli articoli" description="Tutti gli articoli di Run off at the mouth: i saggi e la rubrica Il trucco sul tavolo, dal più recente.">
   <Tessellation class="page-bg" cols={9} rows={10} r={44} seed={7} />
   <div class="l3d-bar">
     <h1>Tutti gli articoli</h1>
+    {posts.length > 0 && (
+      <form class="l-search" role="search" data-l-search hidden>
+        <label for="l-q" class="sr-only">Cerca fra gli articoli</label>
+        <input id="l-q" type="search" name="q" placeholder="Cerca: titolo, argomento, livello" autocomplete="off" spellcheck="false" />
+        <p class="l-status mono" role="status"></p>
+      </form>
+    )}
     <button type="button" class="ctl l3d-mode" data-l3d-mode aria-pressed="false" hidden>Elenco</button>
   </div>
   <div class="measure l3d-list">
@@ -33,12 +46,13 @@ const order = new Map([...posts].reverse().map((p, i) => [p.id, i]));
       groups.map((g) => (
         <section class="group" aria-labelledby={g.id}>
           <h2 id={g.id}>{g.title} <span class="count">{g.posts.length}</span></h2>
-          {g.posts.map((p) => <PostCard post={p} heading="h3" tags />)}
+          {g.posts.map((p) => <div class="l-item" data-post={p.id}><PostCard post={p} heading="h3" tags /></div>)}
         </section>
       ))
     )
   }
   </div>
+  {posts.length > 0 && <script type="application/json" id="l-index" set:html={JSON.stringify(index).replace(/</g, '\\u003c')} />}
   {posts.length > 0 && (
     <div class="l3d-app" data-l3d hidden>
       <div class="x3d-stage l3d-stage" role="group" aria-label="Gli articoli come cubi dentro una sfera: scegline uno">
@@ -71,6 +85,18 @@ const order = new Map([...posts].reverse().map((p, i) => [p.id, i]));
   .l3d-bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; max-width: var(--measure, 42rem); }
   .l3d-bar h1 { margin-bottom: 0.4rem; }
   .l3d-mode[hidden] { display: none; }
+  /* Search (F4-S): shown only with JS, as the filter it drives. */
+  .l3d-bar { flex-wrap: wrap; }
+  .l-search[hidden] { display: none; }
+  .l-search { flex: 1 1 14rem; max-width: 24rem; margin: 0; display: flex; flex-direction: column; gap: 0.15rem; }
+  .l-search input { font: inherit; font-size: 0.95rem; width: 100%; box-sizing: border-box; padding: 0.45rem 0.7rem; min-height: 2.75rem;
+    color: var(--fg); background: var(--surface); border: 1px solid var(--rule); border-radius: 0.5rem; }
+  .l-search input::placeholder { color: var(--muted); opacity: 1; }
+  .l-search input:focus-visible { outline: 2px solid var(--hi); outline-offset: 1px; }
+  .l-status { font-size: 0.75rem; color: var(--muted); margin: 0; min-height: 1em; }
+  .l-status:empty { display: none; }
+  .l-item[hidden], .l3d-list .group[hidden] { display: none; }
+  .l3d-svg .x-cube.off { opacity: 0.12; pointer-events: none; }
   /* Sphere view (F4c-54): the page fits the viewport like Esplora; the list stays in the DOM for the «Elenco» view. */
   html.l3d body { height: 100vh; height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }
   html.l3d main { flex: 1; min-height: 0; display: flex; flex-direction: column; padding-top: 0.4rem; padding-bottom: 0.2rem; }
@@ -120,9 +146,11 @@ const order = new Map([...posts].reverse().map((p, i) => [p.id, i]));
     .l3d-desc { font-size: 0.92rem; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
     .l3d-stage.carded .x3d-pad { bottom: auto; top: 0.5rem; } /* the card takes the bottom: the view pad moves up */
     html.l3d .l3d-bar h1 { font-size: 1.15rem; }
+    .l-search { order: 3; flex-basis: 100%; max-width: none; } /* title and «Elenco» share the first row */
   }
 </style>
 
 <script>
+  import '../../scripts/leggiSearch';
   import '../../scripts/leggi3d';
 </script>

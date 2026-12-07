@@ -198,6 +198,13 @@ Stima: 7–11 gg. Prerequisiti: M1, ≥ 6 articoli. Contenuto: VPS + Cloudflare 
 
 **F4 · Ricerca, immagini di anteprima, colophon — `APPROVATA`, non iniziata.** Spec: `docs/spec/F4-rifinitura.md`, 12 criteri approvati il 2026-12-07 con tutte le scelte raccomandate: si cercano titolo, descrizione, tag, serie e livello (non il testo intero), con un indice fatto in casa e nessuna dipendenza, in cima a `/leggi/`; un'immagine di anteprima per articolo più una per il resto del sito, con il disegno approvato prima su una bozza; generatore e dimensioni scelti su fonti lette in sessione; del colophon scrivo solo la parte tecnica, quella personale è dell'autore; l'inglese resta fuori.
 
+| # | Criterio | Stato |
+|---|---|---|
+| F4-S1…S5 | Ricerca in cima a `/leggi/`: filtra elenco e sfera mentre scrivi (titolo, descrizione, argomenti, serie, livello), dice quando non trova nulla, senza JS resta l'elenco intero, accessibile da tastiera, contrasto ≥ 4,5:1, indice con i soli campi scelti e i soli articoli pubblicati, budget JS | **NOT-DONE**: implementata, test locali verdi (5 articoli veri e 8 di prova; contrasto minimo 5,50:1; axe pulito; nessuno scroll). In attesa della CI |
+| F4-O1…O4 | Immagini di anteprima | **NOT-DONE**: prima la bozza del disegno, da approvare |
+| F4-C1…C2 | Colophon | **NOT-DONE**: serve il testo personale dell'autore |
+| F4-G | Tutto in CI | **NOT-DONE** |
+
 **F4a · Protezione dei contenuti — `DONE`** (anticipata, approvata 2026-11-29; licenza scelta 2026-11-30). Spec: `docs/spec/F4a-content-protection.md`.
 Niente blocchi del copia-incolla lato client (rompono l'accessibilità e si aggirano): licenza dichiarata, canonical, data visibile, `robots.txt` contro i crawler di addestramento AI, feed solo riassunto. Tutto controllato dopo il build da `scripts/check-dist.mjs`, anche in CI.
 
@@ -321,3 +328,4 @@ Adottato come ciclo di esecuzione. Installazione, verifiche fatte, limiti dell'a
 - **2026-12-07** — F1c-9 chiuso: la documentazione di GitHub sui workflow programmati ora si legge dalla sessione (host aggiunto all'ambiente con l'approvazione dell'autore). Due cose da decidere: il repository è pubblico, quindi dopo 60 giorni senza attività GitHub spegne da solo il deploy giornaliero; e il cron può avere un fuso orario, così l'ora di pubblicazione resterebbe uguale tutto l'anno invece di passare dalle 06:10 alle 07:10 con l'ora legale. Non ho cambiato nulla.
 - **2026-12-07** — Decisione dell'autore: la pubblicazione programmata segue l'ora di Roma. Il cron ora parte alle 06:10 di Roma tutto l'anno (`timezone: 'Europe/Rome'`); prima erano le 06:10 d'inverno e le 07:10 d'estate. La prova sarà la prossima esecuzione programmata. Resta aperta la questione dei 60 giorni di inattività.
 - **2026-12-07** — L'autore ha approvato la spec di F4 con tutte le scelte raccomandate («come raccomandi») e ha chiesto il merge: PR #28 unita in `main` (2a2cd52). Da qui il deploy programmato gira alle 06:10 di Roma.
+- **2026-12-07** — F4, ricerca: in cima a `/leggi/` c'è un campo che filtra mentre scrivi, senza dipendenze. Cerca in titolo, descrizione, argomenti, serie e livello, mai nel testo. I cubi esclusi sbiadiscono ed escono dall'ordine di Tab. Un controllo dopo il build verifica che l'indice contenga solo quei campi e solo gli articoli pubblicati: l'ho provato aggiungendo di proposito un campo e una bozza, e il controllo li ha segnalati.

@@ -169,9 +169,25 @@ for (const f of html) {
   if (bytes > budgetOf(f) * KB) fail(`js budget: ${f} ships ${(bytes / KB).toFixed(2)} KB gzip (budget ${budgetOf(f)} KB)`);
 }
 
+// 9. Search index on /leggi/ (spec F4, F4-S4; author 2026-12-07): only title, description, tags, series and level, never
+// the text, and exactly the published posts (no drafts, no post scheduled after the build day).
+const INDEX_KEYS = ['description', 'group', 'id', 'level', 'tags', 'title'];
+const published = readdirSync(join(DIST, 'p'), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort();
+const leggi = readFileSync(join(DIST, 'leggi', 'index.html'), 'utf8');
+const idxSrc = leggi.match(/<script type="application\/json" id="l-index">([\s\S]*?)<\/script>/);
+let indexed = 0;
+if (!idxSrc) { if (published.length) fail('search: /leggi/ has no #l-index'); }
+else {
+  const idx = JSON.parse(idxSrc[1]);
+  indexed = idx.length;
+  for (const e of idx) if (Object.keys(e).sort().join() !== INDEX_KEYS.join()) fail(`search: entry ${e.id} has fields ${Object.keys(e).sort().join()} (allowed: ${INDEX_KEYS.join()})`);
+  const ids = idx.map((e) => e.id).sort();
+  if (ids.join() !== published.join()) fail(`search: index ids ${ids.join()} differ from published posts ${published.join()}`);
+}
+
 if (failures.length) {
   console.error(failures.join('\n'));
   console.error(`\n${failures.length} failure(s).`);
   process.exit(1);
 }
-console.log(`OK  ${html.length} HTML pages, license, robots (${TRAINING_BOTS.length} training bots), feed, no copy-blocking, ${essaysChecked} essay(s) identical to bundle, JS ≤ budget (max ${(Math.max(...jsSizes) / KB).toFixed(2)} KB gzip).`);
+console.log(`OK  ${html.length} HTML pages, license, robots (${TRAINING_BOTS.length} training bots), feed, no copy-blocking, ${essaysChecked} essay(s) identical to bundle, JS ≤ budget (max ${(Math.max(...jsSizes) / KB).toFixed(2)} KB gzip), search index = ${indexed} published posts, allowed fields only.`);
