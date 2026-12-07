@@ -46,3 +46,41 @@ for (const s of SCENES) {
     expect(r.fps).toBeGreaterThanOrEqual(MIN_FPS);
   });
 }
+
+// F4c-50 (author 2026-12-07): the same bar during a continuous 2 s gesture on the Esplora map (CDP touch input, one
+// move every ~16 ms): one finger pans, two fingers twist. The camera must actually have moved.
+const GESTURES: { name: string; at: (k: number, cx: number, cy: number) => { x: number; y: number }[] }[] = [
+  { name: 'one-finger pan', at: (k, cx, cy) => [{ x: cx + 90 * Math.sin(k * Math.PI * 2), y: cy + 60 * Math.sin(k * Math.PI * 4) }] },
+  { name: 'two-finger twist', at: (k, cx, cy) => { const a = k * Math.PI; return [{ x: cx - 70 * Math.cos(a), y: cy - 70 * Math.sin(a) }, { x: cx + 70 * Math.cos(a), y: cy + 70 * Math.sin(a) }]; } },
+];
+for (const g of GESTURES) {
+  test(`F4c-50 · ≥ ${MIN_FPS} fps at CPU ×${RATE} on an emulated phone · esplora · 2 s ${g.name}`, async ({ page, context }) => {
+    await page.addInitScript(() => { try { localStorage.setItem('theme', 'neon-viola'); localStorage.setItem('motion', 'on'); } catch {} });
+    await page.goto('/esplora/', { waitUntil: 'networkidle' });
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(800);
+    const st = (await page.locator('.x3d-stage').boundingBox())!;
+    const cx = st.x + st.width / 2, cy = st.y + st.height * 0.6;
+    const before = await page.locator('.x3d-stage').evaluate((s: HTMLElement) => s.dataset.az + '|' + s.dataset.pan);
+    const cdp = await context.newCDPSession(page);
+    const tp = (k: number) => g.at(k, cx, cy).map((p, i) => ({ ...p, id: i + 1 }));
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: tp(0) });
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: RATE });
+    const run = frames(page);
+    const t0 = Date.now();
+    let moves = 0;
+    while (Date.now() - t0 < 2000) {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: tp((Date.now() - t0) / 2000) });
+      moves++;
+      await new Promise((r) => setTimeout(r, 16));
+    }
+    const r = stats(await run);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+    const after = await page.locator('.x3d-stage').evaluate((s: HTMLElement) => s.dataset.az + '|' + s.dataset.pan);
+    console.log(`F4c-50 ${g.name}: ${r.fps.toFixed(1)} fps, p95 ${r.p95.toFixed(1)} ms, worst ${r.worst.toFixed(1)} ms, ${moves} moves, camera ${before} → ${after}`);
+    expect(after).not.toBe(before);
+    expect(moves).toBeGreaterThan(40);
+    expect(r.fps).toBeGreaterThanOrEqual(MIN_FPS);
+  });
+}
