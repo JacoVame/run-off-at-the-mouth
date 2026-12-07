@@ -166,7 +166,7 @@ Decisioni dell'autore del 2026-12-07 dalla revisione 3D:
 | F4c-50 | F4c-41 regge e un trascinamento continuo di 2 s su telefono emulato resta ≥ 45 fotogrammi al secondo | **NOT-DONE** |
 | F4c-51 | La home usa lo stesso motore: stesso pavimento, luce e ambiente di Esplora, cubi della stessa forma, niente legami, filigrana come cubi fantasma, stessi gesti | **NOT-DONE** |
 | F4c-52 | `/leggi/` ha lo sfondo a esagoni nei 3 temi, testo ≥ 4,5:1 | **DONE**: [CI verde su b74d672, run 47783431874](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47783431874), contrasto peggiore sul pixel di sfondo più sfavorevole: neon viola 6,61, neon corallo 7,53, ambra 5,45 (uguale al locale); con lo sfondo a piena opacità il test fallisce (1,77 e 3,42) |
-| F4c-53 | Quattro tavole (scaffale, carosello, quaderno, sfera reticolata) mostrate all'autore, che ne sceglie una | **NOT-DONE** |
+| F4c-53 | Quattro tavole (scaffale, carosello, quaderno, sfera reticolata) mostrate all'autore, che ne sceglie una | **DONE**: scelta dell'autore il 2026-12-07, tavola D (sfera reticolata), con le precisazioni riportate nei reperti |
 | F4c-54 | Il disegno scelto: niente scroll a 1280×800 e 390×844 se il contenuto ci sta; ogni articolo raggiungibile senza JS e da tastiera; axe pulito | **NOT-DONE** |
 
 ### F2 · Relazioni — `IN CORSO` (anticipata)
@@ -298,6 +298,8 @@ Niente blocchi del copia-incolla lato client (rompono l'accessibilità e si aggi
 - **2026-12-06** — Esplora, due reperti dalla CI. Il pannello dei cursori, in basso a sinistra, copriva il cubo di Riemann: ora parte in alto a sinistra, dove il pavimento è vuoto. Dopo il caricamento i font cambiano l'altezza della barra comandi e la scena si ridisegna, così un clic mirato a un cubo poteva finire altrove; i test ora aspettano una scena ferma (84 su 84 con 6 ripetizioni sotto carico).
 
 - **2026-12-07** — F4c-47: il motore 3D (pavimento, luce, camera, cubi) è ora un modulo a sé, `src/scripts/engine3d.ts`; Esplora lo usa e aggiunge solo legami, stato e gesti. Verifica: il disegno di Esplora è identico byte per byte a prima, in sei situazioni (riposo, cubo scelto, rotazione; desktop e telefono). Sarà lo stesso modulo della home (F4c-51).
+- **2026-12-07** — Fonte WCAG recuperata in sessione, dopo che l'autore ha approvato un ambiente dedicato con accesso a www.w3.org. WCAG 2.2 (Raccomandazione W3C del 12 dicembre 2024), criteri 2.5.7 *Dragging Movements* (AA) e 2.5.1 *Pointer Gestures* (A): ogni trascinamento e ogni gesto a più dita deve avere un'alternativa con un solo tocco o clic, e la tastiera da sola non basta. Conseguenza: F4c-49 userà pulsanti. Trovata una lacuna già in produzione: il pannello degli slider si sposta solo trascinando o con le frecce; la proposta è coprirla in F4c-49.
+- **2026-12-07** — Leggi: l'autore ha scelto la tavola D, la sfera reticolata. Le sue parole: «con un effetto glass isomorfico sulla sfera, debole, senza appesantire il resto; alla selezione del cubo, al posto del tratteggio, una debole sfera traslucida che lo contiene con la scena che porta in evidenza la selezione (solo pan, niente zoom).» I criteri di F4c-54 sono stati precisati nella spec (54a…54e) e aspettano l'approvazione.
 ---
 
 ## 5. Strumento di processo: GSD (adottato 2026-11-29)
