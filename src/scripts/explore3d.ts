@@ -1,19 +1,18 @@
 // Esplora 3D stage (spec F4c-d: X1–X7, criteria F4c-14…18, 24, 27…30).
 // The server renders the full page (map, tables, relations, method) for readers without JS; this script turns it
 // into a stage: a curved relief mesh with the articles as cubes standing on its quads, curved links along the
-// floor, a camera that rotates (buttons only) and zooms (buttons, wheel), panels that turn with the reader's curl, and a movable levers
-// panel. Everything is drawn in one SVG by a small projection (no WebGL, no dependency).
+// floor, a camera that rotates (buttons only) and zooms (buttons, wheel), panels that turn with the reader's curl, and
+// a movable levers panel. Floor, cubes and camera come from the shared engine (engine3d.ts, F4c-47).
 import { dijkstra, pathTo, spreadActivation, type Adj } from '../lib/graph/algo';
-import { CELL, GRID, MARGIN, SPAN, floorAlpha, linkCurve, prism, project, projector, relief, snapToLattice, displayActivation, facesViewer, type Camera } from '../lib/graph/stage';
+import { CELL, SPAN, linkCurve, relief, snapToLattice, displayActivation, type Camera } from '../lib/graph/stage';
+import { createEngine, ISO } from './engine3d';
 import { curlEndNow, curlOpen, curlRun, dragFollow, dragRelease, type Curl, type CurlDrag, type Dir } from './curl';
 
 interface N { id: string; kind: 'post' | 'concept'; href: string; title: string; label: string; minutes: number | null; readOrder: number | null; publishedAt: number | null; postCount: number; pagerank: number; betweenness: number; community: number; x: number; y: number }
 interface E { a: string; b: string; type: string; distance: number; derived: boolean }
 interface Data { nodes: N[]; edges: E[]; spread: { decay: number; steps: number; threshold: number }; view: { w: number; h: number; pad: number }; meaningful: boolean }
 
-const SVGNS = 'http://www.w3.org/2000/svg';
 const GROUP = ['var(--face1)', 'var(--face2)', 'var(--face3)', 'var(--link)', 'var(--hi)', 'var(--struct)'];
-const ISO = 54.7356;
 const ZMIN = 0.55, ZMAX = 2.8;
 
 const app = document.querySelector<HTMLElement>('[data-x3d]');
@@ -39,65 +38,14 @@ function init(app: HTMLElement, data: Data) {
   const moving = () => root.dataset.motion !== 'off' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
   const narrow = matchMedia('(max-width: 61.24em)');
 
-  // ---- SVG scaffolding -------------------------------------------------------------------------------------------
-  const mk = <K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number>, parent?: Element) => {
-    const e = document.createElementNS(SVGNS, tag);
-    for (const k in attrs) e.setAttribute(k, String(attrs[k]));
-    if (parent) parent.append(e);
-    return e;
-  };
-  const defs = mk('defs', {}, svg);
-  const glow = mk('filter', { id: 'x-glow', x: '-50%', y: '-50%', width: '200%', height: '200%' }, defs);
-  mk('feGaussianBlur', { stdDeviation: 3.2 }, glow);
-  const gFloor = mk('g', { class: 'x-floor', 'aria-hidden': 'true' }, svg);
-  const gLinks = mk('g', { class: 'x-links', 'aria-hidden': 'true' }, svg);
-  const gCubes = mk('g', { class: 'x-cubes' }, svg);
-
-  // Floor: quads and lines from -MARGIN to GRID+MARGIN cells; the lines are subdivided so they bend with the relief.
-  const SUB = 3, lo = -MARGIN, hi = GRID + MARGIN;
-  // Floor pieces of the same opacity (rounded to 0.02, an invisible step) share one <path>: ~30 elements to update per
-  // frame instead of ~420, which is what keeps the camera flight above the F4c-41 frame rate on a slow phone.
-  // Each floor vertex is stored once and projected once per frame; shapes are lists of vertex indices (a corner is
-  // shared by up to four quads and two lines).
-  type Shape = number[];
-  const vx: number[] = [], vIndex = new Map<string, number>();
-  const vert = (x: number, y: number) => {
-    const k = x.toFixed(3) + ',' + y.toFixed(3);
-    let i = vIndex.get(k);
-    if (i === undefined) { i = vx.length / 3; vIndex.set(k, i); vx.push(x, y, relief(x, y)); }
-    return i;
-  };
-  const fQuads = new Map<string, { el: SVGPathElement; shapes: Shape[] }>();
-  const fLines = new Map<string, { el: SVGPathElement; shapes: Shape[] }>();
-  const bucket = (m: typeof fQuads, cls: string, attr: string, op: number, shape: Shape) => {
-    const key = (Math.round(op * 50) / 50).toFixed(2);
-    let g = m.get(key);
-    if (!g) { g = { el: mk('path', { class: cls, [attr]: key }, gFloor), shapes: [] }; m.set(key, g); }
-    g.shapes.push(shape);
-  };
-  const L: [number, number, number] = (() => { const v = [-0.45, -0.6, 0.66], l = Math.hypot(...v); return v.map((x) => x / l) as [number, number, number]; })();
-  for (let j = lo; j < hi; j++) for (let i = lo; i < hi; i++) {
-    const cx = (i + 0.5) * CELL, cy = (j + 0.5) * CELL, a = floorAlpha(cx, cy);
-    if (a <= 0.01) continue;
-    const pts = ([[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]] as [number, number][]).map(([x, y]) => [x * CELL, y * CELL, relief(x * CELL, y * CELL)] as [number, number, number]);
-    // Shade by the slope: the normal of the quad against a fixed light, so hills and valleys read as relief.
-    const ux = pts[2][0] - pts[0][0], uy = pts[2][1] - pts[0][1], uz = pts[2][2] - pts[0][2];
-    const vx = pts[3][0] - pts[1][0], vy = pts[3][1] - pts[1][1], vz = pts[3][2] - pts[1][2];
-    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
-    const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl; if (nz < 0) { nx = -nx; ny = -ny; nz = -nz; }
-    const lit = Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]);
-    bucket(fQuads, 'x-quad', 'fill-opacity', a * (0.05 + 0.5 * Math.max(0, lit - 0.6)), pts.map((q) => vert(q[0], q[1])));
-  }
-  const line = (pts: [number, number][]) => {
-    const mid = pts[Math.floor(pts.length / 2)], a = floorAlpha(mid[0], mid[1]);
-    if (a <= 0.02) return;
-    bucket(fLines, 'x-line', 'stroke-opacity', 0.45 * a, pts.map(([x, y]) => vert(x, y)));
-  };
-  for (let k = lo; k <= hi; k++) for (let s = lo; s < hi; s++) {
-    const h: [number, number][] = [], v: [number, number][] = [];
-    for (let t = 0; t <= SUB; t++) { h.push([(s + t / SUB) * CELL, k * CELL]); v.push([k * CELL, (s + t / SUB) * CELL]); }
-    line(h); line(v);
-  }
+  // ---- Scene: the shared engine (F4c-47) draws the floor, the cubes and the camera; this page adds the links (drawn
+  // between floor and cubes), its state and its gestures.
+  const eng = createEngine(svg, {
+    moving,
+    view: () => { const { w, h } = fit(); return { vw: w, vh: box!.h, ox: w / 2 + panX, oy: h / 2 + panY }; },
+    overlay: (_P, d) => { for (const l of links) { const s = d(l.pts); l.path.setAttribute('d', s); l.run.setAttribute('d', s); if (l.halo) l.halo.setAttribute('d', s); } },
+  });
+  const { mk, gLinks, gCubes } = eng;
 
   // Links: curves on the floor. Written by the author = lit (glow), from shared tags = faint.
   const links = edges.map((e) => {
@@ -113,10 +61,7 @@ function init(app: HTMLElement, data: Data) {
   const cubes = nodes.map((n) => {
     const g = mk('g', { class: 'x-cube', tabindex: 0, role: 'button', 'aria-pressed': 'false', 'data-id': n.id,
       'aria-label': n.kind === 'post' ? `${n.title}, ${n.label}, ${n.minutes} minuti` : `${n.title}, ${n.label}` }, gCubes);
-    const sides = [0, 1, 2, 3].map(() => mk('path', { class: 'x-side' }, g));
-    const top = mk('path', { class: 'x-top' }, g);
-    const ring = n === bridge ? mk('path', { class: 'x-bridge', pathLength: 1 }, g) : null;
-    return { n, g, sides, top, ring, cell: cells.get(n.id)!, h: 0, from: 0, to: 0, o: 1 };
+    return Object.assign(eng.addCube(g, cells.get(n.id)!, n === bridge), { n, o: 1 });
   });
   const cubeOf = new Map(cubes.map((c) => [c.n.id, c]));
 
@@ -156,9 +101,6 @@ function init(app: HTMLElement, data: Data) {
   }
 
   // Camera: overview = the logo's isometric angle turned by the buttons; a selection flies to its cube.
-  const cam: Camera = { az: 45, tilt: ISO, zoom: 1, fx: SPAN / 2, fy: SPAN / 2, fz: 0, focal: 4200 };
-  let camFrom = { ...cam }, camTo = { ...cam }, camT0 = 0, hT0 = 0;
-  const CAM_MS = 1200, H_MS = 900;
   // Stage and sheet sizes are read once per size change, not in every frame: a read after the previous frame's writes
   // forces a layout. `box = null` (resize, sheet toggle) makes the next fit() measure again.
   let box: { w: number; h: number; sheet: number } | null = null;
@@ -178,67 +120,11 @@ function init(app: HTMLElement, data: Data) {
     }
     return { az: 45 + rot, tilt: ISO, zoom: k, fx: SPAN / 2, fy: SPAN / 2, fz: 0, focal: 4200 };
   }
-  const ease = (t: number) => 1 - Math.pow(1 - t, 3); // close to cubic-bezier(.25,.8,.25,1)
   function retarget(heights = true) {
     targets();
-    camFrom = { ...cam }; camTo = camTarget(); camT0 = performance.now();
-    if (heights) { cubes.forEach((c) => { c.from = c.h; }); hT0 = camT0; }
-    if (!moving()) { Object.assign(cam, camTo); cubes.forEach((c) => { c.h = c.to; }); }
+    eng.fly(camTarget(), heights);
     stage.dataset.zoom = (userZoom).toFixed(3);
     stage.dataset.az = String(45 + rot);
-    kick();
-  }
-
-  // ---- Drawing ---------------------------------------------------------------------------------------------------
-  let raf = 0;
-  function kick() { if (!raf) raf = requestAnimationFrame(frame); }
-  function frame(now: number) {
-    raf = 0;
-    let busy = false;
-    const tc = Math.min(1, (now - camT0) / CAM_MS), th = Math.min(1, (now - hT0) / H_MS);
-    if (tc < 1 && moving()) { busy = true; const k = ease(tc); for (const key of Object.keys(cam) as (keyof Camera)[]) cam[key] = camFrom[key] + (camTo[key] - camFrom[key]) * k; }
-    else Object.assign(cam, camTo);
-    for (const c of cubes) c.h = th < 1 && moving() ? c.from + (c.to - c.from) * ease(th) : c.to;
-    if (th < 1 && moving()) busy = true;
-    draw();
-    if (busy) kick();
-  }
-  const f1 = (v: number) => (Math.round(v * 10) / 10).toString();
-  function draw() {
-    const { w, h } = fit();
-    const ox = w / 2 + panX, oy = h / 2 + panY;
-    svg.setAttribute('viewBox', `0 0 ${f1(w)} ${f1(box!.h)}`);
-    const pj = projector(cam);
-    const P = (p: [number, number, number]) => { const q = pj(p[0], p[1], p[2]); return [ox + q[0], oy + q[1], q[2]]; };
-    const d = (pts: [number, number, number][], close = false) => pts.map((p, i) => { const q = P(p); return (i ? 'L' : 'M') + f1(q[0]) + ' ' + f1(q[1]); }).join('') + (close ? 'Z' : '');
-    // Floor: every vertex projected and formatted once, then the paths are joined from the strings.
-    const vs: string[] = new Array(vx.length / 3);
-    for (let i = 0, k = 0; k < vx.length; i++, k += 3) { const q = pj(vx[k], vx[k + 1], vx[k + 2]); vs[i] = f1(ox + q[0]) + ' ' + f1(oy + q[1]); }
-    const sd = (sh: Shape, close: boolean) => { let o = 'M' + vs[sh[0]]; for (let i = 1; i < sh.length; i++) o += 'L' + vs[sh[i]]; return close ? o + 'Z' : o; };
-    for (const g of fQuads.values()) { let o = ''; for (const q of g.shapes) o += sd(q, true); g.el.setAttribute('d', o); }
-    for (const g of fLines.values()) { let o = ''; for (const l of g.shapes) o += sd(l, false); g.el.setAttribute('d', o); }
-    for (const l of links) { const s = d(l.pts); l.path.setAttribute('d', s); l.run.setAttribute('d', s); if (l.halo) l.halo.setAttribute('d', s); }
-    // Cubes: back faces culled by winding; cubes painted far to near.
-    const order = cubes.map((c) => {
-      const pr = prism(c.cell[0], c.cell[1], Math.max(1, c.h));
-      const top = pr.top.map(P), sides = pr.sides.map((f) => f.map(P));
-      const cxs = top.reduce((s, p) => s + p[0], 0) / 4;
-      c.sides.forEach((el, i) => {
-        const f = sides[i], vis = facesViewer(f);
-        el.style.display = vis ? '' : 'none';
-        if (!vis) return;
-        el.setAttribute('d', 'M' + f.map((p) => f1(p[0]) + ' ' + f1(p[1])).join('L') + 'Z');
-        const mx = f.reduce((s, p) => s + p[0], 0) / 4;
-        el.setAttribute('class', 'x-side ' + (mx < cxs ? 's-l' : 's-r'));
-      });
-      const td = 'M' + top.map((p) => f1(p[0]) + ' ' + f1(p[1])).join('L') + 'Z';
-      c.top.setAttribute('d', td);
-      if (c.ring) c.ring.setAttribute('d', td);
-      const ctr = P([(c.cell[0] + 0.5) * CELL, (c.cell[1] + 0.5) * CELL, relief((c.cell[0] + 0.5) * CELL, (c.cell[1] + 0.5) * CELL)]);
-      c.g.dataset.sx = f1(ctr[0]); c.g.dataset.sy = f1(ctr[1]);
-      return { c, depth: ctr[2] };
-    }).sort((a, b) => a.depth - b.depth);
-    order.forEach(({ c }, i) => { if (gCubes.children[i] !== c.g) gCubes.insertBefore(c.g, gCubes.children[i] ?? null); });
   }
 
   // ---- Interaction -----------------------------------------------------------------------------------------------
@@ -330,9 +216,9 @@ function init(app: HTMLElement, data: Data) {
     panX = px - (px - panX) * (z1 / z0); panY = py - (py - panY) * (z1 / z0);
     userZoom = z1;
     // Continuous input: follow it without the camera tween.
-    targets(); Object.assign(cam, camTarget()); camTo = { ...cam };
+    targets(); eng.jump(camTarget());
     stage.dataset.zoom = userZoom.toFixed(3);
-    ui(); kick();
+    ui();
   }
   // Wheel zoom (desktop).
   stage.addEventListener('wheel', (ev) => {

@@ -1,7 +1,7 @@
 // Esplora 3D stage geometry (spec F4c-d: F4c-14, F4c-27).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { GRID, CELL, SPAN, MARGIN, relief, floorAlpha, snapToLattice, quad, prism, linkCurve, project, displayActivation, facesViewer, type Camera } from '../src/lib/graph/stage.ts';
+import { GRID, CELL, SPAN, MARGIN, relief, floorAlpha, snapToLattice, quad, prism, linkCurve, project, projector, buildFloor, displayActivation, facesViewer, type Camera } from '../src/lib/graph/stage.ts';
 
 const VIEW = { w: 1000, h: 640, pad: 70 };
 // Real positions of the 5 published posts (build of 2026-12-06).
@@ -83,5 +83,46 @@ test('facesViewer keeps exactly the sides nearer than the cube centre, at every 
     const nearer = pr.sides.map((f) => f.map((p) => project(cam, p)[2]).reduce((s, d) => s + d, 0) / 4 > centre);
     assert.deepEqual(shown, nearer, `az ${az} tilt ${tilt} focal ${focal}`);
     assert.equal(shown.filter(Boolean).length, 2); // no camera of the stage looks along a face
+  }
+});
+
+// F4c-47: the shared engine's pure parts.
+test('buildFloor: each vertex once, valid shapes, ≤ 60 paths, the same mesh every time', () => {
+  const f = buildFloor();
+  const n = f.v.length / 3, keys = new Set<string>();
+  for (let i = 0; i < n; i++) {
+    const [x, y, z] = f.v.slice(i * 3, i * 3 + 3);
+    keys.add(x.toFixed(3) + ',' + y.toFixed(3));
+    assert.equal(z, relief(x, y)); // on the relief
+  }
+  assert.equal(keys.size, n); // no duplicate vertex
+  const quads = f.quads.flatMap((b) => b.shapes), lines = f.lines.flatMap((b) => b.shapes);
+  for (const s of [...quads, ...lines]) for (const i of s) assert.ok(Number.isInteger(i) && i >= 0 && i < n);
+  for (const q of quads) assert.equal(q.length, 4);
+  for (const l of lines) assert.equal(l.length, 4); // 3 subdivisions → 4 points: the line bends with the relief
+  // Every visible quad of the margin-extended lattice is there, once.
+  let visible = 0;
+  for (let j = -MARGIN; j < GRID + MARGIN; j++) for (let i = -MARGIN; i < GRID + MARGIN; i++) if (floorAlpha((i + 0.5) * CELL, (j + 0.5) * CELL) > 0.01) visible++;
+  assert.equal(quads.length, visible);
+  assert.equal(new Set(quads.map((q) => [...q].sort((a, b) => a - b).join())).size, quads.length);
+  // One path per opacity bucket, keys distinct and two-decimal.
+  for (const bs of [f.quads, f.lines]) { assert.equal(new Set(bs.map((b) => b.op)).size, bs.length); for (const b of bs) assert.match(b.op, /^\d\.\d\d$/); }
+  assert.ok(f.quads.length + f.lines.length <= 60, `${f.quads.length + f.lines.length} paths`);
+  assert.deepEqual(buildFloor(), f);
+  // Shared corners: fewer than half as many vertices to project as corners drawn (measured 720 for 1684).
+  assert.ok(n * 2 < quads.length * 4 + lines.length * 4, `${n} vertices for ${quads.length * 4 + lines.length * 4} corners`);
+});
+
+test('projector: same result as project, for any camera and point', () => {
+  const cams: Camera[] = [
+    { az: 45, tilt: 54.7356, zoom: 1, fx: SPAN / 2, fy: SPAN / 2, fz: 0, focal: 4200 },
+    { az: 207, tilt: 60, zoom: 1.7, fx: 130, fy: 410, fz: 33, focal: 1500 },
+  ];
+  for (const c of cams) {
+    const pj = projector(c);
+    for (const p of [[0, 0, 0], [SPAN, 0, 12], [SPAN / 3, SPAN, -20], [-120, 700, 140]] as [number, number, number][]) {
+      const a = project(c, p), b = pj(p[0], p[1], p[2]);
+      for (let k = 0; k < 3; k++) assert.ok(Math.abs(a[k] - b[k]) < 1e-9);
+    }
   }
 });
