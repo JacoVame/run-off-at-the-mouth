@@ -64,13 +64,15 @@ for (const theme of THEMES) {
       const op = (s: string) => [...document.querySelectorAll<SVGElement>(s)].map((e) => Number(e.getAttribute('stroke-opacity') ?? e.getAttribute('fill-opacity')));
       const st = (s: string) => { const e = document.querySelector(s); if (!e) return null; const c = getComputedStyle(e); return { o: Number(c.opacity), w: parseFloat(c.strokeWidth) }; };
       const curved = [...document.querySelectorAll('.x-link .x-stroke')].every((p) => (p.getAttribute('d')!.match(/L/g) ?? []).length >= 20);
-      return { lines: op('.x-line'), quads: op('.x-quad').length, authored: st('.x-link.authored .x-stroke'), tag: st('.x-link.tag .x-stroke'),
+      return { lines: op('.x-line'), quads: [...document.querySelectorAll('.x-quad')].reduce((n, e) => n + (e.getAttribute('d')!.match(/M/g) ?? []).length, 0), // quads of one opacity share a path
+        floorPaths: document.querySelectorAll('.x-quad, .x-line').length, authored: st('.x-link.authored .x-stroke'), tag: st('.x-link.tag .x-stroke'),
         halo: document.querySelectorAll('.x-link.authored .x-halo').length, curved };
     });
     // Borderless: the mesh fades to (almost) nothing at its edge, opaque in the middle.
     expect(Math.min(...m.lines)).toBeLessThan(0.05);
     expect(Math.max(...m.lines)).toBeGreaterThan(0.4);
     expect(m.quads).toBeGreaterThan(81);
+    expect(m.floorPaths).toBeLessThanOrEqual(60); // F4c-41: one path per opacity step, not one per piece
     expect(m.curved).toBe(true);
     const authored = d.edges.filter((e) => !e.derived).length, tags = d.edges.length - authored;
     expect(m.halo).toBe(authored);

@@ -54,8 +54,17 @@ function init(app: HTMLElement, data: Data) {
 
   // Floor: quads and lines from -MARGIN to GRID+MARGIN cells; the lines are subdivided so they bend with the relief.
   const SUB = 3, lo = -MARGIN, hi = GRID + MARGIN;
-  const fQuads: { el: SVGPathElement; pts: [number, number, number][] }[] = [];
-  const fLines: { el: SVGPathElement; pts: [number, number, number][] }[] = [];
+  // Floor pieces of the same opacity (rounded to 0.02, an invisible step) share one <path>: ~30 elements to update per
+  // frame instead of ~420, which is what keeps the camera flight above the F4c-41 frame rate on a slow phone.
+  type Shape = [number, number, number][];
+  const fQuads = new Map<string, { el: SVGPathElement; shapes: Shape[] }>();
+  const fLines = new Map<string, { el: SVGPathElement; shapes: Shape[] }>();
+  const bucket = (m: typeof fQuads, cls: string, attr: string, op: number, shape: Shape) => {
+    const key = (Math.round(op * 50) / 50).toFixed(2);
+    let g = m.get(key);
+    if (!g) { g = { el: mk('path', { class: cls, [attr]: key }, gFloor), shapes: [] }; m.set(key, g); }
+    g.shapes.push(shape);
+  };
   const L: [number, number, number] = (() => { const v = [-0.45, -0.6, 0.66], l = Math.hypot(...v); return v.map((x) => x / l) as [number, number, number]; })();
   for (let j = lo; j < hi; j++) for (let i = lo; i < hi; i++) {
     const cx = (i + 0.5) * CELL, cy = (j + 0.5) * CELL, a = floorAlpha(cx, cy);
@@ -67,12 +76,12 @@ function init(app: HTMLElement, data: Data) {
     let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
     const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl; if (nz < 0) { nx = -nx; ny = -ny; nz = -nz; }
     const lit = Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]);
-    fQuads.push({ el: mk('path', { class: 'x-quad', 'fill-opacity': (a * (0.05 + 0.5 * Math.max(0, lit - 0.6))).toFixed(3) }, gFloor), pts });
+    bucket(fQuads, 'x-quad', 'fill-opacity', a * (0.05 + 0.5 * Math.max(0, lit - 0.6)), pts);
   }
   const line = (pts: [number, number][]) => {
     const mid = pts[Math.floor(pts.length / 2)], a = floorAlpha(mid[0], mid[1]);
     if (a <= 0.02) return;
-    fLines.push({ el: mk('path', { class: 'x-line', 'stroke-opacity': (0.45 * a).toFixed(3) }, gFloor), pts: pts.map(([x, y]) => [x, y, relief(x, y)]) });
+    bucket(fLines, 'x-line', 'stroke-opacity', 0.45 * a, pts.map(([x, y]) => [x, y, relief(x, y)]));
   };
   for (let k = lo; k <= hi; k++) for (let s = lo; s < hi; s++) {
     const h: [number, number][] = [], v: [number, number][] = [];
@@ -128,9 +137,15 @@ function init(app: HTMLElement, data: Data) {
   const cam: Camera = { az: 45, tilt: ISO, zoom: 1, fx: SPAN / 2, fy: SPAN / 2, fz: 0, focal: 4200 };
   let camFrom = { ...cam }, camTo = { ...cam }, camT0 = 0, hT0 = 0;
   const CAM_MS = 1200, H_MS = 900;
+  // Stage and sheet sizes are read once per size change, not in every frame: a read after the previous frame's writes
+  // forces a layout. `box = null` (resize, sheet toggle) makes the next fit() measure again.
+  let box: { w: number; h: number; sheet: number } | null = null;
   function fit() {
-    const r = stage.getBoundingClientRect();
-    const sheet = narrow.matches && !app.querySelector<HTMLElement>('.x3d-panels')!.hidden ? app.querySelector<HTMLElement>('.x3d-panels')!.getBoundingClientRect().height : 0;
+    if (!box) {
+      const r = stage.getBoundingClientRect(), pn = app.querySelector<HTMLElement>('.x3d-panels')!;
+      box = { w: r.width, h: r.height, sheet: narrow.matches && !pn.hidden ? pn.getBoundingClientRect().height : 0 };
+    }
+    const r = { width: box.w, height: box.h }, sheet = box.sheet;
     return { w: r.width, h: r.height - sheet, k: Math.min(r.width / (SPAN * (narrow.matches ? 1.3 : 1.5)), (r.height - sheet) / (SPAN * 1.02)) };
   }
   function camTarget(): Camera {
@@ -170,11 +185,11 @@ function init(app: HTMLElement, data: Data) {
   function draw() {
     const { w, h } = fit();
     const ox = w / 2 + panX, oy = h / 2 + panY;
-    svg.setAttribute('viewBox', `0 0 ${f1(w)} ${f1(stage.getBoundingClientRect().height)}`);
+    svg.setAttribute('viewBox', `0 0 ${f1(w)} ${f1(box!.h)}`);
     const P = (p: [number, number, number]) => { const q = project(cam, p); return [ox + q[0], oy + q[1], q[2]]; };
     const d = (pts: [number, number, number][], close = false) => pts.map((p, i) => { const q = P(p); return (i ? 'L' : 'M') + f1(q[0]) + ' ' + f1(q[1]); }).join('') + (close ? 'Z' : '');
-    for (const q of fQuads) q.el.setAttribute('d', d(q.pts, true));
-    for (const l of fLines) l.el.setAttribute('d', d(l.pts));
+    for (const g of fQuads.values()) g.el.setAttribute('d', g.shapes.map((q) => d(q, true)).join(''));
+    for (const g of fLines.values()) g.el.setAttribute('d', g.shapes.map((l) => d(l)).join(''));
     for (const l of links) { const s = d(l.pts); l.path.setAttribute('d', s); l.run.setAttribute('d', s); if (l.halo) l.halo.setAttribute('d', s); }
     // Cubes: back faces culled by winding; cubes painted far to near.
     const order = cubes.map((c) => {
@@ -383,7 +398,7 @@ function init(app: HTMLElement, data: Data) {
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
     app.style.setProperty('--sheet-h', `${Math.round(Math.max(12 * rem, st.height / 2 + (ap.bottom - st.bottom)))}px`);
   }
-  new ResizeObserver(() => { sheetSize(); if (moved) placeLevers(lx, ly); else placeHome(); retarget(false); }).observe(stage);
+  new ResizeObserver(() => { box = null; sheetSize(); if (moved) placeLevers(lx, ly); else placeHome(); retarget(false); }).observe(stage);
 
   // ---- Panels (X4): they turn like the reader's pages. Below 980 px they open on request as a sheet over the map.
   const panes = [...app.querySelectorAll<HTMLElement>('.x3d-pane')];
@@ -443,12 +458,14 @@ function init(app: HTMLElement, data: Data) {
   function sheet(open: boolean) {
     if (!narrow.matches) { panels.hidden = false; return; }
     panels.hidden = !open;
+    box = null;
     $('[data-act="sheet"]').setAttribute('aria-expanded', String(open));
     if (open) panels.querySelector<HTMLElement>('.x3d-close')?.focus({ preventScroll: true });
     retarget(false);
   }
   function mode() {
     panels.hidden = narrow.matches;
+    box = null;
     $('[data-act="sheet"]').setAttribute('aria-expanded', 'false');
     levers.classList.toggle('closed', narrow.matches);
     $('[data-act="levers"]').setAttribute('aria-expanded', String(!narrow.matches));
