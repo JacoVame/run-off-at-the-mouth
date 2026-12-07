@@ -4,7 +4,8 @@
 // (tests and author previews; never set it in a production workflow). scripts/check-dist.mjs enforces this.
 // Plain TypeScript, no Astro imports: check-dist.mjs imports this file directly.
 
-export const COLOPHON_APPROVED = false;
+// Approved by the author on 2026-12-07 («Colophon Ok»).
+export const COLOPHON_APPROVED = true;
 
 /** Whether `/colophon/` is built and linked from the footer. */
 export function colophonVisible(dev: boolean, preview: string | undefined): boolean {
