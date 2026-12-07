@@ -118,6 +118,55 @@ Home and Esplora must stay distinct: home is the showcase in time, Esplora is th
 | F4c-41 | On an emulated phone (Pixel 7 profile, CDP CPU throttling ×6) every 3D scene keeps ≥ 45 fps (rAF intervals over 2 s): home camera flight and drift, Esplora camera flight and rest, title cube (author 2026-12-07; «45%» read as 45 fps) | Playwright `fps.spec.ts`, in CI |
 | F4c-42 | Home, article view, ambra: the unselected walls darken to ≥ 1.5:1 against the background (were 1.26) and stay lighter than the selected column's (author 2026-12-07) | Playwright: same check as F4c-38, now on all 3 themes |
 
+## Second revision (author 2026-12-07) — PROPOSED, awaiting author approval
+Requests after the merge of PR #27, with the author's answers to the follow-up questions. Nothing here is implemented
+before the author approves these criteria. Order = execution order; one PR per block.
+
+Findings behind the requests (measured 2026-12-07 on main 48cb57c):
+- Every `input` on a lever calls `showPanel()` without `quiet`: below 980 px it opens the reading sheet, above it replays
+  the page-turn animation. The levers only enter `spreadActivation` when a cube is selected, and never touch the links,
+  so at rest they have no visible effect.
+- The closed levers panel is 349×71 px at 412 px wide.
+- Esplora panels turn with a plain `rotateY`; the article reader uses the curl (F4c-26), whose code lives inline in
+  `src/pages/p/[...slug].astro`.
+- The home scene is CSS 3D (flat 7×7 grid); Esplora is the SVG engine (9×9 relief mesh, fading, shaded). The hexagon
+  background (`Tessellation`) is only on article pages; `/leggi/` is a plain list.
+
+Superseded decisions (recorded, not deleted): F4c-28 «rotation only with buttons» and F4c-36 «a pinch never rotates»
+give way to free rotation by gesture (G2). F4c-16 «below 6 nodes, equal heights at rest»: with L2 the levers act at
+rest from a start cube, so heights at rest follow the activation; PageRank/group still encode nothing below 6 nodes.
+
+### Block L — Esplora levers and panels
+| # | Criterion | Verification |
+|---|---|---|
+| F4c-43 | Using a lever (pointer, touch, keyboard) never opens the sheet, never turns a page and never selects a cube | Playwright desktop + Pixel 7: sheet state, running animations, selection unchanged after slider input |
+| F4c-44 | The levers always act: cube heights and link width/brightness follow the spreading activation; with no selection it starts from the start cube (highest PageRank, ties by id), marked in the scene | Playwright: heights and link styles change with persistence/steps, with and without a selection, in activation order |
+| F4c-45 | Closed, the levers panel is a circle (diameter ≥ 44 px, ≤ 56 px) with an icon and an accessible name; click/tap/Enter opens it; its position is still remembered (F4c-37) | Playwright: size, role/name, open by mouse/touch/keyboard, axe |
+| F4c-46 | Esplora panels turn with the article curl (same module, 1.0–1.3 s, drag-follow); Movimento off → no animation | Playwright: same WAAPI timing as the reader; the curl code exists once in the source |
+
+### Block G — one 3D engine and free camera
+| # | Criterion | Verification |
+|---|---|---|
+| F4c-47 | Floor mesh, lighting, camera and cube drawing live in one module used by Esplora (and by the home in block H); Esplora looks the same after the move | Esplora visual references unchanged within tolerance; unit tests of the module |
+| F4c-48 | Gestures: one finger drags = pan; two fingers twist = rotate, two fingers vertical drag = tilt; pinch = zoom (kept); mouse middle-button drag = rotate/tilt; left drag on empty space = pan. No roll. Tilt clamped so the floor is always seen from above. A drag never selects a cube; a tap/click still does | Playwright (CDP touch, mouse buttons): camera az/tilt/pan change as specified, tilt within bounds, no selection after drags |
+| F4c-49 | Every gesture has a non-drag alternative (buttons for rotate, tilt, pan and zoom; keyboard on the stage) | Playwright: same camera changes by buttons/keys; requirement source (WCAG 2.2 SC 2.5.7) to be retrieved in the session before implementation |
+| F4c-50 | F4c-41 still holds, and a 2 s continuous drag on an emulated phone keeps ≥ 45 fps at CPU ×6 | fps.spec.ts extended |
+
+### Block H — home on the engine
+| # | Criterion | Verification |
+|---|---|---|
+| F4c-51 | The home scene uses the engine: same relief mesh, lighting and surroundings as Esplora; article cubes of the same geometry, top colour by level; no links; the watermark slots stay as ghost cubes; same gestures (G) | Playwright: shared module loaded, floor paths present, ghosts = 49 − posts, gestures; F4c-1/2/4/20/21/38/42 re-verified |
+
+### Block R — Leggi
+| # | Criterion | Verification |
+|---|---|---|
+| F4c-52 | `/leggi/` shows the hexagon background, in the 3 themes, with text ≥ 4.5:1 | contrast measured on the rendered page |
+| F4c-53 | Four mock-up sheets (shelf in the scene; 3D carousel; notebook with the curl; wireframe sphere with cubes evenly spread inside, a 2D card over part of the scene) shown to the author; the author picks one | author decision, recorded |
+| F4c-54 | The chosen design: no page scroll at 1280×800 and 390×844 unless the content does not fit; every article reachable without JS and by keyboard; axe clean | criteria refined after F4c-53 |
+
+### Then
+Close F4c (all criteria DONE), retry the F1c-9 source, write the F4 (search, OG image, colophon) spec.
+
 ## Proposed sub-phases (one branch, PR per sub-phase)
 1. F4c-a Foundations: self-hosted fonts, motion and audio controls, theme tokens for 3D faces, visual regression in CI.
 2. F4c-b Home (R1–R4).
@@ -207,3 +256,4 @@ Music content; online editing/publishing with an admin account (separate phase: 
 - 2026-12-07: CI green on 4bbd651 (run 47766788796, 110 passed): F4c-41 and F4c-42 DONE. Runner FPS at ×6: 59.0 / 60.0 / 47.1 / 60.0 / 60.0; the Esplora camera flight is 2.1 fps above the threshold (worst frame 66.6 ms): the smallest margin in the suite.
 - 2026-12-07: F4c-41 failed on the next head (83b69a1, docs only; run 47767278904): Esplora camera flight 41.2 fps. Root cause in the code, not the runner: 5 local runs of the old build gave 44.6 / 47.0 / 47.1 / 50.1 / 50.6 (one below 45). Profile at CPU ×6: setAttribute on 456 paths 266 ms, path-string building 189 ms, getBoundingClientRect 54 ms (forced layout after the previous frame's writes). Fix: floor pieces bucketed by opacity rounded to 0.02 share one path (64 paths in all), stage/sheet size cached and invalidated by the ResizeObserver and sheet toggles. 5 local runs: 55.5 / 55.5 / 55.5 / 56.5 / 57.5. F4c-14/27 test now counts quads as subpaths and caps the floor at 60 paths. F4c-41 back to NOT-DONE until CI is green on the fix.
 - 2026-12-07: CI green on 1afa821 (run 47768370433, 110 passed): F4c-41 DONE again. Runner FPS at ×6: 59.5 / 59.0 / 55.5 / 60.0 / 60.0 (Esplora flight was 41.2–47.1 before the fix). The refs bot (mode `all`) also rewrote home and essay references the change does not touch: sub-tolerance rendering noise.
+- 2026-12-07: second revision requested by the author after PR #27 (Esplora gestures, levers, panel curl; home on the Esplora engine; Leggi in 3D with the hexagon background). Answers: no roll; levers act on cubes and links, from a start cube when nothing is selected; home keeps the watermark and gets the gestures; four Leggi mock-ups, the fourth (wireframe sphere) proposed by the author. Criteria F4c-43…54 written as PROPOSED, awaiting approval.
