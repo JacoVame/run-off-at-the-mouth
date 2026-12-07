@@ -404,7 +404,7 @@ const legend = (M ? 'altezza = PageRank · colore = gruppo · bordo che vibra = 
   .x3d-sheet-btn { display: none; }
   .x3d-hint { font: 0.75rem var(--mono); color: var(--muted); margin-left: 0.3rem; }
   .x3d-stage { position: relative; flex: 1; min-height: 0; overflow: hidden; border-radius: 0.8rem; }
-  .x3d-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+  .x3d-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; /* pinch zoom: handled by the stage */
     -webkit-mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent), linear-gradient(to bottom, transparent, #000 7%, #000 93%, transparent);
     -webkit-mask-composite: source-in; mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent), linear-gradient(to bottom, transparent, #000 7%, #000 93%, transparent); mask-composite: intersect; }
   .x-quad { fill: var(--struct); }

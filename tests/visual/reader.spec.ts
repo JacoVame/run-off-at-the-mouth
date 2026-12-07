@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { test, expect, type Page, type Browser } from '@playwright/test';
 
 // Paged reader on the built site (spec F4c-c): F4c-5, 6, 7, 8, 9, 22, 23; follow-up F4c-25, 26.
@@ -278,6 +279,7 @@ test('F4c-26 · drag: the fold follows the mouse; release before half returns, p
   for (const s of seen) expect(Math.abs(s.q - s.d)).toBeLessThan(0.03); // q = drag distance / page width
   expect(seen[0].fold).toBeGreaterThan(seen[1].fold); // the fold moves with the pointer
   expect(seen[1].fold).toBeGreaterThan(seen[2].fold);
+  await page.waitForTimeout(160); // the pointer rests before release: no flick, the half-page rule decides
   await page.mouse.up();
   await page.waitForFunction(() => !document.querySelector('.reader-curl'));
   expect((await state(page)).page).toBe(0);
@@ -311,6 +313,7 @@ test('F4c-26 · touch drag curls under the finger; motion off turns at once', as
   for (const f of [0.15, 0.3, 0.45]) await touch('touchmove', x0 - r.width * f, y);
   const s = (await curlState(page))!;
   expect(Math.abs(s.q - 0.45)).toBeLessThan(0.03);
+  await page.waitForTimeout(160); // the finger rests before lifting: no flick
   await touch('touchend', x0 - r.width * 0.45, y);
   await page.waitForFunction(() => !document.querySelector('.reader-curl'));
   expect((await state(page)).page).toBe(0);
@@ -326,6 +329,56 @@ test('F4c-26 · touch drag curls under the finger; motion off turns at once', as
   expect(await curlState(page)).toBeNull();
   await touch('touchend', x0 - 80, y);
   expect((await state(page)).page).toBe(2);
+});
+
+test('F4c-35 · tables with an empty corner have row headers; axe finds no table-header violation', async ({ page }) => {
+  await open(page, ARTICLE);
+  const t = await page.evaluate(() => { const tb = document.querySelector('.prose table')!; return {
+    rows: tb.querySelectorAll('tbody tr').length, rowHeads: tb.querySelectorAll('tbody th[scope="row"]').length,
+    cols: tb.querySelectorAll('thead th[scope="col"]').length, weight: getComputedStyle(tb.querySelector('tbody th')!).fontWeight }; });
+  expect(t.rowHeads).toBe(t.rows);
+  expect(t.cols).toBeGreaterThan(0);
+  expect(t.weight).toBe('400'); // same look as the cells they replace
+  const axe = await new AxeBuilder({ page }).withRules(['td-has-header', 'th-has-data-cells', 'td-headers-attr']).analyze();
+  expect(axe.violations.map((v) => v.id)).toEqual([]);
+});
+
+test('F4c-34 · flick: a fast short swipe turns; a fast swipe back cancels past half', async ({ page }) => {
+  await open(page, ARTICLE, { motion: 'on', w: 390, h: 844 });
+  const r = (await page.locator('[data-reader-view]').boundingBox())!;
+  // Moves spaced in real time, so the measured speed is the one a finger would have.
+  const touch = (type: string, x: number) => page.evaluate(([type, x, y]) => {
+    const v = document.querySelector('[data-reader-view]')!;
+    const t = new Touch({ identifier: 1, target: v, clientX: x as number, clientY: y as number });
+    v.dispatchEvent(new TouchEvent(type as string, { touches: type === 'touchend' ? [] : [t], changedTouches: [t], bubbles: true }));
+  }, [type, x, r.y + r.height / 2] as const);
+  const path = async (from: number, to: number, ms: number, n = 6) => {
+    for (let i = 1; i <= n; i++) { await touch('touchmove', from + ((to - from) * i) / n); await page.waitForTimeout(ms / n); }
+  };
+  const x0 = r.x + r.width - 40;
+  // Fast and short: 25% of the width in about 120 ms (≈ 2 widths/s), lifted while moving. Turns.
+  await touch('touchstart', x0);
+  await path(x0, x0 - r.width * 0.25, 120);
+  const q = (await curlState(page))!.q;
+  expect(q).toBeLessThan(0.5);
+  await touch('touchend', x0 - r.width * 0.25);
+  await page.waitForFunction(() => !document.querySelector('.reader-curl'));
+  expect((await state(page)).page).toBe(1);
+  // Slow and short: 25% in about 900 ms (≈ 0.3 widths/s). Returns.
+  await touch('touchstart', x0);
+  await path(x0, x0 - r.width * 0.25, 900, 9);
+  await touch('touchend', x0 - r.width * 0.25);
+  await page.waitForFunction(() => !document.querySelector('.reader-curl'));
+  expect((await state(page)).page).toBe(1);
+  // Past half, then a fast flick back: the page does not turn.
+  await touch('touchstart', x0);
+  await path(x0, x0 - r.width * 0.7, 600);
+  await page.waitForTimeout(150);
+  await path(x0 - r.width * 0.7, x0 - r.width * 0.53, 60, 3);
+  expect((await curlState(page))!.q).toBeGreaterThan(0.5);
+  await touch('touchend', x0 - r.width * 0.53);
+  await page.waitForFunction(() => !document.querySelector('.reader-curl'));
+  expect((await state(page)).page).toBe(1);
 });
 
 test('F4c-26 · switching Movimento off mid-turn ends the curl at once (also during a drag)', async ({ page }) => {

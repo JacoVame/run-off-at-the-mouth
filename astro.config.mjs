@@ -3,6 +3,7 @@ import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
+import rehypeRowHeaders from './src/lib/markdown/rehype-row-headers.mjs';
 
 // Custom domain on GitHub Pages: set `site`, do NOT set `base`.
 export default defineConfig({
@@ -13,7 +14,8 @@ export default defineConfig({
   markdown: {
     // Math is rendered at build time: zero JS shipped to the reader.
     remarkPlugins: [remarkMath],
-    rehypePlugins: [rehypeKatex],
+    // Row headers for tables with an empty corner cell (accessibility, see the plugin).
+    rehypePlugins: [rehypeKatex, rehypeRowHeaders],
     // Code colours come from the active theme via CSS variables (see src/styles/tokens.ts).
     shikiConfig: { theme: 'css-variables' },
   },

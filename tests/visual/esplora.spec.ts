@@ -285,3 +285,70 @@ test('No JS: the static map, tables and relations are all there', async ({ brows
   await expect(page.locator('.x3d-app')).toBeHidden();
   await ctx.close();
 });
+
+test('F4c-36 · pinch: two fingers zoom towards their midpoint, within the button limits; a pinch is not a tap', async ({ browser }) => {
+  const ctx = await browser.newContext({ baseURL: 'http://localhost:4329', hasTouch: true, viewport: { width: 820, height: 1180 } });
+  const page = await ctx.newPage();
+  await open(page, { w: 820, h: 1180 });
+  const cdp = await ctx.newCDPSession(page);
+  const st = (await page.locator('.x3d-stage').boundingBox())!;
+  const cx = st.x + st.width / 2, cy = st.y + st.height / 2;
+  const pts = (d: number) => [{ x: cx - d, y: cy, id: 1 }, { x: cx + d, y: cy, id: 2 }];
+  const pinch = async (d0: number, d1: number) => {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pts(d0) });
+    for (let i = 1; i <= 8; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: pts(d0 + ((d1 - d0) * i) / 8) });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  };
+  const zoom = async () => Number(await page.locator('.x3d-stage').getAttribute('data-zoom') ?? 1);
+  const az0 = await page.locator('.x3d-stage').getAttribute('data-az');
+  const z0 = await zoom();
+  await pinch(60, 120); // fingers twice as far apart
+  const z1 = await zoom();
+  console.log('F4c-36 zoom before/after a ×2 spread:', z0, z1);
+  expect(z1 / z0).toBeGreaterThan(1.9);
+  expect(z1 / z0).toBeLessThan(2.1);
+  await pinch(60, 600); // far beyond the limit
+  expect(await zoom()).toBeCloseTo(2.8, 2);
+  await pinch(300, 20);
+  expect(await zoom()).toBeCloseTo(0.55, 2);
+  // No cube was selected by the pinches, and the view did not rotate.
+  await expect(page.locator('.x-cube[aria-pressed="true"]')).toHaveCount(0);
+  expect(await page.locator('.x3d-stage').getAttribute('data-az')).toBe(az0);
+  // The page itself is not zoomed by the browser (the stage handles the gesture).
+  expect(await page.evaluate(() => visualViewport!.scale)).toBe(1);
+  await ctx.close();
+});
+
+test('F4c-37 · the levers panel position is remembered across visits and stays inside a different window', async ({ page }) => {
+  await open(page);
+  const lev = page.locator('.x3d-levers'), grip = page.locator('.x3d-grip');
+  const g = (await grip.boundingBox())!;
+  await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(g.x + 300, g.y + 200, { steps: 6 });
+  await page.mouse.up();
+  const rel = async () => page.evaluate(() => {
+    const s = document.querySelector('.x3d-stage')!.getBoundingClientRect(), b = document.querySelector('.x3d-levers')!.getBoundingClientRect();
+    return { x: b.left - s.left, y: b.top - s.top, fx: (b.left - s.left) / (s.width - b.width), fy: (b.top - s.top) / (s.height - b.height), inside: b.left >= s.left - 0.5 && b.right <= s.right + 0.5 && b.top >= s.top - 0.5 && b.bottom <= s.bottom + 0.5 };
+  });
+  const before = await rel();
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('x3d-levers') || 'null'));
+  expect(saved).not.toBeNull();
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForSelector('[data-x3d][data-ready]');
+  await settle(page);
+  const after = await rel();
+  console.log('F4c-37 levers before/after reload:', JSON.stringify(before), JSON.stringify(after));
+  expect(Math.abs(after.x - before.x)).toBeLessThan(2);
+  expect(Math.abs(after.y - before.y)).toBeLessThan(2);
+  // Another window size: same fraction of the free space, still inside the stage.
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForSelector('[data-x3d][data-ready]');
+  await settle(page);
+  const big = await rel();
+  expect(big.inside).toBe(true);
+  expect(Math.abs(big.fx - before.fx)).toBeLessThan(0.02);
+  expect(Math.abs(big.fy - before.fy)).toBeLessThan(0.02);
+  await expect(lev).toBeVisible();
+});
