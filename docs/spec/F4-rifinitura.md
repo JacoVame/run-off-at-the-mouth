@@ -1,6 +1,6 @@
 # Phase spec: F4 · Rifinitura (search, OG images, colophon)
 
-Status: PROPOSED (awaiting author approval)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-07
+Status: APPROVED (2026-12-07), NOT STARTED   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-07
 
 ## Objective (one sentence)
 Close the pre-launch checklist: a reader can search the articles, every page shares with a proper preview image, and a
@@ -41,6 +41,16 @@ analytics; any third-party search service.
    who it is for) is written by the author. Confirm, or provide the whole text.
 7. **English version:** stays out of F4 (agent recommendation) or enters as its own spec.
 
+## Author decisions (recorded 2026-12-07: «come raccomandi»)
+1. Search indexes title, description, tags, series and level only (no full text).
+2. In-house engine: a JSON index written at build time and a small filter script; no new dependency.
+3. The field sits at the top of `/leggi/` and filters the sphere and the list.
+4. One OG image for the site's other pages plus one per article, generated at build; the visual design is shown to the
+   author as a mock-up and approved before it is implemented.
+5. Generator and image size chosen from sources fetched in the session; nothing from memory.
+6. The agent drafts only the verifiable technical part of the colophon; the personal part is the author's.
+7. English stays out of F4.
+
 ## Acceptance criteria (each binary, each with a verification command or measurement)
 Criteria marked * depend on the decisions above and will be finalised with them.
 
@@ -71,3 +81,4 @@ All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.m
 
 ## Findings log (append-only, dated, never revisionist)
 - 2026-12-07: Spec drafted from the repo state above. Awaiting the author's decisions 1–7 and approval of the criteria.
+- 2026-12-07: The author approved the criteria and took every recommended option («come raccomandi»). Criteria marked * are now fixed by decisions 1–7 above. Order of work: search (F4-S), then the OG image mock-up for approval, then F4-O, then the colophon (technical part; personal text requested from the author).
