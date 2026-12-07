@@ -142,10 +142,10 @@ Proposte approvate dall'autore il 2026-12-07 (stessa PR delle righe qui sopra):
 
 | # | Criterio | Stato |
 |---|---|---|
-| F4c-34 | Swipe rapido: gira la pagina anche sotto metà; uno swipe rapido all'indietro annulla anche oltre metà; trascinando e fermandosi vale la regola di metà pagina | **NOT-DONE**: test locale verde 3 volte su 3 (25% in 120 ms gira, 25% in 900 ms torna, oltre metà e poi indietro veloce torna), in attesa della CI |
-| F4c-35 | Le tabelle con la cella d'angolo vuota hanno intestazioni di riga; aspetto invariato; axe senza errori sulle intestazioni | **NOT-DONE**: test unitario e test axe verdi; screenshot della tabella identici a `main` nei 3 temi a 1280 e 390 px; Lighthouse 100 senza verifiche fallite; in attesa della CI |
-| F4c-36 | Pinch zoom sulla mappa di Esplora verso il punto fra le dita, entro 0,55–2,8; non seleziona cubi, non ruota, il browser non ingrandisce la pagina | **NOT-DONE**: test locale verde (dita al doppio → zoom ×2, limiti rispettati), in attesa della CI |
-| F4c-37 | La posizione del pannello delle leve resta fra una visita e l'altra e resta dentro la scena anche con un'altra finestra | **NOT-DONE**: test locale verde (stessa posizione dopo il ricaricamento, stessa proporzione a 1600 px), in attesa della CI |
+| F4c-34 | Swipe rapido: gira la pagina anche sotto metà; uno swipe rapido all'indietro annulla anche oltre metà; trascinando e fermandosi vale la regola di metà pagina | **DONE**: test locale verde 3 volte su 3 (25% in 120 ms gira, 25% in 900 ms torna, oltre metà e poi indietro veloce torna), [CI verde su 7be93ba, run 47752757367](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47752757367) |
+| F4c-35 | Le tabelle con la cella d'angolo vuota hanno intestazioni di riga; aspetto invariato; axe senza errori sulle intestazioni | **DONE**: test unitario e test axe verdi; screenshot della tabella identici a `main` nei 3 temi a 1280 e 390 px; Lighthouse 100 senza verifiche fallite; [CI verde su 7be93ba, run 47752757367](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47752757367) |
+| F4c-36 | Pinch zoom sulla mappa di Esplora verso il punto fra le dita, entro 0,55–2,8; non seleziona cubi, non ruota, il browser non ingrandisce la pagina | **DONE**: test locale verde (dita al doppio → zoom ×2, limiti rispettati), [CI verde su 7be93ba, run 47752757367](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47752757367) |
+| F4c-37 | La posizione del pannello delle leve resta fra una visita e l'altra e resta dentro la scena anche con un'altra finestra | **DONE**: test locale verde (stessa posizione dopo il ricaricamento, stessa proporzione a 1600 px), [CI verde su 7be93ba, run 47752757367](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47752757367) |
 
 ### F2 · Relazioni — `IN CORSO` (anticipata)
 **Obiettivo:** `/esplora` mostra come gli articoli si richiamano, con misure dichiarate.
