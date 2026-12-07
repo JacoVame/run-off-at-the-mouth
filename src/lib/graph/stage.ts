@@ -101,14 +101,20 @@ export interface Camera {
 
 /** Project a world point: returns screen offset from the stage centre (before zoom) and depth (larger = nearer). */
 export function project(c: Camera, p: [number, number, number]): [number, number, number] {
+  return projector(c)(p[0], p[1], p[2]);
+}
+
+/** `project` with the camera's trigonometry computed once: for per-frame loops over many points. */
+export function projector(c: Camera): (x: number, y: number, z: number) => [number, number, number] {
   const a = (c.az * Math.PI) / 180, t = (c.tilt * Math.PI) / 180;
-  const x = p[0] - c.fx, y = p[1] - c.fy, z = p[2] - c.fz;
-  const x1 = x * Math.cos(a) - y * Math.sin(a);
-  const y1 = x * Math.sin(a) + y * Math.cos(a);
-  const sy = y1 * Math.cos(t) - z * Math.sin(t);
-  const depth = y1 * Math.sin(t) + z * Math.cos(t);
-  const s = c.focal / Math.max(1, c.focal - depth);
-  return [x1 * s * c.zoom, sy * s * c.zoom, depth];
+  const ca = Math.cos(a), sa = Math.sin(a), ct = Math.cos(t), st = Math.sin(t);
+  return (px, py, pz) => {
+    const x = px - c.fx, y = py - c.fy, z = pz - c.fz;
+    const x1 = x * ca - y * sa, y1 = x * sa + y * ca;
+    const sy = y1 * ct - z * st, depth = y1 * st + z * ct;
+    const s = c.focal / Math.max(1, c.focal - depth);
+    return [x1 * s * c.zoom, sy * s * c.zoom, depth];
+  };
 }
 
 /**

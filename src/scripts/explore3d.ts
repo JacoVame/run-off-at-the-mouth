@@ -4,7 +4,7 @@
 // floor, a camera that rotates (buttons only) and zooms (buttons, wheel), panels that turn with the reader's curl, and a movable levers
 // panel. Everything is drawn in one SVG by a small projection (no WebGL, no dependency).
 import { dijkstra, pathTo, spreadActivation, type Adj } from '../lib/graph/algo';
-import { CELL, GRID, MARGIN, SPAN, floorAlpha, linkCurve, prism, project, relief, snapToLattice, displayActivation, facesViewer, type Camera } from '../lib/graph/stage';
+import { CELL, GRID, MARGIN, SPAN, floorAlpha, linkCurve, prism, project, projector, relief, snapToLattice, displayActivation, facesViewer, type Camera } from '../lib/graph/stage';
 import { curlEndNow, curlOpen, curlRun, dragFollow, dragRelease, type Curl, type CurlDrag, type Dir } from './curl';
 
 interface N { id: string; kind: 'post' | 'concept'; href: string; title: string; label: string; minutes: number | null; readOrder: number | null; publishedAt: number | null; postCount: number; pagerank: number; betweenness: number; community: number; x: number; y: number }
@@ -57,7 +57,16 @@ function init(app: HTMLElement, data: Data) {
   const SUB = 3, lo = -MARGIN, hi = GRID + MARGIN;
   // Floor pieces of the same opacity (rounded to 0.02, an invisible step) share one <path>: ~30 elements to update per
   // frame instead of ~420, which is what keeps the camera flight above the F4c-41 frame rate on a slow phone.
-  type Shape = [number, number, number][];
+  // Each floor vertex is stored once and projected once per frame; shapes are lists of vertex indices (a corner is
+  // shared by up to four quads and two lines).
+  type Shape = number[];
+  const vx: number[] = [], vIndex = new Map<string, number>();
+  const vert = (x: number, y: number) => {
+    const k = x.toFixed(3) + ',' + y.toFixed(3);
+    let i = vIndex.get(k);
+    if (i === undefined) { i = vx.length / 3; vIndex.set(k, i); vx.push(x, y, relief(x, y)); }
+    return i;
+  };
   const fQuads = new Map<string, { el: SVGPathElement; shapes: Shape[] }>();
   const fLines = new Map<string, { el: SVGPathElement; shapes: Shape[] }>();
   const bucket = (m: typeof fQuads, cls: string, attr: string, op: number, shape: Shape) => {
@@ -77,12 +86,12 @@ function init(app: HTMLElement, data: Data) {
     let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
     const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl; if (nz < 0) { nx = -nx; ny = -ny; nz = -nz; }
     const lit = Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]);
-    bucket(fQuads, 'x-quad', 'fill-opacity', a * (0.05 + 0.5 * Math.max(0, lit - 0.6)), pts);
+    bucket(fQuads, 'x-quad', 'fill-opacity', a * (0.05 + 0.5 * Math.max(0, lit - 0.6)), pts.map((q) => vert(q[0], q[1])));
   }
   const line = (pts: [number, number][]) => {
     const mid = pts[Math.floor(pts.length / 2)], a = floorAlpha(mid[0], mid[1]);
     if (a <= 0.02) return;
-    bucket(fLines, 'x-line', 'stroke-opacity', 0.45 * a, pts.map(([x, y]) => [x, y, relief(x, y)]));
+    bucket(fLines, 'x-line', 'stroke-opacity', 0.45 * a, pts.map(([x, y]) => vert(x, y)));
   };
   for (let k = lo; k <= hi; k++) for (let s = lo; s < hi; s++) {
     const h: [number, number][] = [], v: [number, number][] = [];
@@ -199,10 +208,15 @@ function init(app: HTMLElement, data: Data) {
     const { w, h } = fit();
     const ox = w / 2 + panX, oy = h / 2 + panY;
     svg.setAttribute('viewBox', `0 0 ${f1(w)} ${f1(box!.h)}`);
-    const P = (p: [number, number, number]) => { const q = project(cam, p); return [ox + q[0], oy + q[1], q[2]]; };
+    const pj = projector(cam);
+    const P = (p: [number, number, number]) => { const q = pj(p[0], p[1], p[2]); return [ox + q[0], oy + q[1], q[2]]; };
     const d = (pts: [number, number, number][], close = false) => pts.map((p, i) => { const q = P(p); return (i ? 'L' : 'M') + f1(q[0]) + ' ' + f1(q[1]); }).join('') + (close ? 'Z' : '');
-    for (const g of fQuads.values()) g.el.setAttribute('d', g.shapes.map((q) => d(q, true)).join(''));
-    for (const g of fLines.values()) g.el.setAttribute('d', g.shapes.map((l) => d(l)).join(''));
+    // Floor: every vertex projected and formatted once, then the paths are joined from the strings.
+    const vs: string[] = new Array(vx.length / 3);
+    for (let i = 0, k = 0; k < vx.length; i++, k += 3) { const q = pj(vx[k], vx[k + 1], vx[k + 2]); vs[i] = f1(ox + q[0]) + ' ' + f1(oy + q[1]); }
+    const sd = (sh: Shape, close: boolean) => { let o = 'M' + vs[sh[0]]; for (let i = 1; i < sh.length; i++) o += 'L' + vs[sh[i]]; return close ? o + 'Z' : o; };
+    for (const g of fQuads.values()) { let o = ''; for (const q of g.shapes) o += sd(q, true); g.el.setAttribute('d', o); }
+    for (const g of fLines.values()) { let o = ''; for (const l of g.shapes) o += sd(l, false); g.el.setAttribute('d', o); }
     for (const l of links) { const s = d(l.pts); l.path.setAttribute('d', s); l.run.setAttribute('d', s); if (l.halo) l.halo.setAttribute('d', s); }
     // Cubes: back faces culled by winding; cubes painted far to near.
     const order = cubes.map((c) => {
