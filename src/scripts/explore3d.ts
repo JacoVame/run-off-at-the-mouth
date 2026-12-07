@@ -6,7 +6,7 @@
 import { dijkstra, pathTo, spreadActivation, type Adj } from '../lib/graph/algo';
 import { CELL, GRID, MARGIN, SPAN, floorAlpha, linkCurve, prism, project, relief, snapToLattice, displayActivation, facesViewer, type Camera } from '../lib/graph/stage';
 
-interface N { id: string; kind: 'post' | 'concept'; href: string; title: string; label: string; minutes: number | null; readOrder: number | null; postCount: number; pagerank: number; betweenness: number; community: number; x: number; y: number }
+interface N { id: string; kind: 'post' | 'concept'; href: string; title: string; label: string; minutes: number | null; readOrder: number | null; publishedAt: number | null; postCount: number; pagerank: number; betweenness: number; community: number; x: number; y: number }
 interface E { a: string; b: string; type: string; distance: number; derived: boolean }
 interface Data { nodes: N[]; edges: E[]; spread: { decay: number; steps: number; threshold: number }; view: { w: number; h: number; pad: number }; meaningful: boolean }
 
@@ -117,17 +117,29 @@ function init(app: HTMLElement, data: Data) {
   let act: Map<string, number> | null = null;
 
   const baseH = (n: N) => (M ? 30 + n.pagerank * 110 : 60);
+  // With no selection the levers still act, from the start cube: the most recent article (author 2026-12-07, F4c-44).
+  const start = nodes.filter((n) => n.publishedAt != null).sort((a, b) => b.publishedAt! - a.publishedAt! || (a.id < b.id ? -1 : 1))[0]?.id ?? null;
   function targets() {
     act = null;
-    if (selected && !pathMode) act = displayActivation(spreadActivation(adj, [selected], { decay: +decay.value, steps: +steps.value, threshold: spread.threshold }), selected);
+    const src = pathMode ? null : selected ?? start;
+    if (src) act = displayActivation(spreadActivation(adj, [src], { decay: +decay.value, steps: +steps.value, threshold: spread.threshold }), src);
+    // Links carry the activation too: width and brightness follow the weaker end (F4c-44).
+    for (const l of links) {
+      if (act) l.g.style.setProperty('--la', Math.min(act.get(l.e.a) ?? 0, act.get(l.e.b) ?? 0).toFixed(3));
+      else l.g.style.removeProperty('--la');
+    }
     for (const c of cubes) {
       const onPath = path.includes(c.n.id);
-      c.to = pathMode ? baseH(c.n) + (onPath ? 40 : 0) : act ? 18 + (act.get(c.n.id) ?? 0) * 160 : baseH(c.n);
-      c.o = pathMode ? (path.length && !onPath ? 0.35 : 1) : act ? ((act.get(c.n.id) ?? 0) > 0 ? 1 : 0.3) : 1;
+      // At rest from 6 nodes up the heights keep showing PageRank; the levers then act on links and transparency only
+      // (author 2026-12-07). With a selection, or below 6 nodes, the heights follow the activation.
+      const byAct = act && (selected || !M);
+      c.to = pathMode ? baseH(c.n) + (onPath ? 40 : 0) : byAct ? 18 + (act!.get(c.n.id) ?? 0) * 160 : baseH(c.n);
+      c.o = pathMode ? (path.length && !onPath ? 0.35 : 1) : act ? ((act.get(c.n.id) ?? 0) > 0 ? 1 : selected ? 0.3 : 0.55) : 1;
       c.g.dataset.h = c.to.toFixed(2);
       c.g.dataset.act = act ? (act.get(c.n.id) ?? 0).toFixed(4) : '';
       c.g.setAttribute('aria-pressed', String(selected === c.n.id || (pathMode && (pa === c.n.id || pb === c.n.id))));
       c.g.classList.toggle('hot', (!pathMode && selected === c.n.id) || onPath || (pathMode && pa === c.n.id));
+      c.g.classList.toggle('origin', !pathMode && !selected && start === c.n.id);
       c.g.style.setProperty('--top', M ? GROUP[c.n.community % GROUP.length] : 'var(--face2)');
       c.g.style.opacity = String(c.o);
     }
@@ -242,6 +254,7 @@ function init(app: HTMLElement, data: Data) {
     gLinks.classList.toggle('dim', pathMode && path.length > 0);
   }
   const legendEl = app.querySelector<HTMLElement>('.x3d-legend');
+  const lsrc = $('[data-lsrc]');
   function ui() {
     resetBtn.hidden = !selected && !pa && userZoom === 1 && !panX && !panY;
     pathBtn.setAttribute('aria-pressed', String(pathMode));
@@ -251,6 +264,8 @@ function init(app: HTMLElement, data: Data) {
     // The legend steps aside while a cube or a path is chosen (author 2026-12-07): it overlaps cubes once the camera
     // closes in. Faded, not removed, so it stays in the accessibility tree.
     legendEl?.classList.toggle('away', !!selected || !!pa);
+    const src = pathMode ? null : selected ?? start;
+    lsrc.textContent = src ? byId.get(src)!.title + (src === start && !selected ? ' (il più recente)' : '') : '—';
   }
   cubes.forEach((c) => {
     c.g.addEventListener('click', () => { if (!pinched) pick(c.n.id); });
@@ -333,8 +348,9 @@ function init(app: HTMLElement, data: Data) {
     if (!touches.size) setTimeout(() => { pinched = false; }, 0); // the click that may follow a pinch is not a tap
   };
   svg.addEventListener('pointerup', lift); svg.addEventListener('pointercancel', lift);
-  decay.addEventListener('input', () => { $('#o-x-decay').textContent = decay.value; retarget(); showPanel(pane === 0 ? 0 : pane); });
-  steps.addEventListener('input', () => { $('#o-x-steps').textContent = steps.value; retarget(); showPanel(pane === 0 ? 0 : pane); });
+  // F4c-43: a lever refreshes the panel in place; it never opens the sheet, turns a page or selects a cube.
+  const lever = (inp: HTMLInputElement, out: string) => inp.addEventListener('input', () => { $(out).textContent = inp.value; retarget(); showPanel(pane, true); });
+  lever(decay, '#o-x-decay'); lever(steps, '#o-x-steps');
 
   // ---- Movable levers panel (F4c-29): drag by its handle with mouse or touch, arrows on the handle; kept in the stage.
   const levers = $('.x3d-levers'), grip = $<HTMLButtonElement>('.x3d-grip');
@@ -387,7 +403,9 @@ function init(app: HTMLElement, data: Data) {
   function toggleLevers(force?: boolean) {
     const open = force ?? levers.classList.contains('closed');
     levers.classList.toggle('closed', !open);
-    $('[data-act="levers"]').setAttribute('aria-expanded', String(open));
+    const fold = $('[data-act="levers"]');
+    fold.setAttribute('aria-expanded', String(open));
+    fold.setAttribute('aria-label', open ? "Chiudi i cursori della propagazione dell'attenzione" : "Propagazione dell'attenzione: apri i cursori");
   }
   // Size changes (fonts, folding, resize): the home (or remembered) position is re-applied; a moved panel stays in the stage.
   new ResizeObserver(() => { if (moved) placeLevers(lx, ly); else placeHome(); }).observe(levers);
@@ -467,8 +485,7 @@ function init(app: HTMLElement, data: Data) {
     panels.hidden = narrow.matches;
     box = null;
     $('[data-act="sheet"]').setAttribute('aria-expanded', 'false');
-    levers.classList.toggle('closed', narrow.matches);
-    $('[data-act="levers"]').setAttribute('aria-expanded', String(!narrow.matches));
+    toggleLevers(!narrow.matches);
     requestAnimationFrame(() => { if (!moved) placeHome(); retarget(false); });
   }
   narrow.addEventListener('change', mode);

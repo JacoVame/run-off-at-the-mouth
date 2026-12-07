@@ -41,7 +41,7 @@ async function clickCube(page: Page, id: string) {
   expect(pt, `no visible point on ${id}`).not.toBeNull();
   await page.mouse.click(pt![0], pt![1]);
 }
-type MapData = { nodes: { id: string }[]; edges: { a: string; b: string; distance: number; derived: boolean }[]; spread: { threshold: number } };
+type MapData = { nodes: { id: string; publishedAt: number | null }[]; edges: { a: string; b: string; distance: number; derived: boolean }[]; spread: { threshold: number } };
 const mapData = (page: Page) => page.evaluate(() => JSON.parse(document.getElementById('map-data')!.textContent!)) as Promise<MapData>;
 const adjOf = (d: MapData): Adj => {
   const adj: Adj = new Map(d.nodes.map((n) => [n.id, []]));
@@ -113,12 +113,18 @@ test('F4c-15 · click: the view flies to the cube; heights follow spreading acti
   await expect(page.locator('.x3d-pane').first()).toContainText(`${want.length - 1} passi`);
 });
 
-test('F4c-16 · below 6 nodes: no metric encoding (equal heights, one top colour, no bridge)', async ({ page }) => {
+// The most recent article: where the levers start when nothing is selected (F4c-44).
+const startOf = (d: MapData) => d.nodes.filter((n) => n.publishedAt != null).sort((a, b) => b.publishedAt! - a.publishedAt! || (a.id < b.id ? -1 : 1))[0].id;
+
+// F4c-16 «equal heights at rest» was superseded on 2026-12-07 (F4c-44): below 6 nodes the heights at rest follow the
+// levers' activation from the most recent article. Still no metric encoding: one top colour, no bridge.
+test('F4c-16/44 · below 6 nodes: no metric encoding; heights at rest follow the activation from the most recent article', async ({ page }) => {
   await open(page);
   const d = await mapData(page);
   test.skip(d.nodes.length >= 6, 'site has 6+ nodes: covered by the fixture test');
-  const h = Object.values(await heights(page));
-  expect(new Set(h).size).toBe(1);
+  const src = startOf(d);
+  expectMonotonic(spreadActivation(adjOf(d), [src], { decay: 0.6, steps: 3, threshold: d.spread.threshold }), await heights(page));
+  await expect(page.locator(`.x-cube[data-id="${src}"]`)).toHaveClass(/origin/);
   const tops = await page.$$eval('.x-top', (els) => [...new Set(els.map((e) => getComputedStyle(e).fill))]);
   expect(tops.length).toBe(1);
   await expect(page.locator('.x-bridge')).toHaveCount(0);
@@ -399,4 +405,76 @@ test('F4c-40 · the legend fades out during a selection and comes back with the 
   await expect.poll(opacity).toBe(0);
   await page.locator('[data-act="path"]').click();
   await expect.poll(opacity).toBe(1);
+});
+
+// F4c-43 (author 2026-12-07): a lever never opens the sheet, never turns a page, never selects a cube.
+for (const [label, w, h] of [['desktop', 1280, 800], ['phone', 412, 915]] as const) {
+  test(`F4c-43 · using a lever changes nothing but the activation · ${label}`, async ({ page }) => {
+    await open(page, { w, h, motion: 'on' });
+    if (label === 'phone') await page.locator('[data-act="levers"]').click();
+    const state = () => page.evaluate(() => ({ sheet: !document.querySelector<HTMLElement>('.x3d-panels')!.hidden,
+      pressed: document.querySelectorAll('.x-cube[aria-pressed="true"]').length,
+      turning: document.getAnimations().filter((a) => (a.effect as KeyframeEffect | null)?.target?.closest?.('.x3d-leaf')).length }));
+    const before = await state();
+    const s = page.locator('#x-decay'); const bb = (await s.boundingBox())!;
+    await page.mouse.click(bb.x + bb.width * 0.2, bb.y + bb.height / 2);   // pointer
+    await s.focus(); await page.keyboard.press('ArrowRight');               // keyboard
+    await page.locator('#x-steps').fill('5');
+    await page.waitForTimeout(100);
+    const after = await state();
+    console.log(`F4c-43 ${label}`, JSON.stringify(before), '→', JSON.stringify(after));
+    expect(after.sheet).toBe(before.sheet);
+    expect(after.pressed).toBe(0);
+    expect(after.turning).toBe(0);
+  });
+}
+
+// F4c-44: the levers always act. No selection: from the most recent article, on heights (below 6 nodes) and on links.
+test('F4c-44 · with no selection the levers move heights and links, from the most recent article', async ({ page }) => {
+  await open(page);
+  const d = await mapData(page);
+  const src = startOf(d);
+  await expect(page.locator('[data-lsrc]')).toContainText('(il più recente)');
+  const links = () => page.$$eval('.x-link', (els) => els.map((e) => Number((e as SVGElement).style.getPropertyValue('--la'))));
+  const read = async () => ({ h: await heights(page), la: await links() });
+  const r1 = await read();
+  await page.locator('#x-decay').fill('0.2'); await page.locator('#x-steps').fill('1');
+  await settle(page);
+  const r2 = await read();
+  console.log('F4c-44 heights', JSON.stringify(r1.h), '→', JSON.stringify(r2.h), 'links', r1.la.join(','), '→', r2.la.join(','));
+  expect(r2.la).not.toEqual(r1.la);
+  if (d.nodes.length < 6) {
+    expect(r2.h).not.toEqual(r1.h);
+    expectMonotonic(spreadActivation(adjOf(d), [src], { decay: 0.2, steps: 1, threshold: d.spread.threshold }), r2.h);
+  }
+  // Authored links stay wider and brighter than tag links whatever the activation.
+  const w = await page.evaluate(() => {
+    const m = (s: string) => [...document.querySelectorAll(s)].map((e) => parseFloat(getComputedStyle(e).strokeWidth));
+    return { authoredMin: Math.min(...m('.x-link.authored .x-stroke')), tagMax: Math.max(...m('.x-link.tag .x-stroke')) };
+  });
+  if (Number.isFinite(w.authoredMin) && Number.isFinite(w.tagMax)) expect(w.authoredMin).toBeGreaterThan(w.tagMax);
+});
+
+// F4c-45: closed, the levers panel is a circle with an icon; one press opens it.
+test('F4c-45 · the closed levers panel is a circle that opens with mouse, touch and keyboard', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 412, height: 915 }, hasTouch: true });
+  const page = await ctx.newPage();
+  await page.addInitScript(() => { try { localStorage.setItem('motion', 'off'); } catch {} });
+  await page.goto('/esplora/', { waitUntil: 'networkidle' });
+  await page.waitForSelector('[data-x3d][data-ready]');
+  const lev = page.locator('.x3d-levers'), fold = page.locator('[data-act="levers"]');
+  const box = async () => { const b = (await lev.boundingBox())!; const r = await lev.evaluate((e) => getComputedStyle(e).borderRadius); return { w: b.width, h: b.height, r }; };
+  await expect(lev).toHaveClass(/closed/);
+  const c = await box();
+  console.log('F4c-45 closed', JSON.stringify(c));
+  expect(c.w).toBeGreaterThanOrEqual(44); expect(c.w).toBeLessThanOrEqual(56); expect(Math.abs(c.w - c.h)).toBeLessThanOrEqual(1);
+  await expect(page.locator('.x3d-fold-icon')).toBeVisible();
+  await expect(fold).toHaveAccessibleName(/Propagazione dell'attenzione/);
+  await fold.tap();
+  await expect(lev).not.toHaveClass(/closed/); await expect(page.locator('#x-decay')).toBeVisible();
+  await fold.click(); await expect(lev).toHaveClass(/closed/);
+  await fold.focus(); await page.keyboard.press('Enter'); await expect(lev).not.toHaveClass(/closed/);
+  const axe = await new AxeBuilder({ page }).include('.x3d-levers').analyze();
+  expect(axe.violations).toEqual([]);
+  await ctx.close();
 });

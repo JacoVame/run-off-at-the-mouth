@@ -24,6 +24,7 @@ export interface MapNode {
   betweenness: number; // normalised 0..1
   gulpease: number | null; // posts only
   readOrder: number | null; // posts only
+  publishedAt: number | null; // posts only: publication time (ms), e.g. for the levers' start cube
   postCount: number; // concepts: how many posts are about it
   x: number;
   y: number;
@@ -144,7 +145,7 @@ export async function buildMap(): Promise<MapData> {
       return {
         id, kind: 'post', slug: p.id, href: `/p/${p.id}/`, title: p.data.title, label: LEVEL_LABEL[p.data.level],
         minutes: readingMinutes(p), tags: p.data.tags, community: compact(id), pagerank: prN[id], betweenness: bcN[id],
-        gulpease: g ? g.index : null, readOrder: readOrder.get(p.id)!, postCount: 0, ...pos.get(id)!,
+        gulpease: g ? g.index : null, readOrder: readOrder.get(p.id)!, publishedAt: p.data.publishedAt.getTime(), postCount: 0, ...pos.get(id)!,
       };
     }),
     ...concepts.map((c): MapNode => {
@@ -152,7 +153,7 @@ export async function buildMap(): Promise<MapData> {
       return {
         id, kind: 'concept', slug: c.id, href: `/c/${c.id}/`, title: c.data.name, label: KIND_LABEL[c.data.kind],
         minutes: null, tags: [], community: compact(id), pagerank: prN[id], betweenness: bcN[id],
-        gulpease: null, readOrder: null, postCount: aboutCount.get(id) ?? 0, ...pos.get(id)!,
+        gulpease: null, readOrder: null, publishedAt: null, postCount: aboutCount.get(id) ?? 0, ...pos.get(id)!,
       };
     }),
   ];
