@@ -6,6 +6,7 @@
 import { dijkstra, pathTo, spreadActivation, type Adj } from '../lib/graph/algo';
 import { CELL, SPAN, linkCurve, relief, snapToLattice, displayActivation, type Camera } from '../lib/graph/stage';
 import { createEngine, ISO } from './engine3d';
+import { attachViewInput, type ViewState } from './gestures3d';
 import { curlEndNow, curlOpen, curlRun, dragFollow, dragRelease, type Curl, type CurlDrag, type Dir } from './curl';
 
 interface N { id: string; kind: 'post' | 'concept'; href: string; title: string; label: string; minutes: number | null; readOrder: number | null; publishedAt: number | null; postCount: number; pagerank: number; betweenness: number; community: number; x: number; y: number }
@@ -45,7 +46,7 @@ function init(app: HTMLElement, data: Data) {
   // between floor and cubes), its state and its gestures.
   const eng = createEngine(svg, {
     moving,
-    view: () => { const { w, h } = fit(); return { vw: w, vh: box!.h, ox: w / 2 + panX, oy: h / 2 + panY }; },
+    view: () => { const { w, h } = fit(); return { vw: w, vh: box!.h, ox: w / 2 + v.panX, oy: h / 2 + v.panY }; },
     overlay: (_P, d) => { for (const l of links) { const s = d(l.pts); l.path.setAttribute('d', s); l.run.setAttribute('d', s); if (l.halo) l.halo.setAttribute('d', s); } },
   });
   const { mk, gLinks, gCubes } = eng;
@@ -69,7 +70,7 @@ function init(app: HTMLElement, data: Data) {
   const cubeOf = new Map(cubes.map((c) => [c.n.id, c]));
 
   // ---- State -----------------------------------------------------------------------------------------------------
-  let rot = 0, tiltOff = 0, userZoom = 1, panX = 0, panY = 0;
+  const v: ViewState = { rot: 0, tiltOff: 0, zoom: 1, panX: 0, panY: 0 };
   let selected: string | null = null;
   let pathMode = false, pa: string | null = null, pb: string | null = null, path: string[] = [];
   let act: Map<string, number> | null = null;
@@ -115,14 +116,14 @@ function init(app: HTMLElement, data: Data) {
     const r = { width: box.w, height: box.h }, sheet = box.sheet;
     return { w: r.width, h: r.height - sheet, k: Math.min(r.width / (SPAN * (narrow.matches ? 1.3 : 1.5)), (r.height - sheet) / (SPAN * 1.02)) };
   }
-  const tiltOf = (base: number) => Math.min(TMAX, Math.max(TMIN, base + tiltOff));
+  const tiltOf = (base: number) => Math.min(TMAX, Math.max(TMIN, base + v.tiltOff));
   function camTarget(): Camera {
-    const k = fit().k * userZoom;
+    const k = fit().k * v.zoom;
     if (selected && !pathMode) {
       const c = cubeOf.get(selected)!, [cx, cy] = c.cell, x = (cx + 0.5) * CELL, y = (cy + 0.5) * CELL;
-      return { az: 45 + rot - 18, tilt: tiltOf(60), zoom: k * 1.35, fx: x, fy: y, fz: relief(x, y) + c.to / 2, focal: 1500 };
+      return { az: 45 + v.rot - 18, tilt: tiltOf(60), zoom: k * 1.35, fx: x, fy: y, fz: relief(x, y) + c.to / 2, focal: 1500 };
     }
-    return { az: 45 + rot, tilt: tiltOf(ISO), zoom: k, fx: SPAN / 2, fy: SPAN / 2, fz: 0, focal: 4200 };
+    return { az: 45 + v.rot, tilt: tiltOf(ISO), zoom: k, fx: SPAN / 2, fy: SPAN / 2, fz: 0, focal: 4200 };
   }
   function retarget(heights = true) {
     targets();
@@ -130,10 +131,10 @@ function init(app: HTMLElement, data: Data) {
     camData();
   }
   function camData() {
-    stage.dataset.zoom = userZoom.toFixed(3);
-    stage.dataset.az = String(+(45 + rot).toFixed(2));
+    stage.dataset.zoom = v.zoom.toFixed(3);
+    stage.dataset.az = String(+(45 + v.rot).toFixed(2));
     stage.dataset.tilt = tiltOf(ISO).toFixed(2);
-    stage.dataset.pan = panX.toFixed(1) + ' ' + panY.toFixed(1);
+    stage.dataset.pan = v.panX.toFixed(1) + ' ' + v.panY.toFixed(1);
   }
 
   // ---- Interaction -----------------------------------------------------------------------------------------------
@@ -166,7 +167,7 @@ function init(app: HTMLElement, data: Data) {
   const legendEl = app.querySelector<HTMLElement>('.x3d-legend');
   const lsrc = $('[data-lsrc]');
   function ui() {
-    resetBtn.hidden = !selected && !pa && userZoom === 1 && !panX && !panY && !tiltOff;
+    resetBtn.hidden = !selected && !pa && v.zoom === 1 && !v.panX && !v.panY && !v.tiltOff;
     pathBtn.setAttribute('aria-pressed', String(pathMode));
     pathBtn.textContent = 'Cammino: ' + (pathMode ? 'sì' : 'no');
     hint.textContent = pathMode ? (!pa ? 'scegli il cubo di partenza' : !pb ? 'ora il cubo di arrivo' : '') : selected ? '' : 'tocca un cubo';
@@ -178,7 +179,7 @@ function init(app: HTMLElement, data: Data) {
     lsrc.textContent = src ? byId.get(src)!.title + (src === start && !selected ? ' (il più recente)' : '') : '—';
   }
   cubes.forEach((c) => {
-    c.g.addEventListener('click', () => { if (!gestured) pick(c.n.id); });
+    c.g.addEventListener('click', () => { if (!input.gestured()) pick(c.n.id); });
     c.g.addEventListener('keydown', (ev) => {
       if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); pick(c.n.id); return; }
       const dir = ({ ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] } as Record<string, number[]>)[ev.key];
@@ -201,118 +202,31 @@ function init(app: HTMLElement, data: Data) {
     const b = (ev.target as Element).closest<HTMLElement>('[data-act]');
     if (!b) return;
     const a = b.dataset.act;
-    if (a === 'rotl') rot -= 90;
-    else if (a === 'rotr') rot += 90;
-    else if (a === 'zin') userZoom = Math.min(ZMAX, userZoom * 1.25);
-    else if (a === 'zout') userZoom = Math.max(ZMIN, userZoom / 1.25);
-    else if (a === 'reset') { selected = null; pa = pb = null; path = []; userZoom = 1; panX = panY = 0; tiltOff = 0; litPath(); showPanel(0, true); }
+    if (a === 'rotl') v.rot -= 90;
+    else if (a === 'rotr') v.rot += 90;
+    else if (a === 'zin') v.zoom = Math.min(ZMAX, v.zoom * 1.25);
+    else if (a === 'zout') v.zoom = Math.max(ZMIN, v.zoom / 1.25);
+    else if (a === 'reset') { selected = null; pa = pb = null; path = []; v.zoom = 1; v.panX = v.panY = 0; v.tiltOff = 0; litPath(); showPanel(0, true); }
     else if (a === 'path') { pathMode = !pathMode; selected = null; pa = pb = null; path = []; litPath(); showPanel(0, true); }
     else if (a === 'pprev') return showPanel(pane - 1, false, -1);
     else if (a === 'pnext') return showPanel(pane + 1);
     else if (a === 'sheet') return sheet(true);
     else if (a === 'sheet-close') return sheet(false);
     else if (a === 'levers') return toggleLevers();
-    else if (a === 'pad') return togglePad();
+    else if (a === 'pad') return; // the view pad handles its own toggle
     else return;
     retarget(a === 'reset' || a === 'path');
     ui();
   });
-  // ---- Single-pointer and keyboard alternatives to the gestures (F4c-49; WCAG 2.2 SC 2.5.7 Dragging Movements and
-  // 2.5.1 Pointer Gestures, retrieved 2026-12-07: a tap or click, not keys alone, must reach what a drag or a pinch
-  // does). Steps: pan 60 px, rotate 15°, tilt 5°; zoom keeps the ×1.25 buttons. The camera tweens like the buttons.
-  const PAN_STEP = 60, ROT_STEP = 15, TILT_STEP = 5;
-  function togglePad(force?: boolean) {
-    const open = force ?? pad.classList.contains('closed');
-    pad.classList.toggle('closed', !open);
-    const t = $<HTMLButtonElement>('.x3d-pad-toggle');
-    t.setAttribute('aria-expanded', String(open));
-    ui();
-    (open ? pad.querySelector<HTMLButtonElement>('[data-cam="up"]')! : t).focus({ preventScroll: true });
-  }
-  function camStep(k: string) {
-    if (k === 'left') panX -= PAN_STEP; else if (k === 'right') panX += PAN_STEP;
-    else if (k === 'up') panY -= PAN_STEP; else if (k === 'down') panY += PAN_STEP;
-    else if (k === 'rot-') rot -= ROT_STEP; else if (k === 'rot+') rot += ROT_STEP;
-    else if (k === 'tilt-') tiltOff = Math.max(TMIN - ISO, tiltOff - TILT_STEP);
-    else if (k === 'tilt+') tiltOff = Math.min(TMAX - ISO, tiltOff + TILT_STEP);
-    else if (k === 'zin') userZoom = Math.min(ZMAX, userZoom * 1.25);
-    else if (k === 'zout') userZoom = Math.max(ZMIN, userZoom / 1.25);
-    else return false;
-    eng.fly(camTarget(), false); camData(); ui();
-    return true;
-  }
-  pad.addEventListener('click', (ev) => { const b = (ev.target as Element).closest<HTMLElement>('[data-cam]'); if (b) camStep(b.dataset.cam!); });
-  // Keys on the map (the stage or a focused cube): Shift+arrows pan (plain arrows move between cubes, X5), Q/E rotate,
-  // R/F tilt, +/- zoom.
-  svg.addEventListener('keydown', (ev) => {
-    if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
-    const arrows: Record<string, string> = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
-    const keys: Record<string, string> = { q: 'rot-', e: 'rot+', r: 'tilt-', f: 'tilt+', '+': 'zin', '=': 'zin', '-': 'zout' };
-    const k = ev.shiftKey && arrows[ev.key] ? arrows[ev.key] : keys[ev.key.toLowerCase()];
-    if (k && camStep(k)) { ev.preventDefault(); ev.stopPropagation(); }
-  }, true);
-  // Continuous zoom towards a stage point (wheel, pinch): the point under the cursor or fingers stays put.
-  function zoomAt(z: number, clientX: number, clientY: number) {
-    const z0 = userZoom, z1 = Math.min(ZMAX, Math.max(ZMIN, z));
-    if (z1 === z0) return;
-    const r = stage.getBoundingClientRect(), { w, h } = fit();
-    const px = clientX - r.left - w / 2, py = clientY - r.top - h / 2;
-    panX = px - (px - panX) * (z1 / z0); panY = py - (py - panY) * (z1 / z0);
-    userZoom = z1;
-    follow();
-  }
+  // Gestures, view pad and keys (F4c-48/49): the shared module changes `v` and asks for the camera.
+  const input = attachViewInput({
+    stage, svg, pad, v, lim: { zmin: ZMIN, zmax: ZMAX, tmin: TMIN, tmax: TMAX },
+    centre: () => { const r = stage.getBoundingClientRect(), { w, h } = fit(); return { x: r.left + w / 2, y: r.top + h / 2 }; },
+    follow, step: () => { eng.fly(camTarget(), false); camData(); ui(); },
+    touch: 'one', wheel: 'always', wheelIgnore: '.x3d-levers, .x3d-pad', padToggled: () => ui(),
+  });
   // Continuous input (wheel, gestures): the camera follows at once, no tween, one draw per frame.
   function follow() { eng.jump(camTarget()); camData(); ui(); }
-  // Wheel zoom (desktop).
-  stage.addEventListener('wheel', (ev) => {
-    if ((ev.target as Element).closest('.x3d-levers, .x3d-pad')) return;
-    ev.preventDefault();
-    zoomAt(userZoom * Math.exp(-ev.deltaY * (ev.deltaMode === 1 ? 0.05 : 0.0015)), ev.clientX, ev.clientY);
-  }, { passive: false });
-  // Gestures (F4c-48, author 2026-12-07; supersedes F4c-28 «rotation only by buttons» and F4c-36 «a pinch never
-  // rotates»). Mouse: left drag pans, middle drag rotates (horizontal) and tilts (vertical). Touch: one finger pans;
-  // two fingers pinch = zoom towards their midpoint, twist = rotate, move up/down together = tilt. No roll. Past
-  // DRAG px a gesture is a drag: the click that follows it does not select a cube; a tap or a click still does.
-  const DRAG = 6, ROT_PX = 0.35, TILT_PX = 0.25;
-  const ptrs = new Map<number, { x: number; y: number; x0: number; y0: number }>();
-  let gmode: 'pan' | 'orbit' | null = null, two: { d: number; a: number; my: number; z: number } | null = null, gestured = false;
-  const pair = () => { const [p, q] = [...ptrs.values()]; return { d: Math.hypot(p.x - q.x, p.y - q.y), a: Math.atan2(q.y - p.y, q.x - p.x), mx: (p.x + q.x) / 2, my: (p.y + q.y) / 2 }; };
-  svg.addEventListener('pointerdown', (ev) => {
-    if (ev.pointerType === 'mouse' && ev.button !== 0 && ev.button !== 1) return;
-    if (ev.button === 1) ev.preventDefault(); // no autoscroll
-    ptrs.set(ev.pointerId, { x: ev.clientX, y: ev.clientY, x0: ev.clientX, y0: ev.clientY });
-    gmode = ev.pointerType === 'mouse' && ev.button === 1 ? 'orbit' : 'pan';
-    if (ptrs.size === 2) { const f = pair(); two = { d: f.d, a: f.a, my: f.my, z: userZoom }; gestured = true; }
-  });
-  svg.addEventListener('pointermove', (ev) => {
-    const p = ptrs.get(ev.pointerId);
-    if (!p) return;
-    const dx = ev.clientX - p.x, dy = ev.clientY - p.y;
-    p.x = ev.clientX; p.y = ev.clientY;
-    if (ptrs.size === 2 && two) {
-      const f = pair();
-      let da = ((f.a - two.a) * 180) / Math.PI;
-      if (da > 180) da -= 360; if (da < -180) da += 360;
-      rot -= da; two.a = f.a;
-      tiltOff = Math.min(TMAX - ISO, Math.max(TMIN - ISO, tiltOff + (f.my - two.my) * TILT_PX)); two.my = f.my;
-      const z = two.d > 0 ? Math.min(ZMAX, Math.max(ZMIN, two.z * (f.d / two.d))) : userZoom;
-      if (z !== userZoom) zoomAt(z, f.mx, f.my); else follow();
-      return;
-    }
-    if (ptrs.size !== 1) return;
-    if (!gestured && Math.hypot(ev.clientX - p.x0, ev.clientY - p.y0) < DRAG) return;
-    if (!gestured) { gestured = true; stage.classList.add('dragging'); }
-    if (gmode === 'orbit') { rot -= dx * ROT_PX; tiltOff = Math.min(TMAX - ISO, Math.max(TMIN - ISO, tiltOff + dy * TILT_PX)); }
-    else { panX += dx; panY += dy; }
-    follow();
-  });
-  const lift = (ev: PointerEvent) => {
-    if (!ptrs.delete(ev.pointerId)) return;
-    if (ptrs.size < 2) two = null;
-    if (!ptrs.size) { gmode = null; stage.classList.remove('dragging'); setTimeout(() => { gestured = false; }, 0); } // the click after a drag is not a tap
-  };
-  svg.addEventListener('pointerup', lift); svg.addEventListener('pointercancel', lift);
-  svg.addEventListener('auxclick', (ev) => { if (ev.button === 1) ev.preventDefault(); });
 
   // F4c-43: a lever refreshes the panel in place; it never opens the sheet, turns a page or selects a cube.
   const lever = (inp: HTMLInputElement, out: string) => inp.addEventListener('input', () => { $(out).textContent = inp.value; retarget(); showPanel(pane, true); });

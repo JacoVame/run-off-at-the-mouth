@@ -1,0 +1,22 @@
+---
+// View pad (spec F4c, F4c-49; WCAG 2.2 SC 2.5.7 and 2.5.1): a single-pointer, no-drag alternative to every gesture on
+// a 3D scene. Wired by src/scripts/gestures3d.ts; styled by src/styles/scene3d.css. Needs JS: render it inside a scene
+// that only exists with JS, or hide it without.
+interface Props { noun: string } // what moves, in Italian with its article: «la mappa», «la scena»
+const { noun } = Astro.props;
+---
+
+<div class="x3d-pad closed" role="group" aria-label="Comandi della vista">
+  <button type="button" class="x3d-pad-toggle" data-act="pad" aria-expanded="false" aria-label="Comandi della vista: apri"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 3.5h-2v5h5v-2l3.5 3.5-3.5 3.5v-2h-5v5h2L12 22l-3-3.5h2v-5h-5v2L2.5 12 6 8.5v2h5v-5H9z" /></svg></button>
+  <div class="x3d-pad-grid">
+    <button type="button" class="x3d-pbtn" data-cam="rot-" aria-label="Ruota di 15° a sinistra">⟲</button>
+    <button type="button" class="x3d-pbtn" data-cam="up" aria-label={`Sposta ${noun} in su`}>▲</button>
+    <button type="button" class="x3d-pbtn" data-cam="rot+" aria-label="Ruota di 15° a destra">⟳</button>
+    <button type="button" class="x3d-pbtn" data-cam="left" aria-label={`Sposta ${noun} a sinistra`}>◀</button>
+    <button type="button" class="x3d-pbtn" data-act="pad" aria-label="Chiudi i comandi della vista">×</button>
+    <button type="button" class="x3d-pbtn" data-cam="right" aria-label={`Sposta ${noun} a destra`}>▶</button>
+    <button type="button" class="x3d-pbtn" data-cam="tilt-" aria-label="Guarda più dall'alto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l8 8-8 8-8-8z" /></svg></button>
+    <button type="button" class="x3d-pbtn" data-cam="down" aria-label={`Sposta ${noun} in giù`}>▼</button>
+    <button type="button" class="x3d-pbtn" data-cam="tilt+" aria-label="Guarda più di lato"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9l10 3-10 3-10-3z" /></svg></button>
+  </div>
+</div>

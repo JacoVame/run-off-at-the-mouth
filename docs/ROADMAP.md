@@ -308,4 +308,4 @@ Niente blocchi del copia-incolla lato client (rompono l'accessibilità e si aggi
 GSD (*Get Shit Done*, `get-shit-done-cc`) è un framework di spec-driven development e *context engineering* con ciclo discuss → plan → execute → verify. Si installa con `npx get-shit-done-cc@latest` e scrive i suoi comandi in `./.claude/` (locale) o `~/.claude/` (globale).
 
 Adottato come ciclo di esecuzione. Installazione, verifiche fatte, limiti dell'audit e ripartizione delle fonti di verità (`.planning/` per lo stato, questo documento per milestone, decisioni e reperti): vedi `docs/GSD.md`. La struttura di questa roadmap resta valida anche senza GSD.
-
+- **2026-12-07** — Decisione dell'autore per la home sul motore 3D (F4c-51): la home è una pagina che scorre, quindi sul telefono un dito scorre la pagina e due dita spostano, ruotano, inclinano e fanno zoom; col mouse il tasto sinistro sposta e il centrale ruota e inclina, la rotella scorre la pagina e Ctrl+rotella fa zoom; pulsanti e tasti come su Esplora (F4c-49). Esplora resta com'è: lì un dito sposta la mappa e la rotella fa zoom.
