@@ -1,1 +1,49 @@
-{"title":"Riemann e le macchine","description":"Storia un po' goliardica di un'ossessione lunga 167 anni, e di come è finita nel novembre 2026","publishedAt":"2026-11-25","updatedAt":"2026-12-02","draft":false,"level":"scavare","tags":["matematica","numeri primi","ipotesi di Riemann","intelligenza artificiale"]}
+{
+ "title": "Riemann e le macchine",
+ "description": "Storia un po' goliardica di un'ossessione lunga 167 anni, e di come è finita nel novembre 2026",
+ "publishedAt": "2026-11-25",
+ "updatedAt": "2026-12-08",
+ "draft": false,
+ "level": "scavare",
+ "tags": [
+  "matematica",
+  "numeri primi",
+  "ipotesi di Riemann",
+  "intelligenza artificiale"
+ ],
+ "author_edits": [
+  [
+   "<li>Nella sua nota Alpöge scherza di aver stampato la versione testuale e di essere arrivato a <strong>oltre 250.000 pagine</strong>; il 23 novembre ha precisato che era una battuta.",
+   "<li>In una nota a piè di pagina Alpöge racconta di essersi divertito a generare la versione testuale, illeggibile, arrivando a <strong>oltre 250.000 pagine</strong>."
+  ],
+  [
+   "Claude ha proposto il pezzo mancante: una catena di <strong>theta lift</strong>",
+   "Insieme sono arrivati a una catena di <strong>theta lift</strong>"
+  ],
+  [
+   "usate per <em>imitare</em> la molteplicità dove non c'è. Nella nota",
+   "usate per <em>imitare</em> la molteplicità dove non c'è; Claude ha proposto quanto doveva essere lunga la catena. Nella nota"
+  ],
+  [
+   "Claude ha proposto la catena di theta lift e, verso la fine, lo ha \"nettamente distanziato\". Claude ha anche scritto gran parte della formalizzazione in Lean.",
+   "Claude ha proposto la lunghezza della catena di theta lift e, verso la fine, lo ha \"nettamente distanziato\". Insieme hanno anche formalizzato l'argomento in Lean."
+  ],
+  [
+   "<li>Lo stesso giorno, il matematico Alessandro Maria Masullo",
+   "<li>Il 20 novembre, lo stesso giorno dell'annuncio di Alpöge, il matematico Alessandro Maria Masullo"
+  ],
+  [
+   "<strong>940 pagine</strong>, scritte a mano, senza IA. Dopo poche ore sono stati segnalati dei problemi, finora non risolti, e Vakil ha precisato di non garantire la correttezza della strategia.</li>",
+   "<strong>940 pagine</strong>, scritte da un essere umano, senza IA. Dopo poche ore sono stati segnalati dei problemi, finora non risolti.</li>"
+  ],
+  [
+   "<a target=\"_blank\" rel=\"noopener\" href=\"https://www.claymath.org/millennium/riemann-hypothesis/\">https://www.claymath.org/millennium/riemann-hypothesis/</a></li>",
+   "<a target=\"_blank\" rel=\"noopener\" href=\"https://www.claymath.org/millennium/riemann-hypothesis/\">https://www.claymath.org/millennium/riemann-hypothesis/</a></li>\n<li>Clay Mathematics Institute, regolamento dei problemi del millennio: <a target=\"_blank\" rel=\"noopener\" href=\"https://www.claymath.org/millennium-problems/rules/\">https://www.claymath.org/millennium-problems/rules/</a></li>\n<li>Clay Mathematics Institute, <em>Millennium Prize Problems Update</em> (4 dicembre 2026): <a target=\"_blank\" rel=\"noopener\" href=\"https://www.claymath.org/news/millennium-prize-problems-update/\">https://www.claymath.org/news/millennium-prize-problems-update/</a></li>"
+  ],
+  [
+   "Sul premio, secondo la BBC, ha detto che non hanno ancora deciso: il regolamento è stato scritto in un'epoca pre-IA.",
+   "Il 4 dicembre, in un comunicato, il Clay ha aggiunto che il regolamento fu scritto quando l'uso dei computer e la verifica formale delle dimostrazioni erano molto meno sviluppati; i suoi principi, correttezza e ampia accettazione nata dalla comprensione, restano validi, e una valutazione senza fretta resta preziosa."
+  ]
+ ],
+ "author_edits_note": "Author decision 2026-12-08: corrections 1, 2 and 4 of the source check (F1b finding of 2026-12-08); Clay rules page added as a verified source (correction 5, rules part). Author decision 2026-12-08: updatedAt 2026-12-08; the BBC-attributed prize sentence rewritten from the Clay statement of 4 December 2026, added to the sources."
+}

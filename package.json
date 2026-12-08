@@ -10,7 +10,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "test": "node --test tests/algo.test.ts tests/edges.test.ts tests/schedule.test.ts tests/readability.test.ts tests/scene.test.ts tests/stage.test.ts tests/rowheaders.test.ts tests/sphere.test.ts tests/search.test.ts tests/og.test.ts tests/audio.test.ts",
+    "test": "node --test tests/algo.test.ts tests/edges.test.ts tests/schedule.test.ts tests/readability.test.ts tests/scene.test.ts tests/stage.test.ts tests/rowheaders.test.ts tests/sphere.test.ts tests/search.test.ts tests/og.test.ts tests/audio.test.ts tests/doc-sources.test.ts",
     "test:visual": "playwright test"
   },
   "dependencies": {

@@ -41,4 +41,11 @@ const posts = defineCollection({
   }),
 });
 
-export const collections = { posts, concepts };
+// «Come è fatto» (spec docs/spec/DOC-how-its-done.md): one Markdown file per question; the file name is the slug and
+// must be one of DOC_PAGES in src/lib/doc.ts, which also holds the question (the page title) and the order.
+const howto = defineCollection({
+  loader: glob({ pattern: ['*.md', '!_*'], base: './src/content/come-e-fatto' }),
+  schema: z.object({ order: z.number().int().min(1).max(7) }),
+});
+
+export const collections = { posts, concepts, howto };

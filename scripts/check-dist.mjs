@@ -302,9 +302,46 @@ for (const path of ogImages) {
 const ogPosts = published.filter((id) => !ogImages.has(`/og/p/${id}.png`));
 if (ogPosts.length) fail(`og: published posts without their own image: ${ogPosts.join(', ')}`);
 
+// 12. «Come è fatto» (spec docs/spec/DOC-how-its-done.md). DOC-2: unless the author has approved the copy
+// (DOC_APPROVED in src/lib/doc.ts) or this is a preview build (DOC_PREVIEW=1), no page of the section exists and no page
+// links to it. When it is built: the index lists the seven questions in order (DOC-1), every page is in Italian
+// (DOC-6), every paragraph and list item cites a source that exists (DOC-3, DOC-4, scripts/doc-sources.mjs), no page
+// shows a colophon version (DOC-5) or an internal detail kept out by the author (DOC-14), and the footer of every page
+// and the colophon link to the section (DOC-8).
+const { DOC_APPROVED, DOC_BASE, DOC_PAGES, DOC_FORBIDDEN } = await import('../src/lib/doc.ts');
+const { checkDocPage } = await import('./doc-sources.mjs');
+const docDir = join(DIST, ...DOC_BASE.split('/').filter(Boolean));
+const docFiles = html.filter((f) => f.startsWith(docDir + '/') || f.startsWith(docDir + '\\'));
+const docBuilt = docFiles.length > 0;
+const docAllowed = DOC_APPROVED || process.env.DOC_PREVIEW === '1';
+if (docBuilt && !docAllowed) fail(`doc: ${DOC_BASE} is built but the author has not approved it (DOC_APPROVED is false)`);
+for (const f of html) {
+  const linked = new RegExp(`<footer class="site">[\\s\\S]*?href="${DOC_BASE}"[\\s\\S]*?</footer>`).test(readFileSync(f, 'utf8'));
+  if (docBuilt && !linked) fail(`doc: ${relative(DIST, f)} has no footer link to ${DOC_BASE}`);
+  if (!docBuilt && readFileSync(f, 'utf8').includes(`href="${DOC_BASE}`)) fail(`doc: ${relative(DIST, f)} links to ${DOC_BASE}, which is not built`);
+}
+if (docBuilt) {
+  const want = [join(docDir, 'index.html'), ...DOC_PAGES.map((p) => join(docDir, p.slug, 'index.html'))];
+  if (docFiles.slice().sort().join() !== want.slice().sort().join()) fail(`doc: built pages ${docFiles.map((f) => relative(DIST, f)).join(', ')} ≠ index + ${DOC_PAGES.length} questions`);
+  const index = files.includes(want[0]) ? readFileSync(want[0], 'utf8') : '';
+  const listed = [...(index.match(/<ol class="doc-index"[^>]*>([\s\S]*?)<\/ol>/)?.[1] ?? '').matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
+  if (listed.join() !== DOC_PAGES.map((p) => `${DOC_BASE}${p.slug}/`).join()) fail(`doc: the index lists ${listed.join(', ') || 'nothing'}, not the ${DOC_PAGES.length} questions in order`);
+  const versions = colophonBuilt ? [...readFileSync(colophonFile, 'utf8').matchAll(/data-version="([^"]+)"/g)].map((m) => m[1]) : [];
+  for (const f of want.filter((w) => files.includes(w))) {
+    const page = readFileSync(f, 'utf8');
+    const rel = relative(DIST, f);
+    if (!/<html lang="it"/.test(page)) fail(`doc: ${rel} is not lang="it"`);
+    const text = visible(page);
+    for (const re of DOC_FORBIDDEN) if (re.test(text)) fail(`doc: ${rel} mentions ${re} (kept out by the author, DOC-14)`);
+    for (const v of versions) if (text.includes(v)) fail(`doc: ${rel} shows the version ${v}, which belongs to the colophon (DOC-5)`);
+    if (f !== want[0]) for (const e of checkDocPage(page)) fail(`doc: ${rel}: ${e}`);
+  }
+  if (colophonBuilt && !/data-doc-link[\s\S]*?href="\/come-e-fatto\/"/.test(readFileSync(colophonFile, 'utf8'))) fail('doc: /colophon/ does not link to the section (DOC-8)');
+}
+
 if (failures.length) {
   console.error(failures.join('\n'));
   console.error(`\n${failures.length} failure(s).`);
   process.exit(1);
 }
-console.log(`OK  ${html.length} HTML pages, license, robots (${TRAINING_BOTS.length} training bots), feed, no copy-blocking, ${essaysChecked} essay(s) identical to bundle, JS ≤ budget (max ${(Math.max(...jsSizes) / KB).toFixed(2)} KB gzip), search index = ${indexed} published posts, allowed fields only, og images ${ogImages.size} (${OG_WIDTH}×${OG_HEIGHT}, title ≥ ${worstOg.toFixed(2)}:1), colophon ${colophonBuilt ? `built (${colophonVersions} versions = lockfile)` : 'not published (awaiting the author)'}, audio ${PLAYLIST.length} tracks (${(audioBytes / 1e6).toFixed(1)} MB, sha256 = manifest).`);
+console.log(`OK  ${html.length} HTML pages, license, robots (${TRAINING_BOTS.length} training bots), feed, no copy-blocking, ${essaysChecked} essay(s) identical to bundle, JS ≤ budget (max ${(Math.max(...jsSizes) / KB).toFixed(2)} KB gzip), search index = ${indexed} published posts, allowed fields only, og images ${ogImages.size} (${OG_WIDTH}×${OG_HEIGHT}, title ≥ ${worstOg.toFixed(2)}:1), colophon ${colophonBuilt ? `built (${colophonVersions} versions = lockfile)` : 'not published (awaiting the author)'}, come-e-fatto ${docBuilt ? `built (${DOC_PAGES.length} questions, sources checked)` : 'not published (awaiting the author)'}, audio ${PLAYLIST.length} tracks (${(audioBytes / 1e6).toFixed(1)} MB, sha256 = manifest).`);

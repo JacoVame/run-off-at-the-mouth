@@ -205,6 +205,26 @@ Stima: 3–5 gg. Spec: `docs/spec/F2-relazioni.md`.
 | FA-10 | Nessuna richiesta audio a terzi | DONE | `check-dist`; [CI verde su ad97a73](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47991177250) |
 | FA-11 | Lighthouse accessibilità ≥ 95 e axe senza errori con il comando visibile, 3 temi | DONE | in locale: Lighthouse 12.8.2 accessibilità 100 su home, «Lo stesso fiume», Esplora e colophon, mobile e desktop (tema predefinito); axe senza errori sull’intestazione (1280 px e menu a 390 px) e sul colophon nei 3 temi, anche in CI; [CI verde su ad97a73](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47991177250) |
 
+### DOC · Come è fatto — `NON INIZIATA`
+**Obiettivo:** una sezione pubblica del sito che spiega come funziona e perché, organizzata per domande, dalla mappa delle parti al flusso di pubblicazione degli articoli. Non ripete il colophon né il README. Viene prima di F3 (decisione dell'autore del 2026-12-08). Spec: `docs/spec/DOC-how-its-done.md`, decisioni e criteri approvati il 2026-12-08.
+
+| # | Criterio | Stato | Evidenza |
+|---|---|---|---|
+| DOC-1 | Indice `/come-e-fatto/` e 7 pagine, una per domanda, nell'ordine dello schema | NOT-DONE | |
+| DOC-2 | Niente esce da solo: pagine e link fuori dalla produzione finché l'autore non approva i testi | NOT-DONE | |
+| DOC-3 | Ogni paragrafo e voce di elenco cita una fonte (file + nome, spec, reperto o run della CI) | NOT-DONE | |
+| DOC-4 | Ogni fonte file + nome esiste; il controllo fallisce su un esempio rotto | NOT-DONE | |
+| DOC-5 | Nessuna versione copiata dal colophon; rimando al colophon | NOT-DONE | |
+| DOC-6 | Testo in italiano; identificatori, percorsi e comandi in `<code>`, invariati | NOT-DONE | |
+| DOC-7 | 2–3 diagrammi SVG accessibili, con i colori dei temi e contrasto sufficiente nei 3 temi | NOT-DONE | |
+| DOC-8 | Link nel footer accanto a «Colophon» e dal colophon; intestazione invariata | NOT-DONE | |
+| DOC-9 | axe senza violazioni su 8 pagine nei 3 temi; nessuno sbordamento 320–1600 px; Lighthouse accessibilità ≥ 95 | NOT-DONE | |
+| DOC-10 | Riferimenti visivi per indice e una pagina, 3 temi × 390 e 1280 px, generati sul runner | NOT-DONE | |
+| DOC-11 | Nessun JavaScript nuovo, nessuna richiesta a terzi | NOT-DONE | |
+| DOC-12 | `docs/ARCHITETTURA.md` si apre con una nota datata che la dichiara progetto storico | NOT-DONE | |
+| DOC-13 | L'autore ha rivisto e approvato i testi di ogni pagina | NOT-DONE | |
+| DOC-14 | La pagina 3 riporta parola per parola la dichiarazione dell'autore sull'uso dell'AI; verificato con fonti se agli articoli si applicano obblighi di trasparenza; nessuna menzione di LinkedIn, nomi di sessioni o branch, GSD | NOT-DONE | |
+
 ### F3 · Interazione — `NON INIZIATA`
 **Obiettivo:** reazioni e commenti pre-moderati funzionano, con restore del DB provato.
 Stima: 7–11 gg. Prerequisiti: M1, ≥ 6 articoli. Contenuto: VPS + Cloudflare + SQLite/Litestream, spike passkey, Turnstile, privacy.
@@ -363,3 +383,7 @@ Adottato come ciclo di esecuzione. Installazione, verifiche fatte, limiti dell'a
 - **2026-12-07** — CI verde su 8030251: PR #31 unita in `main` (fcf631f) su tua richiesta. Il colophon è online: `/colophon/` risponde 200 con le 11 versioni, e il link è nel footer. F4-C e F4-G DONE: **F4 completa (12/12)**. Su LinkedIn non è stato pubblicato nulla.
 - **2026-12-08** — FA chiusa. Con il menu «Opzioni» sotto 60 rem, sul runner l'intestazione è alta 76 px a ogni larghezza da 320 a 1600 px; dopo la pressione di «Audio: play» il sito costruito scarica solo `/audio/remote-sub-rosa-01.ogg`; 68 test unitari, `check-dist` e 185 test Playwright verdi, con i riferimenti visivi rigenerati sul runner (commit 860d429). Lighthouse resta una misura locale (accessibilità 100 su 4 pagine, mobile e desktop). [CI verde su ad97a73](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47991177250).
 - **2026-12-08** — PR #34 unita in `main` (eeaeb87) su tua richiesta, con CI verde su 780b5b9 ([run 47991753979](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47991753979)). Il deploy è partito da solo con il merge ([run 47992294923](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47992294923), riuscito). Verificato in produzione: home e `/colophon/` rispondono 200; `/audio/remote-sub-rosa-01.ogg` è servito come `audio/ogg`, 5 353 244 byte come il file nel repository; il colophon elenca 15 tracce; nell'intestazione c'è il link ai crediti. La musica è online.
+- **2026-12-08** — Nuova fase DOC («come è fatto») prima di F3, su richiesta dell'autore. Decisioni prese una per volta: pubblico anche il lettore curioso; sezione del sito; italiano con gli identificatori del codice invariati; indice più una pagina per domanda; tutte e 7 le domande proposte; pochi SVG fatti a mano; fonti file + nome verificate da `check-dist`; `docs/ARCHITETTURA.md` resta come progetto storico; accesso dal footer e dal colophon. Criteri DOC-1…DOC-13 approvati.
+- **2026-12-08** — DOC-D5 rivista dall'autore dopo un esame di rischi e benefici. Il repository è già pubblico, quindi la sezione non rivela nulla di nuovo: lo rende trovabile e gli dà la voce dell'autore. Pagina 3: una dichiarazione sull'uso dell'AI scritta dall'autore con parole sue (in attesa) e il flusso di pubblicazione in una frase; tolti la regola su LinkedIn, i nomi di sessioni e branch, GSD. Pagina 6: regole descritte come fatti, con i rimandi ai reperti, compresi quelli che registrano errori. Aggiunto il criterio DOC-14.
+- **2026-12-08** — Riemann, controllo delle fonti. Lette 12 delle 13 fonti citate (arxiv.org escluso); reperto voce per voce in `docs/spec/F1b-essay-import.md`. Applicate al saggio, su tua decisione, le correzioni 1, 2 e 4 (250.000 pagine, theta lift e formalizzazione, Masullo) e aggiunto il regolamento Clay alle fonti. Restano senza fonte verificata Tao/Numberphile, la frase sul premio attribuita alla BBC, il Polymath e «nessun errore dal 25 novembre»: gli host non sono raggiungibili da questa sessione. Il numero «722» resta com'è (segue Quanta).
+- **2026-12-08** — Riemann: `updatedAt` portato all'8 dicembre e frase sul premio riscritta citando il comunicato Clay del 4 dicembre (aggiunto alle fonti), al posto dell'attribuzione alla BBC non verificata. Restano senza fonte Tao/Numberphile e il Polymath.

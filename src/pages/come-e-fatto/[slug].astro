@@ -1,0 +1,39 @@
+---
+// One «Come è fatto» page per question (spec docs/spec/DOC-how-its-done.md, DOC-1, DOC-3). The body comes from
+// src/content/come-e-fatto/<slug>.md; sources in it are marked by src/lib/markdown/rehype-repo-sources.mjs and checked
+// by scripts/doc-sources.mjs. Built only when docVisible() says so (DOC-2).
+import { getCollection, render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { DOC_BASE, DOC_PAGES, docVisible } from '../../lib/doc';
+
+export async function getStaticPaths() {
+  if (!docVisible(import.meta.env.DEV, process.env.DOC_PREVIEW)) return [];
+  const entries = await getCollection('howto');
+  const ids = entries.map((e) => e.id).sort();
+  const want = DOC_PAGES.map((p) => p.slug).sort();
+  if (ids.join() !== want.join()) throw new Error(`come-e-fatto: files ${ids.join(', ')} do not match DOC_PAGES ${want.join(', ')}`);
+  return DOC_PAGES.map((p, i) => {
+    const entry = entries.find((e) => e.id === p.slug)!;
+    if (entry.data.order !== i + 1) throw new Error(`come-e-fatto: ${p.slug}.md has order ${entry.data.order}, expected ${i + 1}`);
+    return { params: { slug: p.slug }, props: { entry, i } };
+  });
+}
+
+const { entry, i } = Astro.props;
+const page = DOC_PAGES[i];
+const prev = DOC_PAGES[i - 1];
+const next = DOC_PAGES[i + 1];
+const { Content } = await render(entry);
+---
+
+<Base title={page.question} description={`Come è fatto questo sito: ${page.question.toLowerCase()}`}>
+  <div class="measure doc">
+    <p class="doc-crumb"><a href={DOC_BASE}>Come è fatto</a> · {i + 1} di {DOC_PAGES.length}</p>
+    <h1>{page.question}</h1>
+    <article class="doc-body"><Content /></article>
+    <nav class="doc-nav" aria-label="Altre domande">
+      {prev && <a rel="prev" href={`${DOC_BASE}${prev.slug}/`}>← {prev.question}</a>}
+      {next && <a rel="next" href={`${DOC_BASE}${next.slug}/`}>{next.question} →</a>}
+    </nav>
+  </div>
+</Base>

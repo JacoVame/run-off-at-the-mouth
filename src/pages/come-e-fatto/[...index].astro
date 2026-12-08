@@ -1,0 +1,20 @@
+---
+// /come-e-fatto/ (spec docs/spec/DOC-how-its-done.md, DOC-1, DOC-2): the index of the seven questions, in order.
+// A rest route so that getStaticPaths can return nothing: the page is built only when docVisible() says so (see
+// src/lib/doc.ts), exactly like the colophon.
+import Base from '../../layouts/Base.astro';
+import { DOC_BASE, DOC_PAGES, docVisible } from '../../lib/doc';
+
+export function getStaticPaths() {
+  return docVisible(import.meta.env.DEV, process.env.DOC_PREVIEW) ? [{ params: { index: undefined } }] : [];
+}
+---
+
+<Base title="Come è fatto" description="Come funziona questo sito e perché, in sette domande.">
+  <div class="measure doc">
+    <h1>Come è fatto</h1>
+    <ol class="doc-index" data-doc-index>
+      {DOC_PAGES.map((p) => <li><a href={`${DOC_BASE}${p.slug}/`}>{p.question}</a></li>)}
+    </ol>
+  </div>
+</Base>
