@@ -263,7 +263,7 @@ Decisioni precedenti superate (2026-12-08): il pulsante «muto» di FA (tolto: r
 | F4e-11 | Temi: Viola, Corallo, Ambra | NOT-DONE | in attesa della CI |
 | F4e-12 | Audio: niente muto; play/pausa, precedente, successivo come simboli | NOT-DONE | in attesa della CI |
 | F4e-13 | Movimento: simbolo con interruttore sì/no | NOT-DONE | in attesa della CI |
-| F4e-14 | Proposta di legami e tag per tutti gli articoli, ognuno con la frase che lo giustifica | NOT-DONE | da preparare: `docs/proposte/F4e-legami-tag.md` |
+| F4e-14 | Proposta di legami e tag per tutti gli articoli, ognuno con la frase che lo giustifica | NOT-DONE | proposta scritta (`docs/proposte/F4e-legami-tag.md`), in attesa dell'autore |
 | F4e-15 | Dopo l'approvazione: legami e tag applicati, misure della mappa rifatte | NOT-DONE | dopo F4e-14 |
 | F4e-16 | Controlli verdi in CI, 3 temi, 1280 e 390 px, niente sbordamenti | NOT-DONE | in attesa della CI |
 
