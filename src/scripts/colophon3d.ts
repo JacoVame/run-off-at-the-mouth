@@ -57,11 +57,16 @@ function init(app: HTMLElement, toggle: HTMLButtonElement) {
   const gLeads = mk('g', { class: 'c3d-leads' }, svg);
   const gStack = mk('g', { class: 'c3d-stack' }, svg);
   const slot = mk('g', { class: 'c3d-slot', 'data-slot': '' }, svg);
-  const slotTop = mk('path', {}, slot), slotBot = mk('path', {}, slot);
+  const slotTop = mk('path', { class: 'face' }, slot), slotBot = mk('path', { class: 'face' }, slot);
+  // The link's first leg lies in the slot's own plane, from its centre to its right edge: it is drawn in the stack's
+  // paint order, so the slabs above hide it as they would hide anything inside the slot.
+  const inLeg = mk('path', { class: 'in' }, slot);
+  const inDot = mk('circle', { class: 'in-dot', r: 3.2 }, slot);
   const link = mk('g', { class: 'c3d-link', 'data-link': '' }, svg);
   const linkHalo = mk('path', { class: 'halo', filter: 'url(#c3d-glow)' }, link);
   const linkCore = mk('path', { class: 'core' }, link);
-  const linkDot = mk('circle', { class: 'dot', r: 3 }, link);
+  const linkThrough = mk('path', { class: 'through' }, link); // the hidden leg, seen faintly through the slabs
+  const linkDot = mk('circle', { class: 'dot', r: 2.4 }, link);
 
   // Layers, bottom (1) to top (7). Each gets a slab in the SVG and a button, the visible label, in a fixed order:
   // top layer first, so Tab and the arrows read the stack as it is drawn, from the top.
@@ -153,11 +158,16 @@ function init(app: HTMLElement, toggle: HTMLButtonElement) {
     slot.dataset.layer = String(sel!.n);
     const above = layers[i + 1]?.slab ?? null; // the slot stays in the stack's paint order: above slabs cover it
     if (slot.parentNode !== gStack || slot.nextSibling !== above) gStack.insertBefore(slot, above);
-    const c = slotCentre(G, i), pb = panelBox(), e: Pt = [pb.x, Math.max(24, Math.min(H - 24, c[1]))];
-    const mx = (c[0] + e[0]) / 2;
-    const d = `M${e[0].toFixed(1)} ${e[1].toFixed(1)}C${mx.toFixed(1)} ${e[1].toFixed(1)} ${mx.toFixed(1)} ${c[1].toFixed(1)} ${c[0].toFixed(1)} ${c[1].toFixed(1)}`;
-    linkHalo.setAttribute('d', d); linkCore.setAttribute('d', d);
-    linkDot.setAttribute('cx', c[0].toFixed(1)); linkDot.setAttribute('cy', c[1].toFixed(1));
+    // A broken line (author 2026-12-08): from the slot's centre along the layer's plane (the x axis) to the middle of
+    // its right edge, where it comes out between the slabs, then level to the panel's edge.
+    const zm = zOf(i, G.s) + T / 2, c = slotCentre(G, i), m = P(G, h, 0, zm), pb = panelBox();
+    const e: Pt = [pb.x, Math.max(24, Math.min(H - 24, m[1]))];
+    const f = (p: Pt) => p[0].toFixed(1) + ' ' + p[1].toFixed(1);
+    const leg = `M${f(c)}L${f(m)}`, out = `M${f(m)}L${f(e)}`;
+    inLeg.setAttribute('d', leg); linkThrough.setAttribute('d', leg);
+    inDot.setAttribute('cx', c[0].toFixed(1)); inDot.setAttribute('cy', c[1].toFixed(1));
+    linkHalo.setAttribute('d', out); linkCore.setAttribute('d', out);
+    linkDot.setAttribute('cx', m[0].toFixed(1)); linkDot.setAttribute('cy', m[1].toFixed(1));
     Object.assign(link.dataset, { x1: e[0].toFixed(1), y1: e[1].toFixed(1), x2: c[0].toFixed(1), y2: c[1].toFixed(1) });
   }
 

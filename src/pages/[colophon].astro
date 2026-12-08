@@ -169,13 +169,16 @@ const albums = [...new Set(PLAYLIST.map((t) => `${t.artist}\u0000${t.album}`))].
   .c3d-slab.on .t, .c3d-slab:hover .t { fill: var(--face1); }
   .c3d-slab.on .l, .c3d-slab:hover .l { fill: var(--face2); }
   .c3d-slab.on .r, .c3d-slab:hover .r { fill: var(--face3); }
-  .c3d-slot path { fill: color-mix(in srgb, var(--hi) 7%, transparent); stroke: var(--hi); stroke-width: 1; stroke-dasharray: 4 3; stroke-opacity: 0.75; cursor: pointer; }
+  .c3d-slot .face { fill: color-mix(in srgb, var(--hi) 7%, transparent); stroke: var(--hi); stroke-width: 1; stroke-dasharray: 4 3; stroke-opacity: 0.75; cursor: pointer; }
   .c3d-lead { fill: none; stroke: var(--muted); stroke-width: 0.8; opacity: 0.7; }
   .c3d-lead.on { stroke: var(--hi); opacity: 1; }
   .c3d-link path { fill: none; stroke-linecap: round; }
   .c3d-link .halo { stroke: var(--hi); stroke-width: 7; opacity: 0.45; }
   .c3d-link .core { stroke: var(--hi); stroke-width: 1.8; }
   .c3d-link .dot { fill: var(--hi); }
+  .c3d-link .through { stroke: var(--hi); stroke-width: 1.2; stroke-dasharray: 3 4; opacity: 0.45; }
+  .c3d-slot .in { fill: none; stroke: var(--hi); stroke-width: 1.8; stroke-linecap: round; }
+  .c3d-slot .in-dot { fill: var(--hi); }
 
   .c3d-layers { list-style: none; margin: 0; padding: 0; }
   .c3d-layer { position: absolute; left: 0; top: 0; display: block; box-sizing: border-box; text-align: right; font: 0.78rem/1.25 var(--mono);
