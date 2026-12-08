@@ -1,6 +1,6 @@
 # Phase spec: FA · Musica (site audio)
 
-Status: DRAFT, awaiting author approval   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-07
+Status: APPROVED by the author on 2026-12-07 (criteria and decisions)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-07
 
 Phase ID "FA" is provisional: naming and placement in the roadmap are the author's call (author decision 2026-12-07:
 this phase closes before F3).
