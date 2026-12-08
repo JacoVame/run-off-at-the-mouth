@@ -22,7 +22,7 @@
     "@fontsource-variable/source-serif-4": "^5.3.1",
     "@fontsource/fraunces": "5.3.0",
     "@fontsource/jetbrains-mono": "5.3.0",
-    "astro": "^7.4.13",
+    "astro": "^7.4.14",
     "fontkitten": "1.0.3",
     "graphology": "^0.26.0",
     "graphology-communities-louvain": "^2.0.2",
