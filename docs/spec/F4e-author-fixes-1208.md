@@ -46,10 +46,10 @@ Out (explicitly): editing article text (content belongs to article sessions; the
 | F4e-12 | Audio: no mute button; play/pause, previous, next as symbols with accessible names | test + screenshot | PASS | [CI a528cf4](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48140668014) |
 | F4e-13 | Motion: a symbol with an on/off switch (role switch, aria-checked) | test + screenshot | PASS | [CI a528cf4](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48140668014) |
 | F4e-14 | Tag/relation proposal for all published posts delivered to the author, each item with its justifying sentence | `docs/proposte/F4e-legami-tag.md` | PASS | `docs/proposte/F4e-legami-tag.md`; approved by the author on 2026-12-08 |
-| F4e-15 | After approval: tags/relations applied, map measurements redone and recorded | build + Esplora data + ROADMAP | PENDING CI | applied: 2 relations, 8 tags; map measured before/after (finding F4e-F8) |
+| F4e-15 | After approval: tags/relations applied, map measurements redone and recorded | build + Esplora data + ROADMAP | PASS | [CI 971f8d9](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48151906086) |
 | F4e-16 | Gates green: npm test, contrast, build, check-dist, test:visual on CI; 3 themes, 1280 and 390 px, no overflow | CI run link | PASS | [CI a528cf4](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48140668014) |
-| F4e-17 | Every figure with pictures (all essays and posts) has a magnifier button that opens a full-page modal | Playwright `F4e-17/18` | PENDING CI | |
-| F4e-18 | The modal zooms with − / + (100–400%), pans, closes with Esc / button / backdrop and returns focus; no download, no link to the file, licence shown; no copy blocking (F4a-7) | Playwright `F4e-17/18` + `check-dist` | PENDING CI | |
+| F4e-17 | Every figure with pictures (all essays and posts) has a magnifier button that opens a full-page modal | Playwright `F4e-17/18` | PASS | [CI 971f8d9](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48151906086) |
+| F4e-18 | The modal zooms with − / + (100–400%), pans, closes with Esc / button / backdrop and returns focus; no download, no link to the file, licence shown; no copy blocking (F4a-7) | Playwright `F4e-17/18` + `check-dist` | PASS | [CI 971f8d9](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48151906086) |
 
 Superseded earlier decisions (to be recorded in ROADMAP): FA mute button; the movement pad being fixed in place.
 
