@@ -595,8 +595,18 @@ test('F4c-48 · mouse: left drag pans, middle drag rotates and tilts (clamped); 
   const pt = await page.evaluate(() => { const b = document.querySelector('.x-cube .x-top')!.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; });
   await page.mouse.move(pt.x, pt.y); await page.mouse.down(); await page.mouse.move(pt.x + 60, pt.y + 30, { steps: 6 }); await page.mouse.up();
   await expect(page.locator('.x-key[aria-pressed="true"]')).toHaveCount(0);
-  // A plain click still selects.
-  const id = await page.locator('.x-cube').first().getAttribute('data-id');
+  // A plain click still selects. The first cube with a visible point, not the first in the DOM: after the pan and
+  // rotation above, which cube is covered depends on the published posts (F1d, 2026-12-08).
+  await settle(page);
+  const id = await page.evaluate(() => {
+    for (const g of document.querySelectorAll<HTMLElement>('.x-cube')) {
+      const r = g.getBoundingClientRect();
+      for (let fy = 0.15; fy < 1; fy += 0.1) for (let fx = 0.15; fx < 1; fx += 0.1)
+        if (document.elementFromPoint(r.left + r.width * fx, r.top + r.height * fy)?.closest('.x-cube') === g) return g.dataset.id!;
+    }
+    return null;
+  });
+  expect(id, 'no cube visible after the drags').not.toBeNull();
   await clickCube(page, id!);
   await expect(page.locator(`.x-key[data-id="${id}"]`)).toHaveAttribute('aria-pressed', 'true');
   // Tilt is clamped both ways (the floor stays seen from above): five 80 px middle drags each way = ±100°, with every
