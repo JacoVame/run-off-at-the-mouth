@@ -226,14 +226,15 @@ test('F4c-46 · a sideways drag on the panel takes the page; release past half t
   await page.mouse.up();
 });
 
-test('F4c-46 · the curl code exists once in the source, shared by the reader and Esplora', async () => {
+// F4d-4 added the colophon's paged panel as a third user of the same code.
+test('F4c-46 · the curl code exists once in the source, shared by the reader, Esplora and the colophon', async () => {
   const { readFileSync, readdirSync } = await import('node:fs');
   const { join } = await import('node:path');
   const files = (readdirSync('src', { recursive: true }) as string[]).filter((f) => /\.(ts|astro|js|mjs)$/.test(f)).map((f) => join('src', f));
   const defs = files.filter((f) => /function curlDraw\b/.test(readFileSync(f, 'utf8')));
   expect(defs).toEqual([join('src', 'scripts', 'curl.ts')]);
   const users = files.filter((f) => /from '[./]+(scripts\/)?curl'/.test(readFileSync(f, 'utf8'))).sort();
-  expect(users).toEqual([join('src', 'pages', 'p', '[...slug].astro'), join('src', 'scripts', 'explore3d.ts')].sort());
+  expect(users).toEqual([join('src', 'pages', 'p', '[...slug].astro'), join('src', 'scripts', 'explore3d.ts'), join('src', 'scripts', 'colophon3d.ts')].sort());
 });
 
 test('F4c-18 · equivalent list in the DOM; arrow keys move to neighbours; no axe violations', async ({ page }) => {

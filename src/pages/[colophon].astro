@@ -25,26 +25,49 @@ const albums = [...new Set(PLAYLIST.map((t) => `${t.artist}\u0000${t.album}`))].
 ---
 
 <Base title="Colophon" description="Come è costruito questo sito: strumenti, caratteri, controlli, e quello che non c'è.">
+  <!-- F4d: from 47.5rem (and 32em high), with JS, the page opens as a stack of layers (src/scripts/colophon3d.ts) unless
+       the reader chose the text. The class is set here, before the sections are painted, so the text never flashes;
+       if the script has not taken over within 4 s, the scrolling page comes back. -->
+  <script is:inline>
+    (function () {
+      var d = document.documentElement, v = null;
+      try { v = localStorage.getItem('colophon-view'); } catch (e) {}
+      if (v !== 'text' && matchMedia('(min-width: 47.5rem) and (min-height: 32em)').matches) {
+        d.classList.add('c3d');
+        setTimeout(function () { if (!d.dataset.c3dReady) d.classList.remove('c3d'); }, 4000);
+      }
+    })();
+  </script>
   <div class="measure colophon">
-    <h1>Colophon</h1>
+    <div class="colophon-head">
+      <h1>Colophon</h1>
+      <button type="button" class="c3d-toggle" data-c3d-toggle>Leggi come testo</button>
+    </div>
     <p class="lede">Come è fatto questo sito. Ogni versione e ogni licenza qui sotto è letta dal progetto nel momento in cui il sito viene costruito.</p>
     {showDoc && <p class="doc-link" data-doc-link>Come funziona, e perché: <a href={DOC_BASE}>Come è fatto</a>.</p>}
 
+    <div class="csec" data-csec="1">
     <h2>Con cosa è costruito</h2>
     <p>È un sito statico: le pagine sono preparate tutte prima, una volta, e il server consegna solo file. Formule, colori del codice e mappa dei legami sono calcolati durante la costruzione, non nel tuo browser.</p>
     <ul>
       {STACK.map((s) => { const r = row(s.pkg); return <li data-pkg={s.pkg} data-version={r.version}><code>{s.pkg}</code> {r.version}: {s.role} <span class="lic">(licenza {r.licence})</span></li>; })}
     </ul>
+    </div>
 
+    <div class="csec" data-csec="4">
     <h2>Caratteri</h2>
     <p>I caratteri sono serviti dal sito stesso, senza richieste ad altri server.</p>
     <ul>
       {FONTS.map((f) => { const r = row(f.pkg); return <li data-pkg={f.pkg} data-version={r.version}>{f.name}, {f.role}: pacchetto <code>{f.pkg}</code> {r.version} <span class="lic">(licenza {r.licence})</span></li>; })}
     </ul>
+    </div>
 
+    <div class="csec" data-csec="3">
     <h2>Dove vive</h2>
     <p>Su GitHub Pages, all'indirizzo <code>www.gagliano.dev</code>, solo in HTTPS. Il sito viene ricostruito e pubblicato quando cambia il ramo principale del progetto, o quando la pubblicazione viene avviata a mano.</p>
+    </div>
 
+    <div class="csec" data-csec="2">
     <h2>Cosa viene controllato a ogni modifica</h2>
     <ul>
       <li>Test automatici sulle parti di calcolo: ricerca, date di pubblicazione, leggibilità, geometria delle scene.</li>
@@ -54,10 +77,14 @@ const albums = [...new Set(PLAYLIST.map((t) => `${t.artist}\u0000${t.album}`))].
         {CHECKS.map((c, i) => { const r = row(c.pkg); return <><span data-pkg={c.pkg} data-version={r.version}><code>{c.pkg}</code> {r.version}</span>{i < CHECKS.length - 1 ? ' e ' : '.'}</>; })}
       </li>
     </ul>
+    </div>
 
+    <div class="csec" data-csec="6">
     <h2>Cosa non c'è</h2>
     <p>Niente tracciamento, niente cookie, niente statistiche, nessuna richiesta a servizi di terzi mentre leggi. Restano nel tuo browser, e solo lì, le scelte che fai: il tema, il movimento ridotto, l'audio e la posizione delle leve in Esplora.</p>
+    </div>
 
+    <div class="csec" data-csec="5">
     <h2 id="musica">Musica</h2>
     <p>Il pulsante «Audio» suona, solo quando lo premi, tre album interi uno dopo l'altro, e poi ricomincia. Sono pubblicati su Free Music Archive con licenze Creative Commons. I file sono stati soltanto convertiti in formato OGG, per essere serviti da questo sito; il volume delle tracce più forti viene abbassato mentre le ascolti, senza toccare i file.</p>
     {albums.map((a) => (
@@ -70,11 +97,32 @@ const albums = [...new Set(PLAYLIST.map((t) => `${t.artist}\u0000${t.album}`))].
         </ol>
       </>
     ))}
+    </div>
 
+    <div class="csec" data-csec="7">
     <h2>Licenza dei testi</h2>
     <p>I testi sono sotto <a rel="license" href={LICENSE.url}>{LICENSE.short}</a> ({LICENSE.nameIt}). Il feed contiene solo i riassunti, e <code>robots.txt</code> chiede ai crawler che raccolgono testi per addestrare intelligenze artificiali di non entrare.</p>
+    </div>
+  </div>
+  <!-- F4d: the layered view. Built by colophon3d.ts from the sections above (copies, so the text view stays intact). -->
+  <div class="c3d-app" id="c3d" data-c3d>
+    <svg class="c3d-svg" aria-hidden="true" focusable="false"></svg>
+    <ol class="c3d-layers"></ol>
+    <section class="c3d-panel" id="c3d-panel" aria-labelledby="c3d-ptitle" hidden>
+      <h2 class="c3d-ptitle" id="c3d-ptitle"></h2>
+      <div class="c3d-leaf"></div>
+      <div class="c3d-pnav">
+        <button type="button" class="c3d-btn" data-go="prev" aria-label="Pagina precedente">←</button>
+        <span class="c3d-count" aria-live="polite"></span>
+        <button type="button" class="c3d-btn" data-go="next" aria-label="Pagina successiva">→</button>
+      </div>
+    </section>
   </div>
 </Base>
+
+<script>
+  import '../scripts/colophon3d';
+</script>
 
 <style>
   .colophon ul { padding-left: 1.2rem; }
@@ -82,4 +130,81 @@ const albums = [...new Set(PLAYLIST.map((t) => `${t.artist}\u0000${t.album}`))].
   .colophon .lic { color: var(--muted); }
   .colophon h3 { font-size: 1rem; margin: 1.2rem 0 0.4rem; }
   .colophon code { overflow-wrap: anywhere; } /* long package names at 320 px */
+</style>
+
+<style is:global>
+  /* F4d (docs/spec/F4d-colophon-3d.md): the layered view. Without JS, below 47.5rem or 32em high, or when the reader
+     chose the text, html has no .c3d and the page is the scrolling one above. */
+  /* Below the threshold the head is not a box at all, so the scrolling page keeps its exact spacing (F4d-6). */
+  .colophon-head { display: contents; }
+  html.c3d-wide .colophon-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; }
+  .colophon-head h1 { margin-right: auto; }
+  .c3d-toggle { display: none; font: 0.8rem var(--mono); color: var(--fg); background: var(--surface); border: 1px solid var(--rule);
+    border-radius: 999px; min-height: 2.75rem; padding: 0 0.95rem; cursor: pointer; }
+  .c3d-toggle:hover { border-color: var(--link); }
+  .c3d-toggle:focus-visible, .c3d-btn:focus-visible, .c3d-layer:focus-visible { outline: 2px solid var(--hi); outline-offset: 2px; }
+  html.c3d-wide .c3d-toggle { display: inline-flex; align-items: center; }
+  .c3d-app { display: none; }
+
+  html.c3d body { height: 100vh; height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }
+  html.c3d header.site { position: relative; z-index: 3; background: var(--bg); }
+  html.c3d main { flex: 1; min-height: 0; display: flex; padding: 0.9rem 0 0.4rem; }
+  html.c3d main > .wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; width: 100%; }
+  html.c3d footer.site { position: relative; z-index: 3; background: var(--bg); padding: 0.35rem 0 0.5rem; }
+  html.c3d footer.site .wrap { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: baseline; gap: 0 1.1rem; }
+  html.c3d footer.site .motto { font-size: 1rem; margin: 0; }
+  html.c3d footer.site .license { font-size: 0.72rem; }
+  html.c3d .colophon { max-width: none; flex: none; }
+  html.c3d .colophon h1 { margin: 0; font-size: clamp(1.5rem, 3vw, 2rem); }
+  html.c3d .colophon .lede { margin: 0.3rem 0 0; max-width: var(--measure); font-size: 0.95rem; }
+  html.c3d .colophon .doc-link { margin: 0.2rem 0 0; font-size: 0.9rem; }
+  html.c3d .csec { display: none; }
+  html.c3d .c3d-app { display: block; position: relative; flex: 1; min-height: 0; margin-top: 0.6rem; }
+
+  .c3d-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; }
+  .c3d-slab path { stroke: var(--struct); stroke-width: 1; stroke-linejoin: round; cursor: pointer; }
+  .c3d-slab .t { fill: var(--cube-side2); }
+  .c3d-slab .l { fill: var(--cube-side); }
+  .c3d-slab .r { fill: color-mix(in srgb, var(--cube-side) 70%, var(--bg)); }
+  .c3d-slab.on .t, .c3d-slab:hover .t { fill: var(--face1); }
+  .c3d-slab.on .l, .c3d-slab:hover .l { fill: var(--face2); }
+  .c3d-slab.on .r, .c3d-slab:hover .r { fill: var(--face3); }
+  .c3d-slot .face { fill: color-mix(in srgb, var(--hi) 7%, transparent); stroke: var(--hi); stroke-width: 1; stroke-dasharray: 4 3; stroke-opacity: 0.75; cursor: pointer; }
+  .c3d-lead { fill: none; stroke: var(--muted); stroke-width: 0.8; opacity: 0.7; }
+  .c3d-lead.on { stroke: var(--hi); opacity: 1; }
+  .c3d-link path { fill: none; stroke-linecap: round; }
+  .c3d-link .halo { stroke: var(--hi); stroke-width: 7; opacity: 0.45; }
+  .c3d-link .core { stroke: var(--hi); stroke-width: 1.8; }
+  .c3d-link .dot { fill: var(--hi); }
+  .c3d-link .through { stroke: var(--hi); stroke-width: 1.2; stroke-dasharray: 3 4; opacity: 0.45; }
+  .c3d-slot .in { fill: none; stroke: var(--hi); stroke-width: 1.8; stroke-linecap: round; }
+  .c3d-slot .in-dot { fill: var(--hi); }
+
+  .c3d-layers { list-style: none; margin: 0; padding: 0; }
+  .c3d-layer { position: absolute; left: 0; top: 0; display: block; box-sizing: border-box; text-align: right; font: 0.78rem/1.25 var(--mono);
+    color: var(--fg); background: none; border: 0; border-radius: 0.4rem; padding: 0.2rem 0.35rem; min-height: 2.75rem; cursor: pointer; }
+  .c3d-layer:hover, .c3d-layer[aria-pressed="true"] { color: var(--hi); }
+
+  .c3d-panel { position: absolute; top: 0; bottom: 0; right: 0; display: flex; flex-direction: column; box-sizing: border-box;
+    background: var(--surface); border: 1px solid var(--hi); border-radius: 0.8rem; padding: 0.9rem 1.1rem 0.5rem; z-index: 2; }
+  .c3d-panel[hidden] { display: none; }
+  .c3d-ptitle { margin: 0 0 0.5rem; font-size: 1.25rem; line-height: 1.2; }
+  .c3d-leaf { position: relative; flex: 1; min-height: 0; overflow: hidden; background: var(--surface); }
+  .c3d-page { height: 100%; overflow: hidden; font-size: 0.92rem; }
+  .c3d-page[hidden] { display: none; }
+  .c3d-page > :first-child { margin-top: 0; }
+  .c3d-page p { margin: 0 0 0.7rem; }
+  .c3d-page ul, .c3d-page ol { padding-left: 1.2rem; margin: 0 0 0.7rem; }
+  .c3d-page li { margin: 0.3rem 0; }
+  .c3d-page h3 { font-size: 0.98rem; margin: 0.9rem 0 0.35rem; }
+  .c3d-page .lic { color: var(--muted); }
+  .c3d-page code { overflow-wrap: anywhere; }
+  .c3d-pnav { display: flex; align-items: center; justify-content: center; gap: 0.8rem; padding-top: 0.35rem; }
+  .c3d-pnav[hidden] { display: none; }
+  .c3d-count { font: 0.75rem var(--mono); color: var(--muted); min-width: 3rem; text-align: center; }
+  .c3d-btn { font: 0.9rem var(--mono); color: var(--fg); background: var(--bg); border: 1px solid var(--rule); border-radius: 999px;
+    min-height: 2.75rem; min-width: 2.75rem; cursor: pointer; }
+  .c3d-btn:hover:not(:disabled) { border-color: var(--link); }
+  .c3d-btn:disabled { opacity: 0.45; cursor: default; }
+  .c3d-ghost { position: absolute; inset: 0; pointer-events: none; z-index: 3; background: linear-gradient(135deg, var(--face1), color-mix(in srgb, var(--face1) 55%, var(--surface))); }
 </style>
