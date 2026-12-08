@@ -31,14 +31,14 @@ flow, organised by questions (e.g. "how does a page come to be", "how does an ar
 | DOC-D2 | Location | (a) `docs/` in the repository (internal); (b) a page or section of the site (public: Italian, site themes, F4c a11y/visual tests apply); (c) both, one source and two renderings | (b), given D1 (b) | 2026-12-08: (b), «Sezione del sito» |
 | DOC-D3 | Language | (a) Italian; (b) Italian with English code identifiers kept as-is | (b) | 2026-12-08: (b), «Italiano + identificatori» |
 | DOC-D4 | Shape | (a) one long page with an index; (b) several short pages, one per question; (c) other | (b), with an index page | 2026-12-08: (b) with an index page, «Indice + una pagina per domanda» |
-| DOC-D5 | Scope | confirm or edit the proposed outline below | all 7 | 2026-12-08: all 7 pages as proposed, «Tutti e 7». The session roles and the LinkedIn rule become public |
+| DOC-D5 | Scope | confirm or edit the proposed outline below | all 7 | 2026-12-08: all 7 pages as proposed, «Tutti e 7». The session roles and the LinkedIn rule become public. **Revised 2026-12-08** after a risk review asked by the author («Esaminiamo bene D5: i ruoli e le sessioni…»; answer «sì, rivedi D5 così»): pages 3 and 6 as in the revised outline below |
 | DOC-D6 | Diagrams | (a) none; (b) a few hand-made SVG diagrams (build pipeline, publication flow); (c) Mermaid, only if D2 allows rendering it without a third-party request | (b) | 2026-12-08: (b), «Pochi SVG fatti a mano» (2–3: build pipeline, publication flow), theme colours and a text alternative |
 | DOC-D7 | Staying current | (a) every claim links to file:line, spec or finding, and a check in `check-dist` or a unit test fails on broken links; (b) links only, no automated check; (c) other | (a), file plus symbol rather than file:line | 2026-12-08: (a) as file plus symbol, «File + simbolo, con controllo»: each claim cites a file and a named symbol (or a spec, finding or CI run); `check-dist` fails if the file or the symbol is gone |
 | DOC-D8 | Roadmap placement | (a) a new phase before F3; (b) after F3; (c) an activity outside the phases | | 2026-12-08: (a), from the author's request «Prima di F3 dobbiamo fare un altra fase per la documentazione.» |
 | DOC-D9 | Relation to `docs/ARCHITETTURA.md` | (a) stays as the historical design document, with a note at the top pointing to the site section for what is built; (b) absorbed and retired (built parts to the section, F3 plans to the F3 spec); (c) no link | (a) | 2026-12-08: (a), «Resta come progetto storico» |
 | DOC-D10 | Entry point (the header has no room left, F4c-22) | (a) footer link next to «Colophon» plus a link from the colophon; (b) colophon only; (c) header item | (a) | 2026-12-08: (a), «Footer + colophon» |
 
-### Proposed outline (DOC-D5, not yet confirmed)
+### Outline as first proposed (DOC-D5; items 3 and 6 superseded on 2026-12-08, see the revised outline)
 
 1. Map of the parts: Astro 7 static on GitHub Pages; pages (home, article, /leggi/, /esplora/, colophon, 404); key
    components (header with «Opzioni» below 60rem, AudioControl); `src/lib`; styles and the 3 themes.
@@ -52,6 +52,16 @@ flow, organised by questions (e.g. "how does a page come to be", "how does an ar
 6. Method: ROADMAP phases, specs before code, binary criteria with evidence, append-only findings, GSD.
 7. Decisions and why: author decisions with date and spec link (e.g. YouTube rejected; breakpoint
    47.5 → 53 → 60rem).
+
+### Revised outline (DOC-D5, author decision 2026-12-08): items 3 and 6 replace those above
+
+3. How an article gets online: (a) a statement on how AI is used in writing the articles, **written by the author
+   in their own words**; the agent adds only the source links and never drafts, paraphrases or completes it;
+   (b) the publication flow in one sentence plus the diagram: nothing goes online without automated checks and the
+   author's yes. Out: the LinkedIn rule, session and branch names, GSD as a tool.
+6. Method: the rules described as facts (phases, specs before code, binary criteria with evidence, append-only
+   findings), with links to findings, including those that record errors (e.g. the header wrapping on the CI
+   runner; the deploy started by hand). No adjectives about the author or the project.
 
 ## Scope
 In: a public site section in Italian (code identifiers kept as-is): one index page and seven short pages, one per
@@ -80,6 +90,7 @@ Approved by the author on 2026-12-08 («Approvati»), URL `/come-e-fatto/` inclu
 | DOC-11 | No new JavaScript and no third-party request: the pages load only what every page already loads, within the F4c budgets | `check-dist` budget line; no external `src` | NOT-VERIFIED | |
 | DOC-12 | `docs/ARCHITETTURA.md` opens with a dated note: historical design document, the built site is described at `/come-e-fatto/` (DOC-D9) | `grep` on the first lines | NOT-VERIFIED | |
 | DOC-13 | The author has reviewed and approved the copy of every page; approval recorded as a dated finding with the author's words | finding in this spec | NOT-VERIFIED | |
+| DOC-14 | Page 3 carries the author's AI-use statement verbatim, as the author supplied it; whether AI-transparency rules (e.g. the EU AI Act) apply to the articles is checked against sources read in a session and the outcome is recorded as a finding before the pages are made visible; no page contains «LinkedIn», a session or branch name, or «GSD» | `check-dist`: the statement equals the approved text; forbidden terms absent; finding with sources | NOT-VERIFIED | |
 
 ## Constraints
 - Language: agent-facing files in English; human-facing text in Italian.
@@ -96,3 +107,4 @@ All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.m
   (hosting, CI/CD, scheduled publication) and mixes built and unbuilt parts; added DOC-D9 so the author decides how
   the two documents relate. DOC-D8 recorded from the author's own words; not asked again.
 - 2026-12-08: Decisions DOC-D1…D7, D9, D10 answered one at a time by the author (D10 added: the header has no room for another item). Criteria DOC-1…DOC-13 approved («Approvati»). The documentation may now be written; nothing is published until DOC_APPROVED is set by the author's decision and the merge is requested.
+- 2026-12-08: DOC-D5 revised by the author after a risk review: the repository is already public (`docs/ARCHITETTURA.md` §0.1), so the section adds findability and the author's voice, not new disclosure. Page 3 keeps an AI-use statement written by the author (pending: the agent cannot infer how much of the writing is AI's) and the publication flow in one sentence; the LinkedIn rule, session and branch names and GSD are dropped. Page 6 describes rules as facts and links findings, including errors. DOC-14 added to make this binary; it comes from the approved revision, and the legal check on AI transparency has no source yet.
