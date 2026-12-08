@@ -2,17 +2,19 @@
 title: "Il test che deve poter fallire"
 description: "Cento per cento di copertura e nessuna certezza: il mutation testing da Lipton a Stryker, con Popper, i mutanti equivalenti e un confine che nessuno aveva testato."
 publishedAt: 2026-11-30
+updatedAt: 2026-12-08
 draft: false
 level: tecnico
 tags: ["il trucco sul tavolo", "mutation testing", "test", "falsificabilità", "Popper", "code coverage", "C#", "Java", "Rust"]
 relates:
   - { to: il-terzo-mondo, type: analogo }
 ---
+
 *Il trucco sul tavolo · mutation testing, o come sabotare la propria macchina*
 
 <img src="/img/il-test-che-puo-fallire/01-ruote-quadrate.webp" alt="Un ispettore certifica una macchina con le ruote quadrate mentre un tecnico infila un ingranaggio difettoso" width="1376" height="768" loading="eager" decoding="async">
 
-C'è qualcosa di rassicurante in una dashboard completamente verde: test superati, pipeline completata, copertura al cento per cento. Possiamo dormire tranquilli? Dipende da che cosa abbiamo davvero verificato. Prendiamo un metodo di una riga:
+C'è qualcosa di rassicurante in una dashboard tutta verde: test superati, pipeline completata, copertura al cento per cento. Possiamo dormire tranquilli? Dipende da che cosa abbiamo davvero verificato. Prendiamo un metodo di una riga:
 
 ```csharp
 public bool CanAccess(int age)
@@ -36,9 +38,9 @@ L'analogia con i test è mia, e la dichiaro tale: Popper parlava di teorie fisic
 
 ## Dietro le quinte: sabotare la macchina
 
-È esattamente l'idea del *mutation testing*, ed è più vecchia di quanto si pensi. La storia raccontata da Wikipedia e dalla ricerca accademica la fa risalire al 1971, a un lavoro di studente di Richard Lipton; il testo che l'ha resa nota è del 1978, *Hints on Test Data Selection: Help for the Practicing Programmer*, di DeMillo, Lipton e Sayward, uscito sulla rivista *Computer*. La prima implementazione di uno strumento è di Timothy Budd, nel suo dottorato a Yale, e Budd ringrazia Lipton come colui che ha originato il concetto.
+L'idea è quella del *mutation testing*, più vecchia di quanto si pensi. La storia raccontata da Wikipedia e dalla ricerca accademica la fa risalire al 1971, a un lavoro di studente di Richard Lipton; il testo che l'ha resa nota è del 1978, *Hints on Test Data Selection: Help for the Practicing Programmer*, di DeMillo, Lipton e Sayward, uscito sulla rivista *Computer*. La prima implementazione di uno strumento è di Timothy Budd, nel suo dottorato a Yale, e Budd ringrazia Lipton come colui che ha originato il concetto.
 
-Il meccanismo è semplice: lo strumento genera automaticamente tante copie del programma, ciascuna con una piccola alterazione, i *mutanti*, e fa girare su ognuna la suite di test. Se almeno un test fallisce, il mutante è **ucciso** e la suite si è accorta della modifica. Se tutti passano, il mutante **sopravvive**, e c'è un buco: una modifica al comportamento che nessun test nota.
+Il meccanismo è semplice: lo strumento genera tante copie del programma, ciascuna con una piccola alterazione, i *mutanti*, e fa girare su ognuna la suite di test. Se almeno un test fallisce, il mutante è **ucciso** e la suite si è accorta della modifica. Se tutti passano, il mutante **sopravvive**, e c'è un buco: una modifica al comportamento che nessun test nota.
 
 Perché una modifica minuscola dovrebbe dirci qualcosa sui difetti veri? Perché la teoria poggia su due ipotesi, entrambe dichiarate nel 1978. La prima è l'*ipotesi del programmatore competente*: chi scrive codice produce programmi vicini a quello giusto, dove "vicino" va inteso, precisa Wikipedia, in termini di comportamento e non di sintassi. La seconda è l'*effetto di accoppiamento*: i test capaci di scovare errori semplici tendono a scovare anche errori più complessi. Sono ipotesi, non teoremi; ed è bello che una tecnica per verificare le verifiche dichiari con onestà le proprie.
 
@@ -85,13 +87,13 @@ C'è in tutto questo un'ironia che ricorda i discorsi sui limiti del calcolo. Lo
 
 La ragione per cui questa tecnica ha impiegato decenni a uscire dai laboratori è nel nome del problema: i mutanti sono moltissimi. Una rassegna del 2022 sugli studi che confrontano gli strumenti per Java ricorda che il mutation-based testing è stato a lungo considerato impraticabile proprio per il numero di mutanti anche in programmi piccoli, e che oggi si diffonde nell'industria anche grazie a un cambio di prospettiva: mutazioni incrementali a livello di commit e soppressione dei mutanti improduttivi. In pratica, non si muta tutto ogni volta: si muta quello che hai appena toccato.
 
-E quando un mutante sopravvive, che cosa significa? La documentazione Microsoft suggerisce di rivederlo per individuare buchi di copertura o asserzioni troppo deboli. Aggiungo io, per ragionamento e non per citazione, che le possibilità sono sostanzialmente tre: manca un test, il test c'è ma asserisce poco, oppure il mutante è equivalente e non c'è nulla da correggere. Distinguere tra le tre è il lavoro umano che nessuno strumento fa per noi, ed è per questo che il report si legge e non si firma.
+E quando un mutante sopravvive, che cosa significa? La documentazione Microsoft suggerisce di rivederlo per individuare buchi di copertura o asserzioni troppo deboli. Aggiungo io, per ragionamento e non per citazione, che le possibilità sono tre: manca un test, il test c'è ma asserisce poco, oppure il mutante è equivalente e non c'è nulla da correggere. Distinguere tra le tre è il lavoro umano che nessuno strumento fa per noi, ed è per questo che il report si legge e non si firma.
 
 ## Quando la misura diventa obiettivo
 
 Il motivo per cui mi interessa più la discussione che la percentuale è antico quanto la statistica. Marilyn Strathern, in un articolo del 1997, formula così quella che chiamiamo legge di Goodhart: quando una misura diventa un obiettivo, cessa di essere una buona misura. Charles Goodhart l'aveva espressa, nel 1975 e in contesto monetario, dicendo che ogni regolarità statistica osservata tende a crollare quando viene messa sotto pressione per fini di controllo.
 
-La copertura al cento per cento è un obiettivo che si raggiunge scrivendo test che non asseriscono niente. Il mutation score, se diventa a sua volta una soglia da superare, produrrà test pensati per uccidere mutanti e non per descrivere un comportamento. Nessuna metrica è al sicuro da chi la gioca. Quello che il mutation testing offre, a mio giudizio, non è un numero migliore: è **un tipo di domanda diverso**. La copertura dice dove siamo passati. Il mutation testing chiede se ci siamo accorti di qualcosa durante il viaggio.
+La copertura al cento per cento è un obiettivo che si raggiunge scrivendo test che non asseriscono niente. Il mutation score, se diventa a sua volta una soglia da superare, produrrà test pensati per uccidere mutanti e non per descrivere un comportamento. Nessuna metrica è al sicuro da chi la gioca. A mio giudizio il mutation testing porta **un tipo di domanda diverso**. La copertura dice dove siamo passati. Il mutation testing chiede se ci siamo accorti di qualcosa durante il viaggio.
 
 ## Cosa ti porti a casa
 
@@ -109,16 +111,16 @@ Le illustrazioni di questo articolo sono generate con strumenti di intelligenza 
 
 ## Fonti
 
-- Internet Encyclopedia of Philosophy, *Karl Popper: Philosophy of Science* (falsificazione, demarcazione, ipotesi ad hoc): https://iep.utm.edu/pop-sci/
-- Wikipedia, *Mutation testing* (Lipton 1971, DeMillo-Lipton-Sayward, Budd, ipotesi del programmatore competente e coupling effect): https://en.wikipedia.org/wiki/Mutation_testing
-- DeMillo, Lipton, Sayward, *Hints on Test Data Selection: Help for the Practicing Programmer*, *Computer* 11(4), 1978, pp. 34-41, DOI 10.1109/C-M.1978.218136 (riferimento bibliografico riportato in: https://users.cs.northwestern.edu/~chrdimo/teaching/eecs396-w19/16.pdf)
-- Budd, *Mutation Analysis of Program Test Data*, Yale PhD, 1980: https://www.Gwern.net/doc/cs/algorithm/1980-budd.pdf
-- Budd, DeMillo, Lipton, Sayward, *Theoretical and Empirical Studies on Using Program Mutation to Test the Functional Correctness of Programs*, 1980: https://apps.dtic.mil/sti/pdfs/ADA083078.pdf
-- Microsoft Learn, *Mutation testing* (Stryker.NET; uccisi, sopravvissuti, timeout; non inseguire il 100%): https://learn.microsoft.com/en-us/dotnet/core/testing/mutation-testing
-- Stryker Mutator, *Announcing .NET Framework support* (mutante ucciso se almeno un test fallisce): https://stryker-mutator.io/blog/announcing-dotnet-framework-support/
-- PIT: https://pitest.org/ e https://pitest.org/java_mutation_testing_systems/ e Coles, Laurent, Ventresque, *PIT: a practical mutation testing tool for Java*: https://researchrepository.ucd.ie/rest/bitstreams/22815/retrieve
-- cargo-mutants: https://github.com/sourcefrog/cargo-mutants
-- Nicolas Fränkel, *Mutation Testing in Rust*, 2025: https://dev.to/nfrankel/mutation-testing-in-rust-3hpl
-- Amalfitano, Paiva, Inquel, Pinto, Fasolino, Just, rassegna sugli studi che confrontano gli strumenti di mutation testing per Java, 2022: https://par.nsf.gov/servlets/purl/10429380
-- Papadakis et al., *Trivial Compiler Equivalence* (problema dei mutanti equivalenti, indecidibilità), ICSE 2015: https://orbilu.uni.lu/bitstream/10993/20289/1/ICSE15.pdf
-- Wikipedia, *Goodhart's law* (Strathern 1997): https://en.wikipedia.org/wiki/Goodhart%27s_law; Goodhart 1975, via *Journal of Graduate Medical Education*: https://pmc.ncbi.nlm.nih.gov/articles/PMC7901608
+- Internet Encyclopedia of Philosophy, *Karl Popper: Philosophy of Science* (falsificazione, demarcazione, ipotesi ad hoc): [iep.utm.edu](https://iep.utm.edu/pop-sci/)
+- Wikipedia, *Mutation testing* (Lipton 1971, DeMillo-Lipton-Sayward, Budd, ipotesi del programmatore competente e coupling effect): [en.wikipedia.org](https://en.wikipedia.org/wiki/Mutation_testing)
+- DeMillo, Lipton, Sayward, *Hints on Test Data Selection: Help for the Practicing Programmer*, *Computer* 11(4), 1978, pp. 34-41, DOI 10.1109/C-M.1978.218136 (riferimento bibliografico riportato in: [users.cs.northwestern.edu](https://users.cs.northwestern.edu/~chrdimo/teaching/eecs396-w19/16.pdf))
+- Budd, *Mutation Analysis of Program Test Data*, Yale PhD, 1980: [gwern.net](https://www.Gwern.net/doc/cs/algorithm/1980-budd.pdf)
+- Budd, DeMillo, Lipton, Sayward, *Theoretical and Empirical Studies on Using Program Mutation to Test the Functional Correctness of Programs*, 1980: [apps.dtic.mil](https://apps.dtic.mil/sti/pdfs/ADA083078.pdf)
+- Microsoft Learn, *Mutation testing* (Stryker.NET; uccisi, sopravvissuti, timeout; non inseguire il 100%): [learn.microsoft.com](https://learn.microsoft.com/en-us/dotnet/core/testing/mutation-testing)
+- Stryker Mutator, *Announcing .NET Framework support* (mutante ucciso se almeno un test fallisce): [stryker-mutator.io](https://stryker-mutator.io/blog/announcing-dotnet-framework-support/)
+- PIT: [pitest.org](https://pitest.org/) e [pitest.org](https://pitest.org/java_mutation_testing_systems/) e Coles, Laurent, Ventresque, *PIT: a practical mutation testing tool for Java*: [researchrepository.ucd.ie](https://researchrepository.ucd.ie/rest/bitstreams/22815/retrieve)
+- cargo-mutants: [github.com](https://github.com/sourcefrog/cargo-mutants)
+- Nicolas Fränkel, *Mutation Testing in Rust*, 2025: [dev.to](https://dev.to/nfrankel/mutation-testing-in-rust-3hpl)
+- Amalfitano, Paiva, Inquel, Pinto, Fasolino, Just, rassegna sugli studi che confrontano gli strumenti di mutation testing per Java, 2022: [par.nsf.gov](https://par.nsf.gov/servlets/purl/10429380)
+- Papadakis et al., *Trivial Compiler Equivalence* (problema dei mutanti equivalenti, indecidibilità), ICSE 2015: [orbilu.uni.lu](https://orbilu.uni.lu/bitstream/10993/20289/1/ICSE15.pdf)
+- Wikipedia, *Goodhart's law* (Strathern 1997): [en.wikipedia.org](https://en.wikipedia.org/wiki/Goodhart%27s_law); Goodhart 1975, via *Journal of Graduate Medical Education*: [pmc.ncbi.nlm.nih.gov](https://pmc.ncbi.nlm.nih.gov/articles/PMC7901608)
