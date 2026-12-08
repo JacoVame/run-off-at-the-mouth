@@ -7,6 +7,8 @@ import Base from '../layouts/Base.astro';
 import { CHECKS, FONTS, STACK, colophonVisible, lockedVersion } from '../lib/colophon';
 import { LICENSE } from '../lib/license';
 import { PLAYLIST, licenseName, licenseUrl } from '../lib/audio';
+import { DOC_BASE, docVisible } from '../lib/doc';
+const showDoc = docVisible(import.meta.env.DEV, process.env.DOC_PREVIEW); // DOC-8 (DOC-D10, author 2026-12-08)
 
 export function getStaticPaths() {
   return colophonVisible(import.meta.env.DEV, process.env.COLOPHON_PREVIEW) ? [{ params: { colophon: 'colophon' } }] : [];
@@ -26,6 +28,7 @@ const albums = [...new Set(PLAYLIST.map((t) => `${t.artist}\u0000${t.album}`))].
   <div class="measure colophon">
     <h1>Colophon</h1>
     <p class="lede">Come è fatto questo sito. Ogni versione e ogni licenza qui sotto è letta dal progetto nel momento in cui il sito viene costruito.</p>
+    {showDoc && <p class="doc-link" data-doc-link>Come funziona, e perché: <a href={DOC_BASE}>Come è fatto</a>.</p>}
 
     <h2>Con cosa è costruito</h2>
     <p>È un sito statico: le pagine sono preparate tutte prima, una volta, e il server consegna solo file. Formule, colori del codice e mappa dei legami sono calcolati durante la costruzione, non nel tuo browser.</p>

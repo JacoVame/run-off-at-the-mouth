@@ -439,3 +439,9 @@ ul.related, section.related ul { padding-left: 1.2rem; }
 @keyframes rp-in-up { from { transform: translateY(3rem); opacity: 0; } }
 @keyframes rp-out-down { to { transform: translateY(3rem); opacity: 0; } }
 @keyframes rp-in-down { from { transform: translateY(-3rem); opacity: 0; } }
+
+/* «Come è fatto» (spec DOC): index, breadcrumb and previous/next questions. */
+.doc-crumb { font-family: var(--mono); font-size: 0.85rem; color: var(--muted); }
+.doc-index li { margin: 0.4rem 0; }
+.doc-nav { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem 1.5rem; margin-top: 2.5rem; }
+.doc-nav a[rel="next"] { margin-left: auto; text-align: right; }
