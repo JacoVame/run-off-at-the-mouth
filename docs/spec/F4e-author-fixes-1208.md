@@ -1,0 +1,59 @@
+# Phase spec: F4e · Author's fix list of 2026-12-08
+
+Status: NOT STARTED (awaiting author approval)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-08
+
+## Objective (one sentence)
+Fix the problems the author listed on 2026-12-08 after the F1d release (layout, reader, 3D scenes, header controls, dates), and prepare a tag/relation proposal for the author to approve before the map measurements are redone.
+
+## Author's request (verbatim, 2026-12-08)
+> Sezione home: Il titolo va su una riga sola - correggere le larghezze dei contenitori
+> Sezione leggi: il menu delle sezioni non è in sync con le pagine - necessaria verifica / il click su un cubo deve cambiare la scena in modo che la sfera sia sempre al centro, cambiano rotazione e inclinazione, ma la sfera deve essere sempre visibile / Il pannello di movimento deve potersi muovere con il drag, sia da chiuso che da aperto / Nella vista Elenco le sezioni devono prendere tutta la larghezza del container / Gli ultimi 3 articoli sembrano incompleti e "tagliati" male in lettura, forse mancano pezzi?
+> Sezione Esplora: Il pannello di movimento deve potersi muovere con il drag, sia da chiuso che da aperto / Il pannello degli sliders deve potersi muovere con il drag, sia da chiuso che da aperto / La legenda della scena 3D deve stare sulla sinistra come elenco
+> Colophon: in modalità "leggi come testo" deve esser riempita tutta la larghezza della pagina, non la metà come adesso.
+> Header: Temi: usa solo i nomi dei colori (leva Neon)
+> Controlli audio: "muto" non necessario / riprendi e pausa devono diventare simboli e devi aggiungere "prev" e next" sempre come simboli / "movimento" deve diventare un simbolo con switch on/off
+> Ricontrolla ed estrai "legami" e "tags" da tutti gli articoli e rifai le misure; Ricontrolla i contenuti perché alcuni alrticoli non sono completi
+> Le date di pubblicazione degli ultimi 3 articoli sono sbagliate: Un giro completo - 03 dic 2026 / Legami che non possono esistere - 07 dic 2026 / P = NP - 01 dic 2026
+
+## Author decisions (2026-12-08, answers to the agent's questions, verbatim)
+- Date of «Il bottone dell'ascensore» (the 7th was taken by «Legami»): «oggi, 8 dic 2026».
+- Reader pagination: «Flusso continuo» (sections no longer force a new page; a heading never stays alone at the bottom; the table of contents still jumps to the section).
+- Tags and relations: «Proposta da approvare» (the agent proposes, with the sentence of the text that justifies each one; nothing is applied before approval).
+- Theme names: «Solo i nomi mostrati» (labels Viola, Corallo, Ambra; internal ids unchanged).
+
+## Scope
+In: the items below.
+Out (explicitly): editing article text (content belongs to article sessions; the check found no missing text, finding F4e-F1); applying tags/relations before the author approves the proposal.
+
+## Acceptance criteria
+
+| # | Criterion | How to verify | Result | Evidence |
+|---|---|---|---|---|
+| F4e-1 | Dates: «P = NP» 2026-12-01, «Un giro completo» 2026-12-03, «Legami» 2026-12-07, «Il bottone» 2026-12-08 | frontmatter + built pages | NOT-VERIFIED | |
+| F4e-2 | Home: the title «Run off at the mouth» on one line at 1280 px (and wider) | screenshot, h1 line count = 1 | NOT-VERIFIED | |
+| F4e-3 | Reader: continuous flow, no page under 50% full except the last of the article; table of contents jumps to the right page | per-page fill measurement on the 9 posts | NOT-VERIFIED | |
+| F4e-4 | Reader: the sections menu stays in sync with the page shown (forward, back, TOC click, keyboard) | Playwright test | NOT-VERIFIED | |
+| F4e-5 | Leggi: clicking a cube changes rotation and tilt, the sphere stays centred and entirely visible | Playwright: sphere bbox inside the stage, centre within tolerance | NOT-VERIFIED | |
+| F4e-6 | Leggi and Esplora: the movement pad can be dragged, closed and open, and stays in the stage | Playwright (mouse, touch, keyboard) | NOT-VERIFIED | |
+| F4e-7 | Esplora: the sliders panel can be dragged also when closed | Playwright | NOT-VERIFIED | |
+| F4e-8 | Leggi, «Elenco» view: the sections take the full container width | screenshot + width measurement | NOT-VERIFIED | |
+| F4e-9 | Esplora: the 3D legend is a list on the left, not overlapping the scene or the pad | screenshot 1280/390 | NOT-VERIFIED | |
+| F4e-10 | Colophon «leggi come testo»: text uses the full page width | screenshot + width measurement | NOT-VERIFIED | |
+| F4e-11 | Header: theme labels Viola, Corallo, Ambra; saved choices still work | test + screenshot | NOT-VERIFIED | |
+| F4e-12 | Audio: no mute button; play/pause, previous, next as symbols with accessible names | test + screenshot | NOT-VERIFIED | |
+| F4e-13 | Motion: a symbol with an on/off switch (role switch, aria-checked) | test + screenshot | NOT-VERIFIED | |
+| F4e-14 | Tag/relation proposal for all published posts delivered to the author, each item with its justifying sentence | `docs/proposte/F4e-legami-tag.md` | NOT-VERIFIED | |
+| F4e-15 | After approval: tags/relations applied, map measurements redone and recorded | build + Esplora data + ROADMAP | NOT-VERIFIED | |
+| F4e-16 | Gates green: npm test, contrast, build, check-dist, test:visual on CI; 3 themes, 1280 and 390 px, no overflow | CI run link | NOT-VERIFIED | |
+
+Superseded earlier decisions (to be recorded in ROADMAP): FA mute button; the movement pad being fixed in place.
+
+## Constraints
+- Language: agent-facing files in English; human-facing text in Italian.
+- Never invent content, relations or data: stop and ask the author.
+
+## Definition of Done gate
+All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.md.
+
+## Findings log (append-only, dated, never revisionist)
+- 2026-12-08 (F4e-F1): content check. Every non-image line of the six bundle posts is present in the repository source (0 missing lines per post); rendered word counts match the source. The «cut» look comes from the reader: each `##` section starts a new page (`.reader-flow .prose h2 { break-before: column }`, `src/styles/global.css:373`), so short sections leave near-empty pages. Fill per page at 1280×900: «Legami» 8, 60, 87, 100, 10, 47, 100, 10, …%; «Un giro completo» has pages at 15% and two empty ones; «Il vuoto ha un brutto carattere» (older) is 100% on every page but the last.
