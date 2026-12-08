@@ -205,7 +205,7 @@ Stima: 3–5 gg. Spec: `docs/spec/F2-relazioni.md`.
 | FA-10 | Nessuna richiesta audio a terzi | DONE | `check-dist`; [CI verde su ad97a73](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47991177250) |
 | FA-11 | Lighthouse accessibilità ≥ 95 e axe senza errori con il comando visibile, 3 temi | DONE | in locale: Lighthouse 12.8.2 accessibilità 100 su home, «Lo stesso fiume», Esplora e colophon, mobile e desktop (tema predefinito); axe senza errori sull’intestazione (1280 px e menu a 390 px) e sul colophon nei 3 temi, anche in CI; [CI verde su ad97a73](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47991177250) |
 
-### F4d · Colophon 3D — `IN CORSO`
+### F4d · Colophon 3D — `DONE`
 **Obiettivo:** dal 47,5rem in su il colophon si legge senza scorrere, come uno spaccato isometrico del sito a strati, uno per sezione; le sezioni lunghe si sfogliano a pagine come in lettura. Sotto quella larghezza, senza JS e con zoom al 200% resta la pagina che scorre. Spec: `docs/spec/F4d-colophon-3d.md`. Scelte dell'autore del 2026-12-08: alternativa A con D, soglia 47,5rem, vista 3D predefinita con «Leggi come testo», musica in un pannello a pagine. Il 2026-12-08 l'autore ha approvato ordine degli strati, testi del comando e criteri, e lo schizzo con una modifica (F4d-15).
 
 | # | Criterio | Stato | Evidenza |
@@ -223,7 +223,7 @@ Stima: 3–5 gg. Spec: `docs/spec/F2-relazioni.md`.
 | F4d-11 | JS del colophon ≤ 40 KB gzip, nessuna richiesta a terzi, nessuna dipendenza nuova | DONE | 9,14 KB gzip su 40, nessuna dipendenza nuova, nessuna richiesta a terzi; [CI](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48034233984) |
 | F4d-12 | Versioni dal lockfile (F4-C1) e crediti musicali (FA-3) restano verdi | DONE | F4-C1 e FA-3 verdi; `npm test` 74/74; [CI](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48034233984) |
 | F4d-13 | Riferimenti visivi della vista 3D, 3 temi × 1280 px, generati sul runner | DONE | riferimenti generati sul runner (e3093cb, 4179ac9); `visual` verde su 803ac55 e aea1074 |
-| F4d-14 | L'autore approva il risultato nei 3 temi, con reperto datato | NOT-DONE | |
+| F4d-14 | L'autore approva il risultato nei 3 temi, con reperto datato | DONE | approvazione dell'autore del 2026-12-08: «Ok, procedi con le modifiche e dopo fai la PR su mail.» |
 | F4d-15 | Senza selezione la scena 3D occupa tutto lo spazio; alla selezione lo strato si muove e diventa il pannello di lettura, il suo posto resta vuoto e debolmente evidenziato, un legame luminoso unisce il bordo del pannello al centro del posto vuoto | DONE | test `F4d-15`; linea spezzata dal centro del posto vuoto dopo la tua revisione; [CI](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48034233984) |
 
 ### DOC · Come è fatto — `NON INIZIATA`
@@ -414,3 +414,4 @@ Adottato come ciclo di esecuzione. Installazione, verifiche fatte, limiti dell'a
 - **2026-12-08** — Nuova fase F4d, colophon 3D. Proposte quattro alternative (strati, prisma esagonale, cubi sulla griglia, libro a pagine); scelte dell'autore: strati con pagine per i pannelli lunghi, 3D da 47,5rem, vista 3D predefinita con «Leggi come testo», musica in un pannello a pagine. Criteri F4d-1…14 proposti; in attesa dell'ordine degli strati e dell'approvazione dello schizzo. Nessun codice prima dell'approvazione.
 - **2026-12-08** — F4d: approvati dall'autore l'ordine degli strati (S1), i testi «Leggi come testo» / «Vista a strati» (S3) e i criteri F4d-1…14. Schizzo approvato con una modifica: lo strato scelto si muove e diventa il pannello di lettura, lasciando il suo posto vuoto e debolmente evidenziato, con un legame luminoso fra il bordo del pannello e il centro del posto vuoto; senza selezione tutto lo spazio va alla scena 3D. Registrata come criterio F4d-15. Si parte con il codice.
 - **2026-12-08** — F4d: vista a strati del colophon realizzata. Dopo la tua revisione la linea verso il pannello parte dal centro del posto vuoto (spezzata, il primo tratto nascosto dalle lastre sopra). Criteri F4d-1…13 e F4d-15 DONE con prove (CI verde su aea1074, riferimenti rigenerati sul runner); resta F4d-14, la tua approvazione nei 3 temi.
+- **2026-12-08** — F4d approvata dall'autore («Ok, procedi con le modifiche e dopo fai la PR su mail.»): F4d-14 DONE, fase chiusa. PR #38 unita in `main` su richiesta dell'autore («mail» inteso come «main»).
