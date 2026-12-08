@@ -21,7 +21,7 @@ test('FA-5/FA-8 · control on every page type; no play() and no audio request be
     await page.goto(path, { waitUntil: 'networkidle' });
     const list = await page.locator('.audio-ctl').getAttribute('data-audio-playlist');
     expect(JSON.parse(list!).map((t: { src: string }) => t.src), path).toEqual(PLAYLIST.map((t) => t.src));
-    await expect(page.locator('[data-audio-play]'), path).toHaveText('Audio: play');
+    await expect(page.locator('[data-audio-play]'), path).toHaveAttribute('aria-label', 'Audio: play');
     await page.waitForTimeout(300);
     expect(await page.evaluate(() => (window as unknown as { __plays: number }).__plays), path).toBe(0);
   }

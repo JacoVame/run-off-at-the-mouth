@@ -286,8 +286,9 @@ const hasCode = /^```/m.test(post.body ?? '');
       function nextSec() { var k = secIndex(); if (k + 1 < secs.length) go(secs[k + 1].page, 'secnext'); }
       function prevSec() {
         var k = secIndex();
-        if (page > secs[k].page) go(secs[k].page, 'secprev');
-        else if (k > 0) go(secs[k - 1].page, 'secprev');
+        // With the continuous flow (F4e-3) several sections can start on one page: go to the previous page that starts one.
+        if (page > secs[k].page) return go(secs[k].page, 'secprev');
+        for (var i = k - 1; i >= 0; i--) if (secs[i].page < page) return go(secs[i].page, 'secprev');
       }
 
       // A figure taller than a page cannot avoid a break (F4c-8): shrink its plots until it fits.
@@ -326,6 +327,41 @@ const hasCode = /^```/m.test(post.body ?? '');
       }
       var timer;
       function relayout() { clearTimeout(timer); timer = setTimeout(layout, 120); }
+      // F4e-4: lazy images load while the reader turns pages and change the layout (the flow grows by whole pages),
+      // so the section starts computed by build() go stale and the menu runs ahead of the page shown. On each image
+      // load, rebuild and keep the reader on the page that holds the element that was at the top of the page.
+      // The anchor is the text position at the top left of the page (an element can span pages, a caret cannot).
+      function anchor() {
+        var vr = view.getBoundingClientRect(), fr = flow.getBoundingClientRect();
+        var x = Math.max(vr.left, fr.left) + 4, y = fr.top + 8, r = null;
+        if (document.caretRangeFromPoint) r = document.caretRangeFromPoint(x, y);
+        else if (document.caretPositionFromPoint) {
+          var cp = document.caretPositionFromPoint(x, y);
+          if (cp) { r = document.createRange(); r.setStart(cp.offsetNode, cp.offset); }
+        }
+        return r && flow.contains(r.startContainer) ? r : null;
+      }
+      function pageOfRange(r) {
+        var rs = r.getClientRects();
+        if (rs.length) return pageAt(rs[0].left);
+        var el = r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentElement;
+        return el ? pageOf(el) : page;
+      }
+      var rtimer;
+      function reflow() {
+        clearTimeout(rtimer);
+        rtimer = setTimeout(function () {
+          if (!on || turning || curl) return reflow();
+          var a = anchor();
+          build();
+          set(a ? pageOfRange(a) : page);
+        }, 80);
+      }
+      // In the paged reader the pages sit side by side in one scroll box, so lazy loading only defers the layout shift:
+      // load the article's images now (they are the article), and reflow as each one arrives.
+      if (mq.matches) flow.querySelectorAll('img[loading="lazy"]').forEach(function (img) { img.loading = 'eager'; });
+      flow.addEventListener('load', function (e) { if (e.target.tagName === 'IMG') reflow(); }, true);
+      flow.addEventListener('error', function (e) { if (e.target.tagName === 'IMG') reflow(); }, true);
 
       // Buttons, index.
       btn['page-next'].addEventListener('click', nextPage);

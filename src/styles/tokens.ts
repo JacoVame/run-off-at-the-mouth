@@ -37,7 +37,7 @@ export interface Theme {
 export const THEMES: Record<ThemeId, Theme> = {
   // Dark, violet + yellow + turquoise
   'neon-viola': {
-    label: 'Neon viola',
+    label: 'Viola',
     scheme: 'dark',
     bg: '#0c0a14',
     surface: '#151227',
@@ -56,7 +56,7 @@ export const THEMES: Record<ThemeId, Theme> = {
   },
   // Dark, complementary: lime + blue + coral
   'neon-corallo': {
-    label: 'Neon corallo',
+    label: 'Corallo',
     scheme: 'dark',
     bg: '#0a1012',
     surface: '#111b1e',

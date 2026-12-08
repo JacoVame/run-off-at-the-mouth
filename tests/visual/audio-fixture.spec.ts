@@ -41,7 +41,6 @@ async function prepare(page: Page, w = 1280) {
 }
 const plays = (page: Page) => page.evaluate(() => (window as unknown as { __plays: number }).__plays);
 const playBtn = (page: Page) => page.locator('[data-audio-play]');
-const muteBtn = (page: Page) => page.locator('[data-audio-mute]');
 
 test('F4c-10/19/32 · the audio control is on every page; nothing plays before the press', async ({ page }) => {
   await prepare(page);
@@ -49,29 +48,39 @@ test('F4c-10/19/32 · the audio control is on every page; nothing plays before t
     await page.goto(path, { waitUntil: 'networkidle' });
     await expect(page.locator('.audio-ctl'), path).toHaveCount(1);
     await expect(playBtn(page), path).toBeVisible();
-    await expect(playBtn(page), path).toHaveText('Audio: play');
+    await expect(playBtn(page), path).toHaveAttribute('aria-label', 'Audio: play');
     await page.waitForTimeout(300);
     expect(await plays(page), path).toBe(0);
   }
 });
 
-test('F4c-10/19 · play/pause works; mute works and is remembered after a reload', async ({ page }) => {
+// F4e-12 (author 2026-12-08): no mute button; play/pause, previous and next are symbols with accessible names.
+test('F4e-12 · symbols: play/pause, previous, next; no mute; a skip before play downloads nothing', async ({ page }) => {
   await prepare(page);
   await page.goto('/', { waitUntil: 'networkidle' });
+  await expect(page.locator('[data-audio-mute]')).toHaveCount(0);
+  for (const sel of ['[data-audio-prev]', '[data-audio-play]', '[data-audio-next]']) {
+    await expect(page.locator(sel)).toBeVisible();
+    await expect(page.locator(sel)).toHaveText('');
+    expect(await page.locator(sel + ' svg').count()).toBeGreaterThan(0);
+  }
+  await expect(page.locator('[data-audio-prev]')).toHaveAttribute('aria-label', 'Brano precedente');
+  await expect(page.locator('[data-audio-next]')).toHaveAttribute('aria-label', 'Brano successivo');
+  // Next before play: the track is selected, nothing plays.
+  await page.locator('[data-audio-next]').click();
+  await page.waitForTimeout(300);
   expect(await plays(page)).toBe(0);
   await playBtn(page).click();
   await expect(playBtn(page)).toHaveAttribute('aria-pressed', 'true');
-  await expect(playBtn(page)).toHaveText('Audio: pausa');
-  expect(await plays(page)).toBe(1);
-  await muteBtn(page).click();
-  await expect(muteBtn(page)).toHaveAttribute('aria-pressed', 'true');
+  await expect(playBtn(page)).toHaveAttribute('aria-label', 'Audio: pausa');
+  await expect.poll(async () => (await el(page))?.src).toBe(TRACKS[1]);
+  // While playing, previous changes track and keeps playing.
+  await page.locator('[data-audio-prev]').click();
+  await expect.poll(async () => (await el(page))?.src).toBe(TRACKS[0]);
+  await expect(playBtn(page)).toHaveAttribute('aria-pressed', 'true');
   await playBtn(page).click();
   await expect(playBtn(page)).toHaveAttribute('aria-pressed', 'false');
-  await expect(playBtn(page)).toHaveText('Audio: riprendi');
-  await page.reload({ waitUntil: 'networkidle' });
-  await expect(muteBtn(page)).toHaveText('Muto: sì');
-  await expect(muteBtn(page)).toHaveAttribute('aria-pressed', 'true');
-  expect(await plays(page)).toBe(0);
+  await expect(playBtn(page)).toHaveAttribute('aria-label', 'Audio: riprendi');
 });
 
 test('F4c-31 · after a page change the button offers «riprendi» and one press resumes from the saved point', async ({ page }) => {
@@ -87,7 +96,7 @@ test('F4c-31 · after a page change the button offers «riprendi» and one press
   console.log('F4c-31 saved position', JSON.stringify(saved));
   expect(saved?.src).toBe(TRACK);
   expect(saved!.t).toBeGreaterThan(1.5);
-  await expect(playBtn(page)).toHaveText('Audio: riprendi');
+  await expect(playBtn(page)).toHaveAttribute('aria-label', 'Audio: riprendi');
   await expect(playBtn(page)).toHaveAttribute('aria-pressed', 'false');
   await page.waitForTimeout(500);
   expect(await plays(page)).toBe(0); // D3: no playback without the press, even with a saved position
@@ -196,7 +205,7 @@ test('FA-6 · after a page change «riprendi» resumes the same track at the sav
   console.log('FA-6 saved position', JSON.stringify(saved));
   expect(saved?.src).toBe(TRACKS[1]);
   expect(saved!.t).toBeGreaterThan(1.5);
-  await expect(playBtn(page)).toHaveText('Audio: riprendi');
+  await expect(playBtn(page)).toHaveAttribute('aria-label', 'Audio: riprendi');
   await page.waitForTimeout(500);
   expect(await plays(page)).toBe(0);
   await playBtn(page).click();

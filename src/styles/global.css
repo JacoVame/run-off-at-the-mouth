@@ -67,6 +67,19 @@ a.brand { font-family: var(--display); }
 .audio-ctl { display: inline-flex; gap: 0.4rem; }
 .audio-credits { display: inline-flex; align-items: center; justify-content: center; padding: 0.3rem 0.55rem; text-decoration: none; }
 .audio-credits svg { width: 1rem; height: 1rem; }
+/* F4e-12/13 (author 2026-12-08): audio and motion as symbols. */
+.ctl-ico { display: inline-flex; align-items: center; justify-content: center; padding: 0.3rem 0.55rem; min-width: 2.2rem; }
+.ctl-ico svg { width: 1rem; height: 1rem; }
+[data-audio-play] .i-pause, [data-audio-play][aria-pressed="true"] .i-play { display: none; }
+[data-audio-play][aria-pressed="true"] .i-pause { display: block; }
+.motion-switch { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.3rem 0.5rem 0.3rem 0.6rem; }
+.motion-switch .ico { width: 1rem; height: 1rem; }
+.motion-switch .track { position: relative; width: 1.9rem; height: 1.05rem; border-radius: 999px; border: 1px solid currentColor; flex: none; }
+.motion-switch .knob { position: absolute; top: 50%; left: 0.14rem; width: 0.7rem; height: 0.7rem; margin-top: -0.35rem; border-radius: 50%; background: currentColor; transition: transform 0.15s ease; }
+.motion-switch[aria-checked="true"] { color: var(--fg); }
+.motion-switch[aria-checked="true"] .track { background: var(--link); border-color: var(--link); }
+.motion-switch[aria-checked="true"] .knob { transform: translateX(0.84rem); background: var(--bg); }
+:root[data-motion="off"] .motion-switch .knob { transition: none; }
 .opts-toggle .dots { display: none; width: 1.1rem; height: 1.1rem; }
 @media (max-width: 26rem) { .opts-toggle .lbl { display: none; } .opts-toggle .dots { display: block; } .opts-toggle { padding: 0.3rem 0.55rem; } }
 .js .opts-toggle.js-only { display: none; }
@@ -133,7 +146,9 @@ h2 { font-size: 1.35rem; margin-top: 2.2rem; }
 /* Home (F4c-b): title block, then the 3D scene beside it at >= 56rem and below it under (R1b) */
 .hero { display: grid; gap: 1rem; align-items: center; }
 .hero-text { min-width: 0; }
-@media (min-width: 56rem) { .hero { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 2rem; } }
+/* F4e-2 (author 2026-12-08): the site title stays on one line; the text column is at least as wide as the title. */
+.hero h1 { white-space: nowrap; font-size: min(clamp(2rem, 5vw, 3rem), 8.4vw); }
+@media (min-width: 56rem) { .hero { grid-template-columns: minmax(min-content, 0.9fr) minmax(0, 1.1fr); gap: 2rem; } }
 
 /* 3D scene: a lattice seen from the exact isometric angle (rotateX 54.7356deg, rotateZ 45deg). */
 @property --h { syntax: "<length>"; inherits: true; initial-value: 42px; }
@@ -370,7 +385,9 @@ ul.related, section.related ul { padding-left: 1.2rem; }
     box-shadow: inset 0.6rem 0 1rem -0.8rem rgba(0, 0, 0, 0.45); view-transition-name: reader-page; }
   .js .reader-flow { height: 100%; column-count: 1; column-gap: calc(var(--pad) * 2); column-fill: auto; orphans: 2; widows: 2; }
   .js .reader-flow .prose { font-size: 1.05rem; }
-  .js .reader-flow .prose h2 { break-before: column; margin-top: 0; }
+  /* F4e-3 (author 2026-12-08): continuous flow, a section no longer forces a new page; a heading never ends a page. */
+  .js .reader-flow .prose h2 { margin-top: 1.6em; }
+  .js .reader-flow .prose > :first-child { margin-top: 0; }
   .js .reader-flow :is(h2, h3) { break-after: avoid; }
   .js .reader-end { break-before: column; }
   .js .reader-end > :first-child { margin-top: 0; }

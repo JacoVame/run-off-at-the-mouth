@@ -1,6 +1,6 @@
 # Phase spec: F4e · Author's fix list of 2026-12-08
 
-Status: NOT STARTED (awaiting author approval)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-08
+Status: IN PROGRESS (approved by the author on 2026-12-08: «Approvata»)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-08
 
 ## Objective (one sentence)
 Fix the problems the author listed on 2026-12-08 after the F1d release (layout, reader, 3D scenes, header controls, dates), and prepare a tag/relation proposal for the author to approve before the map measurements are redone.

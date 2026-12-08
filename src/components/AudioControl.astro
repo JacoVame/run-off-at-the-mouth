@@ -1,6 +1,6 @@
 ---
-// Audio control (spec F4c, R8 / D3; music spec docs/spec/FA-audio.md): play/pause and mute, silent until the reader
-// presses play. Plays the playlist in src/lib/audio.ts in order, in a loop (FA-4), each track at its playback volume
+// Audio control (spec F4c, R8 / D3; music spec docs/spec/FA-audio.md): previous, play/pause and next as symbols
+// (F4e-12, author 2026-12-08: no mute button), silent until the reader presses play. Plays the playlist in src/lib/audio.ts in order, in a loop (FA-4), each track at its playback volume
 // (FA-7). Renders nothing while the playlist is empty. Shown on every page (author, F4c-e).
 import { AUDIO_PLAYLIST, trackVolume } from '../lib/audio';
 import { colophonVisible } from '../lib/colophon';
@@ -11,8 +11,16 @@ const credits = colophonVisible(import.meta.env.DEV, process.env.COLOPHON_PREVIE
 {
   list.length > 0 && (
     <div class="audio-ctl js-only" data-audio-playlist={JSON.stringify(list)}>
-      <button type="button" class="ctl" data-audio-play aria-pressed="false">Audio: play</button>
-      <button type="button" class="ctl" data-audio-mute aria-pressed="false">Muto: no</button>
+      <button type="button" class="ctl ctl-ico" data-audio-prev aria-label="Brano precedente" title="Brano precedente">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M6 5h2v14H6zM20 5v14L9.5 12z" /></svg>
+      </button>
+      <button type="button" class="ctl ctl-ico" data-audio-play aria-pressed="false" aria-label="Audio: play" title="Audio: play">
+        <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M7 4.5v15L19.5 12z" /></svg>
+        <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z" /></svg>
+      </button>
+      <button type="button" class="ctl ctl-ico" data-audio-next aria-label="Brano successivo" title="Brano successivo">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M16 5h2v14h-2zM4 5v14l10.5-7z" /></svg>
+      </button>
       {credits && (
         <a class="ctl audio-credits" href="/colophon/#musica" aria-label="Musica: crediti e licenze" title="Musica: crediti e licenze">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M9 18.5A2.5 2.5 0 1 1 7 16.05V5.5l11-2v11a2.5 2.5 0 1 1-2-2.45V7.1l-7 1.27z" /></svg>
@@ -25,22 +33,22 @@ const credits = colophonVisible(import.meta.env.DEV, process.env.COLOPHON_PREVIE
 {
   list.length > 0 && (
     <script is:inline>
-      // D3: nothing plays, and nothing is downloaded, before the reader's press. F4c-e / FA-6: mute and the position
-      // (track and time) are remembered in this browser only (no tracking); after a page change the button offers
+      // D3: nothing plays, and nothing is downloaded, before the reader's press. F4c-e / FA-6: the position
+      // (track and time) is remembered in this browser only (no tracking); after a page change the button offers
       // «riprendi» from that point. FA-4: when a track ends the next one starts; after the last, the first.
       (function () {
         var box = document.querySelector('.audio-ctl');
         if (!box) return;
         var playBtn = box.querySelector('[data-audio-play]');
-        var muteBtn = box.querySelector('[data-audio-mute]');
+        var prevBtn = box.querySelector('[data-audio-prev]');
+        var nextBtn = box.querySelector('[data-audio-next]');
         var list = JSON.parse(box.dataset.audioPlaylist || '[]');
         if (!list.length) return;
         var el = null;
         var idx = 0;
-        var muted = false;
         var saved = 0;
         var lastSave = 0;
-        try { muted = localStorage.getItem('audio-muted') === '1'; } catch (e) {}
+        try { localStorage.removeItem('audio-muted'); } catch (e) {} // F4e-12: the mute button is gone
         try {
           var p = JSON.parse(localStorage.getItem('audio-pos') || 'null');
           if (p) {
@@ -64,35 +72,42 @@ const credits = colophonVisible(import.meta.env.DEV, process.env.COLOPHON_PREVIE
         function sync() {
           var playing = !!el && !el.paused;
           var at = el ? el.currentTime : saved;
+          var name = playing ? 'Audio: pausa' : at > 0 || idx > 0 ? 'Audio: riprendi' : 'Audio: play';
           playBtn.setAttribute('aria-pressed', String(playing));
-          playBtn.textContent = playing ? 'Audio: pausa' : at > 0 || idx > 0 ? 'Audio: riprendi' : 'Audio: play';
-          muteBtn.setAttribute('aria-pressed', String(muted));
-          muteBtn.textContent = muted ? 'Muto: sì' : 'Muto: no';
+          playBtn.setAttribute('aria-label', name);
+          playBtn.title = name;
+        }
+        function ensure() {
+          if (el) return;
+          el = new Audio();
+          el.preload = 'none';
+          load(saved);
+          el.addEventListener('play', sync);
+          el.addEventListener('pause', function () { save(); sync(); });
+          el.addEventListener('timeupdate', function () { if (Date.now() - lastSave > 1000) save(); });
+          el.addEventListener('ended', function () { skip(1, true); });
+        }
+        // Previous / next: change track. While playing, the new track plays; otherwise it is only selected (D3: a skip
+        // before play downloads nothing) and play starts it from the beginning.
+        function skip(d, play) {
+          idx = (idx + d + list.length) % list.length;
+          saved = 0;
+          if (el) {
+            var was = play || !el.paused;
+            load(0);
+            if (was) el.play().catch(sync);
+            save();
+          } else {
+            try { localStorage.setItem('audio-pos', JSON.stringify({ src: list[idx].src, t: 0 })); } catch (e) {}
+          }
+          sync();
         }
         playBtn.addEventListener('click', function () {
-          if (!el) {
-            el = new Audio();
-            el.preload = 'none';
-            load(saved);
-            el.addEventListener('play', sync);
-            el.addEventListener('pause', function () { save(); sync(); });
-            el.addEventListener('timeupdate', function () { if (Date.now() - lastSave > 1000) save(); });
-            el.addEventListener('ended', function () {
-              idx = (idx + 1) % list.length;
-              load(0);
-              save();
-              el.play().catch(sync);
-            });
-          }
-          el.muted = muted;
+          ensure();
           if (el.paused) el.play().catch(sync); else el.pause();
         });
-        muteBtn.addEventListener('click', function () {
-          muted = !muted;
-          if (el) el.muted = muted;
-          try { localStorage.setItem('audio-muted', muted ? '1' : '0'); } catch (e) {}
-          sync();
-        });
+        prevBtn.addEventListener('click', function () { skip(-1, false); });
+        nextBtn.addEventListener('click', function () { skip(1, false); });
         addEventListener('pagehide', save);
         addEventListener('pageshow', sync);
         sync();

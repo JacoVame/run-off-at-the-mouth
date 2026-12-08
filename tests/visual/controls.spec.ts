@@ -15,7 +15,9 @@ for (const path of PAGES) {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.addInitScript(() => { try { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('motion', 'on'); sessionStorage.setItem('seeded', '1'); } } catch {} });
     await page.goto(path, { waitUntil: 'networkidle' });
-    await expect(page.locator('.motion-switch')).toHaveText('Movimento: sì');
+    await expect(page.locator('.motion-switch')).toHaveAttribute('aria-checked', 'true');
+    await expect(page.locator('.motion-switch')).toHaveAttribute('role', 'switch');
+    await expect(page.locator('.motion-switch')).toHaveAccessibleName('Movimento');
     // On the home the camera drifts only once a cube is selected (F4c-51: a script loop, not a CSS animation, so it is
     // checked through the stage's data-drift): select one (keyboard) so there is something to stop.
     if (path === '/') {
@@ -26,12 +28,13 @@ for (const path of PAGES) {
     const before = await continuous(page);
     console.log(`F4c-19 ${path} continuous animations with Movimento on:`, before.length, JSON.stringify([...new Set(before)]));
     await page.locator('.motion-switch').click();
-    await expect(page.locator('.motion-switch')).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.locator('.motion-switch')).toHaveAttribute('aria-checked', 'false');
     await expect.poll(() => continuous(page), { timeout: 500 }).toEqual([]);
     if (path === '/') await expect(page.locator('[data-scene] .x3d-stage')).not.toHaveAttribute('data-drift', /./, { timeout: 500 });
     await page.reload({ waitUntil: 'networkidle' });
     await expect(page.locator('html')).toHaveAttribute('data-motion', 'off');
-    await expect(page.locator('.motion-switch')).toHaveText('Movimento: no');
+    await expect(page.locator('.motion-switch')).toHaveAttribute('aria-checked', 'false');
+    await expect(page.locator('.motion-switch')).toHaveAttribute('title', 'Movimento: no');
     expect(await continuous(page)).toEqual([]);
   });
 }

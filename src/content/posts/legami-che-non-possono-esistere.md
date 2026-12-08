@@ -1,7 +1,7 @@
 ---
 title: "Legami che non possono esistere"
 description: "La Dependency Injection come legge del tempo: singleton, scoped e transient, la captive dependency e chi può trattenere chi."
-publishedAt: 2026-12-02
+publishedAt: 2026-12-07
 draft: false
 level: tecnico
 tags: ["dependency injection", "C#", ".NET", "ASP.NET Core", "lifetime", "captive dependency", "composition root"]
