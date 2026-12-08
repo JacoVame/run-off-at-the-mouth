@@ -125,6 +125,9 @@ const hasCode = /^```/m.test(post.body ?? '');
   </div>
   <script>
     import { curlOpen, curlRun, curlEndNow, dragFollow, dragRelease } from '../../scripts/curl';
+    import { figZoom, pinZoom } from '../../scripts/figzoom';
+    // F4e-17: magnifier on every figure with pictures, before the reader measures its pages.
+    { const z = document.querySelector<HTMLElement>('[data-reader-flow]'); if (z) figZoom(z); }
     // Paged reader (spec F4c-c, R6/R6c, D1). CSS lays out the pages (one column per page); this script turns them.
     // Vertical gesture / ↑↓ = section, horizontal / ←→ = page; one gesture = one turn. The text never leaves the DOM.
     (function () {
@@ -306,7 +309,7 @@ const hasCode = /^```/m.test(post.body ?? '');
             room = Math.floor(ph - prev.getBoundingClientRect().height - gap - 6);
             f.style.maxHeight = (room - frame) + 'px'; // what cannot shrink (a timeline, a table) scrolls inside, as at page height
           }
-          var svgs = Array.prototype.slice.call(f.querySelectorAll('svg'));
+          var svgs = Array.prototype.slice.call(f.querySelectorAll('svg:not(.fz-open svg)'));
           svgs.forEach(function (s) { s.style.maxHeight = ''; });
           // Below 60% of their natural height plots become unreadable: then the figure scrolls inside instead.
           var nat = svgs.map(function (s) { return s.getBoundingClientRect().height; });
@@ -323,15 +326,62 @@ const hasCode = /^```/m.test(post.body ?? '');
         });
       }
 
+      // F4e-3 (author 2026-12-08: «rimpiccioliscile», with a zoom to see them whole): a block that does not fit in what
+      // is left of a page jumps to the next one and leaves the page under-filled. When more than PACK of the page is left,
+      // a figure with pictures shrinks its pictures into that space (the zoom shows them whole). Blocks without pictures
+      // still never split (F4c-8).
+      var PACK = 0.3;
+      function pack(ph) {
+        flow.querySelectorAll('[data-pk]').forEach(function (e) {
+          e.style.maxHeight = ''; e.removeAttribute('data-pk');
+        });
+        if (!ph) return;
+        var st = flow.clientWidth + parseFloat(getComputedStyle(flow).columnGap || '0');
+        var blocks = flow.querySelectorAll('.prose figure, .prose p.fz-fig, .prose .fz-wrap, .prose p:has(> img:only-child)');
+        Array.prototype.forEach.call(blocks, function (b) {
+          var fr = flow.getBoundingClientRect();
+          var colOf = function (x) { return Math.floor((x - fr.left + 2) / st); };
+          var br = b.getClientRects()[0];
+          if (!br) return;
+          // What sits before the block on the previous page: skip headings, they travel with the block.
+          var a = b.previousElementSibling, heads = 0;
+          while (a && /^H[2-4]$/.test(a.tagName)) { heads += a.getBoundingClientRect().height + parseFloat(getComputedStyle(a).marginBottom || '0'); a = a.previousElementSibling; }
+          if (!a) return;
+          var ars = a.getClientRects(), last = ars[ars.length - 1];
+          if (!last || colOf(br.left) !== colOf(last.left) + 1) return; // not pushed to the next page
+          var gap = Math.max(parseFloat(getComputedStyle(a).marginBottom || '0'), parseFloat(getComputedStyle(b).marginTop || '0'));
+          var room = Math.floor(fr.top + ph - last.bottom - gap - heads - 6);
+          if (room < ph * PACK) return;
+          var pics = Array.prototype.slice.call(b.querySelectorAll('img, svg:not(.fz-open svg)'));
+          if (b.tagName === 'P' || pics.length) {
+            // Shrink the pictures by what the block exceeds the room, keeping captions and padding as they are.
+            for (var i = 0; i < 4; i++) {
+              var over = b.getBoundingClientRect().height - room;
+              if (over <= 0) break;
+              var hs = pics.map(function (p) { return p.getBoundingClientRect().height; });
+              var tot = hs.reduce(function (t, h) { return t + h; }, 0);
+              if (!tot) break;
+              var k = Math.max(0.1, 1 - (over + 2) / tot);
+              pics.forEach(function (p, j) { p.style.maxHeight = Math.floor(hs[j] * k) + 'px'; p.setAttribute('data-pk', ''); });
+            }
+            b.style.maxHeight = room + 'px';
+            b.setAttribute('data-pk', '');
+
+          }
+        });
+      }
+
       function layout() {
         var was = on, frac = pages > 1 ? page / (pages - 1) : 0;
         on = mq.matches;
         bar.hidden = !on;
         rail.hidden = !on;
-        if (!on) { view.scrollLeft = 0; closeIndex(); fit(0); return; }
+        if (!on) { view.scrollLeft = 0; closeIndex(); fit(0); pack(0); pinZoom(flow); return; }
         step = flow.clientWidth + parseFloat(getComputedStyle(flow).columnGap || '0');
         view.style.setProperty('--ph', flow.clientHeight + 'px');
         fit(flow.clientHeight);
+        pack(flow.clientHeight);
+        pinZoom(flow);
         build();
         var target = !was && location.hash ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
         set(target && flow.contains(target) ? pageOf(target) : Math.round(frac * (pages - 1)));
@@ -364,6 +414,9 @@ const hasCode = /^```/m.test(post.body ?? '');
         rtimer = setTimeout(function () {
           if (!on || turning || curl) return reflow();
           var a = anchor();
+          fit(flow.clientHeight);
+          pack(flow.clientHeight);
+          pinZoom(flow);
           build();
           set(a ? pageOfRange(a) : page);
         }, 80);

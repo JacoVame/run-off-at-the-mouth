@@ -462,3 +462,35 @@ ul.related, section.related ul { padding-left: 1.2rem; }
 .doc-index li { margin: 0.4rem 0; }
 .doc-nav { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem 1.5rem; margin-top: 2.5rem; }
 .doc-nav a[rel="next"] { margin-left: auto; text-align: right; }
+
+/* F4e-17/18: figure magnifier and full-page zoom modal (src/scripts/figzoom.ts). No copy blocking (F4a-7). */
+.fz-fig { position: relative; }
+.fz-wrap { width: fit-content; max-width: 100%; margin-inline: auto; }
+.fz-fig :is(img, svg):not(.fz-open svg) { display: block; margin-inline: auto; }
+.fz-open { position: absolute; top: 0.4rem; right: 0.4rem; z-index: 2; display: inline-flex; align-items: center; justify-content: center;
+  width: 2.5rem; height: 2.5rem; padding: 0; border-radius: 999px; border: 1px solid var(--rule); background: var(--surface); color: var(--fg);
+  cursor: zoom-in; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
+.fz-open svg { width: 1.2rem; height: 1.2rem; }
+.fz-open:hover, .fz-open:focus-visible { color: var(--link); border-color: var(--link); }
+dialog.fz { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
+  background: var(--bg); color: var(--fg); display: none; flex-direction: column; }
+dialog.fz[open] { display: flex; }
+dialog.fz::backdrop { background: rgba(0, 0, 0, 0.6); }
+.fz-bar { display: flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.5rem; border-bottom: 1px solid var(--rule); }
+.fz-btn { display: inline-flex; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; padding: 0; border-radius: 999px;
+  border: 1px solid var(--rule); background: var(--surface); color: var(--fg); cursor: pointer; }
+.fz-btn svg { width: 1.25rem; height: 1.25rem; }
+.fz-btn:disabled { opacity: 0.45; cursor: default; }
+.fz-btn:not(:disabled):hover, .fz-btn:focus-visible { color: var(--link); border-color: var(--link); }
+.fz-close { position: absolute; right: 0.5rem; }
+.fz-pct { min-width: 3.5rem; text-align: center; font-family: var(--mono, monospace); font-size: 0.85rem; color: var(--muted); }
+.fz-view { flex: 1; min-height: 0; overflow: auto; cursor: grab; outline-offset: -3px; overscroll-behavior: contain; }
+.fz-view.panning { cursor: grabbing; }
+.fz-view:focus:not(:focus-visible) { outline: none; }
+.fz-stage { margin: 0 auto; }
+.fz-body.essay, .fz-body { max-width: none; margin: 0; padding: 0; }
+.fz-body > * { margin: 0 !important; max-height: none !important; overflow: visible !important; }
+.fz-body img, .fz-body svg { display: block; width: 100% !important; height: auto !important; max-width: none !important; max-height: none !important; }
+.fz-cap, .fz-lic { margin: 0; padding: 0.4rem 1rem; font-size: 0.85rem; color: var(--muted); text-align: center; }
+.fz-cap { max-height: 6rem; overflow: auto; }
+.fz-lic { padding-top: 0; font-size: 0.75rem; }

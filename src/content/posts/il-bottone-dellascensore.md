@@ -4,7 +4,7 @@ description: "Premere due volte come premere una: l'idempotenza da Peirce all'HT
 publishedAt: 2026-12-08
 draft: false
 level: tecnico
-tags: ["il trucco sul tavolo", "idempotenza", "HTTP", "retry", "concorrenza", "sistemi distribuiti", "C#", "algebra"]
+tags: ["il trucco sul tavolo", "idempotenza", "HTTP", "retry", "concorrenza", "sistemi distribuiti", "C#", "algebra", "Java", "Rust"]
 relates: []
 concepts: []
 ---

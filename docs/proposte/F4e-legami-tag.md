@@ -40,3 +40,6 @@ Nessuna proposta per «Un giro completo» e «Legami che non possono esistere»:
 
 ## Dopo l'approvazione (F4e-15)
 Applico solo le voci approvate (frontmatter `relates:` e `tags:`), rifaccio le misure della mappa di Esplora (PageRank, gruppi, ponti) e le registro come reperto datato nella ROADMAP, con il prima e il dopo.
+
+## Esito (2026-12-08)
+Approvata dall'autore: «Approvo i legami e tags.» Applicate tutte le voci (A1, A2, B1, B2, C1–C7). Misure della mappa prima e dopo: reperto F4e-F8 in `docs/spec/F4e-author-fixes-1208.md`.

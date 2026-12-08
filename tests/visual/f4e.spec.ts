@@ -66,7 +66,7 @@ for (const slug of ['un-giro-completo', 'legami-che-non-possono-esistere', 'p-ug
   });
 }
 
-test('F4e-3 · continuous flow: a page under half full is always followed by a block that cannot fit in what is left', async ({ page }) => {
+test('F4e-3 · continuous flow: no page under half full, except before a block without pictures (F4e-F7)', async ({ page }) => {
   const report: string[] = [];
   for (const slug of ['p-uguale-np', 'legami-che-non-possono-esistere', 'un-giro-completo', 'il-bottone-dellascensore', 'lo-stesso-fiume', 'il-test-che-puo-fallire', 'riemann-e-le-macchine', 'il-vuoto-ha-un-brutto-carattere', 'il-terzo-mondo']) {
     await go(page, `/p/${slug}/`, 1280, 900);
@@ -88,20 +88,25 @@ test('F4e-3 · continuous flow: a page under half full is always followed by a b
         }
         return null;
       };
-      const out: { page: number; pct: number; next: string; nextH: number }[] = [];
+      const out: { page: number; pct: number; next: string; nextH: number; wide: boolean }[] = [];
       for (let k = 0; k < fill.length - 1; k++) {
         const pct = (fill[k] ?? 0) / vr.height;
         if (pct >= 0.5) continue;
         let n = firstOn(k + 1);
         // A heading is kept with what follows it (break-after: avoid): look at the block after it.
         if (n && /^H[23]$/.test(n.tag)) { const m = blocks.findIndex((e) => e.getClientRects()[0] && col(e.getClientRects()[0].left) === k + 1); const nx = blocks[m + 1]; if (nx) n = { tag: n.tag + '+' + nx.tagName, h: n.h + [...nx.getClientRects()].filter((q) => col(q.left) === k + 1).reduce((a, q) => a + q.height, 0) }; }
-        out.push({ page: k + 1, pct: Math.round(pct * 100), next: n?.tag ?? '?', nextH: Math.round(((n?.h ?? 0) / vr.height) * 100) });
+        let first = blocks.find((e) => e.getClientRects()[0] && col(e.getClientRects()[0].left) === k + 1);
+        while (first && /^H[2-4]$/.test(first.tagName)) first = first.nextElementSibling ?? undefined;
+        // Blocks that can neither shrink (no pictures) nor split (F4c-8): a code block, a text-only figure.
+        const wide = !!first && /^(PRE|FIGURE)$/.test(first.tagName) && !first.querySelector('img, svg');
+        out.push({ page: k + 1, pct: Math.round(pct * 100), next: n?.tag ?? '?', nextH: Math.round(((n?.h ?? 0) / vr.height) * 100), wide });
       }
       return { pages: fill.length, low: out };
     });
     report.push(`${slug}: ${r.pages} pages, under 50%: ${JSON.stringify(r.low)}`);
-    // Block plus what is already on the page exceeds the page once the margin between them is counted (≤ 10%).
-    for (const l of r.low) expect(l.pct + l.nextH, `${slug} page ${l.page}`).toBeGreaterThan(90);
+    // Author 2026-12-08: pictures shrink into what is left of a page, so no page is under half full. Exceptions left
+    // (finding F4e-F7, awaiting the author): a block without pictures, which cannot shrink and may not split (F4c-8).
+    for (const l of r.low) expect(l.wide, `${slug} page ${l.page}: ${l.pct}% before ${l.next}`).toBe(true);
   }
   console.log('F4e-3\n' + report.join('\n'));
 });
@@ -215,4 +220,38 @@ test('F4e-9 · the Esplora legend is a list on the left of the scene', async ({ 
   expect(r.items).toBeGreaterThanOrEqual(4);
   expect(r.left).toBeLessThan(20);
   expect(r.right).toBeGreaterThan(r.left);
+});
+
+// F4e-17/18 (author 2026-12-08): every figure with pictures has a magnifier; the modal zooms with − / +, closes with
+// Esc and gives focus back; it offers no download and no link to the file (F4a-7: no copy blocking either).
+test('F4e-17/18 · figure magnifier and full-page zoom modal', async ({ page }) => {
+  for (const [slug, w] of [['riemann-e-le-macchine', 1280], ['un-giro-completo', 390], ['il-bottone-dellascensore', 1280]] as const) {
+    await go(page, `/p/${slug}/`, w, 900);
+    const c = await page.evaluate(() => {
+      const flow = document.querySelector('.reader-flow')!;
+      const pics = [...flow.querySelectorAll('figure, p, .fz-wrap')].filter((e) => e.tagName === 'FIGURE' ? !!e.querySelector('img, svg') : e.children.length <= 2 && !!e.querySelector(':scope > img'));
+      return { pics: pics.length, withBtn: pics.filter((e) => e.querySelector(':scope > .fz-open')).length };
+    });
+    expect(c.pics, slug).toBeGreaterThan(0);
+    expect(c.withBtn, slug).toBe(c.pics);
+    const btn = page.locator('.fz-open').first();
+    await btn.evaluate((e) => (e as HTMLElement).click());
+    const dlg = page.locator('dialog.fz');
+    await expect(dlg).toBeVisible();
+    await expect(page.locator('.fz-pct')).toHaveText('100%');
+    await expect(page.locator('[data-fz="-"]')).toBeDisabled();
+    const s0 = await page.locator('.fz-stage').evaluate((e) => e.getBoundingClientRect().width);
+    await page.click('[data-fz="+"]');
+    await page.keyboard.press('+');
+    await expect(page.locator('.fz-pct')).toHaveText('200%');
+    const s1 = await page.locator('.fz-stage').evaluate((e) => e.getBoundingClientRect().width);
+    expect(s1 / s0).toBeCloseTo(2, 1);
+    const links = await dlg.evaluate((d) => [...d.querySelectorAll('a')].map((a) => a.getAttribute('rel') ?? '') );
+    expect(links).toEqual(['license']); // only the licence: no download, no link to the original file
+    expect(await dlg.evaluate((d) => !!d.querySelector('[download]'))).toBe(false);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+    await page.keyboard.press('Escape');
+    await expect(dlg).toBeHidden();
+    await expect.poll(() => page.evaluate(() => document.activeElement?.className ?? '')).toContain('fz-open');
+  }
 });

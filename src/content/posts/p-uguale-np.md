@@ -4,8 +4,10 @@ description: "Il giorno in cui trovare costerà quanto controllare: un volo dal 
 publishedAt: 2026-12-01
 draft: false
 level: scavare
-tags: ["P contro NP", "complessità", "crittografia", "ipotesi del tempo esponenziale", "RSA", "3-SAT", "intelligenza artificiale", "Master Theorem"]
-relates: []
+tags: ["P contro NP", "complessità", "crittografia", "ipotesi del tempo esponenziale", "RSA", "3-SAT", "intelligenza artificiale", "Master Theorem", "Lean"]
+relates:
+  - { to: riemann-e-le-macchine, type: cita }
+  - { to: il-terzo-mondo, type: analogo }
 concepts: []
 ---
 
