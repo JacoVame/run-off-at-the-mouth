@@ -109,3 +109,4 @@ All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.m
   creativecommons.org and files.freemusicarchive.org. The MP3 sources were downloaded to the session scratchpad only;
   nothing is committed until the author approves this spec. The style match rests on the author's listening:
   the agent cannot hear the tracks, and FMA genre tags are the only machine-readable hint. Vocals were not checked.
+- 2026-12-08: Author decision (option a): the «Opzioni» breakpoint moves from 53rem to 60rem, because on the CI runner the site name still wrapped at 880 px with 53rem (job 147034505983). Recorded in spec F4c.

@@ -216,7 +216,7 @@ test('F4c-9 · the tumbling title cube is never clipped by its scrolling column 
   }
 });
 
-test('F4c-22 · reading header is one row from 320 to 1600 px; options menu below 53rem', async ({ page }) => {
+test('F4c-22 · reading header is one row from 320 to 1600 px; options menu below 60rem', async ({ page }) => {
   const heights = new Set<number>();
   const byWidth: string[] = [];
   for (let w = 320; w <= 1600; w += 80) {
@@ -231,7 +231,7 @@ test('F4c-22 · reading header is one row from 320 to 1600 px; options menu belo
     expect(r.spread, `${w}px: items on one row`).toBeLessThanOrEqual(4);
     heights.add(r.h);
     byWidth.push(`${w}:${r.h}`);
-    if (w <= 848) { // 53rem (47.5rem until 2026-12-07, author decision FA)
+    if (w <= 960) { // 60rem (47.5rem until 2026-12-07, 53rem until 2026-12-08, author decisions FA)
       expect(r.toggle, `${w}px`).not.toBe('none');
       expect(r.opts, `${w}px`).toBe('none');
       await page.locator('.opts-toggle').focus();
