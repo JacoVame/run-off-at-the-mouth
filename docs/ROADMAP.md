@@ -210,21 +210,21 @@ Stima: 3–5 gg. Spec: `docs/spec/F2-relazioni.md`.
 
 | # | Criterio | Stato | Evidenza |
 |---|---|---|---|
-| F4d-1 | Da 47,5rem con JS la vista 3D è predefinita; niente scorrimento né sbordamento | NOT-DONE | |
-| F4d-2 | Sette strati, uno per sezione, nell'ordine approvato, con il titolo della sezione; tutti della stessa misura | NOT-DONE | |
-| F4d-3 | Clic, Invio, Spazio e frecce scelgono uno strato: esce dalla pila e il pannello mostra la sezione, in ≤ 1,2 s | NOT-DONE | |
-| F4d-4 | Le sezioni lunghe vanno a pagine con la piega della lettura, senza spezzare paragrafi o voci; Musica è un pannello a pagine | NOT-DONE | |
-| F4d-5 | «Leggi come testo» passa alla pagina che scorre e ritorno; la scelta resta dopo un ricaricamento | NOT-DONE | |
-| F4d-6 | Sotto 47,5rem, senza JS e a 200% / 320 px la pagina è quella di oggi, testo invariato | NOT-DONE | |
-| F4d-7 | Con Movimento spento o movimento ridotto nessuna animazione continua; cambi istantanei | NOT-DONE | |
-| F4d-8 | Il link ai crediti (`#musica`) apre la vista 3D sullo strato Musica | NOT-DONE | |
-| F4d-9 | Sezioni nel DOM come contenuto equivalente, ordine del fuoco corretto, axe senza violazioni nei 3 temi, Lighthouse ≥ 95 | NOT-DONE | |
-| F4d-10 | Contrasto: testo ed etichette ≥ 4,5:1, bordi degli strati ≥ 3:1, nei 3 temi | NOT-DONE | |
-| F4d-11 | JS del colophon ≤ 40 KB gzip, nessuna richiesta a terzi, nessuna dipendenza nuova | NOT-DONE | |
-| F4d-12 | Versioni dal lockfile (F4-C1) e crediti musicali (FA-3) restano verdi | NOT-DONE | |
-| F4d-13 | Riferimenti visivi della vista 3D, 3 temi × 1280 px, generati sul runner | NOT-DONE | |
+| F4d-1 | Da 47,5rem con JS la vista 3D è predefinita; niente scorrimento né sbordamento | DONE | test `F4d-1`, 3 temi da 760 a 1600 px, pannello chiuso e aperto; [CI verde su aea1074](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48034233984) |
+| F4d-2 | Sette strati, uno per sezione, nell'ordine approvato, con il titolo della sezione; tutti della stessa misura | DONE | 7 strati = 7 sezioni, etichette nell'ordine S1, lastre uguali; [CI](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48034233984) |
+| F4d-3 | Clic, Invio, Spazio e frecce scelgono uno strato: esce dalla pila e il pannello mostra la sezione, in ≤ 1,2 s | DONE | mouse, Invio, Spazio, frecce; animazione più lunga ≤ 1200 ms (circa 830 ms); [CI](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48034233984) |
+| F4d-4 | Le sezioni lunghe vanno a pagine con la piega della lettura, senza spezzare paragrafi o voci; Musica è un pannello a pagine | DONE | tutti gli strati a 1280×800 e 820×1180: niente tagliato, testo uguale alla sezione; Musica 3 pagine; piega della lettura; [CI](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48034233984) |
+| F4d-5 | «Leggi come testo» passa alla pagina che scorre e ritorno; la scelta resta dopo un ricaricamento | DONE | scelta mantenuta dopo il ricaricamento; con la memoria del browser bloccata la vista 3D funziona; [CI](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48034233984) |
+| F4d-6 | Sotto 47,5rem, senza JS e a 200% / 320 px la pagina è quella di oggi, testo invariato | DONE | 390, 320, 200% e senza JS: pagina che scorre; riferimenti a 390 px invariati sul runner; [CI](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48034233984) |
+| F4d-7 | Con Movimento spento o movimento ridotto nessuna animazione continua; cambi istantanei | DONE | nessuna animazione con Movimento spento o movimento ridotto; [CI](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48034233984) |
+| F4d-8 | Il link ai crediti (`#musica`) apre la vista 3D sullo strato Musica | DONE | `/colophon/#musica` apre lo strato Musica; [CI](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48034233984) |
+| F4d-9 | Sezioni nel DOM come contenuto equivalente, ordine del fuoco corretto, axe senza violazioni nei 3 temi, Lighthouse ≥ 95 | DONE | axe senza violazioni nei 3 temi, ordine del fuoco corretto, Lighthouse 12.8.2 accessibilità 100 (desktop, mobile, pannello aperto; in locale); [CI](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48034233984) |
+| F4d-10 | Contrasto: testo ed etichette ≥ 4,5:1, bordi degli strati ≥ 3:1, nei 3 temi | DONE | `check-contrast` verde con le coppie nuove (minimo: bordo strato Ambra 3,74:1) |
+| F4d-11 | JS del colophon ≤ 40 KB gzip, nessuna richiesta a terzi, nessuna dipendenza nuova | DONE | 9,14 KB gzip su 40, nessuna dipendenza nuova, nessuna richiesta a terzi; [CI](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48034233984) |
+| F4d-12 | Versioni dal lockfile (F4-C1) e crediti musicali (FA-3) restano verdi | DONE | F4-C1 e FA-3 verdi; `npm test` 74/74; [CI](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48034233984) |
+| F4d-13 | Riferimenti visivi della vista 3D, 3 temi × 1280 px, generati sul runner | DONE | riferimenti generati sul runner (e3093cb, 4179ac9); `visual` verde su 803ac55 e aea1074 |
 | F4d-14 | L'autore approva il risultato nei 3 temi, con reperto datato | NOT-DONE | |
-| F4d-15 | Senza selezione la scena 3D occupa tutto lo spazio; alla selezione lo strato si muove e diventa il pannello di lettura, il suo posto resta vuoto e debolmente evidenziato, un legame luminoso unisce il bordo del pannello al centro del posto vuoto | NOT-DONE | |
+| F4d-15 | Senza selezione la scena 3D occupa tutto lo spazio; alla selezione lo strato si muove e diventa il pannello di lettura, il suo posto resta vuoto e debolmente evidenziato, un legame luminoso unisce il bordo del pannello al centro del posto vuoto | DONE | test `F4d-15`; linea spezzata dal centro del posto vuoto dopo la tua revisione; [CI](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48034233984) |
 
 ### DOC · Come è fatto — `NON INIZIATA`
 **Obiettivo:** una sezione pubblica del sito che spiega come funziona e perché, organizzata per domande, dalla mappa delle parti al flusso di pubblicazione degli articoli. Non ripete il colophon né il README. Viene prima di F3 (decisione dell'autore del 2026-12-08). Spec: `docs/spec/DOC-how-its-done.md`, decisioni e criteri approvati il 2026-12-08.
@@ -413,3 +413,4 @@ Adottato come ciclo di esecuzione. Installazione, verifiche fatte, limiti dell'a
 - **2026-12-08** — PR #37 unita in `main` (bc07339) su tua richiesta, CI verde su 7051140; deploy riuscito ([run 48011455953](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48011455953)) e pagina Riemann controllata in produzione. Decisione dell'autore: il punto su Tao resta com'è («Lascia così il punto su Tao»).
 - **2026-12-08** — Nuova fase F4d, colophon 3D. Proposte quattro alternative (strati, prisma esagonale, cubi sulla griglia, libro a pagine); scelte dell'autore: strati con pagine per i pannelli lunghi, 3D da 47,5rem, vista 3D predefinita con «Leggi come testo», musica in un pannello a pagine. Criteri F4d-1…14 proposti; in attesa dell'ordine degli strati e dell'approvazione dello schizzo. Nessun codice prima dell'approvazione.
 - **2026-12-08** — F4d: approvati dall'autore l'ordine degli strati (S1), i testi «Leggi come testo» / «Vista a strati» (S3) e i criteri F4d-1…14. Schizzo approvato con una modifica: lo strato scelto si muove e diventa il pannello di lettura, lasciando il suo posto vuoto e debolmente evidenziato, con un legame luminoso fra il bordo del pannello e il centro del posto vuoto; senza selezione tutto lo spazio va alla scena 3D. Registrata come criterio F4d-15. Si parte con il codice.
+- **2026-12-08** — F4d: vista a strati del colophon realizzata. Dopo la tua revisione la linea verso il pannello parte dal centro del posto vuoto (spezzata, il primo tratto nascosto dalle lastre sopra). Criteri F4d-1…13 e F4d-15 DONE con prove (CI verde su aea1074, riferimenti rigenerati sul runner); resta F4d-14, la tua approvazione nei 3 temi.
