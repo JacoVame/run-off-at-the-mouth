@@ -73,7 +73,7 @@ Stima: 4–6 gg (di cui buona parte già fatta).
 | F1d-1, 3, 4, 5, 6 | Build, nessuno sbordamento a 390 px, figure leggibili nei 3 temi, gate, formule KaTeX | DONE (evidenze nella spec) |
 | F1d-2 | Immagini presenti, `relates` e `concepts` vuoti | DONE come modificato dall'autore (non più «tutti in bozza») |
 | F1d-7 | «Il bottone dell'ascensore» online con la sua immagine | DONE: immagine dell'autore, data 7 dicembre, verifiche nella spec |
-| F1d-8 | Test visivi verdi in CI | NOT-DONE: con «Il bottone» online F4c-44 passa in locale; riferimenti da rigenerare e CI da verificare |
+| F1d-8 | Test visivi verdi in CI | DONE: su 86a1054 `test` e `visual` verdi (run 48116710447); riferimenti rigenerati in CI (d4dc520); F4c-48 reso indipendente dai contenuti (reperto F1d-F9) |
 
 Date di pubblicazione: «P = NP» 1 dicembre, «Legami che non possono esistere» 2 dicembre, «Un giro completo» 3 dicembre (omaggio al figlio dell'autore), «Il bottone dell'ascensore» 7 dicembre. «Lo stesso fiume» e «Il test che deve poter fallire» mantengono la data e mostrano «aggiornato l'8 dicembre».
 
