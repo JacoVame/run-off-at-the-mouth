@@ -205,6 +205,26 @@ Stima: 3–5 gg. Spec: `docs/spec/F2-relazioni.md`.
 | FA-10 | Nessuna richiesta audio a terzi | DONE | `check-dist`; [CI verde su ad97a73](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47991177250) |
 | FA-11 | Lighthouse accessibilità ≥ 95 e axe senza errori con il comando visibile, 3 temi | DONE | in locale: Lighthouse 12.8.2 accessibilità 100 su home, «Lo stesso fiume», Esplora e colophon, mobile e desktop (tema predefinito); axe senza errori sull’intestazione (1280 px e menu a 390 px) e sul colophon nei 3 temi, anche in CI; [CI verde su ad97a73](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47991177250) |
 
+### F4d · Colophon 3D — `NON INIZIATA`
+**Obiettivo:** dal 47,5rem in su il colophon si legge senza scorrere, come uno spaccato isometrico del sito a strati, uno per sezione; le sezioni lunghe si sfogliano a pagine come in lettura. Sotto quella larghezza, senza JS e con zoom al 200% resta la pagina che scorre. Spec: `docs/spec/F4d-colophon-3d.md`. Scelte dell'autore del 2026-12-08: alternativa A con D, soglia 47,5rem, vista 3D predefinita con «Leggi come testo», musica in un pannello a pagine. In attesa: ordine degli strati (S1) e approvazione dello schizzo.
+
+| # | Criterio | Stato | Evidenza |
+|---|---|---|---|
+| F4d-1 | Da 47,5rem con JS la vista 3D è predefinita; niente scorrimento né sbordamento | NOT-DONE | |
+| F4d-2 | Sette strati, uno per sezione, nell'ordine approvato, con il titolo della sezione; tutti della stessa misura | NOT-DONE | |
+| F4d-3 | Clic, Invio, Spazio e frecce scelgono uno strato: esce dalla pila e il pannello mostra la sezione, in ≤ 1,2 s | NOT-DONE | |
+| F4d-4 | Le sezioni lunghe vanno a pagine con la piega della lettura, senza spezzare paragrafi o voci; Musica è un pannello a pagine | NOT-DONE | |
+| F4d-5 | «Leggi come testo» passa alla pagina che scorre e ritorno; la scelta resta dopo un ricaricamento | NOT-DONE | |
+| F4d-6 | Sotto 47,5rem, senza JS e a 200% / 320 px la pagina è quella di oggi, testo invariato | NOT-DONE | |
+| F4d-7 | Con Movimento spento o movimento ridotto nessuna animazione continua; cambi istantanei | NOT-DONE | |
+| F4d-8 | Il link ai crediti (`#musica`) apre la vista 3D sullo strato Musica | NOT-DONE | |
+| F4d-9 | Sezioni nel DOM come contenuto equivalente, ordine del fuoco corretto, axe senza violazioni nei 3 temi, Lighthouse ≥ 95 | NOT-DONE | |
+| F4d-10 | Contrasto: testo ed etichette ≥ 4,5:1, bordi degli strati ≥ 3:1, nei 3 temi | NOT-DONE | |
+| F4d-11 | JS del colophon ≤ 40 KB gzip, nessuna richiesta a terzi, nessuna dipendenza nuova | NOT-DONE | |
+| F4d-12 | Versioni dal lockfile (F4-C1) e crediti musicali (FA-3) restano verdi | NOT-DONE | |
+| F4d-13 | Riferimenti visivi della vista 3D, 3 temi × 1280 px, generati sul runner | NOT-DONE | |
+| F4d-14 | L'autore approva il risultato nei 3 temi, con reperto datato | NOT-DONE | |
+
 ### DOC · Come è fatto — `NON INIZIATA`
 **Obiettivo:** una sezione pubblica del sito che spiega come funziona e perché, organizzata per domande, dalla mappa delle parti al flusso di pubblicazione degli articoli. Non ripete il colophon né il README. Viene prima di F3 (decisione dell'autore del 2026-12-08). Spec: `docs/spec/DOC-how-its-done.md`, decisioni e criteri approvati il 2026-12-08.
 
@@ -389,3 +409,5 @@ Adottato come ciclo di esecuzione. Installazione, verifiche fatte, limiti dell'a
 - **2026-12-08** — Riemann: `updatedAt` portato all'8 dicembre e frase sul premio riscritta citando il comunicato Clay del 4 dicembre (aggiunto alle fonti), al posto dell'attribuzione alla BBC non verificata. Restano senza fonte Tao/Numberphile e il Polymath.
 - **2026-12-08** — PR #36 unita in `main` (284b7b4) su tua richiesta, con CI verde su 3232524. Riemann, dopo l'aggiornamento dei domini permessi: verificati il post di Vakil (frase su Vakil ripristinata, con fonte), la proposta Polymath sul blog di Tao e la pagina Numberphile del video di Tao del 15 ottobre, tutti aggiunti alle fonti. Le parole esatte di Tao nel video restano non verificate (YouTube blocca la lettura); «nessun errore dal 25 novembre» resta senza fonte.
 - **2026-12-08** — Riemann: tolta su tua decisione la frase senza fonte «Dal 25 novembre non è stato segnalato alcun errore…». Resta da verificare solo il testo esatto di Tao nel video Numberphile.
+- **2026-12-08** — PR #37 unita in `main` (bc07339) su tua richiesta, CI verde su 7051140; deploy riuscito ([run 48011455953](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48011455953)) e pagina Riemann controllata in produzione. Decisione dell'autore: il punto su Tao resta com'è («Lascia così il punto su Tao»).
+- **2026-12-08** — Nuova fase F4d, colophon 3D. Proposte quattro alternative (strati, prisma esagonale, cubi sulla griglia, libro a pagine); scelte dell'autore: strati con pagine per i pannelli lunghi, 3D da 47,5rem, vista 3D predefinita con «Leggi come testo», musica in un pannello a pagine. Criteri F4d-1…14 proposti; in attesa dell'ordine degli strati e dell'approvazione dello schizzo. Nessun codice prima dell'approvazione.
