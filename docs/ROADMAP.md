@@ -66,6 +66,23 @@ Stima: 4–6 gg (di cui buona parte già fatta).
 | F1c-8 | Un'esecuzione programmata pubblica davvero il sito | DONE: [Deploy #23](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47042306733), evento `schedule`, verde il 2026-12-03 |
 | F1c-9 | Limiti dei cron di GitHub documentati con fonte | DONE: citazioni testuali da [Events that trigger workflows](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows), letta il 2026-12-07, in `docs/ARCHITETTURA.md` §6.6, con il ripiego manuale (*Run workflow*) |
 
+**F1d · Importazione dei sei articoli rivisti — `IN CORSO`.** Spec: `docs/spec/F1d-import-six-drafts.md`, approvata e modificata dall'autore il 2026-12-08: tre articoli escono subito, due già pubblicati ricevono il testo nuovo, uno aspetta l'immagine.
+
+| # | Criterio | Stato |
+|---|---|---|
+| F1d-1, 3, 4, 5, 6 | Build, nessuno sbordamento a 390 px, figure leggibili nei 3 temi, gate, formule KaTeX | DONE (evidenze nella spec) |
+| F1d-2 | Immagini presenti, `relates` e `concepts` vuoti | DONE come modificato dall'autore (non più «tutti in bozza») |
+| F1d-7 | «Il bottone dell'ascensore» online con la sua immagine | DONE: immagine dell'autore, data 7 dicembre, verifiche nella spec |
+| F1d-8 | Test visivi verdi in CI | DONE: su 86a1054 `test` e `visual` verdi (run 48116710447); riferimenti rigenerati in CI (d4dc520); F4c-48 reso indipendente dai contenuti (reperto F1d-F9) |
+
+Date di pubblicazione: «P = NP» 1 dicembre, «Legami che non possono esistere» 2 dicembre, «Un giro completo» 3 dicembre (omaggio al figlio dell'autore), «Il bottone dell'ascensore» 7 dicembre. «Lo stesso fiume» e «Il test che deve poter fallire» mantengono la data e mostrano «aggiornato l'8 dicembre».
+
+Decisioni aperte rimaste dal bundle, da non risolvere senza l'autore:
+- «P = NP»: il blocco A di `docs/verifiche/p-uguale-np.md` va ricontrollato il giorno di pubblicazione; la citazione di Aaronson è a memoria; il testo dice «Scrivo il 4 dicembre» ma la data è il 1° (reperto F1d-F6): **l'autore conferma il 1° dicembre** (2026-12-08).
+- «Legami che non possono esistere»: i quattro esempi C# non sono mai stati compilati.
+- «Lo stesso fiume», «Il bottone dell'ascensore», «Il test che deve poter fallire»: gli esempi C# non sono stati eseguiti.
+- «Un giro completo»: condizioni della filigrana Lumina e didascalie delle immagini generate con AI.
+
 **F4c · Revamp UI/UX, direzione C «Tassellazione viva» — `DONE` (2026-12-07, tutte le righe con evidenza CI).** Spec: `docs/spec/F4c-ui-revamp.md`, 24 criteri approvati dall'autore il 2026-12-06. Sotto-fasi:
 - F4c-a, fondamenta: font, comando Movimento, comando Audio, token 3D, screenshot di riferimento in CI;
 - F4c-b, home;
@@ -376,6 +393,7 @@ Niente blocchi del copia-incolla lato client (rompono l'accessibilità e si aggi
 - **2026-12-07** — Fase audio (FA). L'autore voleva musica nello stile di 65daysofstatic, *Wild Light*, possibilmente in streaming da YouTube. Scartato: le regole delle API di YouTube vietano di separare l'audio dal video e chiedono un player visibile di almeno 200×200 px (fonti trovate con una ricerca; il testo esatto non è stato letto perché developers.google.com non era raggiungibile). Scelta dell'autore: musica Creative Commons servita dal sito. Dopo l'ascolto: Remote, *Sub Rosa*; Björn & Gorden, *Electrr*; Dream Youth, *Thus restoring it*. Licenze lette traccia per traccia su Free Music Archive; testo delle licenze letto su creativecommons.org (la conversione di formato è permessa anche dalle 3.0). Scelte dell'autore: album uno dopo l'altro, remix tenuto, volume uniformato in riproduzione a −16 LUFS (solo abbassando), file nel repository, crediti nel colophon, «riprendi» sulla stessa traccia. Criteri FA-1…11 approvati.
 - **2026-12-07** — FA, intestazione: l'icona dei crediti allargava i comandi di circa 40 px e fra 780 e 820 px il nome del sito andava su due righe. Decisione dell'autore: il menu «Opzioni» compare sotto 53 rem invece che sotto 47,5 rem. Misurato ogni 20 px da 320 a 1600 px su home e articolo: altezza 76–77 px, nessuno sbordamento. Il testo di F4c-22 e F4c-33 nella spec F4c è aggiornato, con la data del cambio.
 - **2026-12-08** — FA, intestazione: con 53 rem, sul runner della CI il nome del sito andava ancora su due righe a 880 px (altezza 98 px; job 147034505983). In locale non succedeva, perché i font sono resi diversamente; misurando, il nome (226 px) non ha spazio sufficiente fino a circa 940 px. Decisione dell'autore: il menu «Opzioni» compare sotto 60 rem. Spec F4c e FA aggiornate con la data.
+- **2026-12-08** — F1d: importati i sei articoli del bundle. Pubblicati «P = NP», «Legami che non possono esistere» e «Un giro completo», con date tra l'ultimo articolo uscito (30 novembre) e oggi; «Un giro completo» ha il 3 dicembre per scelta dell'autore. Testo aggiornato su «Lo stesso fiume» e «Il test che deve poter fallire». Le immagini del bundle non avevano dimensioni né `<figure>`: ora le hanno. I tag sono stati riscritti nella forma leggibile del sito. Due cose per l'autore: «Un giro completo», il più recente, non è legato a nessun altro articolo, e questo fa fallire F4c-44; «P = NP» dice di essere stato scritto il 4 dicembre ma è datato 1° dicembre.
 
 ---
 
