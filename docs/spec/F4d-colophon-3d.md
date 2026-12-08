@@ -1,6 +1,6 @@
 # Phase spec: F4d · Colophon 3D («spaccato a strati»)
 
-Status: NOT STARTED (criteria proposed, awaiting the author's approval of the sketch and of S1)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-08
+Status: IN PROGRESS (S1–S3 decided and criteria approved by the author, 2026-12-08)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-08
 
 ## Objective (one sentence)
 Give `/colophon/` a no-scroll 3D view, the site drawn as an exploded isometric stack of layers (one per section), as the primary reading mode from 47.5rem up, with the paged reader for long panels, while the current scrolling page stays as the fallback.
@@ -27,6 +27,13 @@ Give `/colophon/` a no-scroll 3D view, the site drawn as an exploded isometric s
 | S2 | Sketch | Static sketch at 1280 px, Neon viola (sent in the session, not committed): layer 5 pulled out of the stack, its section in a paged panel on the right, labels on the left with leader lines |
 | S3 | Wording of the two toggle states | «Leggi come testo» / «Vista a strati» |
 
+## Decisions taken (2026-12-08)
+Author's answers, verbatim: «S1: ok cosi · S2 accetto la bozza ma da modificare se possibile: la slice alla selezione deve muoversi e diventare il pannello di lettura lasciando lo spazio vuoto, debolmente evidenziato, con un legame luminoso che unisce il bordo del pannello col centro dello spazio vuoto. Senza selezione tutto lo spazio è dedicato alla scena 3D · S3: ok · Criteri F4d-1…14 approvati».
+- S1: the proposed order (source → reader).
+- S2: the sketch, amended as above; the amendment is criterion F4d-15. The sketch's fixed right-hand panel is gone: the panel exists only while a layer is selected.
+- S3: «Leggi come testo» / «Vista a strati».
+- Agent's implementation choices, to be reviewed with F4d-14 (not author decisions): the panel closes with Escape, by choosing the selected layer again, or by clicking its empty slot; page buttons reuse the reader's labels «Pagina precedente» / «Pagina successiva»; the 3D view also needs a viewport at least 32em high (below that, the scrolling page), because seven labelled layers plus a paged panel do not fit a shorter screen without scrolling.
+
 ## Scope
 In: the 3D view of `/colophon/` (stack, selection, panel, paging, toggle), its tests, visual references, budgets.
 Out (explicitly): any change to the colophon's text, versions or credits; other pages; the DOC section; new dependencies or WebGL; encoding any metric in layer size (all layers have the same size: there is no real quantity to show).
@@ -49,6 +56,7 @@ Out (explicitly): any change to the colophon's text, versions or credits; other 
 | F4d-12 | F4-C1 (versions = lockfile), FA-3 (credits) and the existing colophon tests stay green | `npm test`, `check-dist`, Playwright on CI | NOT-VERIFIED | |
 | F4d-13 | Visual references of the 3D view, 3 themes × 1280 px (layer 1 and Musica selected), generated on the runner | `npm run test:visual` on CI | NOT-VERIFIED | |
 | F4d-14 | The author approves the result in the 3 themes; approval recorded as a dated finding with the author's words | finding in this spec | NOT-VERIFIED | |
+| F4d-15 | S2 as amended by the author: with no layer selected the 3D scene takes the whole stage and no panel is shown; on selection the layer moves and becomes the reading panel, its slot in the stack stays empty and faintly highlighted, and a luminous link joins the panel's edge to the slot's centre; closing the panel brings the layer back | Playwright: no selection → no panel, stack centred in the stage; selection → panel visible, slot marked empty, link endpoints = panel edge and slot centre (±2 px); close → panel gone, layer back | NOT-VERIFIED | |
 
 ## Constraints
 - Language: agent-facing files in English; human-facing text in Italian.
@@ -61,3 +69,5 @@ All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.m
 
 ## Findings log (append-only, dated, never revisionist)
 - 2026-12-08: Spec opened from the author's request and choices D1–D4. Criteria F4d-1…14 proposed; S1–S3 and the sketch await the author. No code before approval.
+- 2026-12-08: Author approved S1, S3 and criteria F4d-1…14; S2 approved with an amendment (the selected layer becomes the panel, its slot stays faintly lit, a luminous link joins them; no panel without a selection), recorded as F4d-15. Implementation starts.
+- 2026-12-08: First implementation. `src/scripts/colophon3d.ts` (own SVG isometric stack, no engine3d: seven slabs need no camera or floor), `src/pages/[colophon].astro` (sections wrapped in `[data-csec]` with their S1 layer number, the layered view's markup and styles, a pre-paint class so the text never flashes, with a 4 s fallback to the text if the script does not start), `tests/visual/colophon3d.spec.ts` (one test group per criterion). The panel holds copies of the section with ids and test hooks removed. Local measurements (not yet CI evidence): `npm test` 74/74; `check-contrast` green with the new F4d pairs (the panel border was first `face1`, 1.34:1 on Ambra, so it became `hi`, 5.41:1); `check-dist` green; colophon JS 9.14 KB gzip (module 6.73 KB incl. the shared curl, inline 2.63 KB) of 40 KB; no dependency added; Lighthouse 12.8.2 accessibility 100 desktop (layered view), 100 mobile (text view) and 100 desktop on `/colophon/#musica` (panel open). Playwright: all F4d behaviour tests pass locally; the F4d-13 references do not exist yet and are generated on the runner. The text view at 390 px renders exactly as before (same pixel difference from the CI reference as the unchanged base, i.e. local font rendering); at 1280 px the text view now shows the «Vista a strati» button, so those references change by design. `tests/visual/esplora.spec.ts` F4c-46 now lists the colophon as a third user of the shared curl.

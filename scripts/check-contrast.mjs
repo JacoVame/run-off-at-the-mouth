@@ -36,6 +36,13 @@ for (const [id, t] of Object.entries(THEMES)) {
   row(id, 'secondario su superficie', t.muted, t.surface, 4.5);
   row(id, 'evidenziazione su superfic.', t.hi, t.surface, 4.5);
   row(id, 'struttura su superficie', t.struct, t.surface, 3);
+  // F4d-10, colophon layers: labels on the background, panel text on the surface, slab edges (struct) and the empty
+  // slot's edge, the link and the panel's border (all hi) against the background.
+  row(id, 'F4d etichetta strato', t.fg, t.bg, 4.5);
+  row(id, 'F4d etichetta scelta', t.hi, t.bg, 4.5);
+  row(id, 'F4d testo pannello', t.fg, t.surface, 4.5);
+  row(id, 'F4d bordo strato', t.struct, t.bg, 3);
+  row(id, 'F4d bordo posto e pannello', t.hi, t.bg, 3);
 }
 console.log(failed ? `\n${failed} coppie sotto soglia.` : '\nTutte le coppie rispettano la soglia.');
 process.exit(failed ? 1 : 0);
