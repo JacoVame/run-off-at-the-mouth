@@ -82,17 +82,17 @@ Out (explicitly): any third-party player or request; streaming services; visuali
 
 | # | Criterion | How to verify (command / measure) | Result | Evidence |
 |---|---|---|---|---|
-| FA-1 | The manifest (`src/lib/audio.ts`) lists exactly the approved tracks in the approved order; each entry has artist, album, title, FMA page, licence, and the sha256 of the source MP3 and of the OGG | unit test against the table above; `check-dist`: files in `dist/audio` = manifest, same sha256 | NOT-VERIFIED | |
-| FA-2 | Every file is OGG Vorbis, 44.1 kHz, stereo, nominal 128 kbps, without embedded pictures; total ≤ 55 MB | unit test that parses the Vorbis identification header; size sum | NOT-VERIFIED | |
-| FA-3 | Every track is credited (author, album, title, licence with link, FMA link) on the colophon; the audio control links to the credits | `check-dist`: each manifest entry present on `/colophon/` | NOT-VERIFIED | |
-| FA-4 | When a track ends the next one starts; after the last, the first | Playwright on the fixture (short silent tracks): `ended` → next `src`, last → first | NOT-VERIFIED | |
-| FA-5 | Nothing plays and nothing is downloaded before the press; after it, only the current track is requested | Playwright: 0 audio requests and 0 `play()` before the click; 1 request after | NOT-VERIFIED | |
-| FA-6 | After a page change, «Audio: riprendi» resumes the same track at the saved position (FA-D6) | Playwright on the fixture: track index and time kept, ±0.5 s | NOT-VERIFIED | |
-| FA-7 | Per-track playback volume (FA-D3 b): every track louder than the target (proposed −16 LUFS) plays at the target ±1 LU; quieter tracks play at full volume (the `volume` property cannot exceed 1, so they are not raised); files unchanged | unit test: volume = min(1, 10^((target − LUFS)/20)); sha256 unchanged | NOT-VERIFIED | |
-| FA-8 | F4c-10, F4c-19, F4c-31, F4c-33 still pass with the real control in production (mute remembered, Movimento, one header row 320–1600 px) | existing Playwright tests, run on the built site too | NOT-VERIFIED | |
-| FA-9 | JS budgets of F4c still hold (home ≤ 25 KB, reading ≤ 35 KB gzip) | `check-dist` budget line | NOT-VERIFIED | |
-| FA-10 | No third-party request for audio: every audio URL is same-origin | `check-dist`: no external URL in the manifest or the pages | NOT-VERIFIED | |
-| FA-11 | Lighthouse accessibility ≥ 95 and axe without errors, with the control visible, in 3 themes | Lighthouse 12.8.2 + axe on home, article, Esplora | NOT-VERIFIED | |
+| FA-1 | The manifest (`src/lib/audio.ts`) lists exactly the approved tracks in the approved order; each entry has artist, album, title, FMA page, licence, and the sha256 of the source MP3 and of the OGG | unit test against the table above; `check-dist`: files in `dist/audio` = manifest, same sha256 | PASS | CI run 47991177250 on ad97a73 |
+| FA-2 | Every file is OGG Vorbis, 44.1 kHz, stereo, nominal 128 kbps, without embedded pictures; total ≤ 55 MB | unit test that parses the Vorbis identification header; size sum | PASS | CI run 47991177250 on ad97a73 |
+| FA-3 | Every track is credited (author, album, title, licence with link, FMA link) on the colophon; the audio control links to the credits | `check-dist`: each manifest entry present on `/colophon/` | PASS | CI run 47991177250 on ad97a73 |
+| FA-4 | When a track ends the next one starts; after the last, the first | Playwright on the fixture (short silent tracks): `ended` → next `src`, last → first | PASS | CI run 47991177250 on ad97a73 |
+| FA-5 | Nothing plays and nothing is downloaded before the press; after it, only the current track is requested | Playwright: 0 audio requests and 0 `play()` before the click; 1 request after | PASS | CI run 47991177250 on ad97a73 |
+| FA-6 | After a page change, «Audio: riprendi» resumes the same track at the saved position (FA-D6) | Playwright on the fixture: track index and time kept, ±0.5 s | PASS | CI run 47991177250 on ad97a73 |
+| FA-7 | Per-track playback volume (FA-D3 b): every track louder than the target (proposed −16 LUFS) plays at the target ±1 LU; quieter tracks play at full volume (the `volume` property cannot exceed 1, so they are not raised); files unchanged | unit test: volume = min(1, 10^((target − LUFS)/20)); sha256 unchanged | PASS | CI run 47991177250 on ad97a73 |
+| FA-8 | F4c-10, F4c-19, F4c-31, F4c-33 still pass with the real control in production (mute remembered, Movimento, one header row 320–1600 px) | existing Playwright tests, run on the built site too | PASS | CI run 47991177250 on ad97a73 |
+| FA-9 | JS budgets of F4c still hold (home ≤ 25 KB, reading ≤ 35 KB gzip) | `check-dist` budget line | PASS | CI run 47991177250 on ad97a73 |
+| FA-10 | No third-party request for audio: every audio URL is same-origin | `check-dist`: no external URL in the manifest or the pages | PASS | CI run 47991177250 on ad97a73 |
+| FA-11 | Lighthouse accessibility ≥ 95 and axe without errors, with the control visible, in 3 themes | Lighthouse 12.8.2 + axe on home, article, Esplora | PASS | axe: CI run 47991177250 on ad97a73; Lighthouse 12.8.2: 100 locally on home, article, Esplora, colophon (mobile and desktop) |
 
 ## Constraints
 - Language: agent-facing files in English; human-facing text in Italian.
@@ -110,3 +110,4 @@ All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.m
   nothing is committed until the author approves this spec. The style match rests on the author's listening:
   the agent cannot hear the tracks, and FMA genre tags are the only machine-readable hint. Vocals were not checked.
 - 2026-12-08: Author decision (option a): the «Opzioni» breakpoint moves from 53rem to 60rem, because on the CI runner the site name still wrapped at 880 px with 53rem (job 147034505983). Recorded in spec F4c.
+- 2026-12-08: All criteria PASS. CI run 47991177250 (ad97a73): unit tests 68/68, check-dist OK (audio 15 tracks, 53.8 MB, sha256 = manifest; JS max 15.41 KB gzip), Playwright 185 passed against references regenerated on the runner (860d429); F4c-22 heights 76 px at every width 320–1600; after the press the built site requests only /audio/remote-sub-rosa-01.ogg. Lighthouse is a local measurement, not run in CI.

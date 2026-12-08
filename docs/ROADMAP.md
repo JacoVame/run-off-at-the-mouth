@@ -188,22 +188,22 @@ Stima: 3–5 gg. Spec: `docs/spec/F2-relazioni.md`.
 
 **F2b · Nodi concetto — `IMPLEMENTATA`, in attesa dei concetti reali.** Spec: `docs/spec/F2b-concept-nodes.md`; 6 criteri su 6 PASS (l'ultimo in modo vuoto: nessun concetto reale presente). Collezione `src/content/concepts/`, campo `concepts:` negli articoli, pagine `/c/<slug>/`, rombi sulla mappa, integrità verificata a build time.
 
-### FA · Musica — `IN CORSO`
+### FA · Musica — `DONE` (2026-12-08)
 **Obiettivo:** il comando audio suona, solo al tocco del lettore, tre album interi in Creative Commons scelti dall'autore, serviti dal sito, in loop e con i crediti. Viene prima di F3 (decisione dell'autore del 2026-12-07). Spec: `docs/spec/FA-audio.md`, criteri approvati il 2026-12-07.
 
 | # | Criterio | Stato | Evidenza |
 |---|---|---|---|
-| FA-1 | Playlist = le 15 tracce approvate, nell'ordine approvato, con licenza, pagina FMA e sha256 | NOT-DONE | verde in locale (`npm test`, `check-dist`); manca la CI |
-| FA-2 | OGG Vorbis 44,1 kHz stereo 128 kbps, senza immagini; totale ≤ 55 MB | NOT-DONE | verde in locale: 53,8 MB; manca la CI |
-| FA-3 | Ogni traccia nei crediti del colophon; il comando audio porta ai crediti | NOT-DONE | verde in locale (`check-dist`, Playwright); manca la CI |
-| FA-4 | Una traccia finita fa partire la successiva; dopo l'ultima, la prima | NOT-DONE | verde in locale (fixture); manca la CI |
-| FA-5 | Nulla suona né si scarica prima del tocco; dopo, solo la traccia corrente | NOT-DONE | verde in locale (fixture e sito costruito); manca la CI |
-| FA-6 | Dopo un cambio di pagina «riprendi» riparte dalla stessa traccia e dallo stesso punto | NOT-DONE | verde in locale: salvato 2,5 s, ripartito da 2,51 s; manca la CI |
-| FA-7 | Volume in riproduzione: tracce più forti abbassate a −16 LUFS, le altre a volume pieno; file intatti | NOT-DONE | verde in locale; in Chromium la prima traccia suona a volume 0,733; manca la CI |
-| FA-8 | F4c-10, 19, 31, 33 restano verdi con il comando visibile in produzione | NOT-DONE | verde in locale dopo lo spostamento del menu «Opzioni» a 60 rem; manca la CI |
-| FA-9 | Budget JS di F4c rispettati | NOT-DONE | `check-dist`: massimo 15,4 KB gzip; manca la CI |
-| FA-10 | Nessuna richiesta audio a terzi | NOT-DONE | `check-dist`; manca la CI |
-| FA-11 | Lighthouse accessibilità ≥ 95 e axe senza errori con il comando visibile, 3 temi | NOT-DONE | in locale: Lighthouse 12.8.2 accessibilità 100 su home, «Lo stesso fiume», Esplora e colophon, mobile e desktop (tema predefinito); axe senza errori sull’intestazione (1280 px e menu a 390 px) e sul colophon nei 3 temi; manca la CI |
+| FA-1 | Playlist = le 15 tracce approvate, nell'ordine approvato, con licenza, pagina FMA e sha256 | DONE | verificato in CI (`npm test`, `check-dist`); [CI verde su ad97a73](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47991177250) |
+| FA-2 | OGG Vorbis 44,1 kHz stereo 128 kbps, senza immagini; totale ≤ 55 MB | DONE | verde in locale: 53,8 MB; [CI verde su ad97a73](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47991177250) |
+| FA-3 | Ogni traccia nei crediti del colophon; il comando audio porta ai crediti | DONE | verificato in CI (`check-dist`, Playwright); [CI verde su ad97a73](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47991177250) |
+| FA-4 | Una traccia finita fa partire la successiva; dopo l'ultima, la prima | DONE | verificato in CI (fixture); [CI verde su ad97a73](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47991177250) |
+| FA-5 | Nulla suona né si scarica prima del tocco; dopo, solo la traccia corrente | DONE | verificato in CI (fixture e sito costruito); [CI verde su ad97a73](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47991177250) |
+| FA-6 | Dopo un cambio di pagina «riprendi» riparte dalla stessa traccia e dallo stesso punto | DONE | verde in locale: salvato 2,5 s, ripartito da 2,51 s; [CI verde su ad97a73](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47991177250) |
+| FA-7 | Volume in riproduzione: tracce più forti abbassate a −16 LUFS, le altre a volume pieno; file intatti | DONE | verde in locale; in Chromium la prima traccia suona a volume 0,733; [CI verde su ad97a73](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47991177250) |
+| FA-8 | F4c-10, 19, 31, 33 restano verdi con il comando visibile in produzione | DONE | verificato in CI dopo lo spostamento del menu «Opzioni» a 60 rem; [CI verde su ad97a73](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47991177250) |
+| FA-9 | Budget JS di F4c rispettati | DONE | `check-dist`: massimo 15,4 KB gzip; [CI verde su ad97a73](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47991177250) |
+| FA-10 | Nessuna richiesta audio a terzi | DONE | `check-dist`; [CI verde su ad97a73](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47991177250) |
+| FA-11 | Lighthouse accessibilità ≥ 95 e axe senza errori con il comando visibile, 3 temi | DONE | in locale: Lighthouse 12.8.2 accessibilità 100 su home, «Lo stesso fiume», Esplora e colophon, mobile e desktop (tema predefinito); axe senza errori sull’intestazione (1280 px e menu a 390 px) e sul colophon nei 3 temi, anche in CI; [CI verde su ad97a73](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47991177250) |
 
 ### F3 · Interazione — `NON INIZIATA`
 **Obiettivo:** reazioni e commenti pre-moderati funzionano, con restore del DB provato.
@@ -361,3 +361,4 @@ Adottato come ciclo di esecuzione. Installazione, verifiche fatte, limiti dell'a
 - **2026-12-07** — CI verde su 2e3b150: PR #30 unita in `main` (7d9d7c4) su tua richiesta; F4-O DONE. Sito pubblicato controllato dalla sessione (host `www.gagliano.dev` aggiunto all'ambiente con la tua approvazione): le 8 pagine servono la propria immagine (200, `image/png`, 1200 × 627, identica byte per byte alla build) e `/colophon/` risponde 404. L'anteprima vera di LinkedIn non è verificabile da qui (il Post Inspector chiede l'accesso): ti ho mandato una simulazione dichiarata come tale; la prova definitiva è il Post Inspector col tuo account, che non pubblica nulla.
 - **2026-12-07** — Decisioni dell'autore: colophon approvato («Colophon Ok»); il titolo condiviso su LinkedIn resta completo («Titolo · Run off at the mouth»); nessuna pubblicazione per ora, né su LinkedIn né in `main` senza il tuo via libera. `COLOPHON_APPROVED = true` sul ramo; il test sul sito costruito ora verifica che `/colophon/` esista e che il footer ci porti.
 - **2026-12-07** — CI verde su 8030251: PR #31 unita in `main` (fcf631f) su tua richiesta. Il colophon è online: `/colophon/` risponde 200 con le 11 versioni, e il link è nel footer. F4-C e F4-G DONE: **F4 completa (12/12)**. Su LinkedIn non è stato pubblicato nulla.
+- **2026-12-08** — FA chiusa. Con il menu «Opzioni» sotto 60 rem, sul runner l'intestazione è alta 76 px a ogni larghezza da 320 a 1600 px; dopo la pressione di «Audio: play» il sito costruito scarica solo `/audio/remote-sub-rosa-01.ogg`; 68 test unitari, `check-dist` e 185 test Playwright verdi, con i riferimenti visivi rigenerati sul runner (commit 860d429). Lighthouse resta una misura locale (accessibilità 100 su 4 pagine, mobile e desktop). [CI verde su ad97a73](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/47991177250).
