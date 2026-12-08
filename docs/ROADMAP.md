@@ -78,7 +78,7 @@ Stima: 4–6 gg (di cui buona parte già fatta).
 Date di pubblicazione: «P = NP» 1 dicembre, «Legami che non possono esistere» 2 dicembre, «Un giro completo» 3 dicembre (omaggio al figlio dell'autore), «Il bottone dell'ascensore» 7 dicembre. «Lo stesso fiume» e «Il test che deve poter fallire» mantengono la data e mostrano «aggiornato l'8 dicembre».
 
 Decisioni aperte rimaste dal bundle, da non risolvere senza l'autore:
-- «P = NP»: il blocco A di `docs/verifiche/p-uguale-np.md` va ricontrollato il giorno di pubblicazione; la citazione di Aaronson è a memoria; il testo dice «Scrivo il 4 dicembre» ma la data è il 1° (reperto F1d-F6).
+- «P = NP»: il blocco A di `docs/verifiche/p-uguale-np.md` va ricontrollato il giorno di pubblicazione; la citazione di Aaronson è a memoria; il testo dice «Scrivo il 4 dicembre» ma la data è il 1° (reperto F1d-F6): **l'autore conferma il 1° dicembre** (2026-12-08).
 - «Legami che non possono esistere»: i quattro esempi C# non sono mai stati compilati.
 - «Lo stesso fiume», «Il bottone dell'ascensore», «Il test che deve poter fallire»: gli esempi C# non sono stati eseguiti.
 - «Un giro completo»: condizioni della filigrana Lumina e didascalie delle immagini generate con AI.
