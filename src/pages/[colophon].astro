@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import Base from '../layouts/Base.astro';
 import { CHECKS, FONTS, STACK, colophonVisible, lockedVersion } from '../lib/colophon';
 import { LICENSE } from '../lib/license';
+import { PLAYLIST, licenseName, licenseUrl } from '../lib/audio';
 
 export function getStaticPaths() {
   return colophonVisible(import.meta.env.DEV, process.env.COLOPHON_PREVIEW) ? [{ params: { colophon: 'colophon' } }] : [];
@@ -14,6 +15,11 @@ export function getStaticPaths() {
 const lock = JSON.parse(readFileSync('package-lock.json', 'utf8'));
 const licence = (pkg: string): string => JSON.parse(readFileSync(`node_modules/${pkg}/package.json`, 'utf8')).license;
 const row = (pkg: string) => ({ version: lockedVersion(lock, pkg), licence: licence(pkg) });
+// FA-3: one list per album, in playlist order (FA-D1 a). Always the real playlist, also under the audio test fixture.
+const albums = [...new Set(PLAYLIST.map((t) => `${t.artist}\u0000${t.album}`))].map((k) => {
+  const [artist, album] = k.split('\u0000');
+  return { artist, album, tracks: PLAYLIST.filter((t) => t.artist === artist && t.album === album) };
+});
 ---
 
 <Base title="Colophon" description="Come è costruito questo sito: strumenti, caratteri, controlli, e quello che non c'è.">
@@ -49,6 +55,19 @@ const row = (pkg: string) => ({ version: lockedVersion(lock, pkg), licence: lice
     <h2>Cosa non c'è</h2>
     <p>Niente tracciamento, niente cookie, niente statistiche, nessuna richiesta a servizi di terzi mentre leggi. Restano nel tuo browser, e solo lì, le scelte che fai: il tema, il movimento ridotto, l'audio e la posizione delle leve in Esplora.</p>
 
+    <h2 id="musica">Musica</h2>
+    <p>Il pulsante «Audio» suona, solo quando lo premi, tre album interi uno dopo l'altro, e poi ricomincia. Sono pubblicati su Free Music Archive con licenze Creative Commons. I file sono stati soltanto convertiti in formato OGG, per essere serviti da questo sito; il volume delle tracce più forti viene abbassato mentre le ascolti, senza toccare i file.</p>
+    {albums.map((a) => (
+      <>
+        <h3>{a.artist}, <cite>{a.album}</cite></h3>
+        <ol class="tracks">
+          {a.tracks.map((t) => (
+            <li data-track={t.src}>«{t.title}», licenza <a rel="license" href={licenseUrl(t.license)}>{licenseName(t.license)}</a>, <a href={t.page}>scheda su Free Music Archive</a></li>
+          ))}
+        </ol>
+      </>
+    ))}
+
     <h2>Licenza dei testi</h2>
     <p>I testi sono sotto <a rel="license" href={LICENSE.url}>{LICENSE.short}</a> ({LICENSE.nameIt}). Il feed contiene solo i riassunti, e <code>robots.txt</code> chiede ai crawler che raccolgono testi per addestrare intelligenze artificiali di non entrare.</p>
   </div>
@@ -58,5 +77,6 @@ const row = (pkg: string) => ({ version: lockedVersion(lock, pkg), licence: lice
   .colophon ul { padding-left: 1.2rem; }
   .colophon li { margin: 0.35rem 0; }
   .colophon .lic { color: var(--muted); }
+  .colophon h3 { font-size: 1rem; margin: 1.2rem 0 0.4rem; }
   .colophon code { overflow-wrap: anywhere; } /* long package names at 320 px */
 </style>
