@@ -1,7 +1,8 @@
 // Leggi sphere (spec F4c, second revision, F4c-54; sheet D chosen by the author on 2026-12-07): one cube per article
 // inside a faint wireframe sphere with a weak frosted-glass look, drawn by the shared engine (no floor). Choosing a
-// cube wraps it in a faint translucent sphere and pans the scene to bring it into the free part of the stage (pan
-// only, the zoom stays); a 2D card opens over part of the scene. The server's list stays in the DOM: it is the page
+// cube wraps it in a faint translucent sphere, turns the sphere (rotation and tilt) to bring the cube towards the
+// reader and keeps the whole sphere in the middle of the free part of the stage (F4e-5); a 2D card opens over part of
+// the scene. The server's list stays in the DOM: it is the page
 // without JS and the «Elenco» view. Gestures, view pad and keys come from gestures3d.ts (this page fits the viewport,
 // so one finger and the wheel belong to the scene, as on Esplora).
 import { ballPoints } from '../lib/sphere';
@@ -124,17 +125,19 @@ function init(app: HTMLElement) {
   });
   stage.dataset.cubes = String(cubes.length);
 
-  // ---- Pan tween (selection): the page owns the pan; with Movimento off it jumps.
+  // ---- View tween (selection): the page owns pan, rotation, tilt and zoom here; with Movimento off it jumps.
   let panAnim = 0;
-  function panTo(x: number, y: number) {
+  type ViewTo = Partial<Pick<ViewState, 'rot' | 'tiltOff' | 'zoom' | 'panX' | 'panY'>>;
+  function viewTo(to: ViewTo) {
     cancelAnimationFrame(panAnim);
-    const x0 = v.panX, y0 = v.panY, t0 = performance.now();
-    const done = () => { v.panX = x; v.panY = y; follow(); };
-    if (!moving()) return done();
+    const from = { rot: v.rot, tiltOff: v.tiltOff, zoom: v.zoom, panX: v.panX, panY: v.panY }, t0 = performance.now();
+    const goal = { ...from, ...to };
+    const at = (k: number) => { for (const key of Object.keys(goal) as (keyof typeof goal)[]) v[key] = from[key] + (goal[key] - from[key]) * k; follow(); };
+    if (!moving()) return at(1);
     const ease = (t: number) => 1 - Math.pow(1 - t, 3);
     const tick = (now: number) => {
-      const t = Math.min(1, (now - t0) / PAN_MS), k = ease(t);
-      v.panX = x0 + (x - x0) * k; v.panY = y0 + (y - y0) * k; follow();
+      const t = Math.min(1, (now - t0) / PAN_MS);
+      at(ease(t));
       if (t < 1) panAnim = requestAnimationFrame(tick);
     };
     panAnim = requestAnimationFrame(tick);
@@ -149,7 +152,7 @@ function init(app: HTMLElement) {
 
   // ---- Selection and card.
   type C = (typeof cubes)[number];
-  let selected: C | null = null, panBefore: [number, number] | null = null;
+  let selected: C | null = null, panBefore: [number, number, number] | null = null;
   const narrow = matchMedia('(max-width: 40rem)');
   const fill = (d: DOMStringMap) => {
     const q = (k: string) => card.querySelector<HTMLElement>(`[data-f="${k}"]`)!;
@@ -165,14 +168,21 @@ function init(app: HTMLElement) {
     for (const o of cubes) { o.b.setAttribute('aria-pressed', String(o === c)); o.g.classList.toggle('hot', o === c); }
     card.hidden = !c;
     stage.classList.toggle('carded', !!c);
-    if (!c) { if (panBefore) panTo(...panBefore); panBefore = null; return; }
+    if (!c) { if (panBefore) viewTo({ panX: panBefore[0], panY: panBefore[1], zoom: panBefore[2] }); panBefore = null; return; }
     fill(c.b.dataset);
-    if (!panBefore) panBefore = [v.panX, v.panY];
-    // Bring the cube to the middle of the part of the stage the card leaves free.
-    const { w, h } = fit(), cr = card.getBoundingClientRect(), sr = stage.getBoundingClientRect();
+    if (!panBefore) panBefore = [v.panX, v.panY, v.zoom];
+    // F4e-5 (author 2026-12-08): the sphere stays in the middle of the part of the stage the card leaves free and stays
+    // whole; rotation and tilt turn the chosen cube towards the reader (depth is largest where the view direction
+    // (sin az·sin t, cos az·sin t, cos t) points at the cube, so az = atan2(x, y) and t = acos(z / r), clamped).
+    const { w, h, k } = fit(), cr = card.getBoundingClientRect(), sr = stage.getBoundingClientRect();
     const free = narrow.matches ? { x: w / 2, y: (cr.top - sr.top) / 2 } : { x: (cr.left - sr.left) / 2, y: h / 2 };
-    const cx = Number(c.g.dataset.sx), cy = Number(c.g.dataset.sy);
-    panTo(v.panX + free.x - cx, v.panY + free.y - cy);
+    const at = c.at!, z = at.z + SIDE / 2, r = Math.hypot(at.x, at.y, z) || 1;
+    const az = (Math.atan2(at.x, at.y) * 180) / Math.PI, tilt = (Math.acos(Math.max(-1, Math.min(1, z / r))) * 180) / Math.PI;
+    let rot = az - AZ;
+    rot = v.rot + ((((rot - v.rot) % 360) + 540) % 360) - 180; // the shorter way round
+    const tiltOff = Math.min(TMAX, Math.max(TMIN, tilt)) - TILT;
+    const zoomFit = (0.46 * Math.min(2 * free.x, 2 * free.y)) / ((RW + SIDE) * k);
+    viewTo({ rot, tiltOff, zoom: Math.min(v.zoom, zoomFit), panX: free.x - w / 2, panY: free.y - h / 2 });
   }
   // ---- Search (F4-S, leggiSearch.ts): articles that do not match fade and leave the Tab order; a chosen one closes.
   document.addEventListener('l:filter', (ev) => {

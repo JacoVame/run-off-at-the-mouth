@@ -243,6 +243,30 @@ Stima: 3–5 gg. Spec: `docs/spec/F2-relazioni.md`.
 | F4d-14 | L'autore approva il risultato nei 3 temi, con reperto datato | DONE | approvazione dell'autore del 2026-12-08: «Ok, procedi con le modifiche e dopo fai la PR su mail.» |
 | F4d-15 | Senza selezione la scena 3D occupa tutto lo spazio; alla selezione lo strato si muove e diventa il pannello di lettura, il suo posto resta vuoto e debolmente evidenziato, un legame luminoso unisce il bordo del pannello al centro del posto vuoto | DONE | test `F4d-15`; linea spezzata dal centro del posto vuoto dopo la tua revisione; [CI](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48034233984) |
 
+### F4e · Correzioni dell'autore del 2026-12-08 — `IN CORSO`
+**Obiettivo:** applicare l'elenco di correzioni dell'autore del 2026-12-08 (home, Leggi, Esplora, colophon, intestazione, audio, movimento, date, legami e tag). Spec: `docs/spec/F4e-author-fixes-1208.md`, approvata il 2026-12-08 («Approvata»). Scelte dell'autore: «Il bottone dell'ascensore» con data 8 dic 2026; lettura a «flusso continuo»; legami e tag come «proposta da approvare»; temi con «solo i nomi mostrati».
+
+Decisioni precedenti superate (2026-12-08): il pulsante «muto» di FA (tolto: restano play/pausa, precedente, successivo come simboli); il pannello di movimento fisso (ora si trascina, chiuso o aperto, in tutte le scene 3D).
+
+| # | Criterio | Stato | Evidenza |
+|---|---|---|---|
+| F4e-1 | Date: P = NP 1 dic, Un giro completo 3 dic, Legami 7 dic, Il bottone 8 dic 2026 | NOT-DONE | in attesa della CI |
+| F4e-2 | Home: titolo su una riga a 1280 px e oltre | NOT-DONE | in attesa della CI |
+| F4e-3 | Lettura: flusso continuo, nessuna pagina sotto il 50% tranne l'ultima; l'indice porta alla pagina giusta | NOT-DONE | non soddisfatto alla lettera: restano pagine sotto il 50% prima di figure o blocchi di codice troppo alti per lo spazio rimasto (reperto F4e-F3); serve una scelta dell'autore |
+| F4e-4 | Lettura: menu delle sezioni in sincronia con la pagina | NOT-DONE | in attesa della CI (causa e correzione: reperto F4e-F2) |
+| F4e-5 | Leggi: al clic su un cubo cambiano rotazione e inclinazione, la sfera resta al centro e visibile | NOT-DONE | in attesa della CI (reperto F4e-F6) |
+| F4e-6 | Leggi ed Esplora: il pannello di movimento si trascina, chiuso e aperto | NOT-DONE | in attesa della CI (reperto F4e-F5) |
+| F4e-7 | Esplora: il pannello dei cursori si trascina, chiuso e aperto | NOT-DONE | in attesa della CI |
+| F4e-8 | Leggi, vista Elenco: sezioni a tutta larghezza | NOT-DONE | in attesa della CI |
+| F4e-9 | Esplora: legenda a sinistra come elenco | NOT-DONE | in attesa della CI |
+| F4e-10 | Colophon «leggi come testo» a tutta larghezza | NOT-DONE | in attesa della CI |
+| F4e-11 | Temi: Viola, Corallo, Ambra | NOT-DONE | in attesa della CI |
+| F4e-12 | Audio: niente muto; play/pausa, precedente, successivo come simboli | NOT-DONE | in attesa della CI |
+| F4e-13 | Movimento: simbolo con interruttore sì/no | NOT-DONE | in attesa della CI |
+| F4e-14 | Proposta di legami e tag per tutti gli articoli, ognuno con la frase che lo giustifica | NOT-DONE | da preparare: `docs/proposte/F4e-legami-tag.md` |
+| F4e-15 | Dopo l'approvazione: legami e tag applicati, misure della mappa rifatte | NOT-DONE | dopo F4e-14 |
+| F4e-16 | Controlli verdi in CI, 3 temi, 1280 e 390 px, niente sbordamenti | NOT-DONE | in attesa della CI |
+
 ### DOC · Come è fatto — `NON INIZIATA`
 **Obiettivo:** una sezione pubblica del sito che spiega come funziona e perché, organizzata per domande, dalla mappa delle parti al flusso di pubblicazione degli articoli. Non ripete il colophon né il README. Viene prima di F3 (decisione dell'autore del 2026-12-08). Spec: `docs/spec/DOC-how-its-done.md`, decisioni e criteri approvati il 2026-12-08.
 

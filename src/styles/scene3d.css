@@ -27,4 +27,7 @@ html[data-motion="off"] .x-cube { transition: none; }
 .x3d-pad.closed { width: 3rem; height: 3rem; padding: 0; border-radius: 50%; box-shadow: 0 0.15rem 0.4rem rgba(0, 0, 0, 0.22); }
 .x3d-pad.closed .x3d-pad-grid { display: none; }
 .x3d-pad.closed .x3d-pad-toggle { display: grid; width: 100%; height: 100%; border-radius: 50%; }
+/* F4e-6: the pad is dragged by any press that moves (src/scripts/movable.ts), closed or open. */
+.x3d-pad { touch-action: none; }
+.x3d-pad.dragging, .x3d-pad.dragging * { cursor: grabbing; }
 @media (prefers-reduced-motion: reduce) { .x-cube { transition: none; } }

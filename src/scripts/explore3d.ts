@@ -3,6 +3,7 @@
 // into a stage: a curved relief mesh with the articles as cubes standing on its quads, curved links along the
 // floor, a camera that rotates (buttons only) and zooms (buttons, wheel), panels that turn with the reader's curl, and
 // a movable levers panel. Floor, cubes and camera come from the shared engine (engine3d.ts, F4c-47).
+import { dragHandle } from './movable';
 import { dijkstra, pathTo, spreadActivation, type Adj } from '../lib/graph/algo';
 import { CELL, SPAN, linkCurve, relief, snapToLattice, displayActivation, type Camera } from '../lib/graph/stage';
 import { createEngine, ISO } from './engine3d';
@@ -323,6 +324,10 @@ function init(app: HTMLElement, data: Data) {
     fold.setAttribute('aria-expanded', String(open));
     fold.setAttribute('aria-label', open ? "Chiudi i cursori della propagazione dell'attenzione" : "Propagazione dell'attenzione: apri i cursori");
   }
+  // F4e-7 (author 2026-12-08): the panel is dragged also when closed (and by its fold button when open): a press on the
+  // fold button that moves is a drag; one that does not still opens or closes it.
+  const foldBtn = $<HTMLButtonElement>('[data-act="levers"]');
+  dragHandle(foldBtn, levers, stage, (x, y) => { moved = true; placeLevers(x, y); }, (d) => { if (d) { savedL = null; saveLevers(); } });
   // Size changes (fonts, folding, resize): the home (or remembered) position is re-applied; a moved panel stays in the stage.
   new ResizeObserver(() => { if (moved) placeLevers(lx, ly); else placeHome(); }).observe(levers);
   // Below 980 px the sheet covers at most the lower half of the stage, never less than 12rem (author 2026-12-07). Its

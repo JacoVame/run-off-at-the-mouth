@@ -295,12 +295,23 @@ const hasCode = /^```/m.test(post.body ?? '');
       // What still does not fit (text-only figures) scrolls inside, by the CSS max-height.
       function fit(ph) {
         flow.querySelectorAll('figure').forEach(function (f) {
+          // F4e-3: with the continuous flow a heading right before a figure must share its page, or it is left alone
+          // at the bottom of the previous one: the figure then fits in the page minus the heading.
+          var prev = f.previousElementSibling, room = ph;
+          f.style.maxHeight = '';
+          if (ph && prev && /^H[23]$/.test(prev.tagName)) {
+            var cs = getComputedStyle(prev), fs = getComputedStyle(f), px = function (v) { return parseFloat(v || '0') || 0; };
+            var gap = Math.max(px(cs.marginBottom), px(fs.marginTop));
+            var frame = fs.boxSizing === 'border-box' ? 0 : px(fs.paddingTop) + px(fs.paddingBottom) + px(fs.borderTopWidth) + px(fs.borderBottomWidth);
+            room = Math.floor(ph - prev.getBoundingClientRect().height - gap - 6);
+            f.style.maxHeight = (room - frame) + 'px'; // what cannot shrink (a timeline, a table) scrolls inside, as at page height
+          }
           var svgs = Array.prototype.slice.call(f.querySelectorAll('svg'));
           svgs.forEach(function (s) { s.style.maxHeight = ''; });
           // Below 60% of their natural height plots become unreadable: then the figure scrolls inside instead.
           var nat = svgs.map(function (s) { return s.getBoundingClientRect().height; });
           for (var i = 0; ph && svgs.length && i < 4; i++) {
-            var over = f.scrollHeight - ph;
+            var over = f.scrollHeight - room;
             if (over <= 0) break;
             var rs = svgs.map(function (s) { return s.getBoundingClientRect(); });
             var left = Math.min.apply(null, rs.map(function (r) { return r.left; }));

@@ -44,7 +44,11 @@ const statsLine = [
   ...(stats.orphans.length > 0 ? [`isolati: ${stats.orphans.map((o) => byId.get(o)!.title).join(', ')}`] : []),
 ].join(' · ');
 const json = JSON.stringify({ nodes, edges, spread: SPREAD_DEFAULTS, view: { w: view.w, h: view.h, pad: VIEW.pad }, meaningful: M }).replace(/</g, '\\u003c');
-const legend = (M ? 'altezza = PageRank · colore = gruppo · bordo che vibra = ponte' : `${plural(stats.posts, 'articolo', 'articoli')} · le misure compaiono da ${MIN_NODES_FOR_METRICS} nodi`) + ' · linea accesa = legame scritto da me, tenue = tag in comune';
+// F4e-9 (author 2026-12-08): the legend is a list on the left of the scene.
+const legend = [
+  ...(M ? ['altezza = PageRank', 'colore = gruppo', 'bordo che vibra = ponte'] : [plural(stats.posts, 'articolo', 'articoli'), `le misure compaiono da ${MIN_NODES_FOR_METRICS} nodi`]),
+  'linea accesa = legame scritto da me', 'linea tenue = tag in comune',
+];
 ---
 
 <Base title="Esplora" description="La mappa delle idee: come gli articoli si richiamano, quali reggono gli altri, da dove conviene partire.">
@@ -313,7 +317,7 @@ const legend = (M ? 'altezza = PageRank · colore = gruppo · bordo che vibra = 
               <p class="x3d-lsrc" aria-live="polite">Parte da: <span data-lsrc></span></p>
             </div>
           </div>
-          <p class="x3d-legend">{legend}</p>
+          <ul class="x3d-legend" aria-label="Legenda">{legend.map((l) => <li>{l}</li>)}</ul>
         </div>
       </section>
       <ul class="sr-only x3d-equiv" aria-label="Elenco equivalente della mappa">
@@ -433,6 +437,7 @@ const legend = (M ? 'altezza = PageRank · colore = gruppo · bordo che vibra = 
   .x3d-lhead span { flex: 1; line-height: 1.3; }
   .x3d-grip, .x3d-fold { all: unset; box-sizing: border-box; min-width: 2.75rem; min-height: 2.75rem; display: inline-grid; place-items: center; color: var(--fg); border-radius: 0.4rem; }
   .x3d-grip { cursor: grab; touch-action: none; font-size: 1.1rem; }
+  .x3d-fold { touch-action: none; } /* F4e-7: also a drag handle */
   .x3d-grip:active { cursor: grabbing; }
   .x3d-grip:focus-visible, .x3d-fold:focus-visible { outline: 2px solid var(--hi); }
   .x3d-lsrc { margin: 0; font: 0.72rem/1.4 var(--mono); color: var(--muted); }
@@ -452,7 +457,7 @@ const legend = (M ? 'altezza = PageRank · colore = gruppo · bordo che vibra = 
   .x3d-lbody label { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.1rem 0.5rem; font-size: 0.9rem; }
   .x3d-lbody output { font: 0.8rem var(--mono); }
   .x3d-lbody input { grid-column: 1 / -1; width: 100%; accent-color: var(--link); }
-  .x3d-legend { position: absolute; right: 0.5rem; bottom: 0.5rem; margin: 0; max-width: 46%; text-align: right; font: 0.72rem/1.5 var(--mono); color: var(--muted); pointer-events: none; }
+  .x3d-legend { position: absolute; left: 0.5rem; bottom: 0.5rem; margin: 0; padding: 0; list-style: none; max-width: 46%; text-align: left; font: 0.72rem/1.5 var(--mono); color: var(--muted); pointer-events: none; }
   .x3d-legend { transition: opacity 0.4s; }
   .x3d-legend.away { opacity: 0; }
   .x3d-panels { min-height: 0; display: flex; flex-direction: column; gap: 0.5rem; }
