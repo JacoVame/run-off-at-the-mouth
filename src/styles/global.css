@@ -67,6 +67,19 @@ a.brand { font-family: var(--display); }
 .audio-ctl { display: inline-flex; gap: 0.4rem; }
 .audio-credits { display: inline-flex; align-items: center; justify-content: center; padding: 0.3rem 0.55rem; text-decoration: none; }
 .audio-credits svg { width: 1rem; height: 1rem; }
+/* F4e-12/13 (author 2026-12-08): audio and motion as symbols. */
+.ctl-ico { display: inline-flex; align-items: center; justify-content: center; padding: 0.3rem 0.55rem; min-width: 2.2rem; }
+.ctl-ico svg { width: 1rem; height: 1rem; }
+[data-audio-play] .i-pause, [data-audio-play][aria-pressed="true"] .i-play { display: none; }
+[data-audio-play][aria-pressed="true"] .i-pause { display: block; }
+.motion-switch { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.3rem 0.5rem 0.3rem 0.6rem; }
+.motion-switch .ico { width: 1rem; height: 1rem; }
+.motion-switch .track { position: relative; width: 1.9rem; height: 1.05rem; border-radius: 999px; border: 1px solid currentColor; flex: none; }
+.motion-switch .knob { position: absolute; top: 50%; left: 0.14rem; width: 0.7rem; height: 0.7rem; margin-top: -0.35rem; border-radius: 50%; background: currentColor; transition: transform 0.15s ease; }
+.motion-switch[aria-checked="true"] { color: var(--fg); }
+.motion-switch[aria-checked="true"] .track { background: var(--link); border-color: var(--link); }
+.motion-switch[aria-checked="true"] .knob { transform: translateX(0.84rem); background: var(--bg); }
+:root[data-motion="off"] .motion-switch .knob { transition: none; }
 .opts-toggle .dots { display: none; width: 1.1rem; height: 1.1rem; }
 @media (max-width: 26rem) { .opts-toggle .lbl { display: none; } .opts-toggle .dots { display: block; } .opts-toggle { padding: 0.3rem 0.55rem; } }
 .js .opts-toggle.js-only { display: none; }
@@ -133,7 +146,9 @@ h2 { font-size: 1.35rem; margin-top: 2.2rem; }
 /* Home (F4c-b): title block, then the 3D scene beside it at >= 56rem and below it under (R1b) */
 .hero { display: grid; gap: 1rem; align-items: center; }
 .hero-text { min-width: 0; }
-@media (min-width: 56rem) { .hero { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 2rem; } }
+/* F4e-2 (author 2026-12-08): the site title stays on one line; the text column is at least as wide as the title. */
+.hero h1 { white-space: nowrap; font-size: min(clamp(2rem, 5vw, 3rem), 8.4vw); }
+@media (min-width: 56rem) { .hero { grid-template-columns: minmax(min-content, 0.9fr) minmax(0, 1.1fr); gap: 2rem; } }
 
 /* 3D scene: a lattice seen from the exact isometric angle (rotateX 54.7356deg, rotateZ 45deg). */
 @property --h { syntax: "<length>"; inherits: true; initial-value: 42px; }
@@ -370,7 +385,9 @@ ul.related, section.related ul { padding-left: 1.2rem; }
     box-shadow: inset 0.6rem 0 1rem -0.8rem rgba(0, 0, 0, 0.45); view-transition-name: reader-page; }
   .js .reader-flow { height: 100%; column-count: 1; column-gap: calc(var(--pad) * 2); column-fill: auto; orphans: 2; widows: 2; }
   .js .reader-flow .prose { font-size: 1.05rem; }
-  .js .reader-flow .prose h2 { break-before: column; margin-top: 0; }
+  /* F4e-3 (author 2026-12-08): continuous flow, a section no longer forces a new page; a heading never ends a page. */
+  .js .reader-flow .prose h2 { margin-top: 1.6em; }
+  .js .reader-flow .prose > :first-child { margin-top: 0; }
   .js .reader-flow :is(h2, h3) { break-after: avoid; }
   .js .reader-end { break-before: column; }
   .js .reader-end > :first-child { margin-top: 0; }
@@ -445,3 +462,35 @@ ul.related, section.related ul { padding-left: 1.2rem; }
 .doc-index li { margin: 0.4rem 0; }
 .doc-nav { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem 1.5rem; margin-top: 2.5rem; }
 .doc-nav a[rel="next"] { margin-left: auto; text-align: right; }
+
+/* F4e-17/18: figure magnifier and full-page zoom modal (src/scripts/figzoom.ts). No copy blocking (F4a-7). */
+.fz-fig { position: relative; }
+.fz-wrap { width: fit-content; max-width: 100%; margin-inline: auto; }
+.fz-fig :is(img, svg):not(.fz-open svg) { display: block; margin-inline: auto; }
+.fz-open { position: absolute; top: 0.4rem; right: 0.4rem; z-index: 2; display: inline-flex; align-items: center; justify-content: center;
+  width: 2.5rem; height: 2.5rem; padding: 0; border-radius: 999px; border: 1px solid var(--rule); background: var(--surface); color: var(--fg);
+  cursor: zoom-in; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
+.fz-open svg { width: 1.2rem; height: 1.2rem; }
+.fz-open:hover, .fz-open:focus-visible { color: var(--link); border-color: var(--link); }
+dialog.fz { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
+  background: var(--bg); color: var(--fg); display: none; flex-direction: column; }
+dialog.fz[open] { display: flex; }
+dialog.fz::backdrop { background: rgba(0, 0, 0, 0.6); }
+.fz-bar { display: flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.5rem; border-bottom: 1px solid var(--rule); }
+.fz-btn { display: inline-flex; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; padding: 0; border-radius: 999px;
+  border: 1px solid var(--rule); background: var(--surface); color: var(--fg); cursor: pointer; }
+.fz-btn svg { width: 1.25rem; height: 1.25rem; }
+.fz-btn:disabled { opacity: 0.45; cursor: default; }
+.fz-btn:not(:disabled):hover, .fz-btn:focus-visible { color: var(--link); border-color: var(--link); }
+.fz-close { position: absolute; right: 0.5rem; }
+.fz-pct { min-width: 3.5rem; text-align: center; font-family: var(--mono, monospace); font-size: 0.85rem; color: var(--muted); }
+.fz-view { flex: 1; min-height: 0; overflow: auto; cursor: grab; outline-offset: -3px; overscroll-behavior: contain; }
+.fz-view.panning { cursor: grabbing; }
+.fz-view:focus:not(:focus-visible) { outline: none; }
+.fz-stage { margin: 0 auto; }
+.fz-body.essay, .fz-body { max-width: none; margin: 0; padding: 0; }
+.fz-body > * { margin: 0 !important; max-height: none !important; overflow: visible !important; }
+.fz-body img, .fz-body svg { display: block; width: 100% !important; height: auto !important; max-width: none !important; max-height: none !important; }
+.fz-cap, .fz-lic { margin: 0; padding: 0.4rem 1rem; font-size: 0.85rem; color: var(--muted); text-align: center; }
+.fz-cap { max-height: 6rem; overflow: auto; }
+.fz-lic { padding-top: 0; font-size: 0.75rem; }

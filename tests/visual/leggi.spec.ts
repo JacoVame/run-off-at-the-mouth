@@ -105,7 +105,8 @@ for (const theme of THEMES) for (const [w, h] of [[1280, 800], [390, 844]] as co
 // ---- F4c-54b…e
 const posts = (page: Page) => page.locator('.l3d-list .card').count();
 const sel = (page: Page) => page.locator('.l3d-stage').evaluate((st: HTMLElement) => ({
-  zoom: Number(st.dataset.zoom), pan: st.dataset.pan!.split(' ').map(Number),
+  zoom: Number(st.dataset.zoom), pan: st.dataset.pan!.split(' ').map(Number), az: Number(st.dataset.az), tilt: Number(st.dataset.tilt),
+  sphere: st.dataset.sphere!.split(' ').map(Number),
 }));
 
 test('F4c-54b · one cube per article, placed deterministically, top colour = level', async ({ page }) => {
@@ -125,9 +126,10 @@ test('F4c-54b · one cube per article, placed deterministically, top colour = le
 });
 
 for (const [w, h] of [[1280, 800], [390, 844]] as const) {
-  test(`F4c-54c/e · choosing a cube: translucent sphere, no dashed ring, pan only into the free area, card bounds; motion off = no tween · ${w}`, async ({ page }) => {
+  test(`F4c-54c/e, F4e-5 · choosing a cube: translucent sphere, no dashed ring, the whole sphere centred in the free area, rotation and tilt towards the cube, card bounds; motion off = no tween · ${w}`, async ({ page }) => {
     await open(page, 'neon-viola', w, h, 'off');
-    const z0 = (await sel(page)).zoom;
+    const s0 = await sel(page);
+    const z0 = s0.zoom;
     // Click a visible point of a painted cube.
     const pt = await page.evaluate(() => {
       for (const g of document.querySelectorAll('.l3d-svg .x-cube')) {
@@ -156,18 +158,26 @@ for (const [w, h] of [[1280, 800], [390, 844]] as const) {
     expect(r.dashedRings).toBe(0);
     expect(r.fill).toContain('url');
     expect(Math.hypot(r.cx - r.gx, r.cy - r.gy)).toBeLessThan(20); // the sphere wraps the cube
-    expect((await sel(page)).zoom).toBe(z0); // pan only
+    // F4e-5 (author 2026-12-08): the sphere stays whole and centred in the part of the stage the card leaves free;
+    // rotation and tilt change to bring the cube towards the reader; the zoom never grows.
+    const s1 = await sel(page);
+    console.log(`F4e-5 ${w}: before`, JSON.stringify(s0), 'after', JSON.stringify(s1));
+    expect(s1.zoom).toBeLessThanOrEqual(z0);
+    const [sx, sy, sr] = s1.sphere;
+    const free = w > 640 ? { x0: 0, y0: 0, x1: r.cl - r.sl, y1: r.sh } : { x0: 0, y0: 0, x1: r.sw, y1: r.ct - r.stp };
+    expect(sx).toBeCloseTo((free.x0 + free.x1) / 2, -1);
+    expect(sy).toBeCloseTo((free.y0 + free.y1) / 2, -1);
+    expect(sx - sr).toBeGreaterThanOrEqual(free.x0 - 1);
+    expect(sx + sr).toBeLessThanOrEqual(free.x1 + 1);
+    expect(sy - sr).toBeGreaterThanOrEqual(free.y0 - 1);
+    expect(sy + sr).toBeLessThanOrEqual(free.y1 + 1);
+    expect(s1.az !== s0.az || s1.tilt !== s0.tilt).toBe(true);
     // Nothing in the card is cut off: it never needs its own scroll.
     expect(await page.locator('.l3d-card').evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(1);
-    if (w > 640) {
-      expect(r.cw / r.sw).toBeLessThanOrEqual(0.4);
-      expect(r.gx).toBeCloseTo((r.cl - r.sl) / 2, -1); // cube in the middle of the free part, left of the card
-      expect(r.gy).toBeCloseTo(r.sh / 2, -1);
-    } else {
-      expect(r.ch / r.sh).toBeLessThanOrEqual(0.55);
-      expect(r.gx).toBeCloseTo(r.sw / 2, -1);
-      expect(r.gy).toBeCloseTo((r.ct - r.stp) / 2, -1); // above the card
-    }
+    if (w > 640) expect(r.cw / r.sw).toBeLessThanOrEqual(0.4);
+    else expect(r.ch / r.sh).toBeLessThanOrEqual(0.55);
+    // The cube is inside the free part (not under the card).
+    if (w > 640) expect(r.gx).toBeLessThan(r.cl - r.sl); else expect(r.gy).toBeLessThan(r.ct - r.stp);
     // Escape closes the card and pans back.
     await page.keyboard.press('Escape');
     await expect(page.locator('.l3d-card')).toBeHidden();

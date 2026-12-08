@@ -1,10 +1,10 @@
 ---
 title: "Il bottone dell'ascensore"
 description: "Premere due volte come premere una: l'idempotenza da Peirce all'HTTP, il timeout che lascia il client al buio e il check-then-act che ti tradisce."
-publishedAt: 2026-12-07
+publishedAt: 2026-12-08
 draft: false
 level: tecnico
-tags: ["il trucco sul tavolo", "idempotenza", "HTTP", "retry", "concorrenza", "sistemi distribuiti", "C#", "algebra"]
+tags: ["il trucco sul tavolo", "idempotenza", "HTTP", "retry", "concorrenza", "sistemi distribuiti", "C#", "algebra", "Java", "Rust"]
 relates: []
 concepts: []
 ---

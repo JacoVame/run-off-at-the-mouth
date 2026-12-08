@@ -4,7 +4,7 @@ description: "Ricordi di uno studente, un epsilon troppo piccolo e un insieme ch
 publishedAt: 2026-11-15
 draft: false
 level: tecnico
-tags: ["analisi", "matematica", "insiemi", "logica"]
+tags: ["analisi", "matematica", "insiemi", "logica", "verità vacua"]
 ---
 <div class="essay essay-il-vuoto-ha-un-brutto-carattere">
 <figure class="e-cover"><img src="/img/il-vuoto-ha-un-brutto-carattere/01-embedded.jpg" width="1800" height="1004" loading="eager" decoding="async" alt="Il campus di Ingegneria a Palermo al tramonto: nel piazzale si apre un vuoto a forma di ∅ in cui cade uno studente, osservato da piccole figure di spalle"></figure><p class="e-dek">Ricordi di uno studente, un epsilon troppo piccolo e un insieme che non contiene niente ma sta ovunque</p>

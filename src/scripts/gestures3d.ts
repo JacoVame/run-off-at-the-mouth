@@ -8,6 +8,7 @@
 // Touch: two fingers pinch = zoom towards their midpoint, twist = rotate, move up/down together = tilt; one finger pans
 // ('one') or is left to the page, which scrolls ('two', author 2026-12-07 for the home). No roll. Past DRAG px a
 // gesture is a drag: the click that follows it does not select a cube; a tap or a click still does.
+import { movable } from './movable';
 import { ISO } from './engine3d';
 
 export interface ViewState { rot: number; tiltOff: number; zoom: number; panX: number; panY: number }
@@ -73,6 +74,8 @@ export function attachViewInput(o: ViewInputOptions) {
     o.padToggled?.(open);
     (open ? pad.querySelector<HTMLButtonElement>('[data-cam="up"]')! : t).focus({ preventScroll: true });
   }
+  // F4e-6: the pad can be dragged, closed or open (a press that moves is a drag, not a button press).
+  if (pad) movable(pad, stage, 'x3d-pad:' + location.pathname);
   pad?.addEventListener('click', (ev) => {
     const b = (ev.target as Element).closest<HTMLElement>('[data-cam], [data-act="pad"]');
     if (!b) return;

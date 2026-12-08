@@ -144,6 +144,8 @@ const albums = [...new Set(PLAYLIST.map((t) => `${t.artist}\u0000${t.album}`))].
   .c3d-toggle:hover { border-color: var(--link); }
   .c3d-toggle:focus-visible, .c3d-btn:focus-visible, .c3d-layer:focus-visible { outline: 2px solid var(--hi); outline-offset: 2px; }
   html.c3d-wide .c3d-toggle { display: inline-flex; align-items: center; }
+  /* F4e-10 (author 2026-12-08): «Leggi come testo» uses the full page width. */
+  html.c3d-wide:not(.c3d) .colophon { max-width: none; }
   .c3d-app { display: none; }
 
   html.c3d body { height: 100vh; height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }

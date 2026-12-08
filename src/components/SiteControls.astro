@@ -1,5 +1,5 @@
 ---
-// Header controls (spec F4c-a): theme, motion (D2) and audio (D3). On narrow screens they live in an
+// Header controls (spec F4c-a): theme, motion (D2) and audio (D3); motion and audio as symbols (F4e-12/13). On narrow screens they live in an
 // «Opzioni» pop-up so the header stays on one row (R6b). JS-only: every control here needs it.
 import ThemeSwitcher from './ThemeSwitcher.astro';
 import AudioControl from './AudioControl.astro';
@@ -8,7 +8,10 @@ import AudioControl from './AudioControl.astro';
 <button type="button" class="opts-toggle ctl js-only" aria-expanded="false" aria-controls="site-opts" aria-label="Opzioni"><span class="lbl">Opzioni</span><svg class="dots" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="2" fill="currentColor"></circle><circle cx="12" cy="12" r="2" fill="currentColor"></circle><circle cx="19" cy="12" r="2" fill="currentColor"></circle></svg></button>
 <div class="opts js-only" id="site-opts" data-open="false">
   <ThemeSwitcher />
-  <button type="button" class="motion-switch ctl" aria-pressed="true">Movimento: sì</button>
+  <button type="button" class="motion-switch ctl" role="switch" aria-checked="true" aria-label="Movimento" title="Movimento: sì">
+    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M3 8c3-3 6 3 9 0s6 3 9 0M3 16c3-3 6 3 9 0s6 3 9 0" /></svg>
+    <span class="track" aria-hidden="true"><span class="knob"></span></span>
+  </button>
   <AudioControl />
 </div>
 
@@ -21,8 +24,9 @@ import AudioControl from './AudioControl.astro';
   // Motion (D2): one switch for every continuous animation; the initial value is set before paint in Base.astro.
   const syncMotion = () => {
     const on = root.dataset.motion !== 'off';
-    motion?.setAttribute('aria-pressed', String(on));
-    if (motion) motion.textContent = on ? 'Movimento: sì' : 'Movimento: no';
+    // F4e-13: a symbol with an on/off switch; the state is in aria-checked and in the tooltip.
+    motion?.setAttribute('aria-checked', String(on));
+    if (motion) motion.title = on ? 'Movimento: sì' : 'Movimento: no';
   };
   motion?.addEventListener('click', () => {
     root.dataset.motion = root.dataset.motion === 'off' ? 'on' : 'off';

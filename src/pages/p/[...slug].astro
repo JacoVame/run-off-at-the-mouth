@@ -125,6 +125,9 @@ const hasCode = /^```/m.test(post.body ?? '');
   </div>
   <script>
     import { curlOpen, curlRun, curlEndNow, dragFollow, dragRelease } from '../../scripts/curl';
+    import { figZoom, pinZoom } from '../../scripts/figzoom';
+    // F4e-17: magnifier on every figure with pictures, before the reader measures its pages.
+    { const z = document.querySelector<HTMLElement>('[data-reader-flow]'); if (z) figZoom(z); }
     // Paged reader (spec F4c-c, R6/R6c, D1). CSS lays out the pages (one column per page); this script turns them.
     // Vertical gesture / ↑↓ = section, horizontal / ←→ = page; one gesture = one turn. The text never leaves the DOM.
     (function () {
@@ -286,20 +289,32 @@ const hasCode = /^```/m.test(post.body ?? '');
       function nextSec() { var k = secIndex(); if (k + 1 < secs.length) go(secs[k + 1].page, 'secnext'); }
       function prevSec() {
         var k = secIndex();
-        if (page > secs[k].page) go(secs[k].page, 'secprev');
-        else if (k > 0) go(secs[k - 1].page, 'secprev');
+        // With the continuous flow (F4e-3) several sections can start on one page: go to the previous page that starts one.
+        if (page > secs[k].page) return go(secs[k].page, 'secprev');
+        for (var i = k - 1; i >= 0; i--) if (secs[i].page < page) return go(secs[i].page, 'secprev');
       }
 
       // A figure taller than a page cannot avoid a break (F4c-8): shrink its plots until it fits.
       // What still does not fit (text-only figures) scrolls inside, by the CSS max-height.
       function fit(ph) {
         flow.querySelectorAll('figure').forEach(function (f) {
-          var svgs = Array.prototype.slice.call(f.querySelectorAll('svg'));
+          // F4e-3: with the continuous flow a heading right before a figure must share its page, or it is left alone
+          // at the bottom of the previous one: the figure then fits in the page minus the heading.
+          var prev = f.previousElementSibling, room = ph;
+          f.style.maxHeight = '';
+          if (ph && prev && /^H[23]$/.test(prev.tagName)) {
+            var cs = getComputedStyle(prev), fs = getComputedStyle(f), px = function (v) { return parseFloat(v || '0') || 0; };
+            var gap = Math.max(px(cs.marginBottom), px(fs.marginTop));
+            var frame = fs.boxSizing === 'border-box' ? 0 : px(fs.paddingTop) + px(fs.paddingBottom) + px(fs.borderTopWidth) + px(fs.borderBottomWidth);
+            room = Math.floor(ph - prev.getBoundingClientRect().height - gap - 6);
+            f.style.maxHeight = (room - frame) + 'px'; // what cannot shrink (a timeline, a table) scrolls inside, as at page height
+          }
+          var svgs = Array.prototype.slice.call(f.querySelectorAll('svg:not(.fz-open svg)'));
           svgs.forEach(function (s) { s.style.maxHeight = ''; });
           // Below 60% of their natural height plots become unreadable: then the figure scrolls inside instead.
           var nat = svgs.map(function (s) { return s.getBoundingClientRect().height; });
           for (var i = 0; ph && svgs.length && i < 4; i++) {
-            var over = f.scrollHeight - ph;
+            var over = f.scrollHeight - room;
             if (over <= 0) break;
             var rs = svgs.map(function (s) { return s.getBoundingClientRect(); });
             var left = Math.min.apply(null, rs.map(function (r) { return r.left; }));
@@ -311,21 +326,106 @@ const hasCode = /^```/m.test(post.body ?? '');
         });
       }
 
+      // F4e-3 (author 2026-12-08: «rimpiccioliscile», with a zoom to see them whole): a block that does not fit in what
+      // is left of a page jumps to the next one and leaves the page under-filled. When more than PACK of the page is left,
+      // a figure with pictures shrinks its pictures into that space (the zoom shows them whole). Blocks without pictures
+      // still never split (F4c-8).
+      var PACK = 0.3;
+      function pack(ph) {
+        flow.querySelectorAll('[data-pk]').forEach(function (e) {
+          e.style.maxHeight = ''; e.removeAttribute('data-pk');
+        });
+        if (!ph) return;
+        var st = flow.clientWidth + parseFloat(getComputedStyle(flow).columnGap || '0');
+        var blocks = flow.querySelectorAll('.prose figure, .prose p.fz-fig, .prose .fz-wrap, .prose p:has(> img:only-child)');
+        Array.prototype.forEach.call(blocks, function (b) {
+          var fr = flow.getBoundingClientRect();
+          var colOf = function (x) { return Math.floor((x - fr.left + 2) / st); };
+          var br = b.getClientRects()[0];
+          if (!br) return;
+          // What sits before the block on the previous page: skip headings, they travel with the block.
+          var a = b.previousElementSibling, heads = 0;
+          while (a && /^H[2-4]$/.test(a.tagName)) { heads += a.getBoundingClientRect().height + parseFloat(getComputedStyle(a).marginBottom || '0'); a = a.previousElementSibling; }
+          if (!a) return;
+          var ars = a.getClientRects(), last = ars[ars.length - 1];
+          if (!last || colOf(br.left) !== colOf(last.left) + 1) return; // not pushed to the next page
+          var gap = Math.max(parseFloat(getComputedStyle(a).marginBottom || '0'), parseFloat(getComputedStyle(b).marginTop || '0'));
+          var room = Math.floor(fr.top + ph - last.bottom - gap - heads - 6);
+          if (room < ph * PACK) return;
+          var pics = Array.prototype.slice.call(b.querySelectorAll('img, svg:not(.fz-open svg)'));
+          if (b.tagName === 'P' || pics.length) {
+            // Shrink the pictures by what the block exceeds the room, keeping captions and padding as they are.
+            for (var i = 0; i < 4; i++) {
+              var over = b.getBoundingClientRect().height - room;
+              if (over <= 0) break;
+              var hs = pics.map(function (p) { return p.getBoundingClientRect().height; });
+              var tot = hs.reduce(function (t, h) { return t + h; }, 0);
+              if (!tot) break;
+              var k = Math.max(0.1, 1 - (over + 2) / tot);
+              pics.forEach(function (p, j) { p.style.maxHeight = Math.floor(hs[j] * k) + 'px'; p.setAttribute('data-pk', ''); });
+            }
+            b.style.maxHeight = room + 'px';
+            b.setAttribute('data-pk', '');
+
+          }
+        });
+      }
+
       function layout() {
         var was = on, frac = pages > 1 ? page / (pages - 1) : 0;
         on = mq.matches;
         bar.hidden = !on;
         rail.hidden = !on;
-        if (!on) { view.scrollLeft = 0; closeIndex(); fit(0); return; }
+        if (!on) { view.scrollLeft = 0; closeIndex(); fit(0); pack(0); pinZoom(flow); return; }
         step = flow.clientWidth + parseFloat(getComputedStyle(flow).columnGap || '0');
         view.style.setProperty('--ph', flow.clientHeight + 'px');
         fit(flow.clientHeight);
+        pack(flow.clientHeight);
+        pinZoom(flow);
         build();
         var target = !was && location.hash ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
         set(target && flow.contains(target) ? pageOf(target) : Math.round(frac * (pages - 1)));
       }
       var timer;
       function relayout() { clearTimeout(timer); timer = setTimeout(layout, 120); }
+      // F4e-4: lazy images load while the reader turns pages and change the layout (the flow grows by whole pages),
+      // so the section starts computed by build() go stale and the menu runs ahead of the page shown. On each image
+      // load, rebuild and keep the reader on the page that holds the element that was at the top of the page.
+      // The anchor is the text position at the top left of the page (an element can span pages, a caret cannot).
+      function anchor() {
+        var vr = view.getBoundingClientRect(), fr = flow.getBoundingClientRect();
+        var x = Math.max(vr.left, fr.left) + 4, y = fr.top + 8, r = null;
+        if (document.caretRangeFromPoint) r = document.caretRangeFromPoint(x, y);
+        else if (document.caretPositionFromPoint) {
+          var cp = document.caretPositionFromPoint(x, y);
+          if (cp) { r = document.createRange(); r.setStart(cp.offsetNode, cp.offset); }
+        }
+        return r && flow.contains(r.startContainer) ? r : null;
+      }
+      function pageOfRange(r) {
+        var rs = r.getClientRects();
+        if (rs.length) return pageAt(rs[0].left);
+        var el = r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentElement;
+        return el ? pageOf(el) : page;
+      }
+      var rtimer;
+      function reflow() {
+        clearTimeout(rtimer);
+        rtimer = setTimeout(function () {
+          if (!on || turning || curl) return reflow();
+          var a = anchor();
+          fit(flow.clientHeight);
+          pack(flow.clientHeight);
+          pinZoom(flow);
+          build();
+          set(a ? pageOfRange(a) : page);
+        }, 80);
+      }
+      // In the paged reader the pages sit side by side in one scroll box, so lazy loading only defers the layout shift:
+      // load the article's images now (they are the article), and reflow as each one arrives.
+      if (mq.matches) flow.querySelectorAll('img[loading="lazy"]').forEach(function (img) { img.loading = 'eager'; });
+      flow.addEventListener('load', function (e) { if (e.target.tagName === 'IMG') reflow(); }, true);
+      flow.addEventListener('error', function (e) { if (e.target.tagName === 'IMG') reflow(); }, true);
 
       // Buttons, index.
       btn['page-next'].addEventListener('click', nextPage);

@@ -5,7 +5,7 @@ publishedAt: 2026-11-25
 updatedAt: 2026-12-08
 draft: false
 level: scavare
-tags: ["matematica", "numeri primi", "ipotesi di Riemann", "intelligenza artificiale"]
+tags: ["matematica", "numeri primi", "ipotesi di Riemann", "intelligenza artificiale", "Lean", "Claude"]
 ---
 <div class="essay essay-riemann-e-le-macchine">
 <p class="e-dek">Storia un po' goliardica di un'ossessione lunga 167 anni, e di come è finita nel novembre 2026</p>

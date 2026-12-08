@@ -4,7 +4,7 @@ description: "Squarepusher, i Z-Machines e quello che si vede quando si guarda d
 publishedAt: 2026-11-05
 draft: false
 level: per-chiunque
-tags: ["musica", "musica elettronica", "analisi del suono", "robot"]
+tags: ["musica", "musica elettronica", "analisi del suono", "robot", "intelligenza artificiale", "Popper"]
 ---
 <div class="essay essay-il-terzo-mondo">
 <p class="e-sub">Squarepusher, i Z-Machines e quello che si vede quando si guarda dentro "World Three"</p>
