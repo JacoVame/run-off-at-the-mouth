@@ -250,22 +250,22 @@ Decisioni precedenti superate (2026-12-08): il pulsante «muto» di FA (tolto: r
 
 | # | Criterio | Stato | Evidenza |
 |---|---|---|---|
-| F4e-1 | Date: P = NP 1 dic, Un giro completo 3 dic, Legami 7 dic, Il bottone 8 dic 2026 | NOT-DONE | in attesa della CI |
-| F4e-2 | Home: titolo su una riga a 1280 px e oltre | NOT-DONE | in attesa della CI |
+| F4e-1 | Date: P = NP 1 dic, Un giro completo 3 dic, Legami 7 dic, Il bottone 8 dic 2026 | DONE | date nel frontmatter e nelle pagine costruite, test `F4e-1`; [CI verde su a528cf4](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48140668014) |
+| F4e-2 | Home: titolo su una riga a 1280 px e oltre | DONE | titolo su una riga a 1280 px e oltre, test `F4e-2`; [CI verde su a528cf4](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48140668014) |
 | F4e-3 | Lettura: flusso continuo, nessuna pagina sotto il 50% tranne l'ultima; l'indice porta alla pagina giusta | NOT-DONE | non soddisfatto alla lettera: restano pagine sotto il 50% prima di figure o blocchi di codice troppo alti per lo spazio rimasto (reperto F4e-F3); serve una scelta dell'autore |
-| F4e-4 | Lettura: menu delle sezioni in sincronia con la pagina | NOT-DONE | in attesa della CI (causa e correzione: reperto F4e-F2) |
-| F4e-5 | Leggi: al clic su un cubo cambiano rotazione e inclinazione, la sfera resta al centro e visibile | NOT-DONE | in attesa della CI (reperto F4e-F6) |
-| F4e-6 | Leggi ed Esplora: il pannello di movimento si trascina, chiuso e aperto | NOT-DONE | in attesa della CI (reperto F4e-F5) |
-| F4e-7 | Esplora: il pannello dei cursori si trascina, chiuso e aperto | NOT-DONE | in attesa della CI |
-| F4e-8 | Leggi, vista Elenco: sezioni a tutta larghezza | NOT-DONE | in attesa della CI |
-| F4e-9 | Esplora: legenda a sinistra come elenco | NOT-DONE | in attesa della CI |
-| F4e-10 | Colophon «leggi come testo» a tutta larghezza | NOT-DONE | in attesa della CI |
-| F4e-11 | Temi: Viola, Corallo, Ambra | NOT-DONE | in attesa della CI |
-| F4e-12 | Audio: niente muto; play/pausa, precedente, successivo come simboli | NOT-DONE | in attesa della CI |
-| F4e-13 | Movimento: simbolo con interruttore sì/no | NOT-DONE | in attesa della CI |
+| F4e-4 | Lettura: menu delle sezioni in sincronia con la pagina | DONE | menu in sincronia avanti, indietro, indice e tastiera su 3 articoli, test `F4e-4` (reperto F4e-F2); [CI verde su a528cf4](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48140668014) |
+| F4e-5 | Leggi: al clic su un cubo cambiano rotazione e inclinazione, la sfera resta al centro e visibile | DONE | sfera intera e centrata nell'area libera, rotazione e inclinazione cambiate, test F4e-5 in `leggi.spec.ts` (reperto F4e-F6); [CI verde su a528cf4](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48140668014) |
+| F4e-6 | Leggi ed Esplora: il pannello di movimento si trascina, chiuso e aperto | DONE | pannello trascinato chiuso e aperto su home, Leggi ed Esplora, posizione mantenuta al ricaricamento, test `F4e-6` (reperto F4e-F5); [CI verde su a528cf4](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48140668014) |
+| F4e-7 | Esplora: il pannello dei cursori si trascina, chiuso e aperto | DONE | cursori trascinati da chiusi e da aperti, test `F4e-7`; [CI verde su a528cf4](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48140668014) |
+| F4e-8 | Leggi, vista Elenco: sezioni a tutta larghezza | DONE | sezioni a tutta larghezza del contenitore, test `F4e-8/10`; [CI verde su a528cf4](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48140668014) |
+| F4e-9 | Esplora: legenda a sinistra come elenco | DONE | legenda come elenco a sinistra, test `F4e-9`; [CI verde su a528cf4](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48140668014) |
+| F4e-10 | Colophon «leggi come testo» a tutta larghezza | DONE | testo a tutta larghezza, test `F4e-8/10`; [CI verde su a528cf4](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48140668014) |
+| F4e-11 | Temi: Viola, Corallo, Ambra | DONE | etichette Viola, Corallo, Ambra; scelte salvate ancora valide, test `F4e-11`; [CI verde su a528cf4](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48140668014) |
+| F4e-12 | Audio: niente muto; play/pausa, precedente, successivo come simboli | DONE | niente muto; simboli con nome accessibile; salto prima del play senza download, test `F4e-12`; [CI verde su a528cf4](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48140668014) |
+| F4e-13 | Movimento: simbolo con interruttore sì/no | DONE | `role=switch`, `aria-checked`, nome «Movimento», test in `controls.spec.ts`; [CI verde su a528cf4](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48140668014) |
 | F4e-14 | Proposta di legami e tag per tutti gli articoli, ognuno con la frase che lo giustifica | NOT-DONE | proposta scritta (`docs/proposte/F4e-legami-tag.md`), in attesa dell'autore |
 | F4e-15 | Dopo l'approvazione: legami e tag applicati, misure della mappa rifatte | NOT-DONE | dopo F4e-14 |
-| F4e-16 | Controlli verdi in CI, 3 temi, 1280 e 390 px, niente sbordamenti | NOT-DONE | in attesa della CI |
+| F4e-16 | Controlli verdi in CI, 3 temi, 1280 e 390 px, niente sbordamenti | DONE | npm test, contrasto, build, check-dist e test:visual verdi; riferimenti generati sul runner (82fbf7f); [CI verde su a528cf4](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48140668014) |
 
 ### DOC · Come è fatto — `NON INIZIATA`
 **Obiettivo:** una sezione pubblica del sito che spiega come funziona e perché, organizzata per domande, dalla mappa delle parti al flusso di pubblicazione degli articoli. Non ripete il colophon né il README. Viene prima di F3 (decisione dell'autore del 2026-12-08). Spec: `docs/spec/DOC-how-its-done.md`, decisioni e criteri approvati il 2026-12-08.

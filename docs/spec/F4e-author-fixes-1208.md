@@ -29,22 +29,22 @@ Out (explicitly): editing article text (content belongs to article sessions; the
 
 | # | Criterion | How to verify | Result | Evidence |
 |---|---|---|---|---|
-| F4e-1 | Dates: «P = NP» 2026-12-01, «Un giro completo» 2026-12-03, «Legami» 2026-12-07, «Il bottone» 2026-12-08 | frontmatter + built pages | NOT-VERIFIED | |
-| F4e-2 | Home: the title «Run off at the mouth» on one line at 1280 px (and wider) | screenshot, h1 line count = 1 | NOT-VERIFIED | |
-| F4e-3 | Reader: continuous flow, no page under 50% full except the last of the article; table of contents jumps to the right page | per-page fill measurement on the 9 posts | NOT-VERIFIED | |
-| F4e-4 | Reader: the sections menu stays in sync with the page shown (forward, back, TOC click, keyboard) | Playwright test | NOT-VERIFIED | |
-| F4e-5 | Leggi: clicking a cube changes rotation and tilt, the sphere stays centred and entirely visible | Playwright: sphere bbox inside the stage, centre within tolerance | NOT-VERIFIED | |
-| F4e-6 | Leggi and Esplora: the movement pad can be dragged, closed and open, and stays in the stage | Playwright (mouse, touch, keyboard) | NOT-VERIFIED | |
-| F4e-7 | Esplora: the sliders panel can be dragged also when closed | Playwright | NOT-VERIFIED | |
-| F4e-8 | Leggi, «Elenco» view: the sections take the full container width | screenshot + width measurement | NOT-VERIFIED | |
-| F4e-9 | Esplora: the 3D legend is a list on the left, not overlapping the scene or the pad | screenshot 1280/390 | NOT-VERIFIED | |
-| F4e-10 | Colophon «leggi come testo»: text uses the full page width | screenshot + width measurement | NOT-VERIFIED | |
-| F4e-11 | Header: theme labels Viola, Corallo, Ambra; saved choices still work | test + screenshot | NOT-VERIFIED | |
-| F4e-12 | Audio: no mute button; play/pause, previous, next as symbols with accessible names | test + screenshot | NOT-VERIFIED | |
-| F4e-13 | Motion: a symbol with an on/off switch (role switch, aria-checked) | test + screenshot | NOT-VERIFIED | |
-| F4e-14 | Tag/relation proposal for all published posts delivered to the author, each item with its justifying sentence | `docs/proposte/F4e-legami-tag.md` | NOT-VERIFIED | |
+| F4e-1 | Dates: «P = NP» 2026-12-01, «Un giro completo» 2026-12-03, «Legami» 2026-12-07, «Il bottone» 2026-12-08 | frontmatter + built pages | PASS | [CI a528cf4](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48140668014) |
+| F4e-2 | Home: the title «Run off at the mouth» on one line at 1280 px (and wider) | screenshot, h1 line count = 1 | PASS | [CI a528cf4](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48140668014) |
+| F4e-3 | Reader: continuous flow, no page under 50% full except the last of the article; table of contents jumps to the right page | per-page fill measurement on the 9 posts | FAIL (literal wording) | finding F4e-F3: pages under 50% remain before tall figures/code; needs an author decision |
+| F4e-4 | Reader: the sections menu stays in sync with the page shown (forward, back, TOC click, keyboard) | Playwright test | PASS | [CI a528cf4](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48140668014) |
+| F4e-5 | Leggi: clicking a cube changes rotation and tilt, the sphere stays centred and entirely visible | Playwright: sphere bbox inside the stage, centre within tolerance | PASS | [CI a528cf4](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48140668014) |
+| F4e-6 | Leggi and Esplora: the movement pad can be dragged, closed and open, and stays in the stage | Playwright (mouse, touch, keyboard) | PASS | [CI a528cf4](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48140668014) |
+| F4e-7 | Esplora: the sliders panel can be dragged also when closed | Playwright | PASS | [CI a528cf4](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48140668014) |
+| F4e-8 | Leggi, «Elenco» view: the sections take the full container width | screenshot + width measurement | PASS | [CI a528cf4](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48140668014) |
+| F4e-9 | Esplora: the 3D legend is a list on the left, not overlapping the scene or the pad | screenshot 1280/390 | PASS | [CI a528cf4](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48140668014) |
+| F4e-10 | Colophon «leggi come testo»: text uses the full page width | screenshot + width measurement | PASS | [CI a528cf4](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48140668014) |
+| F4e-11 | Header: theme labels Viola, Corallo, Ambra; saved choices still work | test + screenshot | PASS | [CI a528cf4](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48140668014) |
+| F4e-12 | Audio: no mute button; play/pause, previous, next as symbols with accessible names | test + screenshot | PASS | [CI a528cf4](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48140668014) |
+| F4e-13 | Motion: a symbol with an on/off switch (role switch, aria-checked) | test + screenshot | PASS | [CI a528cf4](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48140668014) |
+| F4e-14 | Tag/relation proposal for all published posts delivered to the author, each item with its justifying sentence | `docs/proposte/F4e-legami-tag.md` | PENDING | proposal delivered, awaiting the author |
 | F4e-15 | After approval: tags/relations applied, map measurements redone and recorded | build + Esplora data + ROADMAP | NOT-VERIFIED | |
-| F4e-16 | Gates green: npm test, contrast, build, check-dist, test:visual on CI; 3 themes, 1280 and 390 px, no overflow | CI run link | NOT-VERIFIED | |
+| F4e-16 | Gates green: npm test, contrast, build, check-dist, test:visual on CI; 3 themes, 1280 and 390 px, no overflow | CI run link | PASS | [CI a528cf4](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48140668014) |
 
 Superseded earlier decisions (to be recorded in ROADMAP): FA mute button; the movement pad being fixed in place.
 
