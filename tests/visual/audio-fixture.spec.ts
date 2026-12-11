@@ -91,6 +91,10 @@ test('F4c-31 · after a page change the button offers «riprendi» and one press
   // Let the track advance, then leave the page while it plays.
   await page.waitForFunction(() => !!document.querySelector('[data-audio-play][aria-pressed="true"]'));
   await page.waitForTimeout(2500);
+  // F4f-4 (author 2026-12-11): music left playing now resumes by itself on the next page (f4f-fixture.spec.ts); the
+  // press-to-resume path is the one after a pause.
+  await playBtn(page).click();
+  await expect(playBtn(page)).toHaveAttribute('aria-pressed', 'false');
   await page.goto('/p/fixture-1/', { waitUntil: 'networkidle' });
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('audio-pos') || 'null') as { src: string; t: number } | null);
   console.log('F4c-31 saved position', JSON.stringify(saved));
@@ -200,6 +204,8 @@ test('FA-6 · after a page change «riprendi» resumes the same track at the sav
   await nearEnd(page);
   await expect.poll(async () => (await el(page))?.src, { timeout: 5000 }).toBe(TRACKS[1]);
   await page.waitForTimeout(2500);
+  await playBtn(page).click(); // F4f-4: paused, so the next page waits for the press
+  await expect(playBtn(page)).toHaveAttribute('aria-pressed', 'false');
   await page.goto('/p/fixture-1/', { waitUntil: 'networkidle' });
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('audio-pos') || 'null') as { src: string; t: number } | null);
   console.log('FA-6 saved position', JSON.stringify(saved));

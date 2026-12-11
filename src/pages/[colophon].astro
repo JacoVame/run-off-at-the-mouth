@@ -106,8 +106,8 @@ const albums = [...new Set(PLAYLIST.map((t) => `${t.artist}\u0000${t.album}`))].
   </div>
   <!-- F4d: the layered view. Built by colophon3d.ts from the sections above (copies, so the text view stays intact). -->
   <div class="c3d-app" id="c3d" data-c3d>
-    <svg class="c3d-svg" aria-hidden="true" focusable="false"></svg>
-    <ol class="c3d-layers"></ol>
+    <svg class="c3d-svg" data-nomenu aria-hidden="true" focusable="false"></svg>
+    <ol class="c3d-layers" data-nomenu></ol>
     <section class="c3d-panel" id="c3d-panel" aria-labelledby="c3d-ptitle" hidden>
       <h2 class="c3d-ptitle" id="c3d-ptitle"></h2>
       <div class="c3d-leaf"></div>

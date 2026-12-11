@@ -271,6 +271,27 @@ Decisioni precedenti superate (2026-12-08): il pulsante «muto» di FA (tolto: r
 | F4e-17 | Ogni figura con immagini ha la lente che apre lo zoom a pagina intera | DONE | test `F4e-17/18`: lente su ogni figura con immagini (provato su 3 articoli, 1280 e 390 px); [CI verde su 971f8d9](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48151906086) |
 | F4e-18 | Zoom − / + (100–400%), spostamento, chiusura con Esc, pulsante o sfondo, il fuoco torna alla lente; niente download né link al file, licenza visibile; nessun blocco del copia (F4a-7) | DONE | test `F4e-17/18`: 100→200%, Esc, fuoco restituito, solo il link alla licenza; `check-dist`: nessun blocco del copia; [CI verde su 971f8d9](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48151906086) |
 
+### F4f · Correzioni dell'autore del 2026-12-11 — `DONE` (2026-12-11)
+**Obiettivo:** applicare l'elenco di correzioni dell'autore del 2026-12-11 (tasto destro, scene che mostrano prima l'elenco, pannelli di Esplora, musica al cambio pagina e brano in ascolto, sfera di Leggi a tutta larghezza con scheda trascinabile e linea al cubo, padding della home, animazione del colophon, titolo e ricerca di Leggi). Spec: `docs/spec/F4f-author-fixes-1211.md`, approvata il 2026-12-11 («Approvata»).
+
+Scelte dell'autore (2026-12-11): tasto destro bloccato «Solo scene 3D» (e nella modale zoom; sul testo resta F4a-7); pannelli di Esplora «Tutti chiusi all'avvio»; musica «Riprova + primo tocco»; linea morbida cubo→scheda; scena della sfera a tutta larghezza; titolo e artista piccoli nell'intestazione (sotto i 40rem dentro «Opzioni»).
+
+Decisioni precedenti superate (2026-12-11): FA-D5 (b), il nome del brano accanto al comando, non scelto il 2026-12-07; i cursori di Esplora aperti all'avvio su schermo largo.
+
+| # | Criterio | Stato | Evidenza |
+|---|---|---|---|
+| F4f-1 | Tasto destro bloccato solo su scene 3D e modale zoom; il testo resta copiabile (F4a-7) | DONE | test `F4f` in `tests/visual/f4f*.spec.ts`; [CI 7cf359e](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48843370087) |
+| F4f-2 | Leggi ed Esplora mostrano la scena dal primo disegno, mai prima l'elenco | DONE | test `F4f` in `tests/visual/f4f*.spec.ts`; [CI 7cf359e](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48843370087) |
+| F4f-3 | Pannelli di Esplora tutti chiusi all'avvio, a 390 e 1280 px | DONE | test `F4f` in `tests/visual/f4f*.spec.ts`; [CI 7cf359e](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48843370087) |
+| F4f-4 | Musica attiva: riprende da sola sulla pagina nuova, o al primo tocco se il browser lo impedisce; nulla parte se era in pausa | DONE | test `F4f` in `tests/visual/f4f*.spec.ts`; [CI 7cf359e](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48843370087) |
+| F4f-5 | Sfera: linea morbida dal cubo scelto alla scheda; scheda trascinabile; la linea la segue | DONE | test `F4f` in `tests/visual/f4f*.spec.ts`; [CI 7cf359e](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48843370087) |
+| F4f-6 | Sfera a tutta larghezza; scheda e comandi dentro la scena; nessuno sbordamento 320–1600 px | DONE | test `F4f` in `tests/visual/f4f*.spec.ts`; [CI 7cf359e](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48843370087) |
+| F4f-7 | Intestazione: titolo e artista del brano, piccoli; sempre una riga 320–1600 px | DONE | test `F4f` in `tests/visual/f4f*.spec.ts`; [CI 7cf359e](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48843370087) |
+| F4f-8 | Home: `main` senza padding | DONE | test `F4f` in `tests/visual/f4f*.spec.ts`; [CI 7cf359e](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48843370087) |
+| F4f-9 | Colophon: passaggio sezione→piano con una curva continua, senza scatti | DONE | test `F4f` in `tests/visual/f4f*.spec.ts`; [CI 7cf359e](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48843370087) |
+| F4f-10 | Leggi: titolo e ricerca uguali in sfera ed elenco | DONE | test `F4f` in `tests/visual/f4f*.spec.ts`; [CI 7cf359e](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48843370087) |
+| F4f-11 | Controlli verdi sulla CI; 3 temi, 390 e 1280 px; axe senza violazioni | DONE | test `F4f` in `tests/visual/f4f*.spec.ts`; [CI 7cf359e](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48843370087) |
+
 ### DOC · Come è fatto — `NON INIZIATA`
 **Obiettivo:** una sezione pubblica del sito che spiega come funziona e perché, organizzata per domande, dalla mappa delle parti al flusso di pubblicazione degli articoli. Non ripete il colophon né il README. Viene prima di F3 (decisione dell'autore del 2026-12-08). Spec: `docs/spec/DOC-how-its-done.md`, decisioni e criteri approvati il 2026-12-08.
 

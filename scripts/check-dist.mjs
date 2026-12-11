@@ -87,7 +87,12 @@ if (/<content:encoded>/.test(feed)) fail('feed: contains <content:encoded> (full
 for (const f of files.filter((f) => /\.(css|js|html)$/.test(f))) {
   const src = readFileSync(f, 'utf8');
   if (/user-select\s*:\s*none/i.test(src)) fail(`copy-block: ${f} uses user-select:none`);
-  if (/oncopy=|oncontextmenu=|addEventListener\(\s*['"](copy|contextmenu)['"]/.test(src)) fail(`copy-block: ${f} intercepts copy/contextmenu`);
+  if (/oncopy=|oncontextmenu=|addEventListener\(\s*['"]copy['"]/.test(src)) fail(`copy-block: ${f} intercepts copy`);
+  // F4f-1 (author 2026-12-11): the context menu may be held back only by the one guarded listener (scenes and zoom
+  // modal marked [data-nomenu]); the marker never sits on a page-level or text container.
+  const ctx = src.match(/addEventListener\(\s*['"]contextmenu['"][^]{0,200}/g) ?? [];
+  for (const m of ctx) if (!m.includes("closest('[data-nomenu]')")) fail(`copy-block: ${f} intercepts contextmenu outside [data-nomenu]`);
+  if (/<(html|body|main|article|section|p|div class="(wrap|prose|measure)[^"]*")[^>]*\sdata-nomenu/.test(src)) fail(`copy-block: ${f} marks a text container [data-nomenu]`);
 }
 
 // 6. Imported essays (spec docs/spec/F1b-essay-import.md): published text identical to the author's bundle,

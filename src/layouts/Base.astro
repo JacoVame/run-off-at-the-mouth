@@ -18,8 +18,10 @@ interface Props {
   description?: string;
   /** Open Graph preview (spec F4-O1): an article passes its own image; every other page gets the site image. */
   og?: { image: string; alt: string; publishedTime?: string };
+  /** F4f-2: a page that opens on a 3D scene names its root class; the pre-paint script sets it when the scene will start. */
+  scene?: 'l3d' | 'x3d';
 }
-const { title, og, description = 'Voli pindarici, con metodo. Scrivo di numeri, suoni e programmi, e di quello che hanno in comune quando li si guarda abbastanza da vicino.' } = Astro.props;
+const { title, og, scene, description = 'Voli pindarici, con metodo. Scrivo di numeri, suoni e programmi, e di quello che hanno in comune quando li si guarda abbastanza da vicino.' } = Astro.props;
 const fullTitle = title ? `${title} · Run off at the mouth` : 'Run off at the mouth';
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const ogImage = new URL(og?.image ?? '/og/site.png', Astro.site);
@@ -30,7 +32,7 @@ const showDoc = docVisible(import.meta.env.DEV, process.env.DOC_PREVIEW); // DOC
 ---
 
 <!doctype html>
-<html lang="it">
+<html lang="it" data-scene={scene}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -69,6 +71,16 @@ const showDoc = docVisible(import.meta.env.DEV, process.env.DOC_PREVIEW); // DOC
         try { m = localStorage.getItem('motion'); } catch (e) {}
         if (m !== 'on' && m !== 'off') m = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'off' : 'on';
         d.dataset.motion = m;
+        // F4f-2 (author 2026-12-11): the 3D page's class is set before the first paint, with the same media query the
+        // scene script uses, so the server's list is never painted and then swapped for the scene.
+        var s = d.dataset.scene;
+        if (s && matchMedia('(min-width: 20em) and (min-height: 26em)').matches) d.classList.add(s);
+        // F4f-1 (author 2026-12-11, «Solo scene 3D»): the native menu is held back only on the 3D scenes and the zoom
+        // modal's picture ([data-nomenu]), where it interrupts dragging; never on text (F4a-7). [data-menu] opts back in.
+        document.addEventListener('contextmenu', function (e) {
+          var t = e.target;
+          if (t && t.closest && t.closest('[data-nomenu]') && !t.closest('[data-menu]')) e.preventDefault();
+        });
       })();
     </script>
   </head>

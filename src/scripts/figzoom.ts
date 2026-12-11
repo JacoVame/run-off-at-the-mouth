@@ -33,7 +33,7 @@ export function figZoom(scope: HTMLElement) {
     '<output class="fz-pct" aria-live="polite">100%</output>' +
     `<button type="button" class="fz-btn" data-fz="+" aria-label="Ingrandisci" title="Ingrandisci">${ICON(true)}</button>` +
     '<button type="button" class="fz-btn fz-close" data-fz="x" aria-label="Chiudi" title="Chiudi (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>' +
-    '</div><div class="fz-view" tabindex="0"><div class="fz-stage"></div></div>' +
+    '</div><div class="fz-view" tabindex="0" data-nomenu><div class="fz-stage"></div></div>' +
     '<p class="fz-cap"></p>' +
     (lic ? `<p class="fz-lic">© Jacob Vame · <a rel="license" href="${lic.href}">${lic.textContent}</a></p>` : '');
   document.body.appendChild(dlg);

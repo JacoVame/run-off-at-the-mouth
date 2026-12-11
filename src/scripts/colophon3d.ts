@@ -12,8 +12,27 @@ const SVGNS = 'http://www.w3.org/2000/svg';
 const KEY = 'colophon-view';
 const MQ = '(min-width: 47.5rem) and (min-height: 32em)';
 /** The slab's move into the panel (F4d-3: the whole change lasts at most 1.2 s). */
-export const MOVE_MS = 700;
-const FADE_MS = 260;
+// F4f-9 (author 2026-12-11: «troppo rigida/plastica … più fluido e morbido senza scatti»): one longer move on a
+// single ease-in-out curve shared by the stack and the slab, the slab's path bent through its side point instead of
+// stopping there, and the panel's text fading in while the move ends.
+export const MOVE_MS = 1050;
+const FADE_MS = 420;
+/** cubic-bezier(x1, 0, x2, 1) as a function of time, solved by Newton steps on x(s) = t. */
+function bezierEase(x1: number, x2: number) {
+  const bx = (s: number) => 3 * x1 * s * (1 - s) ** 2 + 3 * x2 * s * s * (1 - s) + s ** 3;
+  const dx = (s: number) => 3 * x1 * (1 - s) ** 2 + 6 * (x2 - x1) * s * (1 - s) + 3 * (1 - x2) * s * s;
+  const by = (s: number) => 3 * s * s * (1 - s) + s ** 3;
+  return (t: number) => {
+    if (t <= 0) return 0;
+    if (t >= 1) return 1;
+    let s = t;
+    for (let i = 0; i < 8; i++) { const d = dx(s); if (Math.abs(d) < 1e-6) break; s = Math.min(1, Math.max(0, s - (bx(s) - t) / d)); }
+    return by(s);
+  };
+}
+/** Soft start, long soft landing: zero speed only at the very ends, continuous in between, and under way at once
+ *  (a symmetric cubic ease-in-out stood almost still for the first 300 ms). */
+export const easeMove = bezierEase(0.3, 0.15);
 /** Slab thickness and gap between slabs, as fractions of the slab side. */
 const THICK = 0.085, GAP = 0.15, N = 7;
 const C30 = Math.cos(Math.PI / 6), S30 = 0.5;
@@ -173,7 +192,7 @@ function init(app: HTMLElement, toggle: HTMLButtonElement) {
 
   // Stack moves between the two layouts (whole stage / left of the panel) with the same clock as the slab.
   let tween: { from: Geo; to: Geo; t0: number } | null = null, raf = 0;
-  const ease = (t: number) => 1 - Math.pow(1 - t, 3);
+  const ease = easeMove;
   function retarget(animate: boolean) {
     const to = geo(!!sel);
     if (!animate || !moving() || g.s === 0) { tween = null; g = to; draw(); return; }
@@ -203,9 +222,15 @@ function init(app: HTMLElement, toggle: HTMLButtonElement) {
     const out = from.length === 4 && to[0][1] === 0; // stack → panel
     const rh = out ? from : to, dx = panelBox().x + 6 - Math.min(...rh.map((p) => p[0]));
     const side = rh.map((p) => [p[0] + dx, p[1]] as Pt);
-    const frames = out
-      ? [{ clipPath: cp(from), opacity: 0.95, easing: 'ease-in-out' }, { clipPath: cp(side), opacity: 0.8, offset: 0.45, easing: 'ease-in-out' }, { clipPath: cp(to), opacity: 0.35 }]
-      : [{ clipPath: cp(from), opacity: 0.35, easing: 'ease-in-out' }, { clipPath: cp(side), opacity: 0.8, offset: 0.55, easing: 'ease-in-out' }, { clipPath: cp(to), opacity: 0.95 }];
+    // F4f-9: each vertex runs on a quadratic Bézier from its start through the side point (as control) to its end, so
+    // the path bends instead of stopping at a corner; time follows easeMove, sampled finely (linear between samples).
+    const N = 30, o0 = out ? 0.95 : 0.35, o1 = out ? 0.35 : 0.95;
+    const at = (u: number) => from.map((p, i) => {
+      const q = side[i] ?? p, r = to[i] ?? to[to.length - 1], a0 = (1 - u) * (1 - u), a1 = 2 * u * (1 - u), a2 = u * u;
+      return [a0 * p[0] + a1 * q[0] + a2 * r[0], a0 * p[1] + a1 * q[1] + a2 * r[1]] as Pt;
+    });
+    const frames: Keyframe[] = [];
+    for (let i = 0; i <= N; i++) { const u = easeMove(i / N); frames.push({ offset: i / N, clipPath: cp(at(u)), opacity: o0 + (o1 - o0) * u }); }
     const a = gh.animate(frames, { duration: MOVE_MS, fill: 'forwards' });
     anims.add(a);
     const end = () => { anims.delete(a); gh.remove(); done(); };
@@ -214,7 +239,7 @@ function init(app: HTMLElement, toggle: HTMLButtonElement) {
   const panelQuad = (): Pt[] => { const pb = panelBox(); return [[pb.x, 0], [W, 0], [W, H], [pb.x, H]]; };
   function fadeIn(el: Element, delay: number) {
     if (!moving()) return;
-    const a = el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FADE_MS, delay, easing: 'ease-out', fill: 'backwards' });
+    const a = el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FADE_MS, delay, easing: 'cubic-bezier(0.33, 0, 0.2, 1)', fill: 'backwards' });
     anims.add(a);
     const end = () => anims.delete(a);
     a.finished.then(end, end);
@@ -236,8 +261,8 @@ function init(app: HTMLElement, toggle: HTMLButtonElement) {
       if (was) { back = was; ghost(panelQuad(), topQuad(geo(true), layers.indexOf(was)), () => { if (back === was) back = null; draw(); }); }
       retarget(true);
       ghost(fromQuad!, panelQuad(), () => draw());
-      fadeIn(panel, wasOpen ? MOVE_MS * 0.5 : MOVE_MS - FADE_MS / 2);
-      fadeIn(link, MOVE_MS - FADE_MS / 2);
+      fadeIn(panel, wasOpen ? MOVE_MS * 0.4 : MOVE_MS * 0.62);
+      fadeIn(link, MOVE_MS * 0.62);
     } else {
       panel.hidden = true;
       back = was;

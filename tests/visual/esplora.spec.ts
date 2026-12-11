@@ -7,13 +7,21 @@ import { dijkstra, pathTo, spreadActivation, type Adj } from '../../src/lib/grap
 // F4c-16 at 6+ nodes runs on the dev fixture (esplora-fixture.spec.ts).
 const THEMES = ['neon-viola', 'neon-corallo', 'ambra'] as const;
 
-async function open(page: Page, opts: { theme?: string; motion?: 'on' | 'off'; w?: number; h?: number } = {}) {
+async function open(page: Page, opts: { theme?: string; motion?: 'on' | 'off'; w?: number; h?: number; closed?: boolean } = {}) {
   await page.setViewportSize({ width: opts.w ?? 1280, height: opts.h ?? 800 });
   await page.addInitScript(([t, m]) => { try { localStorage.setItem('theme', t); localStorage.setItem('motion', m); } catch {} }, [opts.theme ?? 'neon-viola', opts.motion ?? 'off']);
   await page.goto('/esplora/', { waitUntil: 'networkidle' });
   await page.waitForSelector('[data-x3d][data-ready]');
   await page.evaluate(() => document.fonts.ready);
   await settle(page);
+  // F4f-3 (author 2026-12-11): every panel starts closed (asserted in f4f.spec.ts). The tests below were written for
+  // a wide screen with the levers and the panels open, so on a wide screen the reader opens both first.
+  if ((opts.w ?? 1280) >= 980 && !opts.closed) {
+    await page.locator('[data-act="levers"]').click();
+    await page.locator('[data-act="sheet"]').click();
+    await page.locator('.x3d-panels').waitFor({ state: 'visible' });
+    await settle(page);
+  }
 }
 // Wait until the drawing is still: fonts and layout changes resize the stage and redraw the scene.
 async function settle(page: Page) {
@@ -418,9 +426,16 @@ test('F4c-37 · the levers panel position is remembered across visits and stays 
   const before = await rel();
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('x3d-levers') || 'null'));
   expect(saved).not.toBeNull();
+  // F4f-3: panels start closed after a reload; the reader opens them again, as before the drag.
+  const reopen = async () => {
+    await page.locator('[data-act="levers"]').click();
+    await page.locator('[data-act="sheet"]').click();
+    await settle(page);
+  };
   await page.reload({ waitUntil: 'networkidle' });
   await page.waitForSelector('[data-x3d][data-ready]');
   await settle(page);
+  await reopen();
   const after = await rel();
   console.log('F4c-37 levers before/after reload:', JSON.stringify(before), JSON.stringify(after));
   expect(Math.abs(after.x - before.x)).toBeLessThan(2);
@@ -430,6 +445,7 @@ test('F4c-37 · the levers panel position is remembered across visits and stays 
   await page.reload({ waitUntil: 'networkidle' });
   await page.waitForSelector('[data-x3d][data-ready]');
   await settle(page);
+  await reopen();
   const big = await rel();
   expect(big.inside).toBe(true);
   expect(Math.abs(big.fx - before.fx)).toBeLessThan(0.02);

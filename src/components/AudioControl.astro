@@ -4,7 +4,7 @@
 // (FA-7). Renders nothing while the playlist is empty. Shown on every page (author, F4c-e).
 import { AUDIO_PLAYLIST, trackVolume } from '../lib/audio';
 import { colophonVisible } from '../lib/colophon';
-const list = AUDIO_PLAYLIST.map((t) => ({ src: t.src, v: trackVolume(t.lufs) }));
+const list = AUDIO_PLAYLIST.map((t) => ({ src: t.src, v: trackVolume(t.lufs), t: t.title, a: t.artist }));
 const credits = colophonVisible(import.meta.env.DEV, process.env.COLOPHON_PREVIEW);
 ---
 
@@ -21,6 +21,7 @@ const credits = colophonVisible(import.meta.env.DEV, process.env.COLOPHON_PREVIE
       <button type="button" class="ctl ctl-ico" data-audio-next aria-label="Brano successivo" title="Brano successivo">
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M16 5h2v14h-2zM4 5v14l10.5-7z" /></svg>
       </button>
+      <span class="audio-now mono" data-audio-now hidden></span>
       {credits && (
         <a class="ctl audio-credits" href="/colophon/#musica" aria-label="Musica: crediti e licenze" title="Musica: crediti e licenze">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M9 18.5A2.5 2.5 0 1 1 7 16.05V5.5l11-2v11a2.5 2.5 0 1 1-2-2.45V7.1l-7 1.27z" /></svg>
@@ -33,7 +34,7 @@ const credits = colophonVisible(import.meta.env.DEV, process.env.COLOPHON_PREVIE
 {
   list.length > 0 && (
     <script is:inline>
-      // D3: nothing plays, and nothing is downloaded, before the reader's press. F4c-e / FA-6: the position
+      // D3: nothing plays, and nothing is downloaded, before the reader's press (on this page or, F4f-4, an earlier one). F4c-e / FA-6: the position
       // (track and time) is remembered in this browser only (no tracking); after a page change the button offers
       // «riprendi» from that point. FA-4: when a track ends the next one starts; after the last, the first.
       (function () {
@@ -48,10 +49,13 @@ const credits = colophonVisible(import.meta.env.DEV, process.env.COLOPHON_PREVIE
         var idx = 0;
         var saved = 0;
         var lastSave = 0;
+        var nowEl = box.querySelector('[data-audio-now]');
+        var known = false; // F4f-7: the reader has pressed a control at some point (a position is saved)
         try { localStorage.removeItem('audio-muted'); } catch (e) {} // F4e-12: the mute button is gone
         try {
           var p = JSON.parse(localStorage.getItem('audio-pos') || 'null');
           if (p) {
+            known = true;
             for (var i = 0; i < list.length; i++) if (list[i].src === p.src) { idx = i; saved = p.t > 0 ? p.t : 0; }
           }
         } catch (e) {}
@@ -76,6 +80,11 @@ const credits = colophonVisible(import.meta.env.DEV, process.env.COLOPHON_PREVIE
           playBtn.setAttribute('aria-pressed', String(playing));
           playBtn.setAttribute('aria-label', name);
           playBtn.title = name;
+          // F4f-7 (author 2026-12-11): what is playing, small, next to the controls; nothing before the first press.
+          if (nowEl) {
+            nowEl.hidden = !(known || el);
+            nowEl.textContent = list[idx].t + ' · ' + list[idx].a;
+          }
         }
         function ensure() {
           if (el) return;
@@ -98,14 +107,40 @@ const credits = colophonVisible(import.meta.env.DEV, process.env.COLOPHON_PREVIE
             if (was) el.play().catch(sync);
             save();
           } else {
+            known = true;
             try { localStorage.setItem('audio-pos', JSON.stringify({ src: list[idx].src, t: 0 })); } catch (e) {}
           }
           sync();
         }
+        // F4f-4 (author 2026-12-11, «Riprova + primo tocco»): the reader's play/pause choice is kept in this browser
+        // only; a page reached while the music was on resumes it at once. Where the browser refuses sound without a
+        // gesture on the new page (Firefox by default), it resumes at the reader's first click, tap or key anywhere.
+        // D3 holds: nothing ever starts unless the reader pressed play on some page before.
+        function setOn(on) { try { if (on) localStorage.setItem('audio-on', '1'); else localStorage.removeItem('audio-on'); } catch (e) {} }
+        function disarm() {
+          removeEventListener('pointerdown', onFirst, true);
+          removeEventListener('keydown', onFirst, true);
+        }
+        function onFirst(ev) {
+          disarm();
+          if (box.contains(ev.target)) return; // a press on the audio controls decides by itself
+          if (el && el.paused) el.play().catch(sync);
+        }
         playBtn.addEventListener('click', function () {
           ensure();
-          if (el.paused) el.play().catch(sync); else el.pause();
+          disarm();
+          if (el.paused) { setOn(true); el.play().catch(sync); } else { setOn(false); el.pause(); }
         });
+        var wasOn = false;
+        try { wasOn = localStorage.getItem('audio-on') === '1'; } catch (e) {}
+        if (wasOn) {
+          ensure();
+          el.play().catch(function () {
+            sync();
+            addEventListener('pointerdown', onFirst, true);
+            addEventListener('keydown', onFirst, true);
+          });
+        }
         prevBtn.addEventListener('click', function () { skip(-1, false); });
         nextBtn.addEventListener('click', function () { skip(1, false); });
         addEventListener('pagehide', save);

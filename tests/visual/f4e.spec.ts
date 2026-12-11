@@ -186,8 +186,7 @@ for (const [path, stageSel] of [['/leggi/', '.l3d-stage'], ['/esplora/', '.x3d-s
 test('F4e-7 · the sliders panel is dragged also when closed; a click still opens it', async ({ page }) => {
   await go(page, '/esplora/', 1280, 800);
   const lev = page.locator('.x3d-levers'), fold = page.locator('[data-act="levers"]');
-  await fold.click();
-  await expect(lev).toHaveClass(/closed/);
+  await expect(lev).toHaveClass(/closed/); // F4f-3: closed at start
   const b0 = (await lev.boundingBox())!;
   await page.mouse.move(b0.x + b0.width / 2, b0.y + b0.height / 2);
   await page.mouse.down();

@@ -25,7 +25,7 @@ const index: IndexEntry[] = posts.map((p) => ({
 }));
 ---
 
-<Base title="Tutti gli articoli" description="Tutti gli articoli di Run off at the mouth: i saggi e la rubrica Il trucco sul tavolo, dal più recente.">
+<Base scene="l3d" title="Tutti gli articoli" description="Tutti gli articoli di Run off at the mouth: i saggi e la rubrica Il trucco sul tavolo, dal più recente.">
   <Tessellation class="page-bg" cols={9} rows={10} r={44} seed={7} />
   <div class="l3d-bar">
     <h1>Tutti gli articoli</h1>
@@ -55,9 +55,10 @@ const index: IndexEntry[] = posts.map((p) => ({
   {posts.length > 0 && <script type="application/json" id="l-index" set:html={JSON.stringify(index).replace(/</g, '\\u003c')} />}
   {posts.length > 0 && (
     <div class="l3d-app" data-l3d hidden>
-      <div class="x3d-stage l3d-stage" role="group" aria-label="Gli articoli come cubi dentro una sfera: scegline uno">
+      <div class="x3d-stage l3d-stage" data-nomenu role="group" aria-label="Gli articoli come cubi dentro una sfera: scegline uno">
         <div class="l3d-glass" aria-hidden="true"></div>
         <svg class="x3d-svg l3d-svg"></svg>
+        <svg class="l3d-tether" aria-hidden="true" focusable="false"><path /></svg>
         <div class="l3d-keys sr-only">
           {posts.map((p) => (
             <button type="button" class="l-cube" aria-pressed="false"
@@ -68,7 +69,7 @@ const index: IndexEntry[] = posts.map((p) => ({
           ))}
         </div>
         <ViewPad noun="la sfera" />
-        <article class="l3d-card" aria-live="polite" hidden>
+        <article class="l3d-card" data-menu aria-live="polite" hidden>
           <button type="button" class="l3d-close" aria-label="Chiudi la scheda">×</button>
           <p class="l3d-meta mono"><span class="lv-mark" aria-hidden="true"></span><span data-f="group"></span> · <span data-f="level"></span></p>
           <h2><a data-f="link" href="/"></a></h2>
@@ -85,6 +86,7 @@ const index: IndexEntry[] = posts.map((p) => ({
   .l3d-bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; max-width: var(--measure, 42rem); }
   .l3d-bar h1 { margin-bottom: 0.4rem; }
   .l3d-mode[hidden] { display: none; }
+  .l3d-mode { min-width: 5rem; } /* F4f-10: «Elenco» and «Sfera» take the same width, so the search does not move */
   /* Search (F4-S): shown only with JS, as the filter it drives. */
   .l3d-bar { flex-wrap: wrap; }
   .l-search[hidden] { display: none; }
@@ -101,8 +103,13 @@ const index: IndexEntry[] = posts.map((p) => ({
   html.l3d body { height: 100vh; height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }
   html.l3d main { flex: 1; min-height: 0; display: flex; flex-direction: column; padding-top: 0.4rem; padding-bottom: 0.2rem; }
   html.l3d main > .wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; width: 100%; }
-  html.l3d .l3d-bar { max-width: none; }
-  html.l3d .l3d-bar h1 { font-size: 1.35rem; margin: 0; }
+  /* F4f-6 (author 2026-12-11): the sphere scene takes the full width; the title bar keeps the column of the list view. */
+  html.l3d main > .wrap { max-width: none; padding: 0; }
+  html.l3d .l3d-bar { padding-inline: max(1.25rem, calc((100% - 61.5rem) / 2)); }
+  /* F4f-10 (author 2026-12-11): with JS, title, search and bar have the same size and place in sphere and list mode. */
+  .js main:has(.l3d-bar) { padding-top: 0.4rem; }
+  .js .l3d-bar { max-width: none; }
+  .js .l3d-bar h1 { font-size: 1.35rem; margin: 0; }
   html.l3d .l3d-list { display: none; }
   /* F4e-8 (author 2026-12-08): in the «Elenco» view the sections take the full container width. */
   .l3d-list { max-width: none; }
@@ -111,6 +118,7 @@ const index: IndexEntry[] = posts.map((p) => ({
   html.l3d footer.site .motto { font-size: 1rem; margin: 0; }
   html.l3d footer.site .license { font-size: 0.72rem; }
   .l3d-app[hidden] { display: none; }
+  html.l3d .l3d-app[hidden] { display: flex; } /* F4f-2: shown from the first paint; the script fills it */
   .l3d-app { flex: 1; min-height: 0; display: flex; padding: 0.4rem 0 0.4rem; }
   .l3d-stage { position: relative; flex: 1; min-height: 0; overflow: hidden; }
   .l3d-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
@@ -129,6 +137,13 @@ const index: IndexEntry[] = posts.map((p) => ({
   .l3d-card { position: absolute; z-index: 3; right: 0.6rem; top: 0.6rem; width: min(24rem, 38%); max-height: calc(100% - 1.2rem); overflow: auto;
     padding: 1rem 1.2rem 0.6rem; background: var(--surface); border: 1px solid var(--rule); border-radius: 0.8rem; box-shadow: 0 0.6rem 1.6rem rgba(0, 0, 0, 0.3); }
   .l3d-card[hidden] { display: none; }
+  /* F4f-5 (author 2026-12-11): the card is dragged anywhere in the stage; a soft line joins it to the chosen cube. */
+  .l3d-card { touch-action: none; cursor: grab; }
+  .l3d-card.dragging { cursor: grabbing; }
+  .l3d-card :is(a, button) { cursor: pointer; }
+  .l3d-tether { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; overflow: visible; }
+  .l3d-tether path { fill: none; stroke: var(--hi); stroke-width: 1.5; stroke-linecap: round; opacity: 0.8; }
+  .l3d-tether:not(.on) { display: none; }
   .l3d-card h2 { font-size: 1.3rem; line-height: 1.2; margin: 0.3rem 2rem 0.5rem 0; }
   .l3d-card p { margin: 0 0 0.5rem; }
   .l3d-desc { font-size: 0.98rem; }
@@ -140,14 +155,14 @@ const index: IndexEntry[] = posts.map((p) => ({
   .l3d-stage .x3d-pad { z-index: 4; }
   .l3d-card .l3d-meta:first-of-type { padding-right: 2.4rem; }
   @media (max-width: 40rem) {
-    .l3d-card { left: 0.5rem; right: 0.5rem; top: auto; bottom: 0.5rem; width: auto; max-height: 55%; }
+    .l3d-card { left: 0.5rem; right: 0.5rem; top: auto; bottom: 0.5rem; width: calc(100% - 1rem); max-height: 55%; }
     .l3d-card { padding: 0.7rem 0.9rem 0.3rem; }
     .l3d-card h2 { font-size: 1.15rem; }
     /* The whole card must fit without scrolling (date and «Leggi» visible): the summary stops at 3 lines; the full
        text is the article's own subtitle. */
     .l3d-desc { font-size: 0.92rem; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
     .l3d-stage.carded .x3d-pad { bottom: auto; top: 0.5rem; } /* the card takes the bottom: the view pad moves up */
-    html.l3d .l3d-bar h1 { font-size: 1.15rem; }
+    .js .l3d-bar h1 { font-size: 1.15rem; }
     .l-search { order: 3; flex-basis: 100%; max-width: none; } /* title and «Elenco» share the first row */
   }
 </style>
