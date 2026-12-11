@@ -10,6 +10,7 @@ import type { FilterDetail } from './leggiSearch';
 import type { Camera } from '../lib/graph/stage';
 import { createEngine, type P3 } from './engine3d';
 import { attachViewInput, type ViewState } from './gestures3d';
+import { movable } from './movable';
 
 const RW = 200; // sphere radius, world units
 const SIDE = 26; // cube side
@@ -31,6 +32,7 @@ function init(app: HTMLElement) {
   const glass = stage.querySelector<HTMLElement>('.l3d-glass')!;
   const pad = stage.querySelector<HTMLElement>('.x3d-pad');
   const card = stage.querySelector<HTMLElement>('.l3d-card')!;
+  const tether = stage.querySelector<SVGSVGElement>('.l3d-tether')!, tPath = tether.querySelector('path')!;
   const modeBtn = document.querySelector<HTMLButtonElement>('[data-l3d-mode]')!;
   const buttons = [...stage.querySelectorAll<HTMLButtonElement>('.l-cube')];
 
@@ -69,6 +71,7 @@ function init(app: HTMLElement) {
     wires.push(pts);
   }
   let backPath: SVGPathElement, nearPath: SVGPathElement, selCircle: SVGCircleElement;
+  let cubeAt: [number, number, number] | null = null; // F4f-5: the chosen cube on screen (x, y, ring radius), stage px
   const f1 = (n: number) => n.toFixed(1);
   function wireDraw(P: (p: P3) => [number, number, number], near: boolean) {
     const c = P([0, 0, 0]);
@@ -100,10 +103,33 @@ function init(app: HTMLElement) {
         selCircle.setAttribute('cx', f1(s[0])); selCircle.setAttribute('cy', f1(s[1]));
         selCircle.setAttribute('r', f1(SIDE * 1.15 * z * (FOCAL / Math.max(1, FOCAL - s[2]))));
         selCircle.style.display = '';
-      } else selCircle.style.display = 'none';
+        cubeAt = [s[0], s[1], +selCircle.getAttribute('r')!];
+      } else { selCircle.style.display = 'none'; cubeAt = null; }
+      tie();
     },
   });
   const { mk } = eng;
+
+  // F4f-5 (author 2026-12-11): a soft line from the chosen cube to the nearest point of the card's edge, redrawn on
+  // every frame of the scene and on every move of the card. Stage pixels: the engine's SVG has the stage's size.
+  function tie() {
+    if (!cubeAt || card.hidden) { tether.classList.remove('on'); return; }
+    const s = stage.getBoundingClientRect(), b = card.getBoundingClientRect();
+    const l = b.left - s.left, t = b.top - s.top, r = l + b.width, btm = t + b.height;
+    const [cx, cy, cr] = cubeAt;
+    const x1 = Math.max(l, Math.min(r, cx)), y1 = Math.max(t, Math.min(btm, cy)), d = Math.hypot(x1 - cx, y1 - cy);
+    if (d <= cr) { tether.classList.remove('on'); return; } // the cube is under the card, or touches it
+    const x0 = cx + ((x1 - cx) / d) * cr, y0 = cy + ((y1 - cy) / d) * cr; // leave from the ring around the cube
+    // Leave the card perpendicular to the edge it touches; the curve bends towards the cube.
+    const side = x1 === l || x1 === r, k = 0.5;
+    const c1 = side ? [x0 + (x1 - x0) * k, y0] : [x0, y0 + (y1 - y0) * k];
+    const c2 = side ? [x1 - (x1 - x0) * k, y1] : [x1, y1 - (y1 - y0) * k];
+    tPath.setAttribute('d', `M${f1(x0)} ${f1(y0)}C${f1(c1[0])} ${f1(c1[1])} ${f1(c2[0])} ${f1(c2[1])} ${f1(x1)} ${f1(y1)}`);
+    tether.classList.add('on');
+    stage.dataset.tether = `${f1(x0)} ${f1(y0)} ${f1(x1)} ${f1(y1)}`;
+  }
+  movable(card, stage, 'l3d-card', (t) => !t.closest('input, select, textarea'));
+  new MutationObserver(tie).observe(card, { attributes: true, attributeFilter: ['style', 'hidden'] });
   backPath = mk('path', { class: 'l3d-wire back' }, eng.gLinks);
   nearPath = mk('path', { class: 'l3d-wire near' }, eng.gFront);
   const grad = mk('radialGradient', { id: 'l3d-sel-fill', cx: '38%', cy: '32%', r: '70%' }, eng.defs);

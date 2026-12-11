@@ -64,7 +64,11 @@ a.brand { font-family: var(--display); }
 .ctl:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
 .ctl[aria-pressed="true"] { color: var(--fg); }
 .js .opts.js-only { display: inline-flex; align-items: center; gap: 0.4rem; }
-.audio-ctl { display: inline-flex; gap: 0.4rem; }
+.audio-ctl { display: inline-flex; gap: 0.4rem; position: relative; }
+/* F4f-7 (author 2026-12-11): the current track, small and out of the row's flow (the header keeps one row, F4c-22/33). */
+.audio-now { position: absolute; right: 0; top: calc(100% + 0.1rem); max-width: 24rem; font-size: 0.62rem; line-height: 1.2; color: var(--muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.audio-now[hidden] { display: none; }
 .audio-credits { display: inline-flex; align-items: center; justify-content: center; padding: 0.3rem 0.55rem; text-decoration: none; }
 .audio-credits svg { width: 1rem; height: 1rem; }
 /* F4e-12/13 (author 2026-12-08): audio and motion as symbols. */
@@ -93,6 +97,8 @@ a.brand { font-family: var(--display); }
     z-index: 20; padding: 0.75rem; gap: 0.5rem; background: var(--surface); border: 1px solid var(--rule); border-radius: 0.75rem;
     box-shadow: 0 12px 30px rgba(0, 0, 0, 0.3); }
   .opts .theme-switch .name { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
+  .opts .audio-ctl { flex-wrap: wrap; }
+  .opts .audio-now { position: static; order: 9; flex-basis: 100%; max-width: 16rem; font-size: 0.68rem; }
 }
 
 /* Motion off (F4c D2): every animation completes at once and transitions are instant, so nothing keeps moving. */
@@ -122,6 +128,8 @@ nav a:hover { border-bottom-color: var(--link); }
 nav a[aria-current] { border-bottom-color: var(--hi); } /* "page" on the section page, "true" inside it (articles) */
 
 main { padding: 2.5rem 0 4rem; }
+/* F4f-8 (author 2026-12-11): no padding on the home's main. */
+main:has(> .wrap > .hero) { padding: 0; }
 footer.site { text-align: right; border-top: 1px solid var(--rule); color: var(--muted); font-size: 0.85rem; padding: 2rem 0 3rem; }
 footer.site .motto { font-style: italic; color: var(--fg); font-size: 1.35rem; line-height: 1.3; margin: 0 0 0.75rem; letter-spacing: 0.005em; }
 footer.site .license { margin: 0; }

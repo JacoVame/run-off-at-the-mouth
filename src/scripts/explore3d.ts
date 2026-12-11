@@ -229,7 +229,7 @@ function init(app: HTMLElement, data: Data) {
     else if (a === 'path') { pathMode = !pathMode; selected = null; pa = pb = null; path = []; litPath(); showPanel(0, true); }
     else if (a === 'pprev') return showPanel(pane - 1, false, -1);
     else if (a === 'pnext') return showPanel(pane + 1);
-    else if (a === 'sheet') return sheet(true);
+    else if (a === 'sheet') return sheet(panels.hidden);
     else if (a === 'sheet-close') return sheet(false);
     else if (a === 'levers') return toggleLevers();
     else if (a === 'pad') return; // the view pad handles its own toggle
@@ -414,7 +414,7 @@ function init(app: HTMLElement, data: Data) {
     const r = leafEl.getBoundingClientRect();
     if ((to !== pane || !quiet) && moving() && r.width > 0 && r.height > 0) curlRun(curlTo(to, dir), 1);
     else render(to);
-    if (narrow.matches && !quiet) sheet(true);
+    if (!quiet) sheet(true);
   }
   // Drag-follow, as in the reader: a sideways drag on the panel takes the page; a mouse takes it by the outer fifth
   // (elsewhere it selects text); vertical moves scroll the panel.
@@ -444,8 +444,9 @@ function init(app: HTMLElement, data: Data) {
   document.addEventListener('pointercancel', release);
   leafEl.addEventListener('pointermove', (ev) => { if (ev.pointerType === 'mouse' && !drag) leafEl.classList.toggle('grab', moving() && edge(ev.clientX) && !noTake(ev.target)); });
   const panels = $('.x3d-panels');
+  // F4f-3 (author 2026-12-11, «Tutti chiusi all'avvio»): at every width the panels start closed and open on request
+  // («Pannelli», or choosing a cube); on wide screens they open as a side column, below 980 px as a sheet.
   function sheet(open: boolean) {
-    if (!narrow.matches) { panels.hidden = false; return; }
     panels.hidden = !open;
     box = null;
     $('[data-act="sheet"]').setAttribute('aria-expanded', String(open));
@@ -453,14 +454,14 @@ function init(app: HTMLElement, data: Data) {
     retarget(false);
   }
   function mode() {
-    panels.hidden = narrow.matches;
+    panels.hidden = true;
     box = null;
     $('[data-act="sheet"]').setAttribute('aria-expanded', 'false');
-    toggleLevers(!narrow.matches);
+    toggleLevers(false); // F4f-3: the levers start closed too
     requestAnimationFrame(() => { if (!moved) placeHome(); retarget(false); });
   }
   narrow.addEventListener('change', mode);
-  document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && narrow.matches && !panels.hidden) { sheet(false); $<HTMLButtonElement>('[data-act="sheet"]').focus(); } });
+  document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && !panels.hidden) { sheet(false); $<HTMLButtonElement>('[data-act="sheet"]').focus(); } });
 
   // Move the server-rendered sections into their panels: the same DOM, no duplicates.
   app.querySelectorAll<HTMLElement>('[data-pane-src]').forEach((p) => {
