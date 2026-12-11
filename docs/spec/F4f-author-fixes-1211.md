@@ -1,6 +1,6 @@
 # Phase spec: F4f · Author's fix list of 2026-12-11
 
-Status: IN PROGRESS (spec approved by the author on 2026-12-11: «Approvata»)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-11
+Status: DONE (2026-12-11; spec approved by the author on 2026-12-11: «Approvata»)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-11
 
 ## Objective (one sentence)
 Fix the ten problems the author listed on 2026-12-11 (scenes that flash the list before the 3D view, Leggi sphere layout and card, Esplora panels, music across pages and a now-playing line, home padding, colophon motion, Leggi header consistency), and settle the right-click request against F4a-7 before any code.
@@ -51,17 +51,17 @@ Out: a custom context menu (the author decides later); editing article text; new
 
 | # | Criterion | How to verify | Result | Evidence |
 |---|---|---|---|---|
-| F4f-1 | Right-click per F4f-D1; `check-dist` updated only as far as the decision requires and still fails on copy blocking in the text | Playwright `contextmenu` defaultPrevented per zone + `check-dist` | NOT-DONE | |
-| F4f-2 | Leggi and Esplora: with JS, the first paint already shows the scene shell, never the list; without JS or below the scene's media query, the list as today | Playwright: screenshot / DOM state at first paint with the bundle delayed; no-JS run | NOT-DONE | |
-| F4f-3 | Esplora panels start as decided in F4f-D2 at 390 and 1280 px | Playwright | NOT-DONE | |
-| F4f-4 | Music playing on page A keeps playing on page B (same track, ±0.5 s) per F4f-D3; nothing plays if it was paused or never started (D3, FA-5) | Playwright on the fixture: playing → navigate → playing; paused → navigate → paused | NOT-DONE | |
-| F4f-5 | Leggi sphere: a smooth line joins the selected cube to the card; the card can be dragged (mouse, touch, keyboard Alt+arrows as in `movable.ts`), stays inside the stage, and the line follows the drag and the rotation | Playwright: line endpoints at cube centre and card edge (±2 px) before and after drag and rotation | NOT-DONE | |
-| F4f-6 | Leggi sphere: the stage takes the full viewport width at 1280 and 1600 px; sphere centred and whole; card and pad inside the stage; no horizontal overflow 320–1600 px | Playwright measurement + screenshots | NOT-DONE | |
-| F4f-7 | Header: a small line with the current track (title · artist) while the music is playing or paused with a position; nothing before the first press; the header stays one row 320–1600 px (F4c-33); credits link kept | Playwright + screenshots 3 themes | NOT-DONE | |
-| F4f-8 | Home: `main` has no padding; nothing else on the home moves | computed style + screenshot | NOT-DONE | |
-| F4f-9 | Colophon: the section-to-plane move is one continuous curve (no frame where the speed drops to zero before the end), about 1000–1100 ms; motion off is still instant | sampled positions per frame in Playwright: speed > 0 until the last 5% | NOT-DONE | |
-| F4f-10 | Leggi: title and search bar have the same size and position in sphere and list mode | Playwright: bounding boxes equal (±1 px) at 390 and 1280 px | NOT-DONE | |
-| F4f-11 | Gates green: npm test, contrast, build, check-dist, test:visual on CI (references regenerated on the runner); 3 themes, 390 and 1280 px; axe without violations on the changed pages | CI run link | NOT-DONE | |
+| F4f-1 | Right-click per F4f-D1; `check-dist` updated only as far as the decision requires and still fails on copy blocking in the text | Playwright `contextmenu` defaultPrevented per zone + `check-dist` | PASS | test `F4f-1` + check-dist negative examples; [CI 7cf359e](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48843370087) |
+| F4f-2 | Leggi and Esplora: with JS, the first paint already shows the scene shell, never the list; without JS or below the scene's media query, the list as today | Playwright: screenshot / DOM state at first paint with the bundle delayed; no-JS run | PASS | tests `F4f-2` (bundle delayed 1.5 s; no-JS-size window); [CI 7cf359e](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48843370087) |
+| F4f-3 | Esplora panels start as decided in F4f-D2 at 390 and 1280 px | Playwright | PASS | test `F4f-3` (390, 1280); [CI 7cf359e](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48843370087) |
+| F4f-4 | Music playing on page A keeps playing on page B (same track, ±0.5 s) per F4f-D3; nothing plays if it was paused or never started (D3, FA-5) | Playwright on the fixture: playing → navigate → playing; paused → navigate → paused | PASS | tests `F4f-4` (resume, refusal → first tap, paused); [CI 7cf359e](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48843370087) |
+| F4f-5 | Leggi sphere: a smooth line joins the selected cube to the card; the card can be dragged (mouse, touch, keyboard Alt+arrows as in `movable.ts`), stays inside the stage, and the line follows the drag and the rotation | Playwright: line endpoints at cube centre and card edge (±2 px) before and after drag and rotation | PASS | test `F4f-5` (line on card edge, drag, rotation, Alt+arrows); [CI 7cf359e](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48843370087) |
+| F4f-6 | Leggi sphere: the stage takes the full viewport width at 1280 and 1600 px; sphere centred and whole; card and pad inside the stage; no horizontal overflow 320–1600 px | Playwright measurement + screenshots | PASS | test `F4f-6` (320, 390, 1280, 1600); [CI 7cf359e](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48843370087) |
+| F4f-7 | Header: a small line with the current track (title · artist) while the music is playing or paused with a position; nothing before the first press; the header stays one row 320–1600 px (F4c-33); credits link kept | Playwright + screenshots 3 themes | PASS | test `F4f-7` (header height constant 320–1600); [CI 7cf359e](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48843370087) |
+| F4f-8 | Home: `main` has no padding; nothing else on the home moves | computed style + screenshot | PASS | test `F4f-8`; [CI 7cf359e](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48843370087) |
+| F4f-9 | Colophon: the section-to-plane move is one continuous curve (no frame where the speed drops to zero before the end), about 1000–1100 ms; motion off is still instant | sampled positions per frame in Playwright: speed > 0 until the last 5% | PASS | test `F4f-9` (one speed peak; findings); [CI 7cf359e](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48843370087) |
+| F4f-10 | Leggi: title and search bar have the same size and position in sphere and list mode | Playwright: bounding boxes equal (±1 px) at 390 and 1280 px | PASS | test `F4f-10` (±1 px); [CI 7cf359e](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48843370087) |
+| F4f-11 | Gates green: npm test, contrast, build, check-dist, test:visual on CI (references regenerated on the runner); 3 themes, 390 and 1280 px; axe without violations on the changed pages | CI run link | PASS | full suite + refs 87e0d40; [CI 7cf359e](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48843370087) |
 
 ## Constraints
 - Language: agent-facing files in English; human-facing text in Italian.
@@ -87,3 +87,4 @@ Out: a custom context menu (the author decides later); editing article text; new
 - 2026-12-11: Visual references regenerated on the runner: workflow run 48842216019, commit 87e0d40 (15 files: home,
   leggi, esplora in 3 themes; colophon, saggio and 404 unchanged). Checked by eye: esplora viola 1280 (panels closed,
   levers as a circle), leggi corallo 390, home viola 1280 (no padding above the hero).
+- 2026-12-11: CI on 7cf359e (run 48843370087): test and visual jobs green against the runner's references. Phase DONE.
