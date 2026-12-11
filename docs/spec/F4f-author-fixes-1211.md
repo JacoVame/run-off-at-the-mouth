@@ -93,3 +93,4 @@ Out: a custom context menu (the author decides later); editing article text; new
   while the animation itself was smooth. Reproduced locally: 12 runs × 6 workers, 7 failed with the frame clock;
   with the animation's own `currentTime` as the time base, 12/12 passed. The criterion is unchanged. The phase stays
   DONE pending green CI on the fix.
+- 2026-12-11: CI on d845eb0 (run 48845475581): test and visual green, F4f-9 included.
