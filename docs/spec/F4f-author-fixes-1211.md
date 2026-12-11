@@ -88,3 +88,8 @@ Out: a custom context menu (the author decides later); editing article text; new
   leggi, esplora in 3 themes; colophon, saggio and 404 unchanged). Checked by eye: esplora viola 1280 (panels closed,
   levers as a circle), leggi corallo 390, home viola 1280 (no padding above the hero).
 - 2026-12-11: CI on 7cf359e (run 48843370087): test and visual jobs green against the runner's references. Phase DONE.
+- 2026-12-11: F4f-9 failed on the runner on eeadbc8 (passed on 7cf359e). Root cause: the test timed samples with the
+  frame clock (`performance.now()` in rAF); under load the frames are irregular, so the speed between samples jumped
+  while the animation itself was smooth. Reproduced locally: 12 runs × 6 workers, 7 failed with the frame clock;
+  with the animation's own `currentTime` as the time base, 12/12 passed. The criterion is unchanged. The phase stays
+  DONE pending green CI on the fix.

@@ -151,7 +151,14 @@ test('F4f-9 · colophon: the section-to-plane move is one continuous curve, abou
     const t0 = performance.now();
     const tick = () => {
       const gh = document.querySelector<HTMLElement>('.c3d-ghost');
-      if (gh) { const q = [...getComputedStyle(gh).clipPath.matchAll(/([-\d.]+)px/g)].map((m) => +m[1]); if (q.length >= 8) out.push({ t: performance.now() - t0, q }); }
+      // Time from the animation itself, not from the frame clock: on a loaded runner frames come irregularly, and the
+      // computed style always matches the animation's own currentTime.
+      const an = gh?.getAnimations()[0];
+      if (gh && an && an.currentTime !== null) {
+        const q = [...getComputedStyle(gh).clipPath.matchAll(/([-\d.]+)px/g)].map((m) => +m[1]);
+        const t = Number(an.currentTime);
+        if (q.length >= 8 && (!out.length || t > out[out.length - 1].t + 1)) out.push({ t, q });
+      }
       if (performance.now() - t0 < 2000) requestAnimationFrame(tick); else done(out);
     };
     requestAnimationFrame(tick);
