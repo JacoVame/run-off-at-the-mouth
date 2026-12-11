@@ -84,3 +84,6 @@ Out: a custom context menu (the author decides later); editing article text; new
   `[data-nomenu]` and a text container carrying the marker both fail (checked on a broken copy of dist/esplora).
 - 2026-12-11: Local Playwright: the F4f tests pass (13); the screenshot comparisons for saggio, 404 and colophon3d
   fail also on `main` without these changes (local font rendering); references are regenerated on the runner.
+- 2026-12-11: Visual references regenerated on the runner: workflow run 48842216019, commit 87e0d40 (15 files: home,
+  leggi, esplora in 3 themes; colophon, saggio and 404 unchanged). Checked by eye: esplora viola 1280 (panels closed,
+  levers as a circle), leggi corallo 390, home viola 1280 (no padding above the hero).
