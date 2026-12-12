@@ -344,9 +344,19 @@ if (docBuilt) {
   if (colophonBuilt && !/data-doc-link[\s\S]*?href="\/come-e-fatto\/"/.test(readFileSync(colophonFile, 'utf8'))) fail('doc: /colophon/ does not link to the section (DOC-8)');
 }
 
+// 13. «Chi sono» (spec docs/spec/CHI-chi-sono.md). CHI-6: /chi/ is built and linked only once the author approves it
+// (CHI_APPROVED in src/lib/chi.ts) or in a preview build (CHI_PREVIEW=1); the 3D examples only in a preview build.
+// CHI-2: no da-verificare entry in production. CHI-7: no script beyond the layout's, no third-party request. CHI-11: no
+// email, phone or postal address. The rules live in scripts/chi-dist.mjs, with negative tests in tests/chi-dist.test.ts.
+const { CHI_APPROVED } = await import('../src/lib/chi.ts');
+const { checkChiDist } = await import('./chi-dist.mjs');
+const chiPages = html.map((f) => ({ rel: relative(DIST, f).replace(/\\/g, '/'), html: readFileSync(f, 'utf8') }));
+const chiBuilt = chiPages.some((p) => p.rel === 'chi/index.html');
+for (const m of checkChiDist(chiPages, { approved: CHI_APPROVED, preview: process.env.CHI_PREVIEW === '1', baseline: readFileSync(join(DIST, '404.html'), 'utf8') })) fail(m);
+
 if (failures.length) {
   console.error(failures.join('\n'));
   console.error(`\n${failures.length} failure(s).`);
   process.exit(1);
 }
-console.log(`OK  ${html.length} HTML pages, license, robots (${TRAINING_BOTS.length} training bots), feed, no copy-blocking, ${essaysChecked} essay(s) identical to bundle, JS ≤ budget (max ${(Math.max(...jsSizes) / KB).toFixed(2)} KB gzip), search index = ${indexed} published posts, allowed fields only, og images ${ogImages.size} (${OG_WIDTH}×${OG_HEIGHT}, title ≥ ${worstOg.toFixed(2)}:1), colophon ${colophonBuilt ? `built (${colophonVersions} versions = lockfile)` : 'not published (awaiting the author)'}, come-e-fatto ${docBuilt ? `built (${DOC_PAGES.length} questions, sources checked)` : 'not published (awaiting the author)'}, audio ${PLAYLIST.length} tracks (${(audioBytes / 1e6).toFixed(1)} MB, sha256 = manifest).`);
+console.log(`OK  ${html.length} HTML pages, license, robots (${TRAINING_BOTS.length} training bots), feed, no copy-blocking, ${essaysChecked} essay(s) identical to bundle, JS ≤ budget (max ${(Math.max(...jsSizes) / KB).toFixed(2)} KB gzip), search index = ${indexed} published posts, allowed fields only, og images ${ogImages.size} (${OG_WIDTH}×${OG_HEIGHT}, title ≥ ${worstOg.toFixed(2)}:1), colophon ${colophonBuilt ? `built (${colophonVersions} versions = lockfile)` : 'not published (awaiting the author)'}, come-e-fatto ${docBuilt ? `built (${DOC_PAGES.length} questions, sources checked)` : 'not published (awaiting the author)'}, chi ${chiBuilt ? 'built (preview)' : 'not published (awaiting the author)'}, audio ${PLAYLIST.length} tracks (${(audioBytes / 1e6).toFixed(1)} MB, sha256 = manifest).`);

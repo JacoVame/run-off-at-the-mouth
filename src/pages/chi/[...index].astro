@@ -1,0 +1,95 @@
+---
+// /chi/ (spec docs/spec/CHI-chi-sono.md). PREVIEW SKELETON: it renders the model from the data so the author can check
+// entries and dates; the opening text, the name line and the contacts wait for the author's answers (CHI-D1, D4, D6)
+// and are deliberately absent. Built only when chiVisible() says so (CHI-6). No script of its own (CHI-7).
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { chiVisible } from '../../lib/chi';
+import { buildModel, published, views, type Entry, type Era } from '../../lib/chi/timeline';
+import { whenLabel } from '../../lib/chi/format';
+
+export function getStaticPaths() {
+  return chiVisible(import.meta.env.DEV, process.env.CHI_PREVIEW) ? [{ params: { index: undefined } }] : [];
+}
+
+const preview = import.meta.env.DEV || process.env.CHI_PREVIEW === '1';
+const all: Entry[] = (await getCollection('timeline')).map((e) => ({ ...(e.data as Entry), id: e.id }));
+const eras: Era[] = (await getCollection('ere')).map((e) => ({ ...(e.data as Era), id: e.id }));
+const entries = published(all, preview);
+const model = buildModel(entries, eras);
+const v = views(entries);
+const sections = [
+  { id: 'esperienza', title: 'Esperienza', list: v.esperienza },
+  { id: 'formazione', title: 'Formazione', list: v.formazione },
+  { id: 'ricerca', title: 'Ricerca e pubblicazioni', list: v.ricerca },
+  { id: 'progetti', title: 'Progetti', list: v.progetti },
+];
+const span = (s: string, e?: string) => ({ s, e: e ?? 'oggi' });
+---
+
+<Base title="Chi sono" description="Chi scrive questo sito: percorso, lavoro e formazione.">
+  <div class="measure chi">
+    <h1>Chi sono</h1>
+    {preview && <p class="chi-preview" role="note">Anteprima: le voci segnate «da verificare» e i testi aspettano la revisione dell'autore.</p>}
+
+    <section aria-labelledby="chi-tl">
+      <h2 id="chi-tl">Percorso</h2>
+      {model.eras.map((era) => (
+        <section class="chi-era" aria-labelledby={`era-${era.id}`}>
+          <h3 id={`era-${era.id}`}>{era.title} <span class="chi-when"><time datetime={era.start}>{whenLabel(era.start)}</time> – {era.end === 'oggi' ? 'oggi' : <time datetime={era.end}>{whenLabel(era.end)}</time>}</span></h3>
+          <ol>
+            {model.segments.filter((s) => s.era === era.id).map((s) => {
+              const e = entries.find((x) => x.id === s.entry)!;
+              return <li data-status={e.status}>{s.title}{s.org && `, ${s.org}`} · <time datetime={s.start}>{whenLabel(s.start)}</time> – {(s.end ?? 'oggi') === 'oggi' ? 'oggi' : <time datetime={s.end}>{whenLabel(s.end!)}</time>}{e.status === 'da-verificare' && <em class="chi-check"> (da verificare)</em>}</li>;
+            })}
+          </ol>
+        </section>
+      ))}
+    </section>
+
+    {sections.filter((x) => x.list.length).map((x) => (
+      <section aria-labelledby={`cv-${x.id}`}>
+        <h2 id={`cv-${x.id}`}>{x.title}</h2>
+        <ul class="chi-cv">
+          {x.list.map((e) => {
+            const r = span(e.start, e.end);
+            return (
+              <li data-status={e.status}>
+                <strong>{e.org ?? e.title}</strong> · <time datetime={r.s}>{whenLabel(r.s)}</time> – {r.e === 'oggi' ? 'oggi' : <time datetime={r.e}>{whenLabel(r.e)}</time>}
+                {e.roles ? <ul>{e.roles.map((ro) => <li>{ro.title} · <time datetime={ro.start}>{whenLabel(ro.start)}</time> – {(ro.end ?? 'oggi') === 'oggi' ? 'oggi' : <time datetime={ro.end}>{whenLabel(ro.end!)}</time>}</li>)}</ul> : e.org && <div>{e.title}</div>}
+                {e.summary && <p>{e.summary}</p>}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    ))}
+
+    {v.certificazioni.length > 0 && (
+      <section aria-labelledby="cv-cert">
+        <h2 id="cv-cert">Certificazioni e corsi</h2>
+        {v.certificazioni.map(({ entry, areas }) => (
+          <div data-status={entry.status}>
+            <h3>{entry.title}</h3>
+            {areas.map((a) => (
+              <>
+                {a.area && <h4>{a.area}</h4>}
+                <ul class="chi-cv">{a.items.map((i) => <li>{i.title} · <time datetime={i.completed}>{whenLabel(i.completed)}</time></li>)}</ul>
+              </>
+            ))}
+          </div>
+        ))}
+      </section>
+    )}
+  </div>
+</Base>
+
+<style>
+  .chi h2 { margin-top: 2.5rem; }
+  .chi h3 { font-size: 1rem; margin-top: 1.5rem; }
+  .chi-when { font-weight: normal; color: var(--muted); }
+  .chi-preview, .chi-check { color: var(--muted); }
+  .chi-cv { padding-left: 1.2rem; }
+  .chi-cv li + li { margin-top: 0.6rem; }
+  .chi-cv p { margin: 0.2rem 0 0; }
+</style>
