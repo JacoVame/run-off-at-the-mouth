@@ -1,0 +1,7 @@
+# Spec CHI (docs/spec/CHI-chi-sono.md), Appendix A: the eras of the timeline. DRAFT names (CHI-D6), every one to be
+# approved by the author. The "ricerca" era is left out until its period is given (CHI-D7). Eras never overlap.
+- { id: radici,       title: "Radici",                 start: "2000",    end: "2003" }
+- { id: interfacce,   title: "Interfacce ricche",      start: "2008-05", end: "2013-12" }
+- { id: piattaforme,  title: "Piattaforme enterprise", start: "2014-01", end: "2019-08" }
+- { id: architettura, title: "Backend e architettura", start: "2019-09", end: "2025-05" }
+- { id: guida,        title: "Guidare e verificare",   start: "2025-06", end: "oggi" }

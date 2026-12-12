@@ -1,0 +1,99 @@
+// CHI-3, CHI-4, CHI-5, CHI-16 (spec docs/spec/CHI-chi-sono.md): the timeline model is pure and its rules hold on
+// small fixtures. The real data is validated by the build (content schema + entryProblems, CHI-1).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { buildModel, entryProblems, linear, monthIndex, overlapProblems, parseWhen, published, views, type Entry, type Era } from '../src/lib/chi/timeline.ts';
+
+const TODAY = new Date(Date.UTC(2026, 11, 12)); // fixed: nothing may depend on the real build date
+const e = (o: Partial<Entry> & Pick<Entry, 'id' | 'kind' | 'start'>): Entry => ({ title: o.id, source: 'test', status: 'da-verificare', ...o });
+const ERAS: Era[] = [
+  { id: 'a', title: 'A', start: '2000', end: '2009-12' },
+  { id: 'b', title: 'B', start: '2010-01', end: 'oggi' },
+];
+const DATA: Entry[] = [
+  e({ id: 'studio', kind: 'studio', start: '2000', end: '2003' }),
+  e({ id: 'job1', kind: 'lavoro', org: 'X', start: '2008-05', end: '2010-09' }),
+  e({ id: 'job2', kind: 'lavoro', org: 'Y', start: '2010-09', end: 'oggi', roles: [{ title: 'dev', start: '2010-09', end: '2020-06' }, { title: 'lead', start: '2020-06', end: 'oggi' }] }),
+  e({ id: 'side', kind: 'progetto', start: '2025', end: '2026-08' }),
+  e({ id: 'acad', kind: 'corso', start: '2026-10', end: '2026-11', items: [
+    { title: 'C2', area: 'Prodotto', completed: '2026-11-03' }, { title: 'F1', area: 'Fondamenti', completed: '2026-10-21' },
+    { title: 'C1', area: 'Prodotto', completed: '2026-10-27' }] }),
+];
+
+test('parseWhen keeps the precision given and resolves oggi to the build month', () => {
+  assert.deepEqual(parseWhen('2008'), { year: 2008, precision: 'year' });
+  assert.deepEqual(parseWhen('2008-05'), { year: 2008, month: 5, precision: 'month' });
+  assert.deepEqual(parseWhen('oggi', TODAY), { year: 2026, month: 12, precision: 'month' });
+  assert.throws(() => parseWhen('2008-13'));
+  assert.throws(() => parseWhen('2008-05-01'));
+  assert.equal(monthIndex('2003', 'end'), 2003 * 12 + 11);
+});
+
+test('CHI-1 rules: end before start, role and item outside their entry', () => {
+  assert.equal(entryProblems(e({ id: 'x', kind: 'lavoro', start: '2010', end: '2009' })).length, 1);
+  assert.equal(entryProblems(e({ id: 'x', kind: 'lavoro', start: '2010', end: '2012', roles: [{ title: 'r', start: '2009-12', end: '2011' }] })).length, 1);
+  assert.equal(entryProblems(e({ id: 'x', kind: 'corso', start: '2026-10', end: '2026-11', items: [{ title: 'i', completed: '2026-12-01' }] })).length, 1);
+  assert.deepEqual(entryProblems(DATA[2], TODAY), []);
+});
+
+test('CHI-3: segments ordered, t monotonic in [0, 1], one segment per role, one per programme', () => {
+  const m = buildModel(DATA, ERAS, TODAY);
+  assert.deepEqual(m.segments.map((s) => s.id), ['studio', 'job1', 'job2#0', 'job2#1', 'side', 'acad']);
+  for (const s of m.segments) {
+    assert.ok(s.t0 >= 0 && s.t1 <= 1 && s.t0 < s.t1, `${s.id} t in [0,1]`);
+  }
+  const t0 = m.segments.map((s) => s.t0);
+  assert.deepEqual(t0, [...t0].sort((a, b) => a - b));
+  assert.equal(m.segments.filter((s) => s.entry === 'acad').length, 1, 'eleven courses are one segment');
+});
+
+test('CHI-3: concurrent segments get distinct lanes', () => {
+  const m = buildModel(DATA, ERAS, TODAY);
+  for (const a of m.segments) for (const b of m.segments) {
+    if (a === b) continue;
+    const overlap = a.m0 <= b.m1 && b.m0 <= a.m1;
+    if (overlap) assert.notEqual(a.lane, b.lane, `${a.id} and ${b.id} share lane ${a.lane}`);
+  }
+  assert.ok(m.lanes >= 2);
+});
+
+test('CHI-3: each segment belongs to exactly the era containing its start', () => {
+  const m = buildModel(DATA, ERAS, TODAY);
+  assert.deepEqual(Object.fromEntries(m.segments.map((s) => [s.id, s.era])), { studio: 'a', job1: 'a', 'job2#0': 'b', 'job2#1': 'b', side: 'b', acad: 'b' });
+  assert.throws(() => buildModel(DATA, [...ERAS, { id: 'c', title: 'C', start: '2009', end: '2011' }], TODAY), /overlap/);
+});
+
+test('CHI-3: two overlapping jobs at different organisations need an overlapNote', () => {
+  const a = e({ id: 'ktb', kind: 'lavoro', org: 'KTB', start: '2011-06', end: '2013-12' });
+  const b = e({ id: 'hp', kind: 'lavoro', org: 'HP', start: '2012-07', end: '2013-06' });
+  assert.equal(overlapProblems([a, b]).length, 1);
+  assert.throws(() => buildModel([a, b], ERAS, TODAY), /overlapNote/);
+  assert.equal(overlapProblems([a, { ...b, overlapNote: 'consulenza tramite KTB' }]).length, 0);
+  // A shared boundary month is not an overlap to explain.
+  assert.equal(overlapProblems([DATA[1], DATA[2]]).length, 0);
+});
+
+test('CHI-4, CHI-16: CV sections are views of the entries, newest first; course items grouped by area', () => {
+  const v = views(DATA);
+  assert.deepEqual(v.esperienza.map((x) => x.id), ['job2', 'job1']);
+  assert.deepEqual(v.formazione.map((x) => x.id), ['studio']);
+  assert.deepEqual(v.progetti.map((x) => x.id), ['side']);
+  assert.equal(v.certificazioni.length, 1);
+  assert.deepEqual(v.certificazioni[0].areas.map((a) => [a.area, a.items.map((i) => i.title)]), [['Fondamenti', ['F1']], ['Prodotto', ['C1', 'C2']]]);
+  const count = v.certificazioni[0].areas.reduce((n, a) => n + a.items.length, 0);
+  assert.equal(count, DATA[4].items!.length);
+});
+
+test('CHI-2: production keeps only confirmed entries', () => {
+  const mixed = [DATA[0], { ...DATA[1], status: 'confermato' as const }];
+  assert.deepEqual(published(mixed, false).map((x) => x.id), ['job1']);
+  assert.equal(published(mixed, true).length, 2);
+});
+
+test('CHI-5: the linear shape maps every segment to finite points in chronological order', () => {
+  const m = buildModel(DATA, ERAS, TODAY);
+  const xs = m.segments.map((s) => linear.place(s));
+  for (const p of xs) assert.ok(p.every(Number.isFinite));
+  const spine = [0, 0.25, 0.5, 1].map((t) => linear.spine(t)[0]);
+  assert.deepEqual(spine, [...spine].sort((a, b) => a - b));
+});
