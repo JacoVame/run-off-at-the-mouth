@@ -22,16 +22,16 @@ jobs:
       (github.event_name == 'workflow_dispatch' && inputs.branch != 'main') ||
       (github.event_name == 'push' && contains(github.event.head_commit.message, '[visual-refs]'))
     runs-on: ubuntu-latest
+    # Spec H1-D3 (b): same pinned Playwright image as the visual job in test.yml and as `docker compose run test`.
+    container:
+      image: mcr.microsoft.com/playwright:v1.63.0-noble
+      options: --ipc=host
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.branch || github.ref_name }}
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
       - run: npx astro build
       # "all": rewrite every reference, not only those beyond the 2% tolerance (a fix smaller than the tolerance
       # would otherwise leave the old rendering in the references).

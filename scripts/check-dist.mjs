@@ -6,7 +6,9 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
 const DIST = 'dist';
-const SITE = 'https://www.gagliano.dev';
+// Spec H1 (author 2026-12-12): canonical origin moved from www.gagliano.dev to the .me apex.
+const SITE = 'https://run-off-at-the-mouth.me';
+const OLD_ORIGIN = /gagliano\.dev/i;
 // Must match src/lib/license.ts (decision D-E).
 const LICENSE_URL = 'https://creativecommons.org/licenses/by-nc-nd/4.0/';
 const AUTHOR = 'Jacob Vame'; // must match src/lib/license.ts
@@ -344,9 +346,27 @@ if (docBuilt) {
   if (colophonBuilt && !/data-doc-link[\s\S]*?href="\/come-e-fatto\/"/.test(readFileSync(colophonFile, 'utf8'))) fail('doc: /colophon/ does not link to the section (DOC-8)');
 }
 
+// 13. Hosting (spec docs/spec/H1-cloudflare-hosting.md). H1-6: no built file names the old origin, and nothing in
+// dist/ is GitHub Pages-only. Static asset headers (_headers) carry the HSTS policy chosen in H1-D6 and nothing stronger.
+for (const f of files) {
+  if (!/\.(html|xml|txt|json|webmanifest|css|js|svg)$/.test(f)) continue;
+  if (OLD_ORIGIN.test(readFileSync(f, 'utf8'))) fail(`hosting: ${relative(DIST, f)} still names gagliano.dev (H1-6)`);
+}
+if (files.some((f) => relative(DIST, f) === 'CNAME')) fail('hosting: dist/CNAME is a GitHub Pages file (H1)');
+{
+  const headersFile = join(DIST, '_headers');
+  let hdr = '';
+  try { hdr = readFileSync(headersFile, 'utf8'); } catch { fail('hosting: dist/_headers missing (H1)'); }
+  const hsts = hdr.match(/^\s*Strict-Transport-Security:\s*(.+)$/im);
+  if (!hsts) fail('hosting: _headers has no Strict-Transport-Security (H1-D6)');
+  else if (hsts[1].trim() !== 'max-age=31536000') fail(`hosting: HSTS must be exactly max-age=31536000 (H1-D6), got "${hsts[1].trim()}"`);
+  const rules = hdr.split('\n').filter((l) => /^\S/.test(l) && !l.startsWith('#')).length;
+  if (rules > 100) fail(`hosting: _headers has ${rules} rules, Free plan limit is 100 (H1)`);
+}
+
 if (failures.length) {
   console.error(failures.join('\n'));
   console.error(`\n${failures.length} failure(s).`);
   process.exit(1);
 }
-console.log(`OK  ${html.length} HTML pages, license, robots (${TRAINING_BOTS.length} training bots), feed, no copy-blocking, ${essaysChecked} essay(s) identical to bundle, JS ≤ budget (max ${(Math.max(...jsSizes) / KB).toFixed(2)} KB gzip), search index = ${indexed} published posts, allowed fields only, og images ${ogImages.size} (${OG_WIDTH}×${OG_HEIGHT}, title ≥ ${worstOg.toFixed(2)}:1), colophon ${colophonBuilt ? `built (${colophonVersions} versions = lockfile)` : 'not published (awaiting the author)'}, come-e-fatto ${docBuilt ? `built (${DOC_PAGES.length} questions, sources checked)` : 'not published (awaiting the author)'}, audio ${PLAYLIST.length} tracks (${(audioBytes / 1e6).toFixed(1)} MB, sha256 = manifest).`);
+console.log(`OK  ${html.length} HTML pages, license, robots (${TRAINING_BOTS.length} training bots), feed, no copy-blocking, ${essaysChecked} essay(s) identical to bundle, JS ≤ budget (max ${(Math.max(...jsSizes) / KB).toFixed(2)} KB gzip), search index = ${indexed} published posts, allowed fields only, og images ${ogImages.size} (${OG_WIDTH}×${OG_HEIGHT}, title ≥ ${worstOg.toFixed(2)}:1), colophon ${colophonBuilt ? `built (${colophonVersions} versions = lockfile)` : 'not published (awaiting the author)'}, come-e-fatto ${docBuilt ? `built (${DOC_PAGES.length} questions, sources checked)` : 'not published (awaiting the author)'}, hosting ${SITE} (no old origin, HSTS 1y), audio ${PLAYLIST.length} tracks (${(audioBytes / 1e6).toFixed(1)} MB, sha256 = manifest).`);

@@ -1,9 +1,12 @@
 name: Test
 
+# Spec H1 (H1-D3, author 2026-12-12): the fast job runs on every PR push; the visual job runs on PRs that are not
+# drafts, on demand, and before every deploy (deploy.yml calls this workflow). Push to main is covered by deploy.yml.
 on:
-  push:
-    branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_call:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -32,15 +35,17 @@ jobs:
   visual:
     # Visual regression (spec F4c-13): above-the-fold references per page × theme × width.
     # After an intended visual change: run the manual workflow "Update visual references" on the branch.
+    # H1-D3 (b): inside the pinned Playwright image, the same one `docker compose run test` uses locally, so the
+    # references match on both. The image tag must equal @playwright/test in package.json (checked below).
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.63.0-noble
+      options: --ipc=host
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: test "$(node -p "require('@playwright/test/package.json').version")" = "1.63.0"
       - run: npx astro build
       - run: npx playwright test --trace off
       - if: failure()

@@ -51,8 +51,9 @@ Da questo momento ogni PR riceve un'anteprima (workflow **Preview**).
 Il Worker esiste dopo il primo upload, cioè dopo il passo 3 e una PR aperta.
 
 1. Cloudflare → **Workers & Pages** → `run-off-at-the-mouth` → **Settings** → **Domains & Routes**.
-2. Attiva **Cloudflare Access** per gli URL di anteprima.
+2. Attiva **Cloudflare Access** **solo per gli URL di anteprima** (e per `workers.dev`), **non** per tutto il traffico del Worker. Se la scelta coprisse tutto il traffico, anche `run-off-at-the-mouth.me` richiederebbe il login e il sito non sarebbe più pubblico.
 3. Imposta come regola d'accesso solo i tuoi indirizzi email, con accesso tramite codice monouso via email.
+4. **Controllo:** in una finestra anonima `https://run-off-at-the-mouth.me/` deve aprirsi senza login.
 
 Zero Trust Free arriva fino a 50 utenti; all'attivazione Cloudflare chiede un metodo di pagamento, ma il piano Free non costa nulla (fonte: pagina dei piani Cloudflare).
 
@@ -88,7 +89,8 @@ Solo dopo il passo 7, e dopo aver deciso cosa fare della posta (passo 0):
 1. Aggiungi la zona `gagliano.dev` su Cloudflare e **copia esattamente** i record attuali: quelli di GitHub Pages e quelli della posta. I record di GitHub Pages vanno in modalità **solo DNS** (nuvola grigia): così il sito continua a funzionare come oggi.
 2. Cambia i nameserver su Squarespace, come al passo 2.
 3. **Prova del ritorno indietro (H1-14):** prima di toccare altro, rimettiamo insieme i nameserver di Squarespace e controlliamo che il sito risponda. Poi di nuovo quelli di Cloudflare.
-4. Redirect come al passo 6, su `gagliano.dev` e `www.gagliano.dev` → `.me`, per 12 mesi. Registro nella spec la data di fine.
+4. Porta i record di `gagliano.dev` e `www.gagliano.dev` da **solo DNS** a **proxato** (nuvola arancione). Senza il proxy le regole di Cloudflare non vengono eseguite e il dominio continuerebbe a servire GitHub Pages invece di dare il 301.
+5. Redirect come al passo 6, su `gagliano.dev` e `www.gagliano.dev` → `.me`, per 12 mesi. Aggiungo i due host ai default di **Verify domain** e registro nella spec la data di fine.
 
 ## Passo 9 — Spegnere GitHub Pages e rendere privato il repository
 
