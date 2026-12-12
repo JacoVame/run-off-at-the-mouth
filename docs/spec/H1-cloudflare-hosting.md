@@ -1,6 +1,6 @@
 # Phase spec: H1 · Hosting on Cloudflare, new domains, local Docker
 
-Status: IN PROGRESS (spec approved by the author on 2026-12-12: «Approvata con le tue raccomandazioni, redirect gagliano.dev per 12 mesi»)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-12
+Status: PAUSED since 2026-12-12 by the author (code ready in PR #43, not merged). Spec approved by the author on 2026-12-12: «Approvata con le tue raccomandazioni, redirect gagliano.dev per 12 mesi»)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-12
 
 ## Objective (one sentence)
 Serve the site from Cloudflare Workers (static assets only) at `https://run-off-at-the-mouth.me`, send `.net`, `.info` and `www.` to it with one 301 each, publish only after the gates pass, give every pull request a login-protected preview, add a Docker environment that behaves like production, and then make the repository private, all without downtime and without losing a published URL.
@@ -177,3 +177,8 @@ All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.m
   - PR #43 stays open as a draft and is **not** merged. Merging it would switch the deploy to Cloudflare, which has no account or secrets yet, while the canonical origin would already point at a domain that does not serve the site.
   - The live site stays on GitHub Pages at `www.gagliano.dev`, unchanged.
   - To resume: steps 0–4 of `docs/H1-guida.md`, then «merge H1».
+- 2026-12-12: Review on the docs-only PR #44 (Copilot), merged to `main` before its comments were read.
+  - Fixed here: Access must cover the preview and `workers.dev` URLs only, never all of the Worker's traffic (guide, step 4).
+  - Fixed here: the `gagliano.dev` records must move from DNS-only to proxied before the redirect rule can run (guide, step 8).
+  - Fixed here: the status of this spec now says PAUSED.
+  - Not a defect: the comment that `verify-domain.yml` still calls `-Domain` reads `main`'s old workflow. The H1 code in PR #43 rewrites the workflow and the scripts together.
