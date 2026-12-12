@@ -6,12 +6,14 @@ import rehypeKatex from 'rehype-katex';
 import rehypeRowHeaders from './src/lib/markdown/rehype-row-headers.mjs';
 import rehypeRepoSources from './src/lib/markdown/rehype-repo-sources.mjs';
 
-// Custom domain on GitHub Pages: set `site`, do NOT set `base`.
+// Spec H1: served by Cloudflare Workers at the .me apex; set `site`, do NOT set `base`.
 export default defineConfig({
-  site: 'https://www.gagliano.dev',
+  site: 'https://run-off-at-the-mouth.me',
   trailingSlash: 'always',
   build: { format: 'directory' },
   integrations: [sitemap()],
+  // Spec H1-C: inside Docker on a Windows/macOS bind mount file events do not arrive, so poll (compose sets DOCKER_POLL).
+  vite: process.env.DOCKER_POLL ? { server: { watch: { usePolling: true, interval: 300 } } } : {},
   markdown: {
     // Math is rendered at build time: zero JS shipped to the reader.
     remarkPlugins: [remarkMath],

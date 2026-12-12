@@ -292,12 +292,20 @@ Decisioni precedenti superate (2026-12-11): FA-D5 (b), il nome del brano accanto
 | F4f-10 | Leggi: titolo e ricerca uguali in sfera ed elenco | DONE | test `F4f` in `tests/visual/f4f*.spec.ts`; [CI 7cf359e](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48843370087) |
 | F4f-11 | Controlli verdi sulla CI; 3 temi, 390 e 1280 px; axe senza violazioni | DONE | test `F4f` in `tests/visual/f4f*.spec.ts`; [CI 7cf359e](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48843370087) |
 
-### H1 · Hosting su Cloudflare, nuovi domini, Docker locale — `NON INIZIATA` (spec da approvare)
+### H1 · Hosting su Cloudflare, nuovi domini, Docker locale — `IN CORSO`
 **Obiettivo:** servire il sito da Cloudflare Workers (solo asset statici) su `https://run-off-at-the-mouth.me`, con `.net`, `.info` e `www.` mandati lì da un solo 301; pubblicare solo a controlli verdi; anteprima protetta da login per ogni PR; ambiente Docker locale che si comporta come la produzione; infine repository privato. Nessuna interruzione e nessun URL pubblicato perso. Spec: `docs/spec/H1-cloudflare-hosting.md`, aperta il 2026-12-12.
 
 Scelta dell'autore (2026-12-12): «Cloudflare Workers con asset statici». Dominio principale: `run-off-at-the-mouth.me` (senza `www`). Ambiente locale in Docker, configurato dall'agente.
 
-Decisioni aperte prima del codice (dettagli nella spec):
+Spec approvata il 2026-12-12 («Approvata con le tue raccomandazioni, redirect gagliano.dev per 12 mesi»). Decisioni:
+- **H1-D1:** 301 da `gagliano.dev` verso `.me` per 12 mesi.
+- **H1-D3:** test veloci a ogni push; test visivi sulle PR pronte e prima del deploy, nell'immagine Docker di Playwright.
+- **H1-D4:** pubblica GitHub Actions, solo dopo i controlli.
+- **H1-D5:** anteprime visibili solo agli indirizzi dell'autore, configurati in Cloudflare.
+- **H1-D6:** HSTS di un anno, senza preload.
+- **Ancora aperta, H1-D2:** l'elenco dei record DNS da conservare.
+
+Decisioni aperte al momento dell'apertura (dettagli nella spec):
 - **H1-D1:** cosa fare di `gagliano.dev`.
 - **H1-D2:** record DNS da conservare. È un elenco che deve dare l'autore.
 - **H1-D3:** minuti di CI con repo privato.

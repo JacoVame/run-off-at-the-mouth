@@ -1,12 +1,18 @@
 name: Verify domain
 
-# Click "Run workflow" after changing DNS, and it also runs every Monday as a free health check.
+# Spec H1: click "Run workflow" after changing DNS or redirect rules; it also runs every Monday as a free health check.
+# The redirect list grows with the cut-over: add gagliano.dev,www.gagliano.dev once step D3 is live (12-month 301,
+# decision H1-D1), and remove them when that period ends.
 on:
   workflow_dispatch:
     inputs:
-      domain:
-        description: "Dominio da verificare (senza www)"
-        default: "gagliano.dev"
+      canonical:
+        description: "Dominio principale"
+        default: "run-off-at-the-mouth.me"
+        required: true
+      redirects:
+        description: "Host che devono rimandare al principale (separati da virgola)"
+        default: "run-off-at-the-mouth.net,www.run-off-at-the-mouth.net,run-off-at-the-mouth.info,www.run-off-at-the-mouth.info,www.run-off-at-the-mouth.me"
         required: true
   schedule:
     - cron: "17 5 * * 1"
@@ -14,14 +20,18 @@ on:
 permissions:
   contents: read
 
+env:
+  CANONICAL: ${{ inputs.canonical || 'run-off-at-the-mouth.me' }}
+  REDIRECTS: ${{ inputs.redirects || 'run-off-at-the-mouth.net,www.run-off-at-the-mouth.net,run-off-at-the-mouth.info,www.run-off-at-the-mouth.info,www.run-off-at-the-mouth.me' }}
+
 jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - name: DNS records (via DNS-over-HTTPS)
+      - name: Nameservers (via DNS-over-HTTPS)
         shell: pwsh
-        run: ./scripts/Test-Dns.ps1 -Domain "${{ inputs.domain || 'gagliano.dev' }}" -GitHubUser "${{ github.repository_owner }}"
+        run: ./scripts/Test-Dns.ps1 -Zones run-off-at-the-mouth.me,run-off-at-the-mouth.net,run-off-at-the-mouth.info
       - name: HTTPS, redirects, headers
         shell: pwsh
-        run: ./scripts/Test-Site.ps1 -Domain "${{ inputs.domain || 'gagliano.dev' }}"
+        run: ./scripts/Test-Site.ps1 -Canonical $env:CANONICAL -Redirects ($env:REDIRECTS -split ',')

@@ -1,6 +1,6 @@
 # Phase spec: H1 · Hosting on Cloudflare, new domains, local Docker
 
-Status: NOT STARTED (spec awaiting the author's approval)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-12
+Status: IN PROGRESS (spec approved by the author on 2026-12-12: «Approvata con le tue raccomandazioni, redirect gagliano.dev per 12 mesi»)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-12
 
 ## Objective (one sentence)
 Serve the site from Cloudflare Workers (static assets only) at `https://run-off-at-the-mouth.me`, send `.net`, `.info` and `www.` to it with one 301 each, publish only after the gates pass, give every pull request a login-protected preview, add a Docker environment that behaves like production, and then make the repository private, all without downtime and without losing a published URL.
@@ -49,6 +49,14 @@ Direct fetches of `developers.cloudflare.com`, `www.cloudflare.com` and `support
 | H1-D4 | Who builds and deploys | (a) GitHub Actions: gates, then `wrangler deploy`, using a scoped API token kept as a repository secret; (b) Workers Builds (Cloudflare builds straight from the repo) | (a): production is published **only if the gates pass**, which is not the case today, and there is one pipeline. (b) would deploy `main` even with red tests |
 | H1-D5 | Who may open previews | e-mail addresses allowed by Access (one-time PIN) | The author's addresses only. They are kept **only** in Cloudflare, never in the repo |
 | H1-D6 | HSTS on `.me` (unlike `.dev`, `.me` is not on the HSTS preload list) | (a) `Strict-Transport-Security: max-age=31536000` without `includeSubDomains`/`preload`; (b) also preload, which is hard to undo | (a) |
+
+### Decisions taken (2026-12-12, author: «Approvata con le tue raccomandazioni, redirect gagliano.dev per 12 mesi»)
+- **H1-D1 → (a)** 301 keeping path and query from `gagliano.dev` and `www.gagliano.dev` to `.me` for **12 months** from the day the redirect goes live (step D3). After that the domain is free. The end date is recorded in the findings when D3 happens.
+- **H1-D3 → (a)+(b)** The fast `test` job runs on every PR push. The `visual` job runs on PRs that are not drafts, on demand, and before every deploy, inside the pinned Playwright Docker image, both locally and on CI. All visual references are regenerated once, inside that image.
+- **H1-D4 → (a)** Deploy from GitHub Actions: the gates run first, then `wrangler deploy`.
+- **H1-D5 →** Previews are restricted by Access to the author's e-mail addresses, which are set by the author in Cloudflare only.
+- **H1-D6 → (a)** `max-age=31536000`, without `includeSubDomains` and without `preload`.
+- **H1-D2** stays open. It is a fact the author must supply: the list of records to keep on the four domains. It blocks only the nameserver change (step A) and does not block steps B and C.
 
 Decided by the author and fixed here: Cloudflare Workers with static assets; `run-off-at-the-mouth.me` **apex** is canonical; `.net`, `.info` and `www.run-off-at-the-mouth.me` get a forced redirect to it; local environment in Docker, configured by the agent; GitHub stays the source of truth.
 
@@ -130,3 +138,31 @@ All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.m
 
 ## Findings log (append-only, dated, never revisionist)
 - 2026-12-12: Spec opened after the author chose Cloudflare Workers with static assets. Decisions H1-D1…D6 are open. Facts measured: 169 files and 60 MB in `dist/`, largest file 6.8 MB (within 25 MiB); about 2,656 min of Actions wall time over 30 days. Today `deploy.yml` does not depend on `Test`. Cloudflare and Squarespace documentation pages could not be fetched directly from this session (proxy), so their facts come from search extracts.
+- 2026-12-12: The author approved the spec with the agent's recommendations and chose a 12-month redirect for `gagliano.dev`. H1-D2 (the records to keep) is still awaited. Implementation of B and C started on branch `ccr-f8d4a9f1-h09g9z`.
+- 2026-12-12: Implementation of B and C on the branch, before any Cloudflare account exists:
+  - **Configuration.** `wrangler.jsonc` holds assets only; `wrangler` is pinned to 4.169.0, released 2026-11-27. `wrangler deploy --dry-run` reads `dist/` without errors.
+  - **Headers.** `public/_headers` sets HSTS `max-age=31536000` (H1-D6), `nosniff`, Referrer-Policy, X-Frame-Options SAMEORIGIN and Permissions-Policy, plus an immutable cache on `/_astro/*`. No CSP was added: it is out of scope and could break the inline scripts.
+  - **Canonical origin.** `site` now points to `.me` and `public/CNAME` is removed.
+  - **`check-dist` section 13.**
+    - It fails if any text file in `dist/` names `gagliano.dev`, if `dist/CNAME` exists, or if HSTS differs from H1-D6.
+    - On the first build it caught the colophon hosting paragraph, which has been rewritten. The new wording awaits the author's approval.
+    - Negative test on a broken copy of `dist/` (old origin in index.html, CNAME added, `preload` added to HSTS): 3 failures, as expected.
+  - **Local measurement with `wrangler dev`** (workerd, the same asset rules as production):
+    - `/` returns 200.
+    - `/leggi` returns **307** to `/leggi/`. GitHub Pages answers **301** today (checked on the live site with `curl -sI`). The trailing-slash redirect of Workers static assets is a temporary one. Internal links already end with a slash (`trailingSlash: 'always'`), so this affects only links typed or shared without the slash. H1-3 asks for a single redirect, not a 301, so it still holds; the author is told.
+    - `/non-esiste` returns 404 with the site's 404 page.
+    - Headers are present.
+  - **Docker.**
+    - `compose.yaml` has the services `dev`, `preview` and `test`, all on the `mcr.microsoft.com/playwright:v1.63.0-noble` image (Node 24.20.0). `node_modules` lives in a named volume.
+    - Checked here on Linux. `preview` gives the same answers as above. `dev` serves pages and showed an edit to the colophon paragraph within 4 s.
+    - This sandbox needs an extra compose file, not committed, for its proxy CA.
+  - **PowerShell scripts.** `Test-Dns.ps1` and `Test-Site.ps1` were rewritten for Cloudflare and parse with 0 errors (pwsh 7.4 in Docker). A dry run of `Test-Site.ps1` against the live `www.gagliano.dev` reports what is expected: 200, content present, 301 on `/leggi`, 404, and errors on the checks GitHub Pages cannot meet (no `cf-ray`, no HSTS).
+  - **Finding for the DOC phase.** `src/lib/markdown/rehype-repo-sources.mjs` links the «Come è fatto» sources to `github.com/JacoVame/run-off-at-the-mouth/blob/main/…`. With a private repository those links would fail for readers. DOC is not published yet; this is a decision for the DOC phase, raised before H1-16.
+  - **Finding for step D3.** `gagliano.dev` carries Squarespace email forwarding (MX/SPF records for Mailgun, `docs/F0-guida.md` step 6). Whether that forwarding keeps working once the nameservers move to Cloudflare was not verified, so the author must decide about mail before step D3.
+- 2026-12-12: **Visual suite in Docker.** `docker compose run --rm test` (the CI image) ran the full suite in 4.4 min: 234 passed, 7 failed, 2 skipped.
+  - All 7 failures come from the intended change to the colophon wording: 6 full-page screenshots are taller, and one test (F4d-3) expected «Su GitHub Pages»; that test now expects «Su Cloudflare Workers».
+  - Every other screenshot, taken inside the container, matched the references generated on the plain `ubuntu-latest` runner within the 2% tolerance.
+  - The references are regenerated once inside the image (`[visual-refs]`), per H1-D3 (b).
+- 2026-12-12: **`npm audit` after adding wrangler 4.169.0.** It went from 4 moderate to 4 moderate + 3 high. The high ones come from `ws@8.21.0` through miniflare (GHSA-37g9-w4hg-h9qr).
+  - Wrangler 4.171.1 already uses `ws@8.23.1`, but it was released on 2026-12-07, less than two weeks ago.
+  - Fix chosen: `overrides.ws = 8.23.1`, keeping the older wrangler. Audit is back to the 4 moderate issues that were already there (`css-what`). `wrangler dev` and `--dry-run` still work.

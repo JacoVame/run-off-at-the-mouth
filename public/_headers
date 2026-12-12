@@ -1,0 +1,11 @@
+# Spec H1: response headers served by Cloudflare Workers static assets (max 100 rules on the Free plan).
+/*
+  Strict-Transport-Security: max-age=31536000
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: SAMEORIGIN
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+
+# Fingerprinted build output: the file name changes when the content changes.
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
