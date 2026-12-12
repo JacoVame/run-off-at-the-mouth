@@ -167,3 +167,4 @@ All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.m
   - Wrangler 4.171.1 already uses `ws@8.23.1`, but it was released on 2026-12-07, less than two weeks ago.
   - Fix chosen: `overrides.ws = 8.23.1`, keeping the older wrangler. Audit is back to the 4 moderate issues that were already there (`css-what`). `wrangler dev` and `--dry-run` still work.
 - 2026-12-12: References regenerated inside the Playwright image by `Update visual references` (bot commit ffb1291). 32 files changed: 6 colophon files with the new wording, and small rendering changes on esplora, saggio, trucco, leggi (corallo/viola), home-ambra and colophon3d-musica. Checked by eye: colophon neon-viola 1280 (lower half) and esplora ambra 1280.
+- 2026-12-12: The author approved the new colophon wording for «Dove vive» («Testo del colophon approvato»).
