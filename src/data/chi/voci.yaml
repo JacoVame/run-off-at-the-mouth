@@ -1,7 +1,45 @@
 # Spec CHI (docs/spec/CHI-chi-sono.md), Appendix A: the timeline entries, the single source of the CV (ADR-CHI-1).
 # Every entry starts as `da-verificare`: only the author moves it to `confermato` (CHI-14). Entries with a missing fact
-# (`????` in the spec) are NOT here: the 2000 IT job (end year, CHI-D8), research and publications (CHI-D7), HP and
-# Successori Reda (overlap notes, CHI-D12), MCPS and the vision courses (dates).
+# (`????` in the spec) are NOT here. Answers of 2026-12-12 (spec findings) added the 2000 IT job, HP and the vision
+# courses. The author asked the session to find the publications (CHI-D7): two were found by web search on 2026-12-12;
+# their primary pages could not be fetched from the session, so they stay da-verificare. Still out: the research period
+# and the paper titled «Dealing with reconstruction problems: two case studies» (not found), Successori Reda (its dates contradict the
+# author's answer, CHI-D12), MCPS (only «while at Key To Business», no year).
+
+- id: tecnico-it-famiglia
+  kind: lavoro
+  title: "Tecnico IT nell'azienda di famiglia"
+  start: "2000"
+  end: "2007"                                      # author, 2026-12-12 (CHI-D8)
+  summary: "Primo lavoro in ambienti informatici, come tecnico IT nell'azienda di mio padre."
+  source: autore-2026-12-12
+  status: da-verificare
+
+- id: corsi-visione
+  kind: corso
+  title: "Artificial Intelligence & Pattern Recognition; Computer Vision; Programmazione visuale e 3D in OpenGL, DirectX e VRML"
+  start: "2003"                                    # author, 2026-12-12: «tra il 2003 ed il 2007»
+  end: "2007"
+  source: autore-2026-12-12
+  status: da-verificare
+
+- id: pub-tecsis
+  kind: ricerca
+  title: "TECSIS: Low-cost methodology to distinguish archaeological findings"
+  start: "2006"
+  summary: "Chemistry and Ecology, vol. 22, supplemento 1. Con R. Ialuna, D. Gravili e D. Tegolo."
+  links: ["https://doi.org/10.1080/02757540600738500"]
+  source: websearch-2026-12-12                     # Taylor & Francis listing, found by search; page not fetched
+  status: da-verificare
+
+- id: pub-mosaicing
+  kind: ricerca
+  title: "Underwater archaeological mosaicing"
+  start: "2006"
+  summary: "Atti della 10ª conferenza internazionale WSEAS sui computer (ICCOMP'06), pp. 1141–1146. Con F. Bellavia, D. Tegolo e C. Valenti."
+  links: ["https://iris.unipa.it/handle/10447/40084"]
+  source: websearch-2026-12-12                     # Università di Palermo repository, found by search; page not fetched
+  status: da-verificare
 
 - id: laurea-informatica
   kind: studio
@@ -44,6 +82,17 @@
     - { title: "Senior Developer", start: "2011-06", end: "2013-12" }
     - { title: "CRM 2011 / SharePoint 2013 Extension & Customization Developer", start: "2013-07", end: "2013-12" }
   summary: ".NET con WPF e Silverlight, Windows Phone e Windows 8; poi servizi WCF e personalizzazioni per CRM 2011 e SharePoint 2013."
+  source: cv-2026-10
+  status: da-verificare
+
+- id: hp
+  kind: lavoro
+  org: "HP"
+  place: "Pomezia (RM)"
+  title: "Senior Developer Consultant"
+  start: "2012-07"
+  end: "2013-06"
+  overlapNote: "Ero consulente in HP."             # author, 2026-12-12 (CHI-D12), inside the Key To Business years
   source: cv-2026-10
   status: da-verificare
 

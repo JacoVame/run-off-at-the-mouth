@@ -9,6 +9,7 @@ import { chiExamplesVisible } from '../../../lib/chi';
 import { buildModel, type Entry, type Era } from '../../../lib/chi/timeline';
 import { whenLabel } from '../../../lib/chi/format';
 import '../../../styles/scene3d.css';
+import foto from '../../../assets/chi/foto.jpg'; // the author's file, 2026-12-12 (CHI-D15); alt text by the author
 
 export function getStaticPaths() {
   return chiExamplesVisible(import.meta.env.DEV, process.env.CHI_PREVIEW) ? [{ params: { index: undefined } }] : [];
@@ -33,8 +34,7 @@ const FORMS = [
   { id: 'strati', title: 'B · Stratigrafia', how: 'Profondità = tempo: in basso il più vecchio, in superficie «oggi». Uno strato per era, spesso quanto l\'era dura. Ogni voce è una carota verticale lunga quanto la sua durata, affiancata per corsia.', risk: 'Somiglia al colophon a strati (F4d): parentela voluta o ripetizione.' },
   { id: 'sentiero', title: 'C · Sentiero', how: 'Tempo = posizione lungo un sentiero a serpentina sul pavimento della home. Ogni voce è un cubo sulla casella del suo inizio; altezza = durata.', risk: 'Gli anni affollati allungano il sentiero; il serpentino rompe la lettura sinistra→destra a ogni riga.' },
 ];
-// Neutral placeholder for the author's photo (CHI-D15): no face, no person, just the slot.
-const placeholder = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#9a9a9a"/><circle cx="50" cy="40" r="16" fill="#c8c8c8"/><path d="M18 100c2-22 16-32 32-32s30 10 32 32z" fill="#c8c8c8"/><text x="50" y="94" font-family="sans-serif" font-size="9" text-anchor="middle" fill="#4a4a4a">foto</text></svg>');
+const ALT = 'Jacob Vame'; // author, 2026-12-12
 ---
 
 <Base title="Chi sono · esempi 3D" description="Anteprima: forme 3D candidate per la linea del tempo e spazio per la foto.">
@@ -68,15 +68,15 @@ const placeholder = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http
     <section class="cx-photos" aria-labelledby="cx-foto">
       <div class="measure">
         <h2 id="cx-foto">Spazio per la foto</h2>
-        <p>Due varianti con un segnaposto neutro, da sostituire con il file dell'autore (dimensioni dichiarate, testo alternativo scritto dall'autore, nessun host esterno).</p>
+        <p>Due varianti con la foto dell'autore (file locale, dimensioni dichiarate, testo alternativo scritto dall'autore, nessun host esterno).</p>
       </div>
       <div class="cx-photo-row">
         <figure class="cx-photo-flat">
-          <img src={placeholder} width="240" height="240" alt="Segnaposto della foto profilo" />
+          <img src={foto.src} width={foto.width} height={foto.height} alt={ALT} />
           <figcaption>1 · Piatta, incorniciata accanto all'apertura. Si legge anche senza JS e a 320 px.</figcaption>
         </figure>
-        <figure class="cx-photo3d" data-photo={placeholder}>
-          <div class="cx-stage cx-stage-sq"><svg class="cx-svg" role="img" aria-label="Segnaposto della foto profilo su una faccia del cubo"></svg></div>
+        <figure class="cx-photo3d" data-photo={foto.src}>
+          <div class="cx-stage cx-stage-sq"><svg class="cx-svg" role="img" aria-label={`${ALT}, foto su una faccia del cubo`}></svg></div>
           <label>Ruota <input type="range" name="az" min="0" max="360" step="1" value="45" /></label>
           <figcaption>2 · Su una faccia del cubo isometrico del sito. Ruotando, la foto si deforma e poi sparisce dietro il cubo: senza JS serve la variante 1 come ripiego.</figcaption>
         </figure>
@@ -106,7 +106,7 @@ const placeholder = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http
   .cx-list button[aria-pressed='true'] { color: var(--hi); font-weight: 600; }
   .cx-photo-row { display: flex; flex-wrap: wrap; gap: 2rem; align-items: flex-start; }
   .cx-photo-row figure { margin: 1rem 0 0; max-width: 22rem; }
-  .cx-photo-flat img { display: block; width: 15rem; height: 15rem; border: 1px solid var(--rule); border-radius: 0.3rem; padding: 0.4rem; background: var(--surface); }
+  .cx-photo-flat img { display: block; width: 13.5rem; height: auto; border: 1px solid var(--rule); border-radius: 0.3rem; padding: 0.4rem; background: var(--surface); }
   .cx figcaption { font-size: 0.85rem; color: var(--muted); margin-top: 0.5rem; }
   :global(.cx-spine) { fill: none; stroke: var(--struct); stroke-width: 1.2; }
   :global(.cx-arc) { fill: none; stroke: var(--link); stroke-width: 2.4; stroke-linecap: round; opacity: 0.85; }
