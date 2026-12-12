@@ -33,12 +33,14 @@ export function checkChiDist(pages, { approved, preview, baseline }) {
 
   for (const p of pages) {
     if (!main && /href="\/chi\/(?:[#"?])/.test(p.html)) out.push(`chi: ${p.rel} links to /chi/, which is not built (CHI-6)`);
+    if (main && !/<footer class="site">[\s\S]*?href="\/chi\/"[\s\S]*?<\/footer>/.test(p.html)) out.push(`chi: ${p.rel} has no footer link to /chi/ (CHI-D3)`);
     if (!isChi(p.rel) && /href="\/chi\/esempi\//.test(p.html)) out.push(`chi: ${p.rel} links to the preview-only examples`);
   }
 
   if (main) {
     const t = text(main.html);
     if (!preview && /data-status="da-verificare"/.test(main.html)) out.push('chi: a da-verificare entry is on the production page (CHI-2)');
+    if (!preview && /\bdata-bozza\b/.test(main.html)) out.push('chi: a text still in BOZZA is on the production page (CHI-14)');
     for (const { what, re, on } of CHI_CONTACT_PATTERNS) {
       const m = (on === 'html' ? main.html : t).match(re);
       if (m) out.push(`chi: chi/index.html shows ${what}: «${m[0].trim()}» (CHI-11)`);

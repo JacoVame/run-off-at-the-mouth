@@ -28,7 +28,7 @@
   start: "2006"                                    # from the papers' dates (author: «le date sono negli articoli»)
   end: "2007-01"
   source: autore-2026-12-12
-  status: da-verificare                            # the period is derived from the papers: the author confirms it
+  status: confermato                               # period confirmed by the author, 2026-12-12 («Si per la ricerca»)
 
 - id: pub-tecsis
   kind: ricerca

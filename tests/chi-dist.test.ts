@@ -10,7 +10,9 @@ const END = '<footer class="site"><a href="/colophon/">Colophon</a></footer></bo
 const baseline = LAYOUT + '<h1>404</h1>' + END;
 const home = { rel: 'index.html', html: LAYOUT + '<h1>Home</h1>' + END };
 const chiLinked = { rel: 'index.html', html: LAYOUT + END.replace('</footer>', '<a href="/chi/">Chi sono</a></footer>') };
-const page = (body: string, status = 'confermato') => ({ rel: 'chi/index.html', html: LAYOUT + `<h1>Chi sono</h1><li data-status="${status}">${body}</li>` + END });
+const unlinked = { rel: 'leggi/index.html', html: LAYOUT + END };
+const END_CHI = END.replace('</footer>', '<a href="/chi/">Chi sono</a></footer>');
+const page = (body: string, status = 'confermato') => ({ rel: 'chi/index.html', html: LAYOUT + `<h1>Chi sono</h1><li data-status="${status}">${body}</li>` + END_CHI });
 const run = (pages: { rel: string; html: string }[], o: { approved?: boolean; preview?: boolean } = {}) =>
   checkChiDist(pages, { approved: false, preview: false, baseline, ...o }) as string[];
 const one = (out: string[], re: RegExp) => assert.ok(out.some((m) => re.test(m)), `expected ${re} in ${JSON.stringify(out)}`);
@@ -36,6 +38,16 @@ test('CHI3D-E: the examples page never reaches production, even approved', () =>
 
 test('CHI-2: a da-verificare entry fails a production build', () => {
   one(run([chiLinked, page('x', 'da-verificare')], { approved: true }), /da-verificare/);
+});
+
+test('CHI-14: a text still in BOZZA fails a production build, not a preview', () => {
+  const draft = { ...page('x'), html: page('x').html.replace('<h1>', '<p data-bozza>testo</p><h1>') };
+  one(run([chiLinked, draft], { approved: true }), /BOZZA/);
+  assert.deepEqual(run([chiLinked, draft], { preview: true }), []);
+});
+
+test('CHI-D3: once /chi/ is built, every page links to it from the footer', () => {
+  one(run([chiLinked, unlinked, page('x')], { approved: true }), /leggi\/index.html has no footer link/);
 });
 
 test('CHI-11: email, mailto, tel, phone and postal address each fail', () => {
