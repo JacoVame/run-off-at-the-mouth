@@ -6,7 +6,7 @@
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./dist",
-    // Same behaviour as GitHub Pages today: /leggi -> 301 /leggi/, unknown path -> 404 with dist/404.html.
+    // /leggi -> one redirect to /leggi/ (307 on Workers, measured; GitHub Pages used 301), unknown path -> 404 with dist/404.html.
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page"
   },

@@ -1,11 +1,16 @@
 name: Verify domain
 
 # Spec H1: click "Run workflow" after changing DNS or redirect rules; it also runs every Monday as a free health check.
-# The redirect list grows with the cut-over: add gagliano.dev,www.gagliano.dev once step D3 is live (12-month 301,
-# decision H1-D1), and remove them when that period ends.
+# Zones and redirect hosts grow with the cut-over: once step D3 is live, add gagliano.dev to DEFAULT_ZONES and
+# gagliano.dev,www.gagliano.dev to DEFAULT_REDIRECTS (12-month 301, decision H1-D1); remove them when that period ends.
+# Until then a manual run can pass them in the inputs.
 on:
   workflow_dispatch:
     inputs:
+      zones:
+        description: "Zone che devono stare su Cloudflare (separate da virgola)"
+        default: "run-off-at-the-mouth.me,run-off-at-the-mouth.net,run-off-at-the-mouth.info"
+        required: true
       canonical:
         description: "Dominio principale"
         default: "run-off-at-the-mouth.me"
@@ -21,8 +26,11 @@ permissions:
   contents: read
 
 env:
+  DEFAULT_ZONES: run-off-at-the-mouth.me,run-off-at-the-mouth.net,run-off-at-the-mouth.info
+  DEFAULT_REDIRECTS: run-off-at-the-mouth.net,www.run-off-at-the-mouth.net,run-off-at-the-mouth.info,www.run-off-at-the-mouth.info,www.run-off-at-the-mouth.me
+  ZONES: ${{ inputs.zones }}
+  REDIRECTS: ${{ inputs.redirects }}
   CANONICAL: ${{ inputs.canonical || 'run-off-at-the-mouth.me' }}
-  REDIRECTS: ${{ inputs.redirects || 'run-off-at-the-mouth.net,www.run-off-at-the-mouth.net,run-off-at-the-mouth.info,www.run-off-at-the-mouth.info,www.run-off-at-the-mouth.me' }}
 
 jobs:
   verify:
@@ -31,7 +39,11 @@ jobs:
       - uses: actions/checkout@v7
       - name: Nameservers (via DNS-over-HTTPS)
         shell: pwsh
-        run: ./scripts/Test-Dns.ps1 -Zones run-off-at-the-mouth.me,run-off-at-the-mouth.net,run-off-at-the-mouth.info
+        run: |
+          $zones = if ($env:ZONES) { $env:ZONES } else { $env:DEFAULT_ZONES }
+          ./scripts/Test-Dns.ps1 -Zones ($zones -split ',')
       - name: HTTPS, redirects, headers
         shell: pwsh
-        run: ./scripts/Test-Site.ps1 -Canonical $env:CANONICAL -Redirects ($env:REDIRECTS -split ',')
+        run: |
+          $redirects = if ($env:REDIRECTS) { $env:REDIRECTS } else { $env:DEFAULT_REDIRECTS }
+          ./scripts/Test-Site.ps1 -Canonical $env:CANONICAL -Redirects ($redirects -split ',')

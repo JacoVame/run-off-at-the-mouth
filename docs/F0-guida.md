@@ -98,6 +98,10 @@ Con repo pubblico, ogni versione di ogni bozza è leggibile da tutti. Soluzione:
 
 ## Controlli da riga di comando (per quando avrai il notebook)
 
+> **Nota del 2026-12-12 (fase H1):** il sito passa a Cloudflare e gli script hanno parametri nuovi. Questi comandi valgono solo per la configurazione su GitHub Pages; quelli aggiornati sono in [`docs/H1-guida.md`](H1-guida.md):
+> `pwsh ./scripts/Test-Dns.ps1 -Zones run-off-at-the-mouth.me,run-off-at-the-mouth.net,run-off-at-the-mouth.info` e
+> `pwsh ./scripts/Test-Site.ps1 -Canonical run-off-at-the-mouth.me -Redirects run-off-at-the-mouth.net,run-off-at-the-mouth.info,www.run-off-at-the-mouth.me`.
+
 ```powershell
 pwsh ./scripts/Test-Dns.ps1  -Domain gagliano.dev -GitHubUser TUOUTENTE
 pwsh ./scripts/Test-Site.ps1 -Domain gagliano.dev

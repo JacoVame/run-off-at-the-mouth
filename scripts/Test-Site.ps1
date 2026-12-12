@@ -73,7 +73,10 @@ Check "$base/" {
 # 2) HTTP must redirect to HTTPS on the canonical host.
 Check "http://$Canonical/" {
   $r = Get-Hop "http://$Canonical/"
-  Report (($r.StatusCode -in 301, 308) -and $r.Location.StartsWith("https://$Canonical")) "http://$Canonical/" "HTTP $($r.StatusCode) -> $($r.Location)"
+  # Compare the parsed scheme and host, not a text prefix (https://host.attacker.example would pass a prefix test).
+  $u = $null
+  $okLoc = [Uri]::TryCreate($r.Location, [UriKind]::Absolute, [ref]$u) -and $u.Scheme -eq 'https' -and $u.Host -eq $Canonical
+  Report (($r.StatusCode -in 301, 308) -and $okLoc) "http://$Canonical/" "HTTP $($r.StatusCode) -> $($r.Location)"
 }
 
 # 3) Missing trailing slash: one redirect to the slash form; unknown path: a real 404 (as on GitHub Pages).
