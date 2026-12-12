@@ -292,6 +292,47 @@ Decisioni precedenti superate (2026-12-11): FA-D5 (b), il nome del brano accanto
 | F4f-10 | Leggi: titolo e ricerca uguali in sfera ed elenco | DONE | test `F4f` in `tests/visual/f4f*.spec.ts`; [CI 7cf359e](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48843370087) |
 | F4f-11 | Controlli verdi sulla CI; 3 temi, 390 e 1280 px; axe senza violazioni | DONE | test `F4f` in `tests/visual/f4f*.spec.ts`; [CI 7cf359e](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48843370087) |
 
+### H1 · Hosting su Cloudflare, nuovi domini, Docker locale — `IN CORSO`
+**Obiettivo:** servire il sito da Cloudflare Workers (solo asset statici) su `https://run-off-at-the-mouth.me`, con `.net`, `.info` e `www.` mandati lì da un solo 301; pubblicare solo a controlli verdi; anteprima protetta da login per ogni PR; ambiente Docker locale che si comporta come la produzione; infine repository privato. Nessuna interruzione e nessun URL pubblicato perso. Spec: `docs/spec/H1-cloudflare-hosting.md`, aperta il 2026-12-12.
+
+Scelta dell'autore (2026-12-12): «Cloudflare Workers con asset statici». Dominio principale: `run-off-at-the-mouth.me` (senza `www`). Ambiente locale in Docker, configurato dall'agente.
+
+Spec approvata il 2026-12-12 («Approvata con le tue raccomandazioni, redirect gagliano.dev per 12 mesi»). Decisioni:
+- **H1-D1:** 301 da `gagliano.dev` verso `.me` per 12 mesi.
+- **H1-D3:** test veloci a ogni push; test visivi sulle PR pronte e prima del deploy, nell'immagine Docker di Playwright.
+- **H1-D4:** pubblica GitHub Actions, solo dopo i controlli.
+- **H1-D5:** anteprime visibili solo agli indirizzi dell'autore, configurati in Cloudflare.
+- **H1-D6:** HSTS di un anno, senza preload.
+- **Ancora aperta, H1-D2:** l'elenco dei record DNS da conservare.
+
+Decisioni aperte al momento dell'apertura (dettagli nella spec):
+- **H1-D1:** cosa fare di `gagliano.dev`.
+- **H1-D2:** record DNS da conservare. È un elenco che deve dare l'autore.
+- **H1-D3:** minuti di CI con repo privato.
+- **H1-D4:** chi pubblica.
+- **H1-D5:** chi vede le anteprime.
+- **H1-D6:** HSTS.
+
+| # | Criterio | Stato | Evidenza |
+|---|---|---|---|
+| H1-1 | `.me` servito da Cloudflare Workers | NOT-DONE | |
+| H1-2 | Ogni URL della sitemap attuale risponde su `.me` con lo stesso contenuto | NOT-DONE | |
+| H1-3 | Barra finale e pagina 404 come oggi | NOT-DONE | |
+| H1-4 | `.net`, `.info`, `www.` → `.me` con un solo 301, percorso e query conservati | NOT-DONE | |
+| H1-5 | HTTPS ovunque, certificati validi, HSTS come deciso | NOT-DONE | |
+| H1-6 | Origine canonica cambiata ovunque venga generata | NOT-DONE | |
+| H1-7 | Si pubblica solo dopo i controlli verdi | NOT-DONE | |
+| H1-8 | Anteprima per ogni PR, non pubblica | NOT-DONE | |
+| H1-9 | L'URL `workers.dev` non è un doppione pubblico | NOT-DONE | |
+| H1-10 | `gagliano.dev` gestito come deciso in H1-D1 | NOT-DONE | |
+| H1-11 | Nessun record dell'elenco H1-D2 perso | NOT-DONE | |
+| H1-12 | Docker locale funzionante e fedele alla produzione (Linux e Windows) | NOT-DONE | |
+| H1-13 | Piano dei minuti di CI attivo e misurato | NOT-DONE | |
+| H1-14 | Ritorno indietro provato prima di spostare `gagliano.dev` | NOT-DONE | |
+| H1-15 | Nessun segreto nel repository | NOT-DONE | |
+| H1-16 | Repository privato, sito ancora pubblico, nient'altro rotto | NOT-DONE | |
+| H1-17 | Controlli verdi; 3 temi × 390/1280 su `.me` uguali ai riferimenti; nessuno sbordamento | NOT-DONE | |
+
 ### DOC · Come è fatto — `NON INIZIATA`
 **Obiettivo:** una sezione pubblica del sito che spiega come funziona e perché, organizzata per domande, dalla mappa delle parti al flusso di pubblicazione degli articoli. Non ripete il colophon né il README. Viene prima di F3 (decisione dell'autore del 2026-12-08). Spec: `docs/spec/DOC-how-its-done.md`, decisioni e criteri approvati il 2026-12-08.
 
@@ -444,6 +485,11 @@ Niente blocchi del copia-incolla lato client (rompono l'accessibilità e si aggi
 - **2026-12-08** — FA, intestazione: con 53 rem, sul runner della CI il nome del sito andava ancora su due righe a 880 px (altezza 98 px; job 147034505983). In locale non succedeva, perché i font sono resi diversamente; misurando, il nome (226 px) non ha spazio sufficiente fino a circa 940 px. Decisione dell'autore: il menu «Opzioni» compare sotto 60 rem. Spec F4c e FA aggiornate con la data.
 - **2026-12-08** — F1d: importati i sei articoli del bundle. Pubblicati «P = NP», «Legami che non possono esistere» e «Un giro completo», con date tra l'ultimo articolo uscito (30 novembre) e oggi; «Un giro completo» ha il 3 dicembre per scelta dell'autore. Testo aggiornato su «Lo stesso fiume» e «Il test che deve poter fallire». Le immagini del bundle non avevano dimensioni né `<figure>`: ora le hanno. I tag sono stati riscritti nella forma leggibile del sito. Due cose per l'autore: «Un giro completo», il più recente, non è legato a nessun altro articolo, e questo fa fallire F4c-44; «P = NP» dice di essere stato scritto il 4 dicembre ma è datato 1° dicembre.
 - **2026-12-08** — F1d chiusa. Con «Il bottone dell'ascensore» online (7 dicembre, immagine dell'autore) F4c-44 torna a passare. In CI è emerso un altro test dipendente dai contenuti: F4c-48 cliccava il primo cubo della pagina, che dopo lo spostamento della camera finiva coperto; ora clicca il primo cubo visibile, la verifica è la stessa. Riferimenti visivi rigenerati in CI, CI verde, merge su `main` su richiesta dell'autore, deploy riuscito (run 48120212876). Sito verificato: le pagine dei sei articoli rispondono 200 con le date giuste, nessuna immagine rotta, nessuno sbordamento a 390 px, la home mostra 9 cubi pubblicati. Restano all'autore le decisioni aperte del bundle elencate in F1d.
+- **2026-12-12** — H1, prima del codice.
+  - **Ordine obbligato:** GitHub Free non prevede Pages da repository privato ([piani GitHub](https://docs.github.com/en/get-started/learning-about-github/githubs-plans)). Rendere privato il repo prima della migrazione spegnerebbe il sito, quindi il repo diventa privato per ultimo.
+  - **Minuti di CI:** misurati circa 2.656 minuti di GitHub Actions negli ultimi 30 giorni, quasi tutti del workflow Test. Oggi non costano perché il repo è pubblico. La quota gratuita per i repo privati non è verificata (le fonti si contraddicono): decisione H1-D3.
+  - **Deploy senza attesa:** il deploy attuale non aspetta i test.
+  - **Fonti:** le pagine di Cloudflare e Squarespace non erano raggiungibili da questa sessione; i loro dati vengono da estratti di ricerca e vanno riletti in implementazione.
 
 ---
 

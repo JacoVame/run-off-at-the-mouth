@@ -68,7 +68,7 @@ test('F4d-3 · mouse and keyboard choose a layer; the move lasts at most 1.2 s',
   await settle(page);
   await expect(panel).toBeVisible();
   await expect(page.locator('.c3d-ptitle')).toHaveText('Dove vive');
-  await expect(page.locator('.c3d-page:not([hidden])')).toContainText('Su GitHub Pages');
+  await expect(page.locator('.c3d-page:not([hidden])')).toContainText('Su Cloudflare Workers');
   // Keyboard: Enter, Space, arrows.
   await page.locator('.c3d-layer[data-layer="1"]').focus();
   await page.keyboard.press('Enter');
