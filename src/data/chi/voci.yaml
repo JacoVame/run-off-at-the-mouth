@@ -1,10 +1,8 @@
 # Spec CHI (docs/spec/CHI-chi-sono.md), Appendix A: the timeline entries, the single source of the CV (ADR-CHI-1).
 # Every entry starts as `da-verificare`: only the author moves it to `confermato` (CHI-14). Entries with a missing fact
 # (`????` in the spec) are NOT here. Answers of 2026-12-12 (spec findings) added the 2000 IT job, HP and the vision
-# courses. The author asked the session to find the publications (CHI-D7): two were found by web search on 2026-12-12;
-# their primary pages could not be fetched from the session, so they stay da-verificare. Still out: the research period
-# and the paper titled «Dealing with reconstruction problems: two case studies» (not found), Successori Reda (its dates contradict the
-# author's answer, CHI-D12), MCPS (only «while at Key To Business», no year).
+# courses. Publications: two found by web search, all three confirmed by the author on 2026-12-12 with their dates
+# (CHI-D7). Second round of answers (same day) placed Successori Reda between Spindox and Euroged and dated MCPS. Successori Reda (its dates contradict the
 
 - id: tecnico-it-famiglia
   kind: lavoro
@@ -23,23 +21,43 @@
   source: autore-2026-12-12
   status: da-verificare
 
+- id: ricerca-archeologia
+  kind: ricerca
+  title: "Ricostruzione 3D e mosaicatura subacquea per l'archeologia"
+  place: "Palermo"                                 # author, 2026-12-12
+  start: "2006"                                    # from the papers' dates (author: «le date sono negli articoli»)
+  end: "2007-01"
+  source: autore-2026-12-12
+  status: da-verificare                            # the period is derived from the papers: the author confirms it
+
 - id: pub-tecsis
   kind: ricerca
   title: "TECSIS: Low-cost methodology to distinguish archaeological findings"
-  start: "2006"
+  place: "Palermo"
+  start: "2007-01"                                 # author: «25 Jan 2007»
   summary: "Chemistry and Ecology, vol. 22, supplemento 1. Con R. Ialuna, D. Gravili e D. Tegolo."
   links: ["https://doi.org/10.1080/02757540600738500"]
-  source: websearch-2026-12-12                     # Taylor & Francis listing, found by search; page not fetched
-  status: da-verificare
+  source: websearch-2026-12-12                     # Taylor & Francis listing; confirmed by the author 2026-12-12
+  status: confermato
 
 - id: pub-mosaicing
   kind: ricerca
   title: "Underwater archaeological mosaicing"
-  start: "2006"
+  place: "Palermo"
+  start: "2006-01"                                 # author: «2006-01-01»
   summary: "Atti della 10ª conferenza internazionale WSEAS sui computer (ICCOMP'06), pp. 1141–1146. Con F. Bellavia, D. Tegolo e C. Valenti."
   links: ["https://iris.unipa.it/handle/10447/40084"]
-  source: websearch-2026-12-12                     # Università di Palermo repository, found by search; page not fetched
-  status: da-verificare
+  source: websearch-2026-12-12                     # Università di Palermo repository; confirmed by the author 2026-12-12
+  status: confermato
+
+- id: pub-reconstruction
+  kind: ricerca
+  title: "Dealing with reconstruction problems: two case studies"
+  place: "Palermo"
+  start: "2006"                                    # author, 2026-12-12; venue not found
+  summary: "Mosaicatura archeologica subacquea."
+  source: cv-2026-10
+  status: confermato
 
 - id: laurea-informatica
   kind: studio
@@ -129,9 +147,25 @@
   place: "Torino"
   title: "Senior .NET Developer"
   start: "2019-09"
-  end: "2022-01"
+  end: "2021-07"                                   # author, 2026-12-12: Successori Reda came after, for 6 months
   summary: "Soluzioni .NET su più tecnologie della piattaforma, dalle API a SharePoint."
   source: cv-2026-10
+  status: da-verificare
+
+- id: successori-reda
+  kind: lavoro
+  org: "Successori Reda"
+  title: "Senior Backend Developer"
+  start: "2021-08"                                 # author, 2026-12-12: between Spindox and Euroged, 6 months
+  end: "2022-01"
+  source: cv-2026-10
+  status: da-verificare
+
+- id: mcps
+  kind: certificazione
+  title: "MCPS · Microsoft Certified Professional Solutions"
+  start: "2011-09"                                 # author, 2026-12-12: «2011, mi pare fosse settembre»
+  source: autore-2026-12-12
   status: da-verificare
 
 - id: euroged
