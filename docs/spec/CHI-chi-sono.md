@@ -1,0 +1,453 @@
+# Phase spec: CHI · Chi sono (CV, timeline, 3D-ready)
+
+Status: NOT STARTED   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-12
+Follow-up phases defined here: **CHI3D-S** (research spike: the 3D form) → **CHI3D** (the 3D view; its spec is written only after the author's choice).
+
+## Objective (one sentence)
+Publish `/chi/`, the author's «Chi sono» page: a short personal opening, a timeline from 2000 to today and the CV sections derived from the same data, built so that a 3D view of the timeline can be added later without touching the data or the 2D page.
+
+## Context
+- Author's request (2026-12-12), verbatim: «pagina "chi sono" per gagliano.dev, ma in un ADR per la sessione su code nel mio profilo non qui. Rendila armonica, aggiungi le sezioni del CV e una timeline dei miei progressi, includi ricerca e considera che ho subito lavorato in ambienti informatici già nel 2000 come tecnico IT nell'azienda di mio padre (non riportato nel CV). Il piano deve prevedere la possibilità di visualizzare la timeline in 3D con una forma ancora da decidere/ricercare.»
+- `docs/ARCHITETTURA.md` §3.1 already reserves `/chi` («la tua mente senza spaventare: breve, personale, con il codice di condotta dei commenti»), and F4-C (ROADMAP) decided that the personal text goes to `/chi`. The 2026-12-12 request widens the page: it now also carries the CV and a timeline. The comment code of conduct belongs to F3 (open decision CHI-D11).
+- The texts are signed «Jacob Vame» (decision D-E, 2026-12-01; `src/lib/license.ts`, `scripts/check-dist.mjs`). A page that tells the author's CV must say how the real name relates to that signature (CHI-D1). This phase does not change D-E.
+- «Armonica» is read in two ways, both to be approved by the author: the page uses only the site's existing visual vocabulary (tokens, typography, the isometric cube), and the CV is not a separate document pasted in: CV and timeline are two views of one dataset (ADR-CHI-1).
+- Reusable parts:
+  - `src/layouts/Base.astro` (layout, footer);
+  - `src/styles/tokens.ts` (`face1..3`, `cube.*`, three themes);
+  - the approval gate `COLOPHON_APPROVED` / `DOC_APPROVED` (`src/lib/colophon.ts`, `src/lib/doc.ts`), enforced by `scripts/check-dist.mjs`;
+  - the SVG isometric engine `src/scripts/engine3d.ts` with `src/lib/graph/stage.ts` (no WebGL, no dependency);
+  - the «Leggi come testo» toggle and the `(min-width: 47.5rem) and (min-height: 32em)` query of `src/scripts/colophon3d.ts`;
+  - the fps harness `tests/visual/fps.spec.ts` (≥ 45 fps, Pixel 7 profile, CPU ×6).
+- Data sources: the author's CV as reviewed in October 2026 (roles and dates in Appendix A); the author's statement of 2026-12-12 about 2000; the Claude Academy report of the author's organisation dated 2026-11-04 (11 courses, each with badge and certificate; Appendix A). Nothing else. Any fact outside these is missing data: ask, do not fill (CLAUDE.md rule 3).
+- Author's instruction on the Anthropic courses (2026-12-12), verbatim: «aggiungi tutta la parte Learning su Anthopic con i corsi fatti nel file, anche se aziendali li ho pur sempre fatti io». Courses taken through the employer's Academy organisation are listed as the author's own, like any other course.
+
+## Architecture decisions (ADR)
+
+| # | Decision | Alternative rejected | Why |
+|---|---|---|---|
+| ADR-CHI-1 | One source of truth: a typed `timeline` collection in one data file. The CV sections (Esperienza, Formazione, Ricerca, Certificazioni e corsi, Progetti) are views of it, filtered by `kind`; no CV fact is written twice | A hand-written Markdown page next to a separate timeline | Two copies drift. The schema validates dates and fields at build time, as for `posts` |
+| ADR-CHI-2 | Three layers: data (collection) → model (`src/lib/chi/timeline.ts`, pure functions, tested) → renderers. The 2D page and any future 3D view read only the model. A 3D form is a `TimelineShape`: a pure mapping from model entries to world points | Build a 3D view directly on the data | The form is still to be researched. Behind the seam, trying a form costs one mapping function and one sketch, not a rewrite of data or page |
+| ADR-CHI-3 | The 2D timeline is canonical: semantic `<ol>` and `<time datetime>`, built at build time, no JavaScript. The 3D view, when it comes, is an enhancement over the same DOM, as in F4d | A 3D-only timeline | Readers without JS, screen readers, 320 px and 200% zoom keep the whole content (F4c-7, F4d-6, F4d-9) |
+| ADR-CHI-4 | The 3D view uses the existing SVG engine: no WebGL, no new dependency. If the spike shows that the chosen form cannot be drawn with it, WebGL or a library goes back to the author as a separate decision, with sizes read from sources in the session | Adopt a WebGL library from the start | Every 3D scene on the site is zero-dependency SVG (F4d-11: 9.14 KB gzip of a 40 KB budget). An exception needs its own case |
+| ADR-CHI-5 | Gate: `/chi/` is neither built nor linked until `CHI_APPROVED` is true (preview: `CHI_PREVIEW=1`, as DOC); only entries with `status: confermato` reach a production build | Publish, then correct | The personal text is the author's (F4-C). A wrong date on a CV is a defect, not a draft |
+| ADR-CHI-6 | No email address, phone number or postal address on the page; contacts are links the author chooses | The CV's contact block | ARCHITETTURA §1: «niente email pubbliche». The site has no form and no tracker that would justify them |
+
+## Author decisions
+None yet. The session proposes, the author decides; answers are quoted verbatim and dated here.
+
+## Open decisions (agent proposes, author decides)
+Ask all of them in one batch before writing code.
+
+| # | Question | Proposal |
+|---|---|---|
+| CHI-D1 | Name on the page | Heading «Gianluca Gagliano»; one line saying that the texts are signed «Jacob Vame». Footer and D-E unchanged |
+| CHI-D2 | Route and title | `/chi/`, title «Chi sono» (ARCHITETTURA §3.1) |
+| CHI-D3 | Where the page is linked | Footer, next to «Colophon» and «Come è fatto»; header unchanged (as DOC-8) |
+| CHI-D4 | Contacts | GitHub profile link; LinkedIn only if the author wants it on the site; no email |
+| CHI-D5 | CV detail | One entry per employer, with its roles inside (Key To Business, Neatec, IT PAS and Euroged have more than one) |
+| CHI-D6 | Eras, section order, narrative | The eras of Appendix A, the section order under «Page», the draft of Appendix B. All three are drafts |
+| CHI-D7 | Research | For each publication: title, year, venue, co-authors, DOI or public link. The period, place and context of the research work. The title of the third paper (the CV lists two) |
+| CHI-D8 | The 2000 entry | «Tecnico IT nell'azienda di famiglia», without the company's name; the end year is needed |
+| CHI-D9 | Certifications in preparation (Claude Certified Architect, CCAR-F and CCAR-P) | Left out until obtained; then added with date and verification link |
+| CHI-D10 | Personal projects and community | Personal sites, public repositories and community activity appear only if public today, with the author's wording |
+| CHI-D11 | Comment code of conduct (ARCHITETTURA §3.1) | Deferred to F3: there are no comments yet |
+| CHI-D12 | Overlapping dates (Appendix A, «Overlaps to explain») | The author writes one short `overlapNote` for each overlap |
+| CHI-D13 | Claude Academy courses completed after 2026-11-04 | The author re-exports the Academy report (CSV) and the new badges' PDFs; the session adds those courses with their dates and moves the programme's `end` |
+| CHI-D14 | Public verification links of the Academy badges | Shown, one per course: they let a reader check the claim, which is the point of the page. The links are in the author's Academy report |
+| CHI-D15 | Profile photo (author, 2026-12-12: «Prevedi anche uno spazio per la foto profilo che ti darò, non sono sicuro se 3D o meno») | A slot next to the opening, filled by the author's file (dimensions declared, `alt` written by the author, no third-party host). Flat (a framed photo) or 3D (the photo on a face of the site's isometric cube): the author chooses after seeing both in the examples (CHI3D-E) |
+
+## Scope
+In: the profile-photo slot (CHI-D15); the data file and its schema; the model library and its tests; the `/chi/` page (2D timeline and CV sections) behind the approval gate; the footer link chosen in CHI-D3; `check-dist` rules; visual references; the ROADMAP entry; the `TimelineShape` seam with one test-only shape.
+Out (explicitly): any 3D on the live page (CHI3D); writing or rewording the personal text without the author's approval; changes to D-E, to the header or to other pages; comments and their code of conduct (F3); an English version; a downloadable PDF CV; structured data (JSON-LD); new dependencies; WebGL.
+
+## Design
+
+### Data
+A `timeline` collection in `src/content.config.ts`, loaded with Astro's `file()` loader from one file under `src/data/chi/` (entries and eras). Check in the session which formats the installed Astro version's `file()` loader parses without a new dependency (rule 8); use JSON if YAML would need one.
+
+Entry:
+
+| Field | Type | Rule |
+|---|---|---|
+| `id` | slug | unique |
+| `kind` | `lavoro` · `studio` · `ricerca` · `progetto` · `certificazione` · `corso` · `comunita` | |
+| `title` | string (Italian) | |
+| `org`, `place` | string, optional | |
+| `start` | `YYYY` or `YYYY-MM` | the precision given is kept; never padded to a day |
+| `end` | `YYYY`, `YYYY-MM` or `oggi`, optional | omitted = a point in time; never before `start` |
+| `roles` | `{ title, start, end? }[]`, optional | each inside the entry's `[start, end]` |
+| `items` | `{ title, area?, completed, link? }[]`, optional, for `corso` and `certificazione` | `completed` is `YYYY-MM-DD` and lies inside the entry's `[start, end]`; `link` only if the author wants it shown |
+| `summary` | string ≤ 200, optional | |
+| `links` | https URLs, optional | public pages only |
+| `overlapNote` | string, optional | required when two `lavoro` entries of different `org` overlap by more than one month |
+| `source` | `cv-2026-10` · `autore-2026-12-12` · `academy-2026-11-04` · `autore` (said by the author in an earlier session, to be confirmed) · `repo` · later sources as the author gives them | where the fact comes from |
+| `status` | `confermato` · `da-verificare` | only `confermato` reaches production |
+
+Era: `{ id, title, start, end }` (`end` may be `oggi`). Eras do not overlap. An entry, or each role of an entry, belongs to the era that contains its start: era membership is derived, never written by hand.
+
+### Model: `src/lib/chi/timeline.ts`
+Pure functions, no DOM, tested with `node --test`.
+- `parseWhen(s)` → `{ year, month?, precision }`; `oggi` resolves to the build date.
+- `buildModel(entries, eras)` → `TimelineModel`:
+  - segments: one per role, or one per entry without roles;
+  - each segment with `t0`, `t1` normalised to [0, 1] between the first start and the build date;
+  - a `lane` per segment: greedy interval colouring, so concurrent segments get distinct lanes;
+  - its `era`;
+  - eras with their own `t0`, `t1`.
+- `views(model)` → `esperienza` (`lavoro`), `formazione` (`studio`), `ricerca`, `certificazioni` (`certificazione` + `corso`, with their `items` grouped by `area`), `progetti`, newest first.
+- An entry with `items` is one segment on the timeline (the whole programme), not one per item: eleven courses in four weeks would otherwise bury the years around them.
+- `export interface TimelineShape { id: string; spine(t: number): P3; place(s: Segment): P3 }`, with `P3` imported from `src/scripts/engine3d.ts` (or moved to `src/lib/` if importing from a script is wrong for a library; say which in the findings). This phase implements only a test shape, `linear` (x = t, y = lane, z = 0).
+- Nothing on the page depends on the build date except the word «oggi»: no computed «N anni». Otherwise visual references would drift by themselves.
+
+### Page: `src/pages/chi/index.astro`
+Section order, a draft for CHI-D6:
+1. Apertura (author's text)
+2. Il percorso (the timeline, by era)
+3. Esperienza
+4. Formazione
+5. Ricerca e pubblicazioni
+6. Competenze
+7. Certificazioni e corsi
+8. Lingue
+9. Fuori dal lavoro
+10. Contatti
+
+How it is built:
+- Timeline: one `<section>` per era, one `<ol>` of segments, each with `<time datetime>` for start and end. From 47.5rem, concurrent segments stand side by side by `lane`; below that they stack. An overlap note is visible text, not a tooltip.
+- Visual language: existing tokens only. Era bands from `face1..3`, markers from `cube.*`, an isometric cube glyph as entry marker (static inline SVG, as the logo), the essays' typography. Any new colour pair goes into `scripts/check-contrast.mjs`.
+- No client script. «Competenze», «Lingue» and «Fuori dal lavoro» are short author text (Appendix A and B), not timeline views.
+
+### Gate: `src/lib/chi.ts`
+`CHI_APPROVED = false`, same semantics as `DOC_APPROVED` (visible in `astro dev` and in builds with `CHI_PREVIEW=1`). New `check-dist` rules:
+- unapproved: `/chi/` is not built and nothing links to it;
+- approved: every page's footer links to it;
+- no `da-verificare` entry in `dist/chi/`;
+- no email address, phone number pattern or postal address on `/chi/`;
+- no script and no third-party request added by the page.
+
+## Acceptance criteria: CHI (each binary, each with a verification command or measurement)
+
+| # | Criterion | How to verify (command / measure) | Result | Evidence |
+|---|---|---|---|---|
+| CHI-1 | `timeline` collection with the schema above; an invalid entry (bad date, `end` before `start`, role or item outside its entry) fails the build | `npx astro build` green; one negative fixture per rule fails | NOT-VERIFIED | |
+| CHI-2 | Every entry has `source` and `status`; a production build contains no `da-verificare` entry | `check-dist` rule; negative test with one `da-verificare` entry | NOT-VERIFIED | |
+| CHI-3 | Model tests: order, partial dates, `t` monotonic in [0, 1], distinct lanes for concurrent segments, each segment in exactly one era, two overlapping `lavoro` entries without `overlapNote` fail | `npm test` (new `tests/chi.test.ts`, added to the `test` script) | NOT-VERIFIED | |
+| CHI-4 | The CV sections are views: the items under «Esperienza», «Formazione», «Ricerca e pubblicazioni», «Certificazioni e corsi» are exactly the `confermato` entries of those kinds, newest first | test on `views()` and on the built HTML | NOT-VERIFIED | |
+| CHI-5 | `TimelineShape` exists; the `linear` shape maps every segment to finite world points, in chronological order along the spine | `npm test` | NOT-VERIFIED | |
+| CHI-6 | With `CHI_APPROVED = false`, `/chi/` is not built and nothing links to it; with `CHI_PREVIEW=1` it is built | `check-dist`; negative test | NOT-VERIFIED | |
+| CHI-7 | No new JavaScript on `/chi/`, no third-party request, no new dependency | `check-dist`; no change to `dependencies` in `package.json` | NOT-VERIFIED | |
+| CHI-8 | Without JS, at 320 px and at 200% zoom the whole page reads; no overflow from 320 to 1600 px, 3 themes | Playwright `tests/visual/chi.spec.ts` | NOT-VERIFIED | |
+| CHI-9 | axe without violations in the 3 themes; every date in `<time datetime>`; concurrent entries said in text; Lighthouse accessibility ≥ 95 | Playwright + axe; Lighthouse run recorded with version | NOT-VERIFIED | |
+| CHI-10 | Contrast ≥ 4.5:1 for text, ≥ 3:1 for era bands and markers, 3 themes | `node scripts/check-contrast.mjs` with the new pairs | NOT-VERIFIED | |
+| CHI-11 | No email address, phone number or postal address on `/chi/` | `check-dist` patterns; negative test | NOT-VERIFIED | |
+| CHI-12 | The page names only organisations in the data and public projects with a link in `links`; no internal product, client or unpublished project is named | author's review in CHI-14, dated finding | NOT-VERIFIED | |
+| CHI-13 | Visual references for `/chi/`, 3 themes × 390 and 1280 px, generated on the runner | `visual` workflow green | NOT-VERIFIED | |
+| CHI-14 | The author approves every text on the page and the `status` of every entry | dated finding quoting the author | NOT-VERIFIED | |
+| CHI-15 | ROADMAP carries the CHI phase (Italian) with these criteria; ARCHITETTURA §3.1 gets a dated note that `/chi` now carries CV and timeline, without rewriting the original line | diff | NOT-VERIFIED | |
+| CHI-16 | The Claude Academy programme is one segment on the timeline and, under «Certificazioni e corsi», one line per course grouped by area, with its completion date; the courses on the page are exactly those in the data, and their count matches the latest Academy report the author supplied | test on `views()` and on the built HTML; count compared with the report | NOT-VERIFIED | |
+
+## Phase CHI3D-S · Research spike: the 3D form
+A separate session, after CHI is DONE. Objective: give the author enough evidence to choose the 3D form of the timeline, with sketches drawn from the real model.
+
+Candidate forms (a minimum set; the spike may add others):
+
+| Form | Mapping | Echo on the site | Main risk |
+|---|---|---|---|
+| A · Elica | time = angle and height along a helix (one turn = one era, or N years); lane = radius | «Un giro completo» (precession) | the far side hides labels |
+| B · Stratigrafia | time = depth, oldest at the bottom; one stratum per era; segments as finds inside it | the archaeological research; the colophon's layers (F4d) | too close to the colophon, or the right family resemblance |
+| C · Sentiero sulla tassellazione | time = a path across the home floor; segments as cubes on its quads; height = duration | home and Esplora; the most reuse of `engine3d` | crowded years crowd the path |
+| D · Orbite | eras as orbits around «oggi»; segments as bodies on them | astronomy | time is not concentric: order gets harder to read |
+| E · Linea d'universo | time vertical; horizontal = field of work, with a light cone of the possible | physics | the horizontal axis is an editorial classification: it must be the author's |
+| F · Disco iperbolico | time from centre to rim of the Poincaré disk, recent years get more room | the hyperbolic-geometry project | mostly a 2D form; esoteric |
+
+Honesty rule (from F4d Scope): a geometric property encodes only a real quantity of the data (date, duration, concurrency). Nothing else gets a size, a height or a colour intensity.
+
+| # | Criterion | How to verify |
+|---|---|---|
+| CHI3D-S1 | `docs/proposte/CHI3D-forme.md` describes ≥ 4 forms, each with its `TimelineShape` mapping, what each geometric property encodes, pros, cons and risks | review |
+| CHI3D-S2 | Each form has a static sketch drawn with `engine3d`/`stage` from the real model (`confermato` entries), 1280 px, 3 themes, under `docs/proposte/chi3d/`, with the script that regenerates them | files and script present |
+| CHI3D-S3 | One comparison table, same measures for every form: overlapping labels in the sketch (count), keyboard selection possible, estimated JS gzip, fits 47.5rem × 32em, coherence with the site, honesty of encodings | table with measured numbers |
+| CHI3D-S4 | A form that needs WebGL or a library says so, with sizes and APIs read from sources in the session | sources linked in the doc |
+| CHI3D-S5 | The author chooses a form, quoted verbatim and dated; then `docs/spec/CHI3D-timeline-3d.md` is copied from `_TEMPLATE.md` and approved before any code | dated finding |
+
+## Phase CHI3D · The 3D view (spec written after CHI3D-S5)
+Criteria that do not depend on the form, fixed now:
+
+| # | Criterion |
+|---|---|
+| CHI3D-I1 | From 47.5rem and 32em high, with JS, the 3D view exists. Default (as F4d D3) or opt-in is decided with the form. A control switches to the text timeline and back; the choice is remembered like Movimento |
+| CHI3D-I2 | Below that threshold, without JS, at 200% and 320 px: the CHI page, text unchanged |
+| CHI3D-I3 | Every segment can be chosen with mouse, Enter, Space and arrows; choosing shows the same content as its 2D entry; focus order = chronological order |
+| CHI3D-I4 | Movimento off or reduced motion: no continuous animation, instant changes |
+| CHI3D-I5 | JS of `/chi/` ≤ 40 KB gzip; no third-party request; no WebGL and no new dependency unless approved at CHI3D-S5 |
+| CHI3D-I6 | ≥ 45 fps in `tests/visual/fps.spec.ts` |
+| CHI3D-I7 | axe without violations in the 3 themes; Lighthouse accessibility ≥ 95; contrast ≥ 4.5:1 text, ≥ 3:1 graphics |
+| CHI3D-I8 | Visual references of the 3D view, 3 themes × 1280 px, generated on the runner |
+| CHI3D-I9 | The author approves the result in the 3 themes, dated finding |
+
+## Order of work (CHI session)
+1. Read `docs/ROADMAP.md` and this spec; add the CHI phase to the ROADMAP.
+2. Ask CHI-D1…D14 in one batch; record the answers verbatim.
+3. Data file from Appendix A (only entries without `????`), schema, negative fixtures.
+4. Model and tests first (`tests/chi.test.ts`), then the page.
+5. Gate and `check-dist` rules, with their negative tests.
+6. Visual check in the 3 themes (rule 7), references on the runner, the six commands of rule 6.
+7. Author's review (CHI-12, CHI-14); `CHI_APPROVED = true` only after it.
+8. PR, merge to `main` (rule 10).
+
+## Constraints
+- Language: agent-facing files in English; human-facing text in Italian (the page, the data's human-facing fields, ROADMAP).
+- Never invent content, dates, titles or venues: stop and ask the author. `status: da-verificare` is where a fact waits.
+- Technical claims anchored to files/lines or sources.
+- One phase per session: CHI, then CHI3D-S, then CHI3D.
+
+## Definition of Done gate
+All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.md. No silent downgrades. CHI3D-S and CHI3D have their own gates.
+
+## Findings log (append-only, dated, never revisionist)
+- 2026-12-12: spec opened from the author's request (Context). The seed data in Appendix A comes from the CV reviewed in October 2026 and from the author's statement of 2026-12-12. Open in the data: the research period and the publications' details, the end of the 2000 entry, two overlaps between employers, several dates of certifications and courses.
+- 2026-12-12: on the author's instruction (Context), the Claude Academy programme was added from the organisation's report of 2026-11-04: 11 courses in three areas (Fondamenti 2, AI Fluency per ambito 6, Prodotto Claude 3), completed from 2026-10-21 to 2026-11-04. The author said on 2026-11-16 that more courses were completed after that report; they are open in CHI-D13.
+
+---
+
+## Appendix A · Seed data (from the author; every entry starts as `da-verificare`)
+
+`????` marks a missing fact. An entry with `????` stays out of the data file until the author gives the value.
+
+```yaml
+eras:  # draft names (CHI-D6); contiguous, non-overlapping
+  - { id: radici,       title: "Radici",                 start: "2000",    end: "2003" }
+  - { id: ricerca,      title: "Ricerca",                start: "????",    end: "????" }   # CHI-D7
+  - { id: interfacce,   title: "Interfacce ricche",      start: "2008-05", end: "2013-12" }
+  - { id: piattaforme,  title: "Piattaforme enterprise", start: "2014-01", end: "2019-08" }
+  - { id: architettura, title: "Backend e architettura", start: "2019-09", end: "2025-05" }
+  - { id: guida,        title: "Guidare e verificare",   start: "2025-06", end: "oggi" }
+
+entries:
+  - id: tecnico-it-famiglia
+    kind: lavoro
+    title: "Tecnico IT nell'azienda di famiglia"
+    start: "2000"
+    end: "????"                                    # CHI-D8
+    summary: "Primo lavoro in ambienti informatici, come tecnico IT nell'azienda di mio padre."
+    source: autore-2026-12-12
+
+  - id: laurea-informatica
+    kind: studio
+    title: "Laurea in Informatica"
+    org: "Università degli Studi di Palermo"
+    place: "Palermo"
+    start: "2000"
+    end: "2003"
+    source: cv-2026-10
+
+  - id: ricerca-archeologia
+    kind: ricerca
+    title: "Ricostruzione 3D e mosaicatura subacquea per l'archeologia"
+    start: "????"                                  # CHI-D7: period, place, context
+    end: "????"
+    source: cv-2026-10
+
+  - id: pub-reconstruction
+    kind: ricerca
+    title: "Dealing with reconstruction problems: two case studies"
+    summary: "Mosaicatura archeologica subacquea."
+    start: "????"                                  # CHI-D7: year, venue, co-authors, DOI
+    source: cv-2026-10
+
+  - id: pub-tecsis
+    kind: ricerca
+    title: "TECSIS: Low-cost methodology to distinguish archaeological findings"
+    start: "????"                                  # CHI-D7
+    source: cv-2026-10
+
+  - id: pub-terza
+    kind: ricerca
+    title: "????"                                  # CHI-D7: third paper
+    start: "????"
+    source: autore
+
+  - id: italtel
+    kind: lavoro
+    org: "Italtel"
+    place: "Torino"
+    title: "Java Senior Developer, Flex Developer"
+    start: "2008-05"
+    end: "2010-09"
+    summary: "Web service Java EE per la transcodifica di dati fra basi dati diverse; applicazioni RIA in Flex per proof of concept multimediali (TiLab)."
+    source: cv-2026-10
+
+  - id: firstel
+    kind: lavoro
+    org: "Firstel s.r.l."
+    title: "RIA Developer"
+    start: "2010-09"
+    end: "2011-06"
+    summary: "Applicazioni web per l'automazione di contatti telefonici (IVR) e per la reportistica statistica."
+    source: cv-2026-10
+
+  - id: key-to-business
+    kind: lavoro
+    org: "Key To Business"
+    title: "Senior Developer"
+    start: "2011-06"
+    end: "2013-12"
+    roles:
+      - { title: "Senior Developer", start: "2011-06", end: "2013-12" }
+      - { title: "CRM 2011 / SharePoint 2013 Extension & Customization Developer", start: "2013-07", end: "2013-12" }
+    summary: ".NET con WPF e Silverlight, Windows Phone e Windows 8; poi servizi WCF e personalizzazioni per CRM 2011 e SharePoint 2013."
+    source: cv-2026-10
+
+  - id: hp
+    kind: lavoro
+    org: "HP"
+    place: "Pomezia (RM)"
+    title: "Senior Developer Consultant"
+    start: "2012-07"
+    end: "2013-06"
+    overlapNote: "????"                            # CHI-D12: inside the Key To Business years
+    source: cv-2026-10
+
+  - id: neatec
+    kind: lavoro
+    org: "Neatec S.p.A."
+    place: "Napoli"
+    title: ".NET Solution Developer, poi .NET Senior Manager/Developer"
+    start: "2014-01"
+    end: "2016-12"
+    roles:
+      - { title: ".NET Solution Developer", start: "2014-01", end: "2016-12" }
+      - { title: ".NET Senior Manager/Developer, Front End, SharePoint Senior Developer", start: "2015-08", end: "2016-12" }
+    summary: "Servizi REST (OData v2, SOAP 1.2) su SharePoint per le app mobile di Enel Distribuzione; branding e sviluppo responsive su SharePoint 2013."
+    source: cv-2026-10
+
+  - id: it-pas
+    kind: lavoro
+    org: "IT PAS S.r.l."
+    place: "Napoli – Roma"
+    title: "SharePoint e .NET"
+    start: "2016-12"
+    end: "2019-07"
+    roles:
+      - { title: "Senior SharePoint Developer / Front End Senior Developer", start: "2016-12", end: "2017-09" }
+      - { title: ".NET/SharePoint Analyst-Developer", start: "2017-09", end: "2019-07" }
+    source: cv-2026-10
+
+  - id: spindox
+    kind: lavoro
+    org: "Spindox"
+    place: "Torino"
+    title: "Senior .NET Developer"
+    start: "2019-09"
+    end: "2022-01"
+    summary: "Soluzioni .NET su più tecnologie della piattaforma, dalle API a SharePoint."
+    source: cv-2026-10
+
+  - id: successori-reda
+    kind: lavoro
+    org: "Successori Reda"
+    title: "Senior Backend Developer"
+    start: "2021-08"
+    end: "2022-01"
+    overlapNote: "????"                            # CHI-D12: inside the Spindox years
+    source: cv-2026-10
+
+  - id: euroged
+    kind: lavoro
+    org: "Euroged"
+    place: "Rivoli (TO)"
+    title: ".NET Full Stack Developer, poi Technical Lead"
+    start: "2022-01"
+    end: "oggi"
+    roles:
+      - { title: ".NET Full Stack Developer", start: "2022-01", end: "2025-06" }
+      - { title: "Technical Lead", start: "2025-06", end: "oggi" }
+    summary: "Piattaforma documentale e PEC con valore legale: sviluppo full stack, poi architettura, sicurezza, guida del team e sviluppo assistito dall'AI con regole verificabili."
+    source: cv-2026-10
+
+  - id: mcps
+    kind: certificazione
+    title: "MCPS · Microsoft Certified Professional Solutions"
+    start: "????"
+    source: cv-2026-10
+
+  - id: corsi-visione
+    kind: corso
+    title: "Artificial Intelligence & Pattern Recognition; Computer Vision; Programmazione visuale e 3D in OpenGL, DirectX e VRML"
+    start: "????"                                  # dates and institution to be given
+    source: autore                                 # listed on the author's public profile
+
+  - id: claude-academy
+    kind: corso
+    org: "Anthropic · Claude Academy"
+    title: "Percorso formativo su Claude Academy"
+    start: "2026-10"                               # first enrolment 2026-10-09
+    end: "2026-11"                                 # moves forward with CHI-D13
+    summary: "Corsi Anthropic sull'AI Fluency e sui prodotti Claude, ognuno con badge e certificato verificabile."
+    source: academy-2026-11-04
+    items:                                         # titles as on the certificates; links: CHI-D14
+      - { title: "AI Fluency: Framework and foundations", area: "Fondamenti",            completed: "2026-10-21" }
+      - { title: "AI Fluency for builders",               area: "Fondamenti",            completed: "2026-10-21" }
+      - { title: "AI Fluency for creative work",          area: "AI Fluency per ambito", completed: "2026-10-26" }
+      - { title: "AI Fluency for educators",              area: "AI Fluency per ambito", completed: "2026-10-26" }
+      - { title: "AI Fluency for nonprofits",             area: "AI Fluency per ambito", completed: "2026-10-26" }
+      - { title: "Claude 101",                            area: "Prodotto Claude",       completed: "2026-10-27" }
+      - { title: "Claude Code 101",                       area: "Prodotto Claude",       completed: "2026-11-03" }
+      - { title: "Claude Platform 101",                   area: "Prodotto Claude",       completed: "2026-11-03" }
+      - { title: "AI Fluency for pK-12 educators",        area: "AI Fluency per ambito", completed: "2026-11-04" }
+      - { title: "AI Fluency for small businesses",       area: "AI Fluency per ambito", completed: "2026-11-04" }
+      - { title: "AI Fluency for students",               area: "AI Fluency per ambito", completed: "2026-11-04" }
+      # courses completed after 2026-11-04: from the re-exported Academy report (CHI-D13)
+
+  - id: noeucompression
+    kind: progetto
+    title: "Compressione iperbolica del testo (prototipo di ricerca)"
+    start: "2025"
+    end: "2026-08"
+    summary: "Parole nel disco di Poincaré. Lo studio del 2026 ha mostrato che il rapporto di compressione del prototipo premiava il degrado."
+    links: ["https://github.com/JacoVame/noEUcompression"]
+    source: repo
+
+  - id: gagliano-dev
+    kind: progetto
+    title: "Run off at the mouth (questo sito)"
+    start: "2026-11"
+    end: "oggi"
+    links: ["https://www.gagliano.dev"]
+    source: repo
+```
+
+Overlaps to explain (CHI-D12): HP (2012-07 → 2013-06) falls inside Key To Business (2011-06 → 2013-12); Successori Reda (2021-08 → 2022-01) falls inside Spindox (2019-09 → 2022-01). Shared boundary months (Italtel → Firstel, Firstel → Key To Business, Neatec → IT PAS, Spindox → Euroged) need no note. Studying and working in 2000–2003 overlap by kind and need no note, but the opening text can say it.
+
+Competenze, from the CV (the author trims; it is text, not timeline):
+- Architettura e .NET: C#, .NET Framework e .NET moderno, ASP.NET Core Web API, ASP.NET WebForms (Telerik), Blazor, .NET MAUI, REST, design pattern, Entity Framework Core
+- Dati: SQL Server e T-SQL, SQLite
+- Cloud e infrastruttura: Azure (anche Key Vault), IIS, Windows Server, Docker a livello di progetto
+- Automazione: PowerShell, più di dieci anni
+- Linguaggi: Python, JavaScript e TypeScript, Java
+- Sviluppo assistito dall'AI: governance, sviluppo guidato da specifiche, orchestrazione di agenti
+- Lingue: italiano (madrelingua), inglese (professionale)
+
+## Appendix B · Draft copy (BOZZA: the author approves or rewrites every word; nothing ships without CHI-14)
+
+**Apertura**
+
+> Ho cominciato nel 2000, da tecnico IT nell'azienda di mio padre, mentre studiavo Informatica a Palermo. Poi la ricerca [periodo: DA CONFERMARE]: ricostruzione 3D e mosaicatura di fondali per l'archeologia. Dal 2008 scrivo software per le aziende, fra Torino, Napoli e Roma: prima interfacce ricche in Java, Flex, WPF e Silverlight, poi piattaforme enterprise su SharePoint, poi backend e architetture .NET. Dal 2022 sono in Euroged, dove da giugno 2025 sono Technical Lead.
+>
+> Se c'è un filo, è una domanda: come faccio a sapere che funziona davvero? Su questo sito provo a farla anche a voi.
+
+The second paragraph is the agent's reading of a common thread (the author's essays on falsifiability, the habit of measuring before claiming): a proposal, not a fact.
+
+**Le ere, una riga ciascuna**
+- Radici (2000–2003): tecnico IT nell'azienda di mio padre e laurea in Informatica a Palermo.
+- Ricerca [DA CONFERMARE]: ricostruzione 3D e mosaicatura subacquea per l'archeologia.
+- Interfacce ricche (2008–2013): Java EE e Flex in Italtel, poi RIA, WPF, Silverlight, Windows Phone, CRM.
+- Piattaforme enterprise (2014–2019): SharePoint e servizi REST, fra Napoli e Roma.
+- Backend e architettura (2019–2025): .NET dalle API a SharePoint, poi una piattaforma documentale e PEC con valore legale.
+- Guidare e verificare (dal 2025): architettura, sicurezza e un team che sviluppa con l'AI secondo regole verificabili; i corsi Anthropic su Claude Academy.
+
+**Fuori dal lavoro**
+> Matematica, fisica e astronomia; varianti degli scacchi e game design.
+- 2026-12-12: The author started the phase («prossima sezione del sito, leggi la spec e iniziamo la fase, dove ti mancano dati chiedi, per i modelli 3D crea degli esempi su cui valutare la resa e l'impatto UI/UX. Prevedi anche uno spazio per la foto profilo che ti darò, non sono sicuro se 3D o meno»). Two changes to this spec follow from it:
+  - **CHI3D-E (examples, this session).** The author asked for 3D examples to judge rendering and UI/UX impact now, so part of the CHI3D-S spike is brought forward. The examples are drawn from the seed data of Appendix A, which is still `da-verificare`, so they are clearly marked as examples. They live behind the same gate as `/chi/` (preview only, never built in production) and serve only the author's choice. Choosing the form (CHI3D-S5) and the 3D view itself (CHI3D) stay as specified.
+  - **CHI-D15 (photo slot)** added to the open decisions. The examples show the photo both flat and 3D, with a neutral placeholder until the author sends the file.

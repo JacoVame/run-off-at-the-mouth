@@ -338,6 +338,36 @@ Decisioni aperte al momento dell'apertura (dettagli nella spec):
 | H1-16 | Repository privato, sito ancora pubblico, nient'altro rotto | NOT-DONE | |
 | H1-17 | Controlli verdi; 3 temi × 390/1280 su `.me` uguali ai riferimenti; nessuno sbordamento | NOT-DONE | |
 
+### CHI · Chi sono — `IN CORSO` (2026-12-12)
+**Obiettivo:** pubblicare `/chi/`, la pagina «Chi sono».
+- Contenuto: una breve apertura personale, una timeline dal 2000 a oggi e le sezioni del CV, ricavate dagli stessi dati.
+- Struttura: la pagina è pensata perché si possa aggiungere una vista 3D della timeline senza toccare né i dati né la pagina 2D.
+- Spec: `docs/spec/CHI-chi-sono.md`, aperta il 2026-12-12.
+- Fasi successive: CHI3D-S (ricerca sulla forma 3D) e CHI3D (la vista 3D).
+
+Avvio dell'autore (2026-12-12): «prossima sezione del sito, leggi la spec e iniziamo la fase, dove ti mancano dati chiedi, per i modelli 3D crea degli esempi su cui valutare la resa e l'impatto UI/UX. Prevedi anche uno spazio per la foto profilo che ti darò, non sono sicuro se 3D o meno».
+- Esempi 3D (CHI3D-E): anticipati in questa fase, solo in anteprima.
+- Foto profilo: decisione CHI-D15.
+
+| # | Criterio | Stato | Evidenza |
+|---|---|---|---|
+| CHI-1 | Collezione `timeline` con schema; un dato non valido fa fallire la build | NOT-DONE | |
+| CHI-2 | Ogni voce ha fonte e stato; nessuna voce «da verificare» in produzione | NOT-DONE | |
+| CHI-3 | Test del modello: ordine, date parziali, corsie distinte, ere, sovrapposizioni senza nota | NOT-DONE | |
+| CHI-4 | Le sezioni del CV sono viste degli stessi dati | NOT-DONE | |
+| CHI-5 | `TimelineShape` presente, con la forma di prova `linear` | NOT-DONE | |
+| CHI-6 | Senza approvazione `/chi/` non viene costruita né linkata | NOT-DONE | |
+| CHI-7 | Nessun JavaScript nuovo su `/chi/`, nessuna richiesta a terzi, nessuna dipendenza | NOT-DONE | |
+| CHI-8 | Senza JS, a 320 px e al 200% si legge tutto; nessuno sbordamento 320–1600 px, 3 temi | NOT-DONE | |
+| CHI-9 | axe senza violazioni, date in `<time>`, Lighthouse accessibilità ≥ 95 | NOT-DONE | |
+| CHI-10 | Contrasto ≥ 4,5:1 per il testo e ≥ 3:1 per bande e marcatori, 3 temi | NOT-DONE | |
+| CHI-11 | Nessun indirizzo email, telefono o indirizzo postale | NOT-DONE | |
+| CHI-12 | Solo organizzazioni presenti nei dati e progetti pubblici con link | NOT-DONE | |
+| CHI-13 | Riferimenti visivi, 3 temi × 390 e 1280 px, generati sul runner | NOT-DONE | |
+| CHI-14 | L'autore approva ogni testo e lo stato di ogni voce | NOT-DONE | |
+| CHI-15 | ROADMAP con la fase; nota datata in ARCHITETTURA §3.1 | NOT-DONE | |
+| CHI-16 | Percorso Claude Academy: un segmento nella timeline, un corso per riga raggruppato per area | NOT-DONE | |
+
 ### DOC · Come è fatto — `NON INIZIATA`
 **Obiettivo:** una sezione pubblica del sito che spiega come funziona e perché, organizzata per domande, dalla mappa delle parti al flusso di pubblicazione degli articoli. Non ripete il colophon né il README. Viene prima di F3 (decisione dell'autore del 2026-12-08). Spec: `docs/spec/DOC-how-its-done.md`, decisioni e criteri approvati il 2026-12-08.
 
