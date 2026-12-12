@@ -292,10 +292,15 @@ Decisioni precedenti superate (2026-12-11): FA-D5 (b), il nome del brano accanto
 | F4f-10 | Leggi: titolo e ricerca uguali in sfera ed elenco | DONE | test `F4f` in `tests/visual/f4f*.spec.ts`; [CI 7cf359e](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48843370087) |
 | F4f-11 | Controlli verdi sulla CI; 3 temi, 390 e 1280 px; axe senza violazioni | DONE | test `F4f` in `tests/visual/f4f*.spec.ts`; [CI 7cf359e](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48843370087) |
 
-### H1 · Hosting su Cloudflare, nuovi domini, Docker locale — `IN CORSO`
+### H1 · Hosting su Cloudflare, nuovi domini, Docker locale — `IN PAUSA` (2026-12-12)
 **Obiettivo:** servire il sito da Cloudflare Workers (solo asset statici) su `https://run-off-at-the-mouth.me`, con `.net`, `.info` e `www.` mandati lì da un solo 301; pubblicare solo a controlli verdi; anteprima protetta da login per ogni PR; ambiente Docker locale che si comporta come la produzione; infine repository privato. Nessuna interruzione e nessun URL pubblicato perso. Spec: `docs/spec/H1-cloudflare-hosting.md`, aperta il 2026-12-12.
 
 Scelta dell'autore (2026-12-12): «Cloudflare Workers con asset statici». Dominio principale: `run-off-at-the-mouth.me` (senza `www`). Ambiente locale in Docker, configurato dall'agente.
+
+**In pausa dal 2026-12-12 per decisione dell'autore** («mettiamo in coda per adesso la migrazione del dominio perché non ho modo adesso di configurare nulla»).
+- Il codice è pronto nella PR #43, aperta come bozza e non unita: unirla sposterebbe la pubblicazione su Cloudflare prima che esista l'account.
+- Il sito resta su GitHub Pages, invariato.
+- Per riprendere: passi 0–4 di `docs/H1-guida.md`, poi «merge H1».
 
 Spec approvata il 2026-12-12 («Approvata con le tue raccomandazioni, redirect gagliano.dev per 12 mesi»). Decisioni:
 - **H1-D1:** 301 da `gagliano.dev` verso `.me` per 12 mesi.

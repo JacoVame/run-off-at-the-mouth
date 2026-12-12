@@ -168,3 +168,12 @@ All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.m
   - Fix chosen: `overrides.ws = 8.23.1`, keeping the older wrangler. Audit is back to the 4 moderate issues that were already there (`css-what`). `wrangler dev` and `--dry-run` still work.
 - 2026-12-12: References regenerated inside the Playwright image by `Update visual references` (bot commit ffb1291). 32 files changed: 6 colophon files with the new wording, and small rendering changes on esplora, saggio, trucco, leggi (corallo/viola), home-ambra and colophon3d-musica. Checked by eye: colophon neon-viola 1280 (lower half) and esplora ambra 1280.
 - 2026-12-12: The author approved the new colophon wording for «Dove vive» («Testo del colophon approvato»).
+- 2026-12-12: **Failed `visual` job on fb519b8** (a docs-only commit after the green 5fa7f5c).
+  - Two fps tests fell under the bar: F4c-41 home camera at 40.7 fps (bar 45) and F4c-50 twist at 49.0 fps, where the F4c-50 movement check (> 40) received exactly 40. Every scene in that run measured slower than on 5fa7f5c (e.g. esplora 46.6 vs 53.5), so the runner host itself was slower.
+  - The single allowed re-run of the same commit was green: 241 passed, home camera 52.6 fps (job 150749694780).
+  - History of the home-camera scene: 46.1–59.0 fps on the plain runner over the 11 earlier runs read (main a6d2795 and 10 PR runs); 54.1, 48.6, 40.7 and 52.6 fps in the four container runs.
+  - The margin over 45 is thin on both runner setups. Whether the container lowers it cannot be told from four samples: to be watched, not concluded.
+- 2026-12-12: **H1 paused by the author:** «mettiamo in coda per adesso la migrazione del dominio perché non ho modo adesso di configurare nulla».
+  - PR #43 stays open as a draft and is **not** merged. Merging it would switch the deploy to Cloudflare, which has no account or secrets yet, while the canonical origin would already point at a domain that does not serve the site.
+  - The live site stays on GitHub Pages at `www.gagliano.dev`, unchanged.
+  - To resume: steps 0–4 of `docs/H1-guida.md`, then «merge H1».
