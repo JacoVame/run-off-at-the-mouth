@@ -1,0 +1,119 @@
+---
+// /chi/esempi/ (spec docs/spec/CHI-chi-sono.md, CHI3D-E and CHI-D15; author 2026-12-12: «per i modelli 3D crea degli
+// esempi su cui valutare la resa e l'impatto UI/UX. Prevedi anche uno spazio per la foto profilo»). PREVIEW ONLY: built
+// in dev or with CHI_PREVIEW=1, never in production even after CHI is approved (scripts/chi-dist.mjs). The data are the
+// seed entries, still «da verificare»: they stand in as examples, not as published facts.
+import { getCollection } from 'astro:content';
+import Base from '../../../layouts/Base.astro';
+import { chiExamplesVisible } from '../../../lib/chi';
+import { buildModel, type Entry, type Era } from '../../../lib/chi/timeline';
+import { whenLabel } from '../../../lib/chi/format';
+import '../../../styles/scene3d.css';
+
+export function getStaticPaths() {
+  return chiExamplesVisible(import.meta.env.DEV, process.env.CHI_PREVIEW) ? [{ params: { index: undefined } }] : [];
+}
+
+const entries: Entry[] = (await getCollection('timeline')).map((e) => ({ ...(e.data as Entry), id: e.id }));
+const eras: Era[] = (await getCollection('ere')).map((e) => ({ ...(e.data as Era), id: e.id }));
+const model = buildModel(entries, eras);
+const byId = new Map(entries.map((e) => [e.id, e]));
+const eraTitle = new Map(model.eras.map((e) => [e.id, e.title]));
+const info = model.segments.map((s) => ({
+  id: s.id,
+  label: s.org ? `${s.org} · ${s.title}` : s.title,
+  when: `${whenLabel(s.start)} – ${whenLabel(s.end ?? 'oggi')}`,
+  era: s.era ? eraTitle.get(s.era)! : '—',
+  check: byId.get(s.entry)!.status === 'da-verificare',
+}));
+const json = JSON.stringify({ model, info }).replace(/</g, '\\u003c');
+
+const FORMS = [
+  { id: 'elica', title: 'A · Elica', how: 'Altezza = tempo (dal basso, il più vecchio). Un giro = un\'era: l\'angolo dice «a che punto dell\'era». Raggio = corsia: le cose in parallelo stanno su giri più larghi. Il filo di ogni voce dura quanto la voce.', risk: 'Il lato lontano nasconde voci ed etichette: bisogna ruotare.' },
+  { id: 'strati', title: 'B · Stratigrafia', how: 'Profondità = tempo: in basso il più vecchio, in superficie «oggi». Uno strato per era, spesso quanto l\'era dura. Ogni voce è una carota verticale lunga quanto la sua durata, affiancata per corsia.', risk: 'Somiglia al colophon a strati (F4d): parentela voluta o ripetizione.' },
+  { id: 'sentiero', title: 'C · Sentiero', how: 'Tempo = posizione lungo un sentiero a serpentina sul pavimento della home. Ogni voce è un cubo sulla casella del suo inizio; altezza = durata.', risk: 'Gli anni affollati allungano il sentiero; il serpentino rompe la lettura sinistra→destra a ogni riga.' },
+];
+// Neutral placeholder for the author's photo (CHI-D15): no face, no person, just the slot.
+const placeholder = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#9a9a9a"/><circle cx="50" cy="40" r="16" fill="#c8c8c8"/><path d="M18 100c2-22 16-32 32-32s30 10 32 32z" fill="#c8c8c8"/><text x="50" y="94" font-family="sans-serif" font-size="9" text-anchor="middle" fill="#4a4a4a">foto</text></svg>');
+---
+
+<Base title="Chi sono · esempi 3D" description="Anteprima: forme 3D candidate per la linea del tempo e spazio per la foto.">
+  <div class="cx">
+    <div class="measure">
+      <p class="kicker">Anteprima · non pubblicata</p>
+      <h1>Esempi: la linea del tempo in 3D</h1>
+      <p>Tre forme candidate disegnate con lo stesso motore delle scene del sito, dai dati di prova (tutte le voci sono ancora «da verificare»). Servono a giudicare resa e uso, non sono una scelta. Ogni forma si ruota e si inclina con i cursori; le voci si scelgono dal cubo o dall'elenco, anche da tastiera.</p>
+      <p><a href="/chi/">← Torna alla pagina Chi sono (anteprima)</a></p>
+    </div>
+
+    {FORMS.map((f) => (
+      <figure class="cx-form" data-form={f.id} aria-labelledby={`cx-${f.id}`}>
+        <h2 id={`cx-${f.id}`}>{f.title}</h2>
+        <p class="cx-how">{f.how} <em>Rischio:</em> {f.risk}</p>
+        <div class="cx-stage"><svg class="cx-svg" role="img" aria-label={`Forma ${f.title}: disegno della linea del tempo`}></svg></div>
+        <div class="cx-ctl">
+          <label>Ruota <input type="range" name="az" min="0" max="360" step="1" value="45" /></label>
+          <label>Inclina <input type="range" name="tilt" min="20" max="85" step="1" value={f.id === 'strati' ? 72 : 55} /></label>
+        </div>
+        <p class="cx-info" aria-live="polite">Scegli una voce.</p>
+        <details class="cx-list-wrap">
+          <summary>Voci in ordine di tempo ({info.length})</summary>
+          <ol class="cx-list">
+            {info.map((i) => <li><button type="button" data-id={i.id} aria-pressed="false">{i.label} · {i.when}</button></li>)}
+          </ol>
+        </details>
+      </figure>
+    ))}
+
+    <section class="cx-photos" aria-labelledby="cx-foto">
+      <div class="measure">
+        <h2 id="cx-foto">Spazio per la foto</h2>
+        <p>Due varianti con un segnaposto neutro, da sostituire con il file dell'autore (dimensioni dichiarate, testo alternativo scritto dall'autore, nessun host esterno).</p>
+      </div>
+      <div class="cx-photo-row">
+        <figure class="cx-photo-flat">
+          <img src={placeholder} width="240" height="240" alt="Segnaposto della foto profilo" />
+          <figcaption>1 · Piatta, incorniciata accanto all'apertura. Si legge anche senza JS e a 320 px.</figcaption>
+        </figure>
+        <figure class="cx-photo3d" data-photo={placeholder}>
+          <div class="cx-stage cx-stage-sq"><svg class="cx-svg" role="img" aria-label="Segnaposto della foto profilo su una faccia del cubo"></svg></div>
+          <label>Ruota <input type="range" name="az" min="0" max="360" step="1" value="45" /></label>
+          <figcaption>2 · Su una faccia del cubo isometrico del sito. Ruotando, la foto si deforma e poi sparisce dietro il cubo: senza JS serve la variante 1 come ripiego.</figcaption>
+        </figure>
+      </div>
+    </section>
+  </div>
+  <script type="application/json" id="cx-data" set:html={json} />
+</Base>
+
+<script>
+  import '../../../scripts/chiExamples';
+</script>
+
+<style>
+  .cx figure { margin: 3rem 0 0; }
+  .cx h2 { margin: 0 0 0.4rem; }
+  .cx-how { color: var(--muted); max-width: 47.5rem; }
+  .cx-stage { width: 100%; max-width: 47.5rem; height: min(32em, 70vh); border: 1px solid var(--rule); border-radius: 0.4rem; }
+  .cx-stage-sq { max-width: 22rem; height: 22rem; }
+  .cx-svg { width: 100%; height: 100%; display: block; }
+  .cx-ctl { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; margin-top: 0.6rem; }
+  .cx label { font: 0.8rem var(--mono); color: var(--muted); display: inline-flex; align-items: center; gap: 0.5rem; }
+  .cx-info { min-height: 1.5em; font-size: 0.95rem; }
+  .cx-list { padding-left: 1.4rem; max-width: 47.5rem; }
+  .cx-list button { all: unset; display: block; cursor: pointer; padding: 0.15rem 0.3rem; border-radius: 0.2rem; }
+  .cx-list button:focus-visible { outline: 2px solid var(--hi); }
+  .cx-list button[aria-pressed='true'] { color: var(--hi); font-weight: 600; }
+  .cx-photo-row { display: flex; flex-wrap: wrap; gap: 2rem; align-items: flex-start; }
+  .cx-photo-row figure { margin: 1rem 0 0; max-width: 22rem; }
+  .cx-photo-flat img { display: block; width: 15rem; height: 15rem; border: 1px solid var(--rule); border-radius: 0.3rem; padding: 0.4rem; background: var(--surface); }
+  .cx figcaption { font-size: 0.85rem; color: var(--muted); margin-top: 0.5rem; }
+  :global(.cx-spine) { fill: none; stroke: var(--struct); stroke-width: 1.2; }
+  :global(.cx-arc) { fill: none; stroke: var(--link); stroke-width: 2.4; stroke-linecap: round; opacity: 0.85; }
+  :global(.cx-path) { fill: none; stroke: var(--link); stroke-width: 2; stroke-dasharray: 5 5; opacity: 0.8; }
+  :global(.cx-slab) { stroke: var(--struct); stroke-width: 0.8; }
+  :global(.cx-slab.even) { fill: color-mix(in srgb, var(--struct) 22%, transparent); }
+  :global(.cx-slab.odd) { fill: color-mix(in srgb, var(--struct) 10%, transparent); }
+  :global(.cx-era) { font: 0.72rem var(--mono); fill: var(--muted); }
+  :global(.cx-sel) { font: 600 0.8rem var(--serif); fill: var(--fg); text-anchor: middle; paint-order: stroke; stroke: var(--bg); stroke-width: 4px; }
+</style>

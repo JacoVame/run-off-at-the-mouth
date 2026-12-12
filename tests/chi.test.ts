@@ -97,3 +97,25 @@ test('CHI-5: the linear shape maps every segment to finite points in chronologic
   const spine = [0, 0.25, 0.5, 1].map((t) => linear.spine(t)[0]);
   assert.deepEqual(spine, [...spine].sort((a, b) => a - b));
 });
+
+test('CHI3D-E: the three example forms map every segment to finite points; their time axis is monotonic', async () => {
+  const { elica, strati, sentiero, serpentine } = await import('../src/lib/chi/shapes.ts');
+  const m = buildModel(DATA, ERAS, TODAY);
+  const ts = [0, 0.1, 0.3, 0.5, 0.7, 0.9, 1];
+  // Elica and Stratigrafia: time is height, oldest lowest.
+  for (const sh of [elica(m), strati(m)]) {
+    for (const s of m.segments) assert.ok(sh.place(s).every(Number.isFinite), `${sh.id} ${s.id}`);
+    const z = ts.map((t) => sh.spine(t)[2]);
+    assert.deepEqual(z, [...z].sort((a, b) => a - b), `${sh.id} spine rises with time`);
+  }
+  // Elica: concurrent segments sit on different radii.
+  const e = elica(m), r = (p: number[]) => Math.hypot(p[0] - 270, p[1] - 270);
+  assert.notEqual(r(e.place(m.segments[1])), r(e.place(m.segments[2])));
+  // Sentiero: distinct cells, in chronological order along the path; height grows with duration.
+  const se = sentiero(m), path = serpentine().map((c) => c.join());
+  const idx = m.segments.map((s) => path.indexOf(se.cells.get(s.id)!.join()));
+  assert.equal(new Set(idx).size, idx.length);
+  assert.deepEqual(idx, [...idx].sort((a, b) => a - b));
+  const byLen = [...m.segments].sort((a, b) => (a.m1 - a.m0) - (b.m1 - b.m0));
+  assert.ok(se.height(byLen[0]) < se.height(byLen[byLen.length - 1]));
+});
