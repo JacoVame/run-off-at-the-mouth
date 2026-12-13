@@ -43,12 +43,16 @@ const ALT = 'Jacob Vame'; // author, 2026-12-12
     <div class="measure">
       <p class="kicker">Anteprima · non pubblicata</p>
       <h1>Esempi: la linea del tempo in 3D</h1>
-      <p>Tre forme candidate disegnate con lo stesso motore delle scene del sito, dai dati di prova (tutte le voci sono ancora «da verificare»). Servono a giudicare resa e uso, non sono una scelta. Trascina per ruotare e inclinare; Maiusc+trascina o tasto destro per spostare; Ctrl+rotella o pizzico per lo zoom; due dita spostano. Passa sopra una voce o un'era per leggerla, tocca per fissarla. Da tastiera: frecce per le voci in ordine di tempo, Q/E ruota, R/F inclina, +/− zoom.</p>
+      <p>Tre forme candidate disegnate con lo stesso motore delle scene del sito, dai dati di prova (tutte le voci sono ancora «da verificare»). Servono a giudicare resa e uso, non sono una scelta: scegli la forma dal selettore qui sotto. Trascina per ruotare e inclinare; Maiusc+trascina o tasto destro per spostare; Ctrl+rotella o pizzico per lo zoom; due dita spostano. Passa sopra una voce o un'era per leggerla, tocca per fissarla. Da tastiera: frecce per le voci in ordine di tempo, Q/E ruota, R/F inclina, +/− zoom.</p>
       <p><a href="/chi/">← Torna alla pagina Chi sono (anteprima)</a></p>
     </div>
 
+    <div class="cx-tabs" role="tablist" aria-label="Forma della linea del tempo">
+      {FORMS.map((f) => <button type="button" role="tab" id={`cx-tab-${f.id}`} aria-controls={`cx-panel-${f.id}`} data-form={f.id} aria-selected={f.id === 'strati' ? 'true' : 'false'} tabindex={f.id === 'strati' ? 0 : -1}>{f.title}</button>)}
+    </div>
+
     {FORMS.map((f) => (
-      <figure class="cx-form" data-form={f.id} aria-labelledby={`cx-${f.id}`}>
+      <figure class="cx-form" id={`cx-panel-${f.id}`} role="tabpanel" data-form={f.id} aria-labelledby={`cx-tab-${f.id}`} hidden={f.id !== 'strati'}>
         <h2 id={`cx-${f.id}`}>{f.title}</h2>
         <p class="cx-how">{f.how} <em>Rischio:</em> {f.risk}</p>
         <div class="cx-stage"><svg class="cx-svg" tabindex="0" role="img" aria-label={`Forma ${f.title}: disegno della linea del tempo. Frecce sinistra e destra per scorrere le voci.`}></svg></div>
@@ -88,6 +92,18 @@ const ALT = 'Jacob Vame'; // author, 2026-12-12
 
 <style>
   .cx figure { margin: 3rem 0 0; }
+  /* Form selector: a segmented control; the chosen form fades and rises in (the camera flies in from the script). */
+  .cx-tabs { display: grid; grid-template-columns: repeat(3, auto); gap: 0.25rem; margin: 2rem 0 0; padding: 0.25rem; border: 1px solid var(--rule); border-radius: 0.6rem; width: fit-content; max-width: 100%; }
+  .cx-tabs button { all: unset; box-sizing: border-box; min-height: 2.75rem; padding: 0.55rem clamp(0.35rem, 2vw, 1rem); border-radius: 0.4rem; cursor: pointer; text-align: center; font: 600 clamp(0.74rem, 3.5vw, 0.95rem) var(--display); color: var(--muted); white-space: nowrap; transition: background 0.25s, color 0.25s; }
+  .cx-tabs button:hover { color: var(--fg); }
+  .cx-tabs button[aria-selected='true'] { background: color-mix(in srgb, var(--hi) 18%, transparent); color: var(--fg); box-shadow: inset 0 0 0 1px var(--hi); }
+  .cx-tabs button:focus-visible { outline: 2px solid var(--hi); outline-offset: 2px; }
+  .cx .cx-form { margin-top: 1.25rem; }
+  .cx-form[hidden] { display: none; }
+  .cx-form.cx-enter { animation: cx-in 0.55s cubic-bezier(0.25, 0.8, 0.25, 1); }
+  @keyframes cx-in { from { opacity: 0; transform: translateY(0.75rem) scale(0.985); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .cx-form.cx-enter { animation: none; } .cx-tabs button { transition: none; } }
+  :global(html[data-motion='off']) .cx-form.cx-enter { animation: none; }
   .cx h2 { margin: 0 0 0.4rem; }
   /* Author, 2026-12-13: titles and subtitles on one line where possible, other text justified. */
   .cx :is(h1, h2, .kicker) { white-space: nowrap; }

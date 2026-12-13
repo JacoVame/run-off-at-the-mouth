@@ -339,7 +339,9 @@ function figure(fig: HTMLElement) {
   const c = lo.map((x, k) => (x + hi[k]) / 2);
   const radius = Math.max(...pts.map((p) => Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2])));
   const cam = (): Camera => { const f = focus ?? c; return { az: 45 + v.rot, tilt: ISO + v.tiltOff, zoom: fit * v.zoom, fx: f[0], fy: f[1], fz: f[2], focal: 4200 }; };
-  const refit = () => { const { w, h } = size(); fit = (w >= WIDE ? Math.min(w * 0.36, h * 0.46) : Math.min(w * 0.46, (h - BAND) * 0.46)) / radius; eng.jump(cam()); };
+  let introUntil = 0; // while the entrance flies, a resize (the panel just shown) retargets the flight instead of cutting it
+  const fitNow = () => { const { w, h } = size(); fit = (w >= WIDE ? Math.min(w * 0.36, h * 0.46) : Math.min(w * 0.46, (h - BAND) * 0.46)) / radius; };
+  const refit = () => { fitNow(); if (performance.now() < introUntil) eng.fly(cam(), false); else eng.jump(cam()); };
   const input = attachViewInput({
     stage, svg, pad: null, v, lim: { zmin: 0.5, zmax: 4, tmin: 15, tmax: 88 },
     centre: () => { const r = svg.getBoundingClientRect(), h0 = home(); return { x: r.left + h0.x, y: r.top + h0.y }; },
@@ -348,6 +350,16 @@ function figure(fig: HTMLElement) {
   });
   new ResizeObserver(refit).observe(svg);
   refit();
+  /** Entrance when the form is chosen: the camera arrives turning and closing in (skipped with motion off). */
+  return {
+    intro() {
+      fitNow();
+      introUntil = performance.now() + 1200;
+      const end = cam();
+      if (moving()) eng.jump({ ...end, az: end.az - 75, tilt: Math.max(15, end.tilt - 18), zoom: end.zoom * 0.5 });
+      eng.fly(end, false);
+    },
+  };
 }
 
 /** Photo slot, 3D variant (CHI-D15): the photo on one face of an isometric cube, mapped with an affine transform. */
@@ -389,5 +401,33 @@ function photoCube(fig: HTMLElement) {
   eng.jump(cam());
 }
 
-document.querySelectorAll<HTMLElement>('figure.cx-form').forEach(figure);
+// ---- The form selector (author 2026-12-13: «un selettore/pannello che mi faccia scegliere tra le 3 forme; usa delle
+// transizioni»): one form at a time, a tab list with arrow keys, the choice kept in the URL hash. The new form fades in
+// and its camera flies in; with motion off it simply appears.
+const figs = [...document.querySelectorAll<HTMLElement>('figure.cx-form')];
+const intros = new Map(figs.map((f) => [f.dataset.form!, figure(f)]));
+const tabs = [...document.querySelectorAll<HTMLButtonElement>('.cx-tabs [role="tab"]')];
+function choose(id: string, focusTab = false) {
+  if (!intros.has(id)) id = figs[0].dataset.form!;
+  for (const t of tabs) { const on = t.dataset.form === id; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; if (on && focusTab) t.focus(); }
+  for (const f of figs) {
+    const on = f.dataset.form === id;
+    if (on === !f.hidden) continue;
+    f.hidden = !on;
+    if (on) { f.classList.remove('cx-enter'); void f.offsetWidth; if (moving()) f.classList.add('cx-enter'); intros.get(id)!.intro(); }
+  }
+  if (location.hash !== '#' + id) history.replaceState(null, '', '#' + id);
+}
+tabs.forEach((t, i) => {
+  t.addEventListener('click', () => choose(t.dataset.form!));
+  t.addEventListener('keydown', (ev) => {
+    const d = ev.key === 'ArrowRight' ? 1 : ev.key === 'ArrowLeft' ? -1 : 0;
+    if (ev.key === 'Home' || ev.key === 'End') { ev.preventDefault(); choose(tabs[ev.key === 'Home' ? 0 : tabs.length - 1].dataset.form!, true); return; }
+    if (!d) return;
+    ev.preventDefault();
+    choose(tabs[(i + d + tabs.length) % tabs.length].dataset.form!, true);
+  });
+});
+choose(location.hash.slice(1) || 'strati');
+addEventListener('hashchange', () => choose(location.hash.slice(1)));
 document.querySelectorAll<HTMLElement>('figure.cx-photo3d').forEach(photoCube);

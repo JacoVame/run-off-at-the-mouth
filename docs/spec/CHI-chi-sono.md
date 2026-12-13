@@ -477,3 +477,6 @@ The second paragraph is the agent's reading of a common thread (the author's ess
   - A: while an entry is lit, the other entries fade towards the background. In Ambra `--hi` and `--link` are both brown, so colour alone could not single it out.
   - B: the layers have no edges and fade out in three steps, like the home floor. The gauge is removed. When an era is lit, its underside grid and vertical struts show its thickness in the highlight colour.
   - The 3D face waits for the author's model.
+- 2026-12-13 (round 4): The author asked (verbatim): «la pagina visualizza i modelli insieme, io vorrei un selettore/pannello che mi faccia scegliere tra le 3 forme; usa delle transizioni tra una vista e l'altra». The examples page now shows one form at a time:
+  - A segmented tab list (arrow, Home and End keys) picks the form; the choice is kept in the URL hash. The default is B, the author's default choice.
+  - The new form fades and rises in, and its camera flies in turning and closing in. With motion off or reduced motion it simply appears.
