@@ -8,7 +8,7 @@
 import { createEngine, f1, ISO, type P3, type Project } from './engine3d';
 import { attachViewInput, type ViewState } from './gestures3d';
 import { box, facesViewer, SPAN, type Camera } from '../lib/graph/stage';
-import { elicoide, sentiero, strati } from '../lib/chi/shapes';
+import { elicoide, sentieroCurvo, strataMorbidi } from '../lib/chi/shapes';
 import type { Segment, TimelineModel } from '../lib/chi/timeline';
 
 interface Info { id: string; label: string; when: string; era: string; check: boolean }
@@ -37,7 +37,9 @@ function figure(fig: HTMLElement) {
   const stage = fig.querySelector<HTMLElement>('.cx-stage')!;
   const svg = fig.querySelector<SVGSVGElement>('svg.cx-svg')!;
   const live = fig.querySelector<HTMLElement>('.cx-info')!;
-  const v: ViewState = { rot: 0, tiltOff: (form === 'strati' ? 72 : 58) - ISO, zoom: 1, panX: 0, panY: 0 };
+  // The bounding sphere is a loose fit for a flat floor: C starts closer.
+  const baseZoom = form === 'sentiero' ? 1.55 : 1;
+  const v: ViewState = { rot: 0, tiltOff: (form === 'strati' ? 72 : 58) - ISO, zoom: baseZoom, panX: 0, panY: 0 };
   let fit = 1;
   const size = () => { const r = svg.getBoundingClientRect(); return { w: Math.max(1, r.width), h: Math.max(1, r.height) }; };
   /** Where the form's centre sits on the stage before panning. */
@@ -46,12 +48,13 @@ function figure(fig: HTMLElement) {
 
   // ---- Hover and selection. The hovered thing wins over the selected one; with neither, no label at all.
   let hover: Lit | null = null, selected: Lit | null = null;
+  let focus: P3 | null = null; // camera focus while something is selected; null = the whole form
   const shown = () => hover ?? selected;
 
   const pts: P3[] = []; // world points that bound the form: camera focus, zoom fit, the form's box on screen
   let overlay: (P: Project) => void = () => {};
   let anchorOf: (P: Project, l: Lit) => [number, number] | null = () => null;
-  const eng = createEngine(svg, { moving, view, floor: form === 'sentiero', overlay: (P) => overlay(P), front: (P) => labels(P) });
+  const eng = createEngine(svg, { moving, view, floor: false, overlay: (P) => overlay(P), front: (P) => labels(P) });
   const mkPath = (cls: string) => eng.mk('path', { class: cls }, eng.gLinks) as SVGPathElement;
 
   const cubes = new Map<string, SVGGElement>();
@@ -66,82 +69,167 @@ function figure(fig: HTMLElement) {
     return g?.dataset.sx ? [Number(g.dataset.sx), Number(g.dataset.sy)] : null;
   };
 
+  // Selection flies the camera to the selected thing (author 2026-12-13: «rotazione/zoom automatica per la gestione
+  // del rischio» that the far side hides entries). `focusOf` gives the world point to centre and, for A, the azimuth
+  // that turns it to the front.
+  let focusOf: (l: Lit) => { p: P3; az?: number } | null = () => null;
+  const kindVar: Record<string, string> = { lavoro: 'var(--link)', studio: 'var(--face3)', ricerca: 'var(--face3)', progetto: 'var(--face1)', corso: 'var(--face1)', certificazione: 'var(--face1)', comunita: 'var(--face2)' };
+  const tint = (g: SVGGElement, s: Segment) => g.style.setProperty('--top', kindVar[s.kind] ?? 'var(--face2)');
+  const poly = (q: [number, number, number][]) => 'M' + q.map((x) => f1(x[0]) + ' ' + f1(x[1])).join('L') + 'Z';
+  const line = (q: [number, number, number][]) => 'M' + q.map((x) => f1(x[0]) + ' ' + f1(x[1])).join('L');
+
   if (form === 'elica') {
     const he = elicoide(model);
-    // A pool of paths, one per surface piece, rewritten far to near every frame (painter's order). The class says what
-    // the piece is (bare surface by era parity, or a segment by kind), how lit it is, and whether it is highlighted.
-    const pool = he.pieces.map(() => mkPath('cx-hx'));
-    const eraIdx = new Map(model.eras.map((e, i) => [e.id, i]));
-    for (const p of he.pieces) for (let k = 0; k < p.pts.length; k += 3) pts.push(p.pts[k]);
-    // World area of each piece (Newell's method): the shade is its projected area over its world area, i.e. how
-    // squarely it faces the viewer, normalised by the largest ratio in the frame so that it does not depend on zoom.
-    const world = he.pieces.map(({ pts: q }) => {
+    // Everything that is drawn shares one painter's order, far to near, rewritten every frame into a pool of paths:
+    // surface pieces, the walls under the edges (body) and the year grooves (detail). The class says what an item is
+    // (bare surface by era parity, or a segment by kind), how lit it is, and whether it is highlighted.
+    type Item = { pts: P3[]; owner: string | null; era: string | null; kind: 'face' | 'rim' | 'year'; area: number; ta: number; tb: number; lane: number };
+    const newell = (q: P3[]) => {
       let nx = 0, ny = 0, nz = 0;
       for (let i = 0; i < q.length; i++) { const u = q[i], w = q[(i + 1) % q.length]; nx += (u[1] - w[1]) * (u[2] + w[2]); ny += (u[2] - w[2]) * (u[0] + w[0]); nz += (u[0] - w[0]) * (u[1] + w[1]); }
       return Math.max(1e-6, Math.hypot(nx, ny, nz) / 2);
-    });
-    const index = new Map(he.pieces.map((p, i) => [p, i]));
+    };
+    const items: Item[] = [
+      ...he.pieces.map((p) => ({ ...p, kind: 'face' as const, area: newell(p.pts) })),
+      ...he.rims.map((p) => ({ ...p, kind: 'rim' as const, area: newell(p.pts) })),
+      ...he.years.map((q) => ({ pts: q, owner: null, era: null, kind: 'year' as const, area: 1, ta: 0, tb: 0, lane: 0 })),
+    ];
+    const pool = items.map(() => mkPath('cx-hx'));
+    const eraIdx = new Map(model.eras.map((e, i) => [e.id, i]));
+    for (const p of he.pieces) for (let k = 0; k < p.pts.length; k += 3) pts.push(p.pts[k]);
     overlay = (P) => {
       const lit = shown(), litEra = eraOfLit(lit);
-      const drawn = he.pieces.map((p) => {
-        const q = p.pts.map(P);
+      const drawn = items.map((it) => {
+        const q = it.pts.map(P);
         let depth = 0, area = 0;
         for (let i = 0; i < q.length; i++) { const u = q[i], w = q[(i + 1) % q.length]; depth += u[2]; area += u[0] * w[1] - w[0] * u[1]; }
-        return { p, q, depth: depth / q.length, face: Math.abs(area) / 2 / world[index.get(p)!] };
+        // A groove lies on the surface: nudge it nearer so it is painted just after the piece under it.
+        return { it, q, depth: depth / q.length + (it.kind === 'year' ? 4 : 0), face: Math.abs(area) / 2 / it.area };
       }).sort((a, b) => a.depth - b.depth);
-      const fmax = Math.max(1e-6, ...drawn.map((x) => x.face));
-      drawn.forEach(({ p, q, face }, i) => {
+      const fmax = Math.max(1e-6, ...drawn.filter((x) => x.it.kind === 'face').map((x) => x.face));
+      drawn.forEach(({ it, q, face }, i) => {
         const el = pool[i];
-        el.setAttribute('d', 'M' + q.map((x) => f1(x[0]) + ' ' + f1(x[1])).join('L') + 'Z');
-        const shade = Math.min(3, Math.floor((face / fmax) * 4));
-        let cls = `cx-hx l${shade} ` + (p.owner ? `seg k-${segOf.get(p.owner)!.kind}` : p.era ? `bare e${(eraIdx.get(p.era)! % 2) ? 'o' : 'e'}` : 'bare gap');
-        if (p.owner && lit?.kind === 'seg' && p.owner === lit.id) cls += ' hot';
-        else if (litEra && p.era === litEra) cls += ' zone';
+        el.setAttribute('d', it.kind === 'year' ? line(q) : poly(q));
+        let cls: string;
+        if (it.kind === 'year') cls = 'cx-hx yr';
+        else {
+          const shade = it.kind === 'rim' ? 0 : Math.min(3, Math.floor((face / fmax) * 4));
+          cls = `cx-hx ${it.kind === 'rim' ? 'rim ' : ''}l${shade} ` + (it.owner ? `seg k-${segOf.get(it.owner)!.kind}` : it.era ? `bare e${(eraIdx.get(it.era)! % 2) ? 'o' : 'e'}` : 'bare gap');
+          if (it.owner && lit?.kind === 'seg' && it.owner === lit.id) cls += ' hot';
+          else if (litEra && it.era === litEra) cls += ' zone';
+        }
         if (el.getAttribute('class') !== cls) el.setAttribute('class', cls);
-        const id = p.owner ?? '', era = p.owner ? '' : p.era ?? '';
+        const id = it.owner ?? '', era = it.owner ? '' : it.era ?? '';
         if ((el.dataset.id ?? '') !== id) el.dataset.id = id;
         if ((el.dataset.era ?? '') !== era) el.dataset.era = era;
       });
     };
-    anchorOf = (P, l) => {
-      const s = l.kind === 'seg' ? segOf.get(l.id) : undefined;
-      if (s) { const q = P(he.place(s)); return [q[0], q[1]]; }
-      const e = model.eras.find((x) => x.id === l.id);
-      if (e) { const q = P(he.at((e.t0 + e.t1) / 2, he.lanes)); return [q[0], q[1]]; }
-      return null;
+    const eraPoint = (id: string) => { const e = model.eras.find((x) => x.id === id); return e ? he.at((e.t0 + e.t1) / 2, he.lanes) : null; };
+    const pointOf = (l: Lit) => (l.kind === 'seg' ? (segOf.get(l.id) ? he.place(segOf.get(l.id)!) : null) : eraPoint(l.id));
+    anchorOf = (P, l) => { const w = pointOf(l); if (!w) return null; const q = P(w); return [q[0], q[1]]; };
+    focusOf = (l) => {
+      const w = pointOf(l);
+      if (!w) return null;
+      // Projector: depth grows with sin(θ + az), so the front of the stage faces θ = 90° − az.
+      const theta = (Math.atan2(w[1] - SPAN / 2, w[0] - SPAN / 2) * 180) / Math.PI;
+      return { p: w, az: 90 - theta };
     };
   } else if (form === 'strati') {
-    const st = strati(model);
-    // One slab per era, its thickness = the era's duration: drawn as translucent faces, far ones first.
-    const slabs = model.eras.map((e, i) => ({ e, el: eng.mk('path', { class: `cx-slab ${i % 2 ? 'odd' : 'even'}`, 'data-era': e.id }, eng.gLinks) }));
+    const st = strataMorbidi(model);
+    // Per layer: hidden walls, top, its grid (the relief, as on the home's floor), visible walls. Layers bottom to top.
+    const corners: [number, number][] = [[st.x0, st.y0], [st.x0 + st.w, st.y0], [st.x0 + st.w, st.y0 + st.d], [st.x0, st.y0 + st.d]];
+    const edge = (f: (x: number, y: number) => P3, a: [number, number], b: [number, number], n = 12) => Array.from({ length: n + 1 }, (_, k) => f(a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n));
+    const layers = st.layers.map((L) => {
+      const g = eng.mk('g', { class: `cx-layer ${L.i % 2 ? 'odd' : 'even'}`, 'data-era': L.era }, eng.gLinks);
+      const walls = corners.map((a, i) => { const b = corners[(i + 1) % 4]; return [...edge(L.bottom, a, b), ...edge(L.top, b, a)]; });
+      const top = st.grid(L.top);
+      const rim = [...edge(L.top, corners[0], corners[1]), ...edge(L.top, corners[1], corners[2]).slice(1), ...edge(L.top, corners[2], corners[3]).slice(1), ...edge(L.top, corners[3], corners[0]).slice(1)];
+      return { L, g, walls, top, rim, back: eng.mk('path', { class: 'cx-wall back' }, g), face: eng.mk('path', { class: 'cx-top' }, g), mesh: eng.mk('path', { class: 'cx-mesh' }, g), front: eng.mk('path', { class: 'cx-wall' }, g) };
+    });
+    const gauge = mkPath('cx-gauge');
     for (const s of model.segments) {
       const z0 = st.z(s.t0), z1 = st.z(s.t1);
-      add(s, { x: st.x(s.lane), y: SPAN / 2, z: z0, s: 18 }, Math.max(4, z1 - z0));
+      add(s, { x: st.x(s.lane), y: SPAN / 2, z: z0, s: 22 }, Math.max(4, z1 - z0));
+      tint(cubes.get(s.id)!, s);
     }
-    const W = 360 + 120, Y = 150;
-    for (const { e } of slabs) for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [st.z(e.t0), st.z(e.t1)]) pts.push([SPAN / 2 + (x * W) / 2, SPAN / 2 + (y * Y) / 2, z]);
+    for (const L of st.layers) for (const [x, y] of corners) pts.push(L.top(x, y), L.bottom(x, y));
     overlay = (P) => {
       const litEra = eraOfLit(shown());
-      for (const { e, el } of slabs) {
-        const b = box(SPAN / 2, SPAN / 2, st.z(e.t0), W, Math.max(1, st.z(e.t1) - st.z(e.t0)));
-        const sq = (p: P3): P3 => [p[0], SPAN / 2 + (p[1] - SPAN / 2) / (W / Y), p[2]]; // box() has a square base: squash y
-        const faces = [...b.sides, b.top].map((f) => f.map((p) => P(sq(p))));
-        el.setAttribute('d', faces.filter((f, i) => i === 4 || facesViewer(f)).map((f) => 'M' + f.map((q) => f1(q[0]) + ' ' + f1(q[1])).join('L') + 'Z').join(''));
-        el.classList.toggle('zone', litEra === e.id);
+      for (const y of layers) {
+        let back = '', front = '';
+        for (const w of y.walls) { const q = w.map(P); if (facesViewer(q)) front += poly(q); else back += poly(q); }
+        y.back.setAttribute('d', back); y.front.setAttribute('d', front);
+        y.face.setAttribute('d', poly(y.rim.map(P)));
+        let mesh = '';
+        for (const row of y.top) mesh += line(row.map(P));
+        for (let i = 0; i < y.top[0].length; i++) mesh += line(y.top.map((row) => P(row[i])));
+        y.mesh.setAttribute('d', mesh);
+        y.g.classList.toggle('zone', litEra === y.L.era);
       }
+      // The time gauge: a post at the near-left corner, a tick per year, longer every five.
+      const [gx, gy] = st.gauge;
+      let d = line([P([gx, gy, st.z(0)]), P([gx, gy, st.z(1)])]);
+      for (const t of st.ticks) d += line([P([gx, gy, t.z]), P([gx + (t.long ? 26 : 12), gy, t.z])]);
+      gauge.setAttribute('d', d);
     };
+    const eraPoint = (id: string): P3 | null => { const L = st.layers.find((x) => x.era === id); return L ? [st.x0 + st.w, SPAN / 2, (L.zb + L.zt) / 2] : null; };
     anchorOf = (P, l) => {
-      const e = l.kind === 'era' ? model.eras.find((x) => x.id === l.id) : undefined;
-      if (e) { const q = P([SPAN / 2 + W / 2, SPAN / 2, (st.z(e.t0) + st.z(e.t1)) / 2]); return [q[0], q[1]]; }
+      if (l.kind === 'era') { const w = eraPoint(l.id); if (!w) return null; const q = P(w); return [q[0], q[1]]; }
       return cubeAnchor(l);
     };
+    focusOf = (l) => {
+      if (l.kind === 'era') { const w = eraPoint(l.id); return w ? { p: [SPAN / 2, SPAN / 2, w[2]] } : null; }
+      const s = segOf.get(l.id);
+      return s ? { p: [st.x(s.lane), SPAN / 2, (st.z(s.t0) + st.z(s.t1)) / 2] } : null;
+    };
   } else {
-    const se = sentiero(model);
-    const path = mkPath('cx-path');
-    for (const s of model.segments) add(s, undefined, se.height(s), se.cells.get(s.id)!);
-    for (const x of [0, SPAN]) for (const y of [0, SPAN]) pts.push([x, y, 0], [x, y, 160]);
-    overlay = (P) => path.setAttribute('d', se.path.map((_, i) => { const q = P(se.spine(i / (se.path.length - 1))); return (i ? 'L' : 'M') + f1(q[0]) + ' ' + f1(q[1]); }).join(''));
-    anchorOf = (_P, l) => cubeAnchor(l);
+    const se = sentieroCurvo(model);
+    // The floor: a relief grid larger than the home's, fading out towards its border (three opacity buckets), and the
+    // zones: floor cells near the trail tinted by the era of the nearest trail point, one path per era.
+    const N = 30, cs = se.size / N;
+    const fade = (x: number, y: number) => { const r = Math.max(Math.abs(x - SPAN / 2), Math.abs(y - SPAN / 2)) / (se.size / 2); return r < 0.6 ? 0 : r < 0.82 ? 1 : 2; };
+    const gp = (x: number, y: number): P3 => [x, y, se.ground(x, y)];
+    const lines: P3[][][] = [[], [], []];
+    for (let k = 0; k <= N; k++) for (let j = 0; j < N; j++) {
+      const a = se.x0 + k * cs, b0 = se.y0 + j * cs;
+      lines[fade(a, b0 + cs / 2)].push([gp(a, b0), gp(a, b0 + cs / 2), gp(a, b0 + cs)]);
+      lines[fade(b0 + cs / 2, a)].push([gp(b0, a), gp(b0 + cs / 2, a), gp(b0 + cs, a)]);
+    }
+    const linePaths = [0, 1, 2].map((b) => mkPath(`cx-floor f${b}`));
+    const zoneCells = new Map<string, P3[][]>();
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const x = se.x0 + (i + 0.5) * cs, y = se.y0 + (j + 0.5) * cs;
+      const n = se.nearest(x, y);
+      const era = n.d < 70 ? se.eraAt(n.t) : null;
+      if (!era) continue;
+      const q = [gp(x - cs / 2, y - cs / 2), gp(x + cs / 2, y - cs / 2), gp(x + cs / 2, y + cs / 2), gp(x - cs / 2, y + cs / 2)];
+      (zoneCells.get(era) ?? zoneCells.set(era, []).get(era)!).push(q);
+    }
+    const zones = model.eras.map((e, i) => ({ e, cells: zoneCells.get(e.id) ?? [], el: eng.mk('path', { class: `cx-zone ${i % 2 ? 'odd' : 'even'}`, 'data-era': e.id }, eng.gLinks) }));
+    const trail = mkPath('cx-path');
+    const trailPts = Array.from({ length: 241 }, (_, k) => se.spine(k / 240));
+    for (const s of model.segments) {
+      const b = se.place(s);
+      add(s, { x: b[0], y: b[1], z: b[2], s: se.cube }, se.height(s));
+      tint(cubes.get(s.id)!, s);
+    }
+    for (const x of [se.x0, se.x0 + se.size]) for (const y of [se.y0, se.y0 + se.size]) pts.push([x, y, 0], [x, y, 150]);
+    overlay = (P) => {
+      lines.forEach((b, k) => { let d = ''; for (const l of b) d += line(l.map(P)); linePaths[k].setAttribute('d', d); });
+      const litEra = eraOfLit(shown());
+      for (const z of zones) { let d = ''; for (const c of z.cells) d += poly(c.map(P)); z.el.setAttribute('d', d); z.el.classList.toggle('zone', litEra === z.e.id); }
+      trail.setAttribute('d', line(trailPts.map(P)));
+    };
+    const eraPoint = (id: string): P3 | null => { const e = model.eras.find((x) => x.id === id); return e ? se.spine((e.t0 + e.t1) / 2) : null; };
+    anchorOf = (P, l) => {
+      if (l.kind === 'era') { const w = eraPoint(l.id); if (!w) return null; const q = P(w); return [q[0], q[1]]; }
+      return cubeAnchor(l);
+    };
+    focusOf = (l) => {
+      if (l.kind === 'era') { const w = eraPoint(l.id); return w ? { p: w } : null; }
+      const s = segOf.get(l.id);
+      return s ? { p: se.place(s) } : null;
+    };
   }
 
   const litOf = (t: EventTarget | null): Lit | null => {
@@ -162,7 +250,13 @@ function figure(fig: HTMLElement) {
     if (l?.kind === 'seg') { const i = infoOf.get(l.id)!; live.textContent = `${i.label} · ${i.when} · era «${i.era}»${i.check ? ' · da verificare' : ''}`; }
     else if (l) { const e = eraOf.get(l.id)!; live.textContent = `Era «${e.title}» · ${e.when}`; }
     else live.textContent = '';
+    // Fly: to the selection (turned to the front in A, a little closer), or back to the whole form.
+    const f = l ? focusOf(l) : null;
+    focus = f ? f.p : null;
+    if (f?.az !== undefined) { const target = f.az - 45; v.rot = target + 360 * Math.round((v.rot - target) / 360); }
+    v.zoom = baseZoom * (f ? 1.3 : 1); v.panX = 0; v.panY = 0;
     refresh();
+    eng.fly(cam(), false);
   }
   svg.addEventListener('pointermove', (ev) => {
     if (ev.buttons) return; // a drag, not a hover
@@ -188,6 +282,7 @@ function figure(fig: HTMLElement) {
   const tip = eng.mk('g', { class: 'cx-tip' }, eng.gFront) as SVGGElement;
   const lead = eng.mk('path', { class: 'cx-lead' }, tip);
   const dot = eng.mk('circle', { class: 'cx-dot', r: 3.5 }, tip);
+  const back = eng.mk('rect', { class: 'cx-tipback', rx: 4 }, tip);
   const text = eng.mk('text', { class: 'cx-tiptext' }, tip);
   // Five lines: up to two bold (the label, split at « · » when one line does not fit beside the form), three details.
   const lines = ['cx-t1', 'cx-t1', 'cx-t2', 'cx-t2', 'cx-t2'].map((cls) => eng.mk('tspan', { class: cls }, text) as SVGTSpanElement);
@@ -202,6 +297,7 @@ function figure(fig: HTMLElement) {
     let x0 = Infinity, x1 = -Infinity;
     for (const p of pts) { const q = P(p); x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); }
     const { w, h } = size();
+    x0 = Math.max(0, x0); x1 = Math.min(w, x1);
     const fill = (hd: string[]) => {
       const all = [hd[0], hd[1] ?? '', ...details];
       lines.forEach((t, k) => { t.textContent = all[k]; t.style.display = all[k] ? '' : 'none'; });
@@ -219,6 +315,8 @@ function figure(fig: HTMLElement) {
     const tx = where === 'right' ? x1 + GAP : where === 'left' ? x0 - GAP : Math.min(w - tw - 8, Math.max(8, a[0] - tw / 2));
     text.setAttribute('text-anchor', where === 'left' ? 'end' : 'start');
     shownLines.forEach((t, k) => { t.setAttribute('x', f1(tx)); t.setAttribute('y', f1(ty + k * 16)); });
+    const bb = (text as SVGTextElement).getBBox();
+    back.setAttribute('x', f1(bb.x - 6)); back.setAttribute('y', f1(bb.y - 4)); back.setAttribute('width', f1(bb.width + 12)); back.setAttribute('height', f1(bb.height + 8));
     const end = where === 'right' ? [tx - 6, ty - 4] : where === 'left' ? [tx + 6, ty - 4] : [a[0], ty + th + 8];
     lead.setAttribute('d', `M${f1(a[0])} ${f1(a[1])}L${f1(end[0])} ${f1(end[1])}`);
     dot.setAttribute('cx', f1(a[0])); dot.setAttribute('cy', f1(a[1]));
@@ -228,7 +326,7 @@ function figure(fig: HTMLElement) {
   const lo = [0, 1, 2].map((k) => Math.min(...pts.map((p) => p[k]))), hi = [0, 1, 2].map((k) => Math.max(...pts.map((p) => p[k])));
   const c = lo.map((x, k) => (x + hi[k]) / 2);
   const radius = Math.max(...pts.map((p) => Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2])));
-  const cam = (): Camera => ({ az: 45 + v.rot, tilt: ISO + v.tiltOff, zoom: fit * v.zoom, fx: c[0], fy: c[1], fz: c[2], focal: 4200 });
+  const cam = (): Camera => { const f = focus ?? c; return { az: 45 + v.rot, tilt: ISO + v.tiltOff, zoom: fit * v.zoom, fx: f[0], fy: f[1], fz: f[2], focal: 4200 }; };
   const refit = () => { const { w, h } = size(); fit = (w >= WIDE ? Math.min(w * 0.36, h * 0.46) : Math.min(w * 0.46, (h - BAND) * 0.46)) / radius; eng.jump(cam()); };
   const input = attachViewInput({
     stage, svg, pad: null, v, lim: { zmin: 0.5, zmax: 4, tmin: 15, tmax: 88 },

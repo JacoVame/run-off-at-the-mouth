@@ -144,3 +144,29 @@ test('CHI3D-E (2026-12-13): the helicoid grows with time and every segment is a 
     for (let i = 1; i < sp.length; i++) assert.ok(sp[i][0] >= sp[i - 1][1] - 1e-9);
   }
 });
+
+test('CHI3D-E (2026-12-13, round 2): soft forms keep time honest', async () => {
+  const { elicoide, strataMorbidi, sentieroCurvo } = await import('../src/lib/chi/shapes.ts');
+  const m = buildModel(DATA, ERAS, TODAY);
+  // A: the decorative swell never reverses time: the inner edge rises strictly with t.
+  const h = elicoide(m);
+  let prev = -Infinity;
+  for (let k = 0; k <= 400; k++) { const z = h.at(k / 400, 0)[2]; assert.ok(z > prev, `z rises at t=${k / 400}`); prev = z; }
+  assert.ok(h.rims.length > 0 && h.years.length > 0);
+  // B: layers in time order, never crossing, each as thick as its era (mean).
+  const b = strataMorbidi(m);
+  for (let i = 1; i < b.layers.length; i++) {
+    const lo = b.layers[i - 1], hi = b.layers[i];
+    for (const [x, y] of [[b.x0, b.y0], [b.x0 + b.w, b.y0 + b.d], [270, 270]]) assert.ok(lo.top(x, y)[2] <= hi.bottom(x, y)[2] + 1e-9, `${lo.era} under ${hi.era}`);
+  }
+  // C: arc-length time: trail points spaced by time are spaced by distance; cubes of concurrent segments do not collide.
+  const c = sentieroCurvo(m);
+  const d = (a: number[], q: number[]) => Math.hypot(a[0] - q[0], a[1] - q[1]);
+  const d1 = d(c.spine(0.2), c.spine(0.25)), d2 = d(c.spine(0.7), c.spine(0.75));
+  assert.ok(Math.abs(d1 - d2) / d1 < 0.1, 'equal times, equal distances');
+  for (const s of m.segments) assert.ok(c.place(s).every(Number.isFinite));
+  for (let i = 0; i < m.segments.length; i++) for (let j = i + 1; j < m.segments.length; j++) {
+    const a = m.segments[i], q = m.segments[j];
+    if (a.m1 >= q.m0 && q.m1 >= a.m0 && a.lane !== q.lane) assert.ok(d(c.place(a), c.place(q)) >= c.cube * 0.9, `${a.id} vs ${q.id}`);
+  }
+});

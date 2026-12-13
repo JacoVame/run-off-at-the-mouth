@@ -31,9 +31,9 @@ const erasInfo = model.eras.map((e) => ({ id: e.id, title: e.title, when: `${whe
 const json = JSON.stringify({ model, info, eras: erasInfo }).replace(/</g, '\\u003c');
 
 const FORMS = [
-  { id: 'elica', title: 'A · Elica', how: 'Una superficie elicoidale: altezza e angolo crescono col tempo a passo costante (dal basso, il più vecchio), raggio e larghezza crescono anch\'essi col tempo. Sulla larghezza stanno le corsie: le cose in parallelo sono fasce affiancate della stessa superficie, ognuna lunga quanto dura. Le ere sono le bande chiare e scure della superficie nuda.', risk: 'Il lato lontano nasconde le voci: bisogna ruotare; le voci di un mese restano piccole anche col minimo visibile.' },
-  { id: 'strati', title: 'B · Stratigrafia', how: 'Profondità = tempo: in basso il più vecchio, in superficie «oggi». Uno strato per era, spesso quanto l\'era dura. Ogni voce è una carota verticale lunga quanto la sua durata, affiancata per corsia.', risk: 'Somiglia al colophon a strati (F4d): parentela voluta o ripetizione.' },
-  { id: 'sentiero', title: 'C · Sentiero', how: 'Tempo = posizione lungo un sentiero a serpentina sul pavimento della home. Ogni voce è un cubo sulla casella del suo inizio; altezza = durata.', risk: 'Gli anni affollati allungano il sentiero; il serpentino rompe la lettura sinistra→destra a ogni riga.' },
+  { id: 'elica', title: 'A · Elica', how: 'Un nastro elicoidale con corpo: sale e gira col tempo (dal basso, il più vecchio), si allarga col tempo, e ondeggia appena: le ondulazioni sono decorative e non cambiano mai l\'ordine del tempo. Sulla larghezza stanno le corsie: le cose in parallelo sono fasce affiancate, ognuna lunga quanto dura. Le ere sono le bande chiare e scure del nastro nudo; un solco sottile segna ogni gennaio. Scegliendo una voce la vista ruota e si avvicina.', risk: 'Le voci di un mese restano piccole anche col minimo visibile; la rotazione automatica cambia il punto di vista a ogni scelta.' },
+  { id: 'strati', title: 'B · Stratigrafia', how: 'Profondità = tempo: in basso il più vecchio, in superficie «oggi»; l\'asta a sinistra ha una tacca per anno, più lunga ogni cinque. Uno strato morbido per era, spesso quanto l\'era dura, con lo stesso rilievo del pavimento della home. Ogni voce è una carota verticale lunga quanto la sua durata, affiancata per corsia e colorata per tipo.', risk: 'Somiglia al colophon a strati (F4d): parentela voluta o ripetizione.' },
+  { id: 'sentiero', title: 'C · Sentiero', how: 'Tempo = distanza lungo un sentiero sinuoso su un pavimento più ampio di quello della home. Ogni voce è un cubo nel punto del suo inizio; le cose in parallelo stanno affiancate di traverso al sentiero; altezza = durata. Le ere sono zone del pavimento attorno al loro tratto: gruppi di cubi lungo il cammino.', risk: 'Il sentiero sinuoso non ha una direzione di lettura ovvia: serve l\'etichetta o l\'elenco per orientarsi.' },
 ];
 const ALT = 'Jacob Vame'; // author, 2026-12-12
 ---
@@ -128,7 +128,30 @@ const ALT = 'Jacob Vame'; // author, 2026-12-12
   :global(.cx-hx.l2) { fill: color-mix(in srgb, var(--c) 90%, #000); }
   :global(.cx-hx.bare.l2) { stroke: color-mix(in srgb, var(--c) 90%, #000); }
   :global(.cx-hx.seg.hot) { fill: var(--hi); stroke: var(--fg); stroke-width: 1.2; }
-  :global(.cx-slab.zone) { fill: color-mix(in srgb, var(--hi) 26%, transparent); stroke: var(--hi); }
+  /* Body and detail: the walls under the edges are the surface's own colour in shadow; year grooves are hairlines. */
+  :global(.cx-hx.rim) { fill: color-mix(in srgb, var(--c) 45%, #000); stroke: color-mix(in srgb, var(--c) 45%, #000); }
+  :global(.cx-hx.rim.hot) { fill: color-mix(in srgb, var(--hi) 60%, #000); }
+  :global(.cx-hx.yr) { fill: none; stroke: var(--bg); stroke-width: 0.9; opacity: 0.55; pointer-events: none; }
+  /* B · soft layers: translucent body, relief grid on top, a time gauge with a tick per year. */
+  :global(.cx-layer) { cursor: pointer; }
+  :global(.cx-layer .cx-top) { fill: color-mix(in srgb, var(--struct) 26%, transparent); }
+  :global(.cx-layer.odd .cx-top) { fill: color-mix(in srgb, var(--struct) 14%, transparent); }
+  :global(.cx-wall) { fill: color-mix(in srgb, var(--struct) 18%, transparent); stroke: color-mix(in srgb, var(--struct) 60%, transparent); stroke-width: 0.6; }
+  :global(.cx-wall.back) { fill: color-mix(in srgb, var(--struct) 8%, transparent); stroke: none; }
+  :global(.cx-mesh) { fill: none; stroke: var(--struct); stroke-width: 0.6; opacity: 0.55; }
+  :global(.cx-layer.zone .cx-top) { fill: color-mix(in srgb, var(--hi) 30%, transparent); }
+  :global(.cx-layer.zone .cx-mesh) { stroke: var(--hi); opacity: 0.8; }
+  :global(.cx-gauge) { fill: none; stroke: var(--muted); stroke-width: 1; }
+  /* C · the larger floor (fading towards its border) and the era zones along the trail. */
+  :global(.cx-floor) { fill: none; stroke: var(--struct); stroke-width: 0.8; }
+  :global(.cx-floor.f0) { stroke-opacity: 0.5; }
+  :global(.cx-floor.f1) { stroke-opacity: 0.28; }
+  :global(.cx-floor.f2) { stroke-opacity: 0.12; }
+  :global(.cx-zone) { stroke: none; cursor: pointer; }
+  :global(.cx-zone.even) { fill: color-mix(in srgb, var(--struct) 30%, transparent); }
+  :global(.cx-zone.odd) { fill: color-mix(in srgb, var(--struct) 16%, transparent); }
+  :global(.cx-zone.zone) { fill: color-mix(in srgb, var(--hi) 32%, transparent); }
+  :global(.cx-tipback) { fill: color-mix(in srgb, var(--bg) 86%, transparent); }
   /* The label: beside the form, joined by a leader line. */
   :global(.cx-lead) { fill: none; stroke: var(--hi); stroke-width: 1.2; }
   :global(.cx-dot) { fill: var(--hi); stroke: var(--bg); stroke-width: 1.5; }
@@ -136,7 +159,4 @@ const ALT = 'Jacob Vame'; // author, 2026-12-12
   :global(.cx-t1) { font: 600 0.9rem var(--serif); fill: var(--fg); }
   :global(.cx-t2) { font: 0.75rem var(--mono); fill: var(--muted); }
   :global(.cx-path) { fill: none; stroke: var(--link); stroke-width: 2; stroke-dasharray: 5 5; opacity: 0.8; }
-  :global(.cx-slab) { stroke: var(--struct); stroke-width: 0.8; }
-  :global(.cx-slab.even) { fill: color-mix(in srgb, var(--struct) 22%, transparent); }
-  :global(.cx-slab.odd) { fill: color-mix(in srgb, var(--struct) 10%, transparent); }
 </style>
