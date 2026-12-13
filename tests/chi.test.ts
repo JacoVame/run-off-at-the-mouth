@@ -119,3 +119,28 @@ test('CHI3D-E: the three example forms map every segment to finite points; their
   const byLen = [...m.segments].sort((a, b) => (a.m1 - a.m0) - (b.m1 - b.m0));
   assert.ok(se.height(byLen[0]) < se.height(byLen[byLen.length - 1]));
 });
+
+test('CHI3D-E (2026-12-13): the helicoid grows with time and every segment is a patch of its own lane', async () => {
+  const { elicoide } = await import('../src/lib/chi/shapes.ts');
+  const m = buildModel(DATA, ERAS, TODAY);
+  const h = elicoide(m);
+  const r = (p: number[]) => Math.hypot(p[0] - 270, p[1] - 270);
+  const ts = [0, 0.2, 0.4, 0.6, 0.8, 1];
+  const z = ts.map((t) => h.at(t, 0)[2]), rad = ts.map((t) => r(h.at(t, 0)));
+  assert.deepEqual(z, [...z].sort((a, b) => a - b), 'height rises with time');
+  assert.deepEqual(rad, [...rad].sort((a, b) => a - b), 'radius grows with time');
+  assert.ok(r(h.at(0.5, h.lanes)) > r(h.at(0.5, 0)), 'lanes run across the ribbon');
+  for (const s of m.segments) {
+    const own = h.pieces.filter((p) => p.owner === s.id);
+    assert.ok(own.length > 0, `${s.id} has a patch`);
+    assert.ok(own.every((p) => p.lane === s.lane), `${s.id} stays in its lane`);
+    const [a, b] = h.spans.get(s.id)!;
+    assert.ok(a === s.t0 && b >= s.t1 - 1e-9 || b - a >= 0.006 - 1e-9, `${s.id} span is its duration (or the minimum)`);
+    for (const p of own) for (const q of p.pts) assert.ok(q.every(Number.isFinite));
+  }
+  // No two segments of one lane overlap on the surface.
+  for (let l = 0; l < h.lanes; l++) {
+    const sp = m.segments.filter((s) => s.lane === l).map((s) => h.spans.get(s.id)!).sort((x, y) => x[0] - y[0]);
+    for (let i = 1; i < sp.length; i++) assert.ok(sp[i][0] >= sp[i - 1][1] - 1e-9);
+  }
+});

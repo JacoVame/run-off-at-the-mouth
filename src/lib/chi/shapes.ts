@@ -78,3 +78,57 @@ export function sentiero(m: TimelineModel, o = { maxH: 160, minH: 10 }): Timelin
     place: (s) => centre(cells.get(s.id)!),
   };
 }
+
+/** One piece of the helicoid surface: a lane band between two times, owned by a segment or by the bare surface. */
+export interface HelixPiece { lane: number; ta: number; tb: number; owner: string | null; era: string | null; pts: P3[] }
+
+/**
+ * A · Elica, second version (author 2026-12-13: «superfici elicoidali che crescono in ampiezza e altezza in base al
+ * tempo; le sovrapposizioni parallele fanno parte della superficie»). A ribbon wound as a helicoid: angle and height are
+ * linear in time (constant pitch: equal angles are equal durations, so no flat or kinked stretch at era gaps), the
+ * radius and the ribbon's width grow with time. Across the ribbon sit the lanes (concurrency): a segment is the patch of
+ * its lane between its start and its end, so its arc length along the surface is its duration. The outer edge is raised
+ * by `slant` × width, which tilts the ribbon like a bowl and lets the shading show the turns.
+ * Pieces are cut at segment and era boundaries and at least every 1/`perTurn` of a turn, so that painting them far to
+ * near is correct enough for a surface that never folds over itself.
+ */
+export function elicoide(m: TimelineModel, o = { height: 520, r0: 60, gr: 150, w0: 10, gw: 16, slant: 0.5, minSpan: 0.006, perTurn: 8, samples: 48 }) {
+  const turns = Math.max(1, m.eras.length);
+  const lanes = Math.max(1, m.lanes);
+  const width = (t: number) => o.w0 + o.gw * t;
+  /** World point at time t and position u across the ribbon (0 = inner edge, `lanes` = outer edge). */
+  const at = (t: number, u: number): P3 => {
+    const a = 2 * Math.PI * turns * t - Math.PI / 2;
+    const w = width(t);
+    const r = o.r0 + o.gr * t + u * w;
+    return [C + r * Math.cos(a), C + r * Math.sin(a), t * o.height + u * w * o.slant];
+  };
+  const eraAt = (t: number) => m.eras.find((e) => t >= e.t0 && t < e.t1)?.id ?? null;
+  // A segment shorter than minSpan (a one-month publication) is widened to minSpan so that it can be seen and pointed
+  // at, but never into the next segment of its lane.
+  const spans = new Map<string, [number, number]>();
+  const pieces: HelixPiece[] = [];
+  for (let lane = 0; lane < lanes; lane++) {
+    const own = m.segments.filter((s) => s.lane === lane).sort((a, b) => a.t0 - b.t0);
+    own.forEach((s, i) => {
+      const next = own[i + 1]?.t0 ?? 1;
+      spans.set(s.id, [s.t0, Math.min(next, 1, Math.max(s.t1, s.t0 + o.minSpan))]);
+    });
+    const cuts = new Set<number>([0, 1]);
+    for (let k = 1; k < turns * o.perTurn; k++) cuts.add(k / (turns * o.perTurn));
+    for (const e of m.eras) { cuts.add(e.t0); cuts.add(e.t1); }
+    for (const s of own) { const [a, b] = spans.get(s.id)!; cuts.add(a); cuts.add(b); }
+    const ts = [...cuts].filter((t) => t >= 0 && t <= 1).sort((a, b) => a - b);
+    for (let i = 0; i + 1 < ts.length; i++) {
+      const ta = ts[i], tb = ts[i + 1];
+      if (tb - ta < 1e-6) continue;
+      const mid = (ta + tb) / 2;
+      const owner = own.find((s) => { const [a, b] = spans.get(s.id)!; return mid >= a && mid < b; })?.id ?? null;
+      const n = Math.max(1, Math.ceil((tb - ta) * o.samples * turns));
+      const inner = Array.from({ length: n + 1 }, (_, k) => at(ta + ((tb - ta) * k) / n, lane));
+      const outer = Array.from({ length: n + 1 }, (_, k) => at(tb - ((tb - ta) * k) / n, lane + 1));
+      pieces.push({ lane, ta, tb, owner, era: eraAt(mid), pts: [...inner, ...outer] });
+    }
+  }
+  return { id: 'elicoide', turns, lanes, at, spans, pieces, spine: (t: number) => at(t, 0), place: (s: Segment) => { const [a, b] = spans.get(s.id) ?? [s.t0, s.t1]; return at((a + b) / 2, s.lane + 0.5); } };
+}

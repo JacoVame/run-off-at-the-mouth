@@ -27,10 +27,11 @@ const info = model.segments.map((s) => ({
   era: s.era ? eraTitle.get(s.era)! : '—',
   check: byId.get(s.entry)!.status === 'da-verificare',
 }));
-const json = JSON.stringify({ model, info }).replace(/</g, '\\u003c');
+const erasInfo = model.eras.map((e) => ({ id: e.id, title: e.title, when: `${whenLabel(e.start)} – ${whenLabel(e.end)}` }));
+const json = JSON.stringify({ model, info, eras: erasInfo }).replace(/</g, '\\u003c');
 
 const FORMS = [
-  { id: 'elica', title: 'A · Elica', how: 'Altezza = tempo (dal basso, il più vecchio). Un giro = un\'era: l\'angolo dice «a che punto dell\'era». Raggio = corsia: le cose in parallelo stanno su giri più larghi. Il filo di ogni voce dura quanto la voce.', risk: 'Il lato lontano nasconde voci ed etichette: bisogna ruotare.' },
+  { id: 'elica', title: 'A · Elica', how: 'Una superficie elicoidale: altezza e angolo crescono col tempo a passo costante (dal basso, il più vecchio), raggio e larghezza crescono anch\'essi col tempo. Sulla larghezza stanno le corsie: le cose in parallelo sono fasce affiancate della stessa superficie, ognuna lunga quanto dura. Le ere sono le bande chiare e scure della superficie nuda.', risk: 'Il lato lontano nasconde le voci: bisogna ruotare; le voci di un mese restano piccole anche col minimo visibile.' },
   { id: 'strati', title: 'B · Stratigrafia', how: 'Profondità = tempo: in basso il più vecchio, in superficie «oggi». Uno strato per era, spesso quanto l\'era dura. Ogni voce è una carota verticale lunga quanto la sua durata, affiancata per corsia.', risk: 'Somiglia al colophon a strati (F4d): parentela voluta o ripetizione.' },
   { id: 'sentiero', title: 'C · Sentiero', how: 'Tempo = posizione lungo un sentiero a serpentina sul pavimento della home. Ogni voce è un cubo sulla casella del suo inizio; altezza = durata.', risk: 'Gli anni affollati allungano il sentiero; il serpentino rompe la lettura sinistra→destra a ogni riga.' },
 ];
@@ -42,7 +43,7 @@ const ALT = 'Jacob Vame'; // author, 2026-12-12
     <div class="measure">
       <p class="kicker">Anteprima · non pubblicata</p>
       <h1>Esempi: la linea del tempo in 3D</h1>
-      <p>Tre forme candidate disegnate con lo stesso motore delle scene del sito, dai dati di prova (tutte le voci sono ancora «da verificare»). Servono a giudicare resa e uso, non sono una scelta. Ogni forma si ruota e si inclina con i cursori; le voci si scelgono dal cubo o dall'elenco, anche da tastiera.</p>
+      <p>Tre forme candidate disegnate con lo stesso motore delle scene del sito, dai dati di prova (tutte le voci sono ancora «da verificare»). Servono a giudicare resa e uso, non sono una scelta. Trascina per ruotare e inclinare; Maiusc+trascina o tasto destro per spostare; Ctrl+rotella o pizzico per lo zoom; due dita spostano. Passa sopra una voce o un'era per leggerla, tocca per fissarla. Da tastiera: frecce per le voci in ordine di tempo, Q/E ruota, R/F inclina, +/− zoom.</p>
       <p><a href="/chi/">← Torna alla pagina Chi sono (anteprima)</a></p>
     </div>
 
@@ -50,12 +51,8 @@ const ALT = 'Jacob Vame'; // author, 2026-12-12
       <figure class="cx-form" data-form={f.id} aria-labelledby={`cx-${f.id}`}>
         <h2 id={`cx-${f.id}`}>{f.title}</h2>
         <p class="cx-how">{f.how} <em>Rischio:</em> {f.risk}</p>
-        <div class="cx-stage"><svg class="cx-svg" role="img" aria-label={`Forma ${f.title}: disegno della linea del tempo`}></svg></div>
-        <div class="cx-ctl">
-          <label>Ruota <input type="range" name="az" min="0" max="360" step="1" value="45" /></label>
-          <label>Inclina <input type="range" name="tilt" min="20" max="85" step="1" value={f.id === 'strati' ? 72 : 55} /></label>
-        </div>
-        <p class="cx-info" aria-live="polite">Scegli una voce.</p>
+        <div class="cx-stage"><svg class="cx-svg" tabindex="0" role="img" aria-label={`Forma ${f.title}: disegno della linea del tempo. Frecce sinistra e destra per scorrere le voci.`}></svg></div>
+        <p class="cx-info sr-only" aria-live="polite"></p>
         <details class="cx-list-wrap">
           <summary>Voci in ordine di tempo ({info.length})</summary>
           <ol class="cx-list">
@@ -76,8 +73,7 @@ const ALT = 'Jacob Vame'; // author, 2026-12-12
           <figcaption>1 · Piatta, incorniciata accanto all'apertura. Si legge anche senza JS e a 320 px.</figcaption>
         </figure>
         <figure class="cx-photo3d" data-photo={foto.src}>
-          <div class="cx-stage cx-stage-sq"><svg class="cx-svg" role="img" aria-label={`${ALT}, foto su una faccia del cubo`}></svg></div>
-          <label>Ruota <input type="range" name="az" min="0" max="360" step="1" value="45" /></label>
+          <div class="cx-stage cx-stage-sq"><svg class="cx-svg" tabindex="0" role="img" aria-label={`${ALT}, foto su una faccia del cubo`}></svg></div>
           <figcaption>2 · Su una faccia del cubo isometrico del sito. Ruotando, la foto si deforma e poi sparisce dietro il cubo: senza JS serve la variante 1 come ripiego.</figcaption>
         </figure>
       </div>
@@ -93,13 +89,18 @@ const ALT = 'Jacob Vame'; // author, 2026-12-12
 <style>
   .cx figure { margin: 3rem 0 0; }
   .cx h2 { margin: 0 0 0.4rem; }
+  /* Author, 2026-12-13: titles and subtitles on one line where possible, other text justified. */
+  .cx :is(h1, h2, .kicker) { white-space: nowrap; }
+  .cx h1 { font-size: min(clamp(1.8rem, 4.5vw, 2.5rem), 5.4vw); }
+  .cx :is(p, figcaption):not(.kicker, :has(> a:only-child)) { text-align: justify; hyphens: auto; }
   .cx-how { color: var(--muted); max-width: 47.5rem; }
-  .cx-stage { width: 100%; max-width: 47.5rem; height: min(32em, 70vh); border: 1px solid var(--rule); border-radius: 0.4rem; }
+  .cx-stage { width: 100%; max-width: 47.5rem; height: min(32em, 70vh); border: 1px solid var(--rule); border-radius: 0.4rem; touch-action: none; }
+  .cx-svg:focus-visible { outline: 2px solid var(--hi); outline-offset: -2px; }
+  .cx-stage { cursor: grab; }
+  :global(.cx-stage.dragging) { cursor: grabbing; }
   .cx-stage-sq { max-width: 22rem; height: 22rem; }
   .cx-svg { width: 100%; height: 100%; display: block; }
-  .cx-ctl { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; margin-top: 0.6rem; }
   .cx label { font: 0.8rem var(--mono); color: var(--muted); display: inline-flex; align-items: center; gap: 0.5rem; }
-  .cx-info { min-height: 1.5em; font-size: 0.95rem; }
   .cx-list { padding-left: 1.4rem; max-width: 47.5rem; }
   .cx-list button { all: unset; display: block; cursor: pointer; padding: 0.15rem 0.3rem; border-radius: 0.2rem; }
   .cx-list button:focus-visible { outline: 2px solid var(--hi); }
@@ -108,12 +109,34 @@ const ALT = 'Jacob Vame'; // author, 2026-12-12
   .cx-photo-row figure { margin: 1rem 0 0; max-width: 22rem; }
   .cx-photo-flat img { display: block; width: 13.5rem; height: auto; border: 1px solid var(--rule); border-radius: 0.3rem; padding: 0.4rem; background: var(--surface); }
   .cx figcaption { font-size: 0.85rem; color: var(--muted); margin-top: 0.5rem; }
-  :global(.cx-spine) { fill: none; stroke: var(--struct); stroke-width: 1.2; }
-  :global(.cx-arc) { fill: none; stroke: var(--link); stroke-width: 2.4; stroke-linecap: round; opacity: 0.85; }
+  /* A · the helicoid: bare surface by era parity (gaps between eras fainter), segments by kind; four light levels mixed
+     towards black (no CSS filter: hundreds of filtered paths would slow the drag). Bare pieces are stroked with their
+     own colour so that no seam shows between them; segments keep a thin background edge. */
+  :global(.cx-hx) { --c: var(--struct); fill: var(--c); stroke: var(--c); stroke-width: 0.6; stroke-linejoin: round; cursor: pointer; }
+  :global(.cx-hx.bare.ee) { --c: color-mix(in srgb, var(--struct) 34%, var(--bg)); }
+  :global(.cx-hx.bare.eo) { --c: color-mix(in srgb, var(--struct) 22%, var(--bg)); }
+  :global(.cx-hx.bare.gap) { --c: color-mix(in srgb, var(--struct) 10%, var(--bg)); cursor: default; }
+  :global(.cx-hx.bare.zone) { --c: color-mix(in srgb, var(--hi) 30%, var(--bg)); }
+  :global(.cx-hx.seg) { --c: var(--face2); stroke: var(--bg); }
+  :global(.cx-hx.seg.k-lavoro) { --c: var(--link); }
+  :global(.cx-hx.seg.k-studio), :global(.cx-hx.seg.k-ricerca) { --c: var(--face3); }
+  :global(.cx-hx.seg.k-progetto), :global(.cx-hx.seg.k-corso), :global(.cx-hx.seg.k-certificazione) { --c: var(--face1); }
+  :global(.cx-hx.l0) { fill: color-mix(in srgb, var(--c) 62%, #000); }
+  :global(.cx-hx.bare.l0) { stroke: color-mix(in srgb, var(--c) 62%, #000); }
+  :global(.cx-hx.l1) { fill: color-mix(in srgb, var(--c) 78%, #000); }
+  :global(.cx-hx.bare.l1) { stroke: color-mix(in srgb, var(--c) 78%, #000); }
+  :global(.cx-hx.l2) { fill: color-mix(in srgb, var(--c) 90%, #000); }
+  :global(.cx-hx.bare.l2) { stroke: color-mix(in srgb, var(--c) 90%, #000); }
+  :global(.cx-hx.seg.hot) { fill: var(--hi); stroke: var(--fg); stroke-width: 1.2; }
+  :global(.cx-slab.zone) { fill: color-mix(in srgb, var(--hi) 26%, transparent); stroke: var(--hi); }
+  /* The label: beside the form, joined by a leader line. */
+  :global(.cx-lead) { fill: none; stroke: var(--hi); stroke-width: 1.2; }
+  :global(.cx-dot) { fill: var(--hi); stroke: var(--bg); stroke-width: 1.5; }
+  :global(.cx-tiptext) { paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; }
+  :global(.cx-t1) { font: 600 0.9rem var(--serif); fill: var(--fg); }
+  :global(.cx-t2) { font: 0.75rem var(--mono); fill: var(--muted); }
   :global(.cx-path) { fill: none; stroke: var(--link); stroke-width: 2; stroke-dasharray: 5 5; opacity: 0.8; }
   :global(.cx-slab) { stroke: var(--struct); stroke-width: 0.8; }
   :global(.cx-slab.even) { fill: color-mix(in srgb, var(--struct) 22%, transparent); }
   :global(.cx-slab.odd) { fill: color-mix(in srgb, var(--struct) 10%, transparent); }
-  :global(.cx-era) { font: 0.72rem var(--mono); fill: var(--muted); }
-  :global(.cx-sel) { font: 600 0.8rem var(--serif); fill: var(--fg); text-anchor: middle; paint-order: stroke; stroke: var(--bg); stroke-width: 4px; }
 </style>
