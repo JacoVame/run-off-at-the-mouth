@@ -189,20 +189,26 @@
   start: "2026-10"
   end: "2026-11"
   summary: "Corsi Anthropic sull'AI Fluency e sui prodotti Claude, ognuno con badge e certificato verificabile."
-  source: academy-2026-11-04
+  source: academy-2026-12-13
   status: confermato
-  items:
-    - { title: "AI Fluency: Framework and foundations", area: "Fondamenti",            completed: "2026-10-21" }
-    - { title: "AI Fluency for builders",               area: "Fondamenti",            completed: "2026-10-21" }
-    - { title: "AI Fluency for creative work",          area: "AI Fluency per ambito", completed: "2026-10-26" }
-    - { title: "AI Fluency for educators",              area: "AI Fluency per ambito", completed: "2026-10-26" }
-    - { title: "AI Fluency for nonprofits",             area: "AI Fluency per ambito", completed: "2026-10-26" }
-    - { title: "Claude 101",                            area: "Prodotto Claude",       completed: "2026-10-27" }
-    - { title: "Claude Code 101",                       area: "Prodotto Claude",       completed: "2026-11-03" }
-    - { title: "Claude Platform 101",                   area: "Prodotto Claude",       completed: "2026-11-03" }
-    - { title: "AI Fluency for pK-12 educators",        area: "AI Fluency per ambito", completed: "2026-11-04" }
-    - { title: "AI Fluency for small businesses",       area: "AI Fluency per ambito", completed: "2026-11-04" }
-    - { title: "AI Fluency for students",               area: "AI Fluency per ambito", completed: "2026-11-04" }
+  items:                                         # verification links: CHI-D14; Bedrock and Enterprise left out by the author
+    - { title: "AI Fluency: Framework and foundations", area: "Fondamenti", completed: "2026-10-21", link: "https://academy.claude.com/verify/2331d3147fefc026fab5d48271c65e53" }
+    - { title: "AI Fluency for builders", area: "Fondamenti", completed: "2026-10-21", link: "https://academy.claude.com/verify/dbe877e53c0eed4ba93daa0c92edf206" }
+    - { title: "AI Fluency for creative work", area: "AI Fluency per ambito", completed: "2026-10-26", link: "https://academy.claude.com/verify/3c6c5f2594edf8c2893bc4fef259711a" }
+    - { title: "AI Fluency for educators", area: "AI Fluency per ambito", completed: "2026-10-26", link: "https://academy.claude.com/verify/3abfb97c647c1d04b5545e92fb5dee5e" }
+    - { title: "AI Fluency for nonprofits", area: "AI Fluency per ambito", completed: "2026-10-26", link: "https://academy.claude.com/verify/643b3ee975d8bbeb2584f747c3e20e74" }
+    - { title: "Claude 101", area: "Prodotto Claude", completed: "2026-10-27", link: "https://academy.claude.com/verify/f60f777c3ac1710e16857588ce730e24" }
+    - { title: "Claude Code 101", area: "Prodotto Claude", completed: "2026-11-03", link: "https://academy.claude.com/verify/c750c9b9536471d751a6398b9d6c6aac" }
+    - { title: "Claude Platform 101", area: "Prodotto Claude", completed: "2026-11-03", link: "https://academy.claude.com/verify/9a544db486ac4b8a78bcdbaa19e61d72" }
+    - { title: "AI Fluency for pK-12 educators", area: "AI Fluency per ambito", completed: "2026-11-04", link: "https://academy.claude.com/verify/8d79859b7d0db212ee989d8bffd6ad2d" }
+    - { title: "AI Fluency for small businesses", area: "AI Fluency per ambito", completed: "2026-11-04", link: "https://academy.claude.com/verify/428d169609d3d737cc776e042b89ab5d" }
+    - { title: "AI Fluency for students", area: "AI Fluency per ambito", completed: "2026-11-04", link: "https://academy.claude.com/verify/659cb144c5e33574f82d4e047cb0e5c1" }
+    - { title: "AI capabilities and limitations", area: "Fondamenti", completed: "2026-11-05", link: "https://academy.claude.com/verify/af10799289726f06ae1be7c96815bb75" }
+    - { title: "Introduction to Claude Cowork", area: "Prodotto Claude", completed: "2026-11-05", link: "https://academy.claude.com/verify/5352907cffaf15e276ac0076be2a1ecb" }
+    - { title: "Introduction to Model Context Protocol", area: "Sviluppo con Claude", completed: "2026-11-05", link: "https://academy.claude.com/verify/e95302f08d7d9d3b06adee5d1a619a8c" }
+    - { title: "Claude Code in action", area: "Sviluppo con Claude", completed: "2026-11-11", link: "https://academy.claude.com/verify/bad3d39f0045a72b2f7b57ce366b953f" }
+    - { title: "Introduction to Claude Tag", area: "Prodotto Claude", completed: "2026-11-11", link: "https://academy.claude.com/verify/fa2bab60a73cdf24e19a1d3a22aa6482" }
+    - { title: "Building with the Claude API", area: "Sviluppo con Claude", completed: "2026-11-16", link: "https://academy.claude.com/verify/755073ad67931035832f09e48bf95209" }
 
 - id: noeucompression
   kind: progetto
