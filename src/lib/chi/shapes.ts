@@ -163,9 +163,9 @@ export function elicoide(m: TimelineModel, o = { height: 520, r0: 60, gr: 150, w
  * B · Stratigrafia, second version (author 2026-12-13: «mesh spesse quanto l'era come adesso, ma più morbide ed in
  * linea con il sentiero rimanendo su più livelli»). Each era is a soft layer: its top and bottom are relief surfaces
  * (decorative waves, like the home's floor), its mean thickness the era's duration on the depth axis, so time still
- * reads as depth. The waves are scaled to a quarter of the layer's thickness bounded so two layers never cross.
+ * reads as depth. The waves are bounded by a quarter of the layer's thickness so two layers never cross.
  */
-export function strataMorbidi(m: TimelineModel, o = { depth: 460, w: 440, d: 280, nx: 14, ny: 9 }) {
+export function strataMorbidi(m: TimelineModel, o = { depth: 460, w: 820, d: 600, nx: 18, ny: 13, core: [440, 260] as [number, number] }) {
   const base = strati(m, { depth: o.depth, width: 360 });
   const x0 = C - o.w / 2, y0 = C - o.d / 2;
   const wave = (x: number, y: number, k: number) => Math.sin(x / 61 + k) * Math.cos(y / 47 - 0.7 * k) + 0.5 * Math.sin((x + y) / 37 + 2 * k);
@@ -183,11 +183,16 @@ export function strataMorbidi(m: TimelineModel, o = { depth: 460, w: 440, d: 280
     for (let j = 0; j <= o.ny; j++) out.push(Array.from({ length: o.nx + 1 }, (_, i) => f(x0 + (o.w * i) / o.nx, y0 + (o.d * j) / o.ny)));
     return out;
   };
-  /** Year ticks on a gauge standing at the near-left corner: one per January, longer every five years. */
-  const ticks: { z: number; long: boolean }[] = [];
-  const span = Math.max(1, m.last + 1 - m.first);
-  for (let mo = Math.ceil(m.first / 12) * 12; mo <= m.last; mo += 12) ticks.push({ z: base.z((mo - m.first) / span), long: (mo / 12) % 5 === 0 });
-  return { ...base, x0, y0, w: o.w, d: o.d, layers, grid, ticks, gauge: [x0 - 30, y0 + o.d + 10] as [number, number] };
+  /**
+   * No edges (author 2026-12-13: «lasciale indefinite in larghezza e lunghezza, non confinate in un parallelepipedo»):
+   * the layers fade out towards their border like the home's floor. Opacity bucket of a point: 0 = full, 3 = gone.
+   */
+  const fade = (x: number, y: number) => {
+    const dx = Math.abs(x - C) / (o.w / 2), dy = Math.abs(y - C) / (o.d / 2);
+    const r = Math.pow(dx ** 4 + dy ** 4, 0.25);
+    return r < 0.55 ? 0 : r < 0.75 ? 1 : r < 0.92 ? 2 : 3;
+  };
+  return { ...base, x0, y0, w: o.w, d: o.d, nx: o.nx, ny: o.ny, core: o.core, layers, grid, fade };
 }
 
 /**

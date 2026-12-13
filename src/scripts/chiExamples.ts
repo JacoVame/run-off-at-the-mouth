@@ -116,6 +116,7 @@ function figure(fig: HTMLElement) {
           const shade = it.kind === 'rim' ? 0 : Math.min(3, Math.floor((face / fmax) * 4));
           cls = `cx-hx ${it.kind === 'rim' ? 'rim ' : ''}l${shade} ` + (it.owner ? `seg k-${segOf.get(it.owner)!.kind}` : it.era ? `bare e${(eraIdx.get(it.era)! % 2) ? 'o' : 'e'}` : 'bare gap');
           if (it.owner && lit?.kind === 'seg' && it.owner === lit.id) cls += ' hot';
+          else if (it.owner && lit?.kind === 'seg') cls += ' dim'; // the others step back: the lit one stands out in every theme
           else if (litEra && it.era === litEra) cls += ' zone';
         }
         if (el.getAttribute('class') !== cls) el.setAttribute('class', cls);
@@ -136,43 +137,54 @@ function figure(fig: HTMLElement) {
     };
   } else if (form === 'strati') {
     const st = strataMorbidi(model);
-    // Per layer: hidden walls, top, its grid (the relief, as on the home's floor), visible walls. Layers bottom to top.
-    const corners: [number, number][] = [[st.x0, st.y0], [st.x0 + st.w, st.y0], [st.x0 + st.w, st.y0 + st.d], [st.x0, st.y0 + st.d]];
-    const edge = (f: (x: number, y: number) => P3, a: [number, number], b: [number, number], n = 12) => Array.from({ length: n + 1 }, (_, k) => f(a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n));
+    // Per layer, bottom to top: the underside grid (faint), the struts that show its thickness (only when lit), the top
+    // quads and the top grid, each split in three opacity buckets so the layer fades out with no edge.
+    const top0 = st.grid((x, y) => [x, y, 0]);
+    const bucketOf = (i: number, j: number) => st.fade((top0[j][i][0] + top0[j][i + 1][0]) / 2, (top0[j][i][1] + top0[j + 1][i][1]) / 2);
     const layers = st.layers.map((L) => {
       const g = eng.mk('g', { class: `cx-layer ${L.i % 2 ? 'odd' : 'even'}`, 'data-era': L.era }, eng.gLinks);
-      const walls = corners.map((a, i) => { const b = corners[(i + 1) % 4]; return [...edge(L.bottom, a, b), ...edge(L.top, b, a)]; });
-      const top = st.grid(L.top);
-      const rim = [...edge(L.top, corners[0], corners[1]), ...edge(L.top, corners[1], corners[2]).slice(1), ...edge(L.top, corners[2], corners[3]).slice(1), ...edge(L.top, corners[3], corners[0]).slice(1)];
-      return { L, g, walls, top, rim, back: eng.mk('path', { class: 'cx-wall back' }, g), face: eng.mk('path', { class: 'cx-top' }, g), mesh: eng.mk('path', { class: 'cx-mesh' }, g), front: eng.mk('path', { class: 'cx-wall' }, g) };
+      const mk = (cls: string) => eng.mk('path', { class: cls }, g);
+      return {
+        L, g, top: st.grid(L.top), bot: st.grid(L.bottom),
+        under: [0, 1, 2].map((b) => mk(`cx-under f${b}`)), struts: mk('cx-struts'),
+        fill: [0, 1, 2].map((b) => mk(`cx-top f${b}`)), mesh: [0, 1, 2].map((b) => mk(`cx-mesh f${b}`)),
+      };
     });
-    const gauge = mkPath('cx-gauge');
     for (const s of model.segments) {
       const z0 = st.z(s.t0), z1 = st.z(s.t1);
       add(s, { x: st.x(s.lane), y: SPAN / 2, z: z0, s: 22 }, Math.max(4, z1 - z0));
       tint(cubes.get(s.id)!, s);
     }
-    for (const L of st.layers) for (const [x, y] of corners) pts.push(L.top(x, y), L.bottom(x, y));
+    // Fit and label placement use the core of the layers, where the entries stand, not the faded border.
+    const [cw, cd] = st.core;
+    for (const L of st.layers) for (const x of [-1, 1]) for (const y of [-1, 1]) pts.push(L.top(SPAN / 2 + (x * cw) / 2, SPAN / 2 + (y * cd) / 2), L.bottom(SPAN / 2 + (x * cw) / 2, SPAN / 2 + (y * cd) / 2));
     overlay = (P) => {
       const litEra = eraOfLit(shown());
       for (const y of layers) {
-        let back = '', front = '';
-        for (const w of y.walls) { const q = w.map(P); if (facesViewer(q)) front += poly(q); else back += poly(q); }
-        y.back.setAttribute('d', back); y.front.setAttribute('d', front);
-        y.face.setAttribute('d', poly(y.rim.map(P)));
-        let mesh = '';
-        for (const row of y.top) mesh += line(row.map(P));
-        for (let i = 0; i < y.top[0].length; i++) mesh += line(y.top.map((row) => P(row[i])));
-        y.mesh.setAttribute('d', mesh);
-        y.g.classList.toggle('zone', litEra === y.L.era);
+        const lit = litEra === y.L.era;
+        const T = y.top.map((r) => r.map(P)), B = y.bot.map((r) => r.map(P));
+        const fill = ['', '', ''], mesh = ['', '', ''], under = ['', '', ''];
+        for (let j = 0; j < st.ny; j++) for (let i = 0; i < st.nx; i++) {
+          const b = bucketOf(i, j);
+          if (b > 2) continue;
+          fill[b] += poly([T[j][i], T[j][i + 1], T[j + 1][i + 1], T[j + 1][i]]);
+          mesh[b] += line([T[j + 1][i], T[j][i], T[j][i + 1]]);
+          if (lit) under[b] += line([B[j + 1][i], B[j][i], B[j][i + 1]]);
+        }
+        y.fill.forEach((el, k) => el.setAttribute('d', fill[k]));
+        y.mesh.forEach((el, k) => el.setAttribute('d', mesh[k]));
+        y.under.forEach((el, k) => el.setAttribute('d', under[k]));
+        // Thickness, when lit: a vertical strut every other node of the visible part, from the underside to the top.
+        let struts = '';
+        if (lit) for (let j = 0; j <= st.ny; j += 2) for (let i = 0; i <= st.nx; i += 2) {
+          if (st.fade(y.top[j][i][0], y.top[j][i][1]) > 1) continue;
+          struts += line([B[j][i], T[j][i]]);
+        }
+        y.struts.setAttribute('d', struts);
+        y.g.classList.toggle('zone', lit);
       }
-      // The time gauge: a post at the near-left corner, a tick per year, longer every five.
-      const [gx, gy] = st.gauge;
-      let d = line([P([gx, gy, st.z(0)]), P([gx, gy, st.z(1)])]);
-      for (const t of st.ticks) d += line([P([gx, gy, t.z]), P([gx + (t.long ? 26 : 12), gy, t.z])]);
-      gauge.setAttribute('d', d);
     };
-    const eraPoint = (id: string): P3 | null => { const L = st.layers.find((x) => x.era === id); return L ? [st.x0 + st.w, SPAN / 2, (L.zb + L.zt) / 2] : null; };
+    const eraPoint = (id: string): P3 | null => { const L = st.layers.find((x) => x.era === id); return L ? [SPAN / 2 + cw / 2, SPAN / 2, (L.zb + L.zt) / 2] : null; };
     anchorOf = (P, l) => {
       if (l.kind === 'era') { const w = eraPoint(l.id); if (!w) return null; const q = P(w); return [q[0], q[1]]; }
       return cubeAnchor(l);

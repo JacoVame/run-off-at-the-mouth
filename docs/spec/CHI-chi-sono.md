@@ -473,3 +473,7 @@ The second paragraph is the agent's reading of a common thread (the author's ess
   - C: a winding trail (`sentieroCurvo()`, Catmull-Rom through fixed waypoints) over a 900-unit floor. Time = arc length (tested), concurrent entries side by side across the trail, bigger cubes. Era zones are tinted floor cells near each era's stretch.
   - The auto-fly on selection applies to B and C too, without rotation.
   - The author also sent six AI-generated views of their head for the 3D face. The two middle views carry the generating service's watermark. The agent declined to remove it and asked for clean originals or the service's own mesh export.
+- 2026-12-13 (round 3): The author asked (verbatim): «correggi l'evidenza nel tema Ambra / per il volto/profilo aspetta il modello 3D / Nella B le mesh lasciale indefinite in larghezza e lunghezza in modo che non siano confinate in un parallelepipedo; togli il righello in altezza; usa un colore per evidenziare anche lo spessore al passaggio del mouse».
+  - A: while an entry is lit, the other entries fade towards the background. In Ambra `--hi` and `--link` are both brown, so colour alone could not single it out.
+  - B: the layers have no edges and fade out in three steps, like the home floor. The gauge is removed. When an era is lit, its underside grid and vertical struts show its thickness in the highlight colour.
+  - The 3D face waits for the author's model.
