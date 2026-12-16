@@ -14,18 +14,21 @@ export const FIRMA: Testo = { stato: 'bozza', paragrafi: ['I testi di questo sit
 /** CHI-D15: the author's photo (flat until the 3D face model arrives); alt text by the author, 2026-12-12. */
 export const FOTO_ALT = 'Jacob Vame';
 
-/** Apertura (Appendix B, CHI-D6). The second paragraph is the agent's reading of a common thread: a proposal. */
+/** Apertura (Appendix B, CHI-D6). Origins and the closing sentence from the author (2026-12-16); the «filo» paragraph is the agent's proposal. */
 export const APERTURA: Testo = {
   stato: 'bozza',
   paragrafi: [
-    "Ho cominciato nel 2000, da tecnico IT nell'azienda di mio padre, mentre studiavo Informatica a Palermo. Fra il 2006 e il 2007, a Palermo, ho fatto ricerca: ricostruzione 3D e mosaicatura di fondali per l'archeologia. Dal 2008 scrivo software per le aziende, fra Torino, Napoli e Roma: prima interfacce ricche in Java, Flex, WPF e Silverlight, poi piattaforme enterprise su SharePoint, poi backend e architetture .NET. Dal 2022 sono in Euroged, dove da giugno 2025 sono Technical Lead.",
+    'Ho cominciato a programmare a 12 anni, in BASIC su un Commodore VIC-20, poi in GW-BASIC sui primi PC Ericsson con l’8088. Mio padre è stato il mio mentore: sviluppatore della vecchia guardia, dalle schede perforate fino ad ASP.NET WebForms, e divulgatore di astronomia. Con lui ho cominciato a guardare le stelle a 10 anni.',
+    "Nel 1995 mi sono diplomato all'istituto tecnico A. Volta. A Palermo ho frequentato un anno di Ingegneria elettronica e tre di Scienze geologiche, senza concluderli. Nel 2000 sono diventato tecnico IT nell'azienda di mio padre, mentre studiavo Informatica a Palermo. Fra il 2006 e il 2007, a Palermo, ho fatto ricerca: ricostruzione 3D e mosaicatura di fondali per l'archeologia. Dal 2008 scrivo software per le aziende, fra Torino, Napoli e Roma: prima interfacce ricche in Java, Flex, WPF e Silverlight, poi piattaforme enterprise su SharePoint, poi backend e architetture .NET. Dal 2022 sono in Euroged, dove da giugno 2025 sono Technical Lead.",
     'Se c’è un filo, è una domanda: come faccio a sapere che funziona davvero? Su questo sito provo a farla anche a voi.',
+    'La scuola tecnica ed il pensiero scientifico mi hanno permesso di arrivare dove sono oggi, con 4 carte su cui costruire ed una strada solida su cui camminare.',
   ],
 };
 
 /** One line per era (Appendix B), keyed by era id. */
 export const ERE: Record<string, Testo> = {
-  radici: { stato: 'bozza', paragrafi: ["Tecnico IT nell'azienda di mio padre e laurea in Informatica a Palermo."] },
+  radici: { stato: 'bozza', paragrafi: ['Il diploma tecnico nel 1995, poi Ingegneria elettronica e Scienze geologiche a Palermo, non concluse.'] },
+  informatica: { stato: 'bozza', paragrafi: ["Tecnico IT nell'azienda di mio padre e laurea in Informatica a Palermo."] },
   ricerca: { stato: 'bozza', paragrafi: ["Ricostruzione 3D e mosaicatura subacquea per l'archeologia, a Palermo."] },
   interfacce: { stato: 'bozza', paragrafi: ['Java EE e Flex in Italtel, poi RIA, WPF, Silverlight, Windows Phone, CRM.'] },
   piattaforme: { stato: 'bozza', paragrafi: ['SharePoint e servizi REST, fra Napoli e Roma.'] },
@@ -48,7 +51,7 @@ export const COMPETENZE: Elenco = {
 
 export const LINGUE: Elenco = { stato: 'bozza', voci: ['Italiano (madrelingua)', 'Inglese (professionale)'] };
 
-export const FUORI: Testo = { stato: 'bozza', paragrafi: ['Matematica, fisica e astronomia; varianti degli scacchi e game design.'] };
+export const FUORI: Testo = { stato: 'bozza', paragrafi: ['Musica, matematica, fisica e astronomia; varianti degli scacchi e game design.'] };
 
 /** CHI-D4 (approved 2026-12-12): GitHub only, no email, no LinkedIn. */
 export const CONTATTI = [{ label: 'GitHub', href: 'https://github.com/JacoVame' }];

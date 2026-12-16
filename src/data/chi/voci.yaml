@@ -4,6 +4,36 @@
 # courses. Publications: two found by web search, all three confirmed by the author on 2026-12-12 with their dates
 # (CHI-D7). Second round of answers (same day) placed Successori Reda between Spindox and Euroged and dated MCPS. Successori Reda (its dates contradict the
 
+- id: diploma-tecnico
+  kind: studio
+  title: "Diploma tecnico"
+  org: "A. Volta"
+  start: "1995"
+  source: autore-2026-12-16
+  status: confermato
+
+- id: ingegneria-elettronica
+  kind: studio
+  title: "Ingegneria elettronica (non conclusa)"
+  org: "Università degli Studi di Palermo"
+  place: "Palermo"
+  start: "1995"
+  end: "1996"
+  summary: "Un anno di frequenza."
+  source: autore-2026-12-16
+  status: confermato
+
+- id: scienze-geologiche
+  kind: studio
+  title: "Scienze geologiche (non conclusa)"
+  org: "Università degli Studi di Palermo"
+  place: "Palermo"
+  start: "1996"
+  end: "1999"
+  summary: "Circa tre anni di frequenza."
+  source: autore-2026-12-16
+  status: confermato
+
 - id: tecnico-it-famiglia
   kind: lavoro
   title: "Tecnico IT nell'azienda di famiglia"
