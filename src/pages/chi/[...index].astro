@@ -29,7 +29,6 @@ const sections = [
   { id: 'formazione', title: 'Formazione', list: v.formazione },
   { id: 'ricerca', title: 'Ricerca e pubblicazioni', list: v.ricerca },
 ];
-const end = (e?: string) => e ?? 'oggi';
 // Concurrency said in text (CHI-9): only between spans of work, study or research in the same era. Points (a paper, a
 // certification) and courses are not «in parallel» with anything: listing them made every line a list of the era.
 const spans = (s: Segment) => ['lavoro', 'studio', 'ricerca'].includes(s.kind) && byId.get(s.entry)!.end !== undefined;
@@ -74,7 +73,7 @@ const bozza = (stato: string) => (stato === 'bozza' ? '' : undefined);
                 return (
                   <li data-status={e.status} style={`--lane:${par.length ? s.lane : 0}`}>
                     <span class="chi-seg-title">{s.title}{s.org && <>, {s.org}</>}</span>
-                    {' · '}<time datetime={s.start}>{whenLabel(s.start)}</time>{s.end !== undefined || e.end !== undefined ? <> – {end(s.end) === 'oggi' ? 'oggi' : <time datetime={s.end}>{whenLabel(s.end!)}</time>}</> : null}
+                    {' · '}<time datetime={s.start}>{whenLabel(s.start)}</time>{s.end !== undefined ? <> – {s.end === 'oggi' ? 'oggi' : <time datetime={s.end}>{whenLabel(s.end!)}</time>}</> : null}
                     {par.length > 0 && <span class="chi-par"> · in parallelo con {par.map(name).filter((x, i, a) => a.indexOf(x) === i).join(', ')}</span>}
                     {e.overlapNote && <span class="chi-note"> · {e.overlapNote}</span>}
                     {e.status === 'da-verificare' && <em class="chi-check"> (da verificare)</em>}
@@ -94,7 +93,7 @@ const bozza = (stato: string) => (stato === 'bozza' ? '' : undefined);
           {x.list.map((e) => (
             <li data-status={e.status}>
               <strong>{e.org ?? e.title}</strong>{e.place && <> · {e.place}</>} · <time datetime={e.start}>{whenLabel(e.start)}</time>{e.end && <> – {e.end === 'oggi' ? 'oggi' : <time datetime={e.end}>{whenLabel(e.end)}</time>}</>}
-              {e.roles ? <ul>{e.roles.map((ro) => <li>{ro.title} · <time datetime={ro.start}>{whenLabel(ro.start)}</time> – {end(ro.end) === 'oggi' ? 'oggi' : <time datetime={ro.end}>{whenLabel(ro.end!)}</time>}</li>)}</ul> : e.org && <div>{e.title}</div>}
+              {e.roles ? <ul>{e.roles.map((ro) => <li>{ro.title} · <time datetime={ro.start}>{whenLabel(ro.start)}</time> {ro.end !== undefined && <> – {ro.end === 'oggi' ? 'oggi' : <time datetime={ro.end}>{whenLabel(ro.end)}</time>}</>}</li>)}</ul> : e.org && <div>{e.title}</div>}
               {e.summary && <p>{e.summary}</p>}
               {e.links?.map((l) => <p><a href={l}>{l.replace(/^https:\/\//, '')}</a></p>)}
               {e.status === 'da-verificare' && <em class="chi-check">da verificare</em>}

@@ -2,7 +2,7 @@
 // small fixtures. The real data is validated by the build (content schema + entryProblems, CHI-1).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildModel, entryProblems, linear, monthIndex, overlapProblems, parseWhen, published, views, type Entry, type Era } from '../src/lib/chi/timeline.ts';
+import { buildModel, entryProblems, isDay, linear, monthIndex, overlapProblems, parseWhen, published, views, type Entry, type Era } from '../src/lib/chi/timeline.ts';
 
 const TODAY = new Date(Date.UTC(2026, 11, 12)); // fixed: nothing may depend on the real build date
 const e = (o: Partial<Entry> & Pick<Entry, 'id' | 'kind' | 'start'>): Entry => ({ title: o.id, source: 'test', status: 'da-verificare', ...o });
@@ -34,6 +34,16 @@ test('CHI-1 rules: end before start, role and item outside their entry', () => {
   assert.equal(entryProblems(e({ id: 'x', kind: 'lavoro', start: '2010', end: '2012', roles: [{ title: 'r', start: '2009-12', end: '2011' }] })).length, 1);
   assert.equal(entryProblems(e({ id: 'x', kind: 'corso', start: '2026-10', end: '2026-11', items: [{ title: 'i', completed: '2026-12-01' }] })).length, 1);
   assert.deepEqual(entryProblems(DATA[2], TODAY), []);
+});
+
+test('CHI-1 rules: items only on corso/certificazione, completed must be a real calendar day (Copilot review, PR #45)', () => {
+  const item = (completed: string) => [{ title: 'i', completed }];
+  assert.equal(entryProblems(e({ id: 'x', kind: 'lavoro', start: '2026-10', end: '2026-11', items: item('2026-11-01') })).length, 1);
+  assert.deepEqual(entryProblems(e({ id: 'x', kind: 'certificazione', start: '2026-10', end: '2026-11', items: item('2026-11-01') })), []);
+  assert.equal(entryProblems(e({ id: 'x', kind: 'corso', start: '2026-01', end: '2026-12', items: item('2026-02-31') })).length, 1);
+  assert.equal(entryProblems(e({ id: 'x', kind: 'corso', start: '2025-01', end: '2025-12', items: item('2025-02-29') })).length, 1);
+  assert.ok(isDay('2024-02-29') && isDay('2026-11-30') && isDay('2000-02-29'));
+  assert.ok(!isDay('1900-02-29') && !isDay('2026-04-31') && !isDay('2026-13-01') && !isDay('2026-11-5'));
 });
 
 test('CHI-3: segments ordered, t monotonic in [0, 1], one segment per role, one per programme', () => {

@@ -7,6 +7,15 @@ export type Kind = (typeof KINDS)[number];
 /** `YYYY` or `YYYY-MM`; `end` may also be `oggi`. The precision given is kept, never padded to a day. */
 export const WHEN = /^\d{4}(-(0[1-9]|1[0-2]))?$/;
 export const DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+/** Kinds that may list completed `items` (a programme of courses or certifications). */
+export const ITEM_KINDS: readonly Kind[] = ['corso', 'certificazione'];
+/** `DAY` shape and a real calendar day (rejects 2026-02-31, 2025-02-29; accepts 2024-02-29). */
+export function isDay(d: string): boolean {
+  if (!DAY.test(d)) return false;
+  const [y, m, day] = d.split('-').map(Number);
+  const t = new Date(Date.UTC(y, m - 1, day));
+  return t.getUTCFullYear() === y && t.getUTCMonth() === m - 1 && t.getUTCDate() === day;
+}
 
 export interface Role { title: string; start: string; end?: string }
 export interface Item { title: string; area?: string; completed: string; link?: string }
@@ -42,7 +51,9 @@ export function entryProblems(e: Entry, today?: Date): string[] {
     const rs = monthIndex(r.start, 'start', today), re = r.end ? monthIndex(r.end, 'end', today) : rs;
     if (rs < s || re > t || re < rs) out.push(`${e.id}: role "${r.title}" (${r.start}–${r.end ?? ''}) outside ${e.start}–${e.end ?? e.start}`);
   }
+  if (e.items?.length && !ITEM_KINDS.includes(e.kind)) out.push(`${e.id}: items are allowed only for ${ITEM_KINDS.join(', ')}, not ${e.kind}`);
   for (const i of e.items ?? []) {
+    if (!isDay(i.completed)) { out.push(`${e.id}: item "${i.title}" completed ${i.completed} is not a calendar day`); continue; }
     const m = dayMonth(i.completed);
     if (m < s || m > t) out.push(`${e.id}: item "${i.title}" completed ${i.completed} outside ${e.start}–${e.end ?? e.start}`);
   }

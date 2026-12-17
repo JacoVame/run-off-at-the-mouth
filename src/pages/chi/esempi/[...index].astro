@@ -23,7 +23,7 @@ const eraTitle = new Map(model.eras.map((e) => [e.id, e.title]));
 const info = model.segments.map((s) => ({
   id: s.id,
   label: s.org ? `${s.org} · ${s.title}` : s.title,
-  when: `${whenLabel(s.start)} – ${whenLabel(s.end ?? 'oggi')}`,
+  when: s.end ? `${whenLabel(s.start)} – ${whenLabel(s.end)}` : whenLabel(s.start),
   era: s.era ? eraTitle.get(s.era)! : '—',
   check: byId.get(s.entry)!.status === 'da-verificare',
 }));
