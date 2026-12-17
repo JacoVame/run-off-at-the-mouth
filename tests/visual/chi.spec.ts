@@ -1,4 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
+import { readFileSync } from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
 
 // «Chi sono» on the built site (spec docs/spec/CHI-chi-sono.md): CHI-8 (reads without JS, 320 px, 200% zoom, no
@@ -88,4 +89,18 @@ test('CHI-16 · the Claude Academy courses: one line each, grouped by area, with
   }
   const areas = await cert.locator('h4').allInnerTexts();
   expect(areas.map((a) => a.trim())).toEqual(['Fondamenti', 'AI Fluency per ambito', 'Prodotto Claude', 'Sviluppo con Claude']);
+});
+
+test('CHI-4 · on the built page each CV section lists exactly the confirmed entries of its kind, newest first', async ({ page }) => {
+  // The data file, read as text: one block per entry, `kind` and `status` on their own lines (src/data/chi/voci.yaml).
+  const blocks = readFileSync('src/data/chi/voci.yaml', 'utf8').split(/\n(?=- id: )/).filter((b) => b.startsWith('- id: '));
+  const count = (kind: string) => blocks.filter((b) => b.includes(`\n  kind: ${kind}\n`) && b.includes('\n  status: confermato')).length;
+  await open(page, 'ambra', 1280);
+  for (const [id, kind] of [['esperienza', 'lavoro'], ['formazione', 'studio'], ['ricerca', 'ricerca']] as const) {
+    const items = page.locator(`section[aria-labelledby="cv-${id}"] > ul > li`);
+    await expect(items, id).toHaveCount(count(kind));
+    const starts = await items.evaluateAll((lis) => lis.map((li) => li.querySelector(':scope > time')?.getAttribute('datetime') ?? ''));
+    const sorted = [...starts].sort((a, b) => b.localeCompare(a));
+    expect(starts, id).toEqual(sorted);
+  }
 });

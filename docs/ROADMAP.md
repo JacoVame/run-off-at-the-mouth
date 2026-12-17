@@ -351,22 +351,22 @@ Avvio dell'autore (2026-12-12): «prossima sezione del sito, leggi la spec e ini
 
 | # | Criterio | Stato | Evidenza |
 |---|---|---|---|
-| CHI-1 | Collezione `timeline` con schema; un dato non valido fa fallire la build | NOT-DONE | |
-| CHI-2 | Ogni voce ha fonte e stato; nessuna voce «da verificare» in produzione | NOT-DONE | |
-| CHI-3 | Test del modello: ordine, date parziali, corsie distinte, ere, sovrapposizioni senza nota | NOT-DONE | |
-| CHI-4 | Le sezioni del CV sono viste degli stessi dati | NOT-DONE | |
-| CHI-5 | `TimelineShape` presente, con la forma di prova `linear` | NOT-DONE | |
-| CHI-6 | Senza approvazione `/chi/` non viene costruita né linkata | NOT-DONE | |
-| CHI-7 | Nessun JavaScript nuovo su `/chi/`, nessuna richiesta a terzi, nessuna dipendenza | NOT-DONE | |
-| CHI-8 | Senza JS, a 320 px e al 200% si legge tutto; nessuno sbordamento 320–1600 px, 3 temi | NOT-DONE | |
-| CHI-9 | axe senza violazioni, date in `<time>`, Lighthouse accessibilità ≥ 95 | NOT-DONE | |
-| CHI-10 | Contrasto ≥ 4,5:1 per il testo e ≥ 3:1 per bande e marcatori, 3 temi | NOT-DONE | |
-| CHI-11 | Nessun indirizzo email, telefono o indirizzo postale | NOT-DONE | |
+| CHI-1 | Collezione `timeline` con schema; un dato non valido fa fallire la build | DONE | 2026-12-17: `npx astro build` verde con i dati reali; 4 prove negative sui dati veri fanno fallire la build (data `1995-13`, fine prima dell'inizio, ruolo fuori dalla voce, corso fuori dal percorso), ognuna col suo messaggio; regole in `tests/chi.test.ts` («CHI-1 rules») |
+| CHI-2 | Ogni voce ha fonte e stato; nessuna voce «da verificare» in produzione | DONE | 2026-12-17: tutte le 20 voci hanno `source` e `status: confermato`; regola `check-dist` (`scripts/chi-dist.mjs`) con test negativo in `tests/chi-dist.test.ts` («CHI-2»); `npm test` 95/95 |
+| CHI-3 | Test del modello: ordine, date parziali, corsie distinte, ere, sovrapposizioni senza nota | DONE | 2026-12-17: `npm test` 95/95, test «CHI-3» in `tests/chi.test.ts` (ordine, `t` monotono in [0, 1], corsie distinte, una sola era per segmento, sovrapposizioni senza nota) e `parseWhen` per le date parziali |
+| CHI-4 | Le sezioni del CV sono viste degli stessi dati | DONE | 2026-12-17: test su `views()` in `tests/chi.test.ts` e sulla pagina generata in `tests/visual/chi.spec.ts` («CHI-4»: Esperienza 10, Formazione 4, Ricerca 4 = voci confermate, dalla più recente) |
+| CHI-5 | `TimelineShape` presente, con la forma di prova `linear` | DONE | 2026-12-17: `npm test`, test «CHI-5» in `tests/chi.test.ts` (forma `linear`: punti finiti in ordine cronologico) |
+| CHI-6 | Senza approvazione `/chi/` non viene costruita né linkata | DONE | 2026-12-17: test `tests/chi-dist.test.ts` («CHI-6»: pagina costruita o linkata senza approvazione → errore); fino a 80d71f2 la build di produzione dava «chi not published», con `CHI_PREVIEW=1` «chi built (preview)»; ora `CHI_APPROVED = true` (dopo CHI-14) e «chi built (approved)», gli esempi 3D restano solo in anteprima |
+| CHI-7 | Nessun JavaScript nuovo su `/chi/`, nessuna richiesta a terzi, nessuna dipendenza | DONE | 2026-12-17: `check-dist` OK (nessuno script oltre quelli del layout, nessuna risorsa di terzi; test negativo «CHI-7» in `tests/chi-dist.test.ts`); `git diff origin/main -- package.json`: cambia solo lo script `test`, nessuna dipendenza |
+| CHI-8 | Senza JS, a 320 px e al 200% si legge tutto; nessuno sbordamento 320–1600 px, 3 temi | DONE | 2026-12-17: `tests/visual/chi.spec.ts` («CHI-8»): senza JS a 320 px tutte le sezioni visibili; 640 px CSS (200%) senza sbordamento; 320/390/768/1024/1280/1600 px × 3 temi, sbordamento 0; locale 7/7 |
+| CHI-9 | axe senza violazioni, date in `<time>`, Lighthouse accessibilità ≥ 95 | DONE | 2026-12-17: `tests/visual/chi.spec.ts` («CHI-9»): axe 0 violazioni nei 3 temi; tutte le date in `<time datetime>`; «in parallelo con» nel testo; Lighthouse 12.8.2 accessibilità 100 mobile e 100 desktop (anteprima locale, Chromium 1243) |
+| CHI-10 | Contrasto ≥ 4,5:1 per il testo e ≥ 3:1 per bande e marcatori, 3 temi | DONE | 2026-12-17: `node scripts/check-contrast.mjs`: testo ≥ 4,5:1 nei 3 temi; marcatore d'era: le facce del cubo in Ambra erano 1,34:1 e 2,01:1, ora il contorno `--struct` lo identifica (7,37 / 13,01 / 3,74:1, riga «CHI contorno marcatore era») |
+| CHI-11 | Nessun indirizzo email, telefono o indirizzo postale | DONE | 2026-12-17: `check-dist` OK; test negativi «CHI-11» in `tests/chi-dist.test.ts` (email, mailto, tel, telefono, indirizzo postale) |
 | CHI-12 | Solo organizzazioni presenti nei dati e progetti pubblici con link | DONE | 2026-12-17: nomi di terzi tolti su decisione dell'autore (Enel Distribuzione, TiLab); `grep` su `dist/chi/index.html` = 0; testi approvati (CHI-14) |
 | CHI-13 | Riferimenti visivi, 3 temi × 390 e 1280 px, generati sul runner | NOT-DONE | |
 | CHI-14 | L'autore approva ogni testo e lo stato di ogni voce | DONE | 2026-12-17, spec CHI, Findings: voci «le voci sono tutte confermate» (2026-12-13), testi «tutti approvati» (2026-12-17); `testi.ts` senza blocchi `bozza` |
-| CHI-15 | ROADMAP con la fase; nota datata in ARCHITETTURA §3.1 | NOT-DONE | |
-| CHI-16 | Percorso Claude Academy: un segmento nella timeline, un corso per riga raggruppato per area | NOT-DONE | |
+| CHI-15 | ROADMAP con la fase; nota datata in ARCHITETTURA §3.1 | DONE | 2026-12-17: fase CHI in questo file; nota datata sotto la riga `/chi` in `docs/ARCHITETTURA.md` §3.1, riga originale invariata (commit 9ca1c09) |
+| CHI-16 | Percorso Claude Academy: un segmento nella timeline, un corso per riga raggruppato per area | DONE | 2026-12-17: un segmento «Percorso formativo su Claude Academy» nella timeline; 17 corsi, uno per riga in 4 aree con data e link di verifica, = 11 (report 2026-11-04) + 8 (badge) − 2 tolti dall'autore; test `views()` e `tests/visual/chi.spec.ts` («CHI-16») |
 
 ### DOC · Come è fatto — `NON INIZIATA`
 **Obiettivo:** una sezione pubblica del sito che spiega come funziona e perché, organizzata per domande, dalla mappa delle parti al flusso di pubblicazione degli articoli. Non ripete il colophon né il README. Viene prima di F3 (decisione dell'autore del 2026-12-08). Spec: `docs/spec/DOC-how-its-done.md`, decisioni e criteri approvati il 2026-12-08.
