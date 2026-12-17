@@ -4,7 +4,7 @@
 // (tests and author previews; never set it in a production workflow). scripts/check-dist.mjs enforces this through
 // scripts/chi-dist.mjs. Plain TypeScript, no Astro imports: check-dist.mjs imports this file directly.
 
-export const CHI_APPROVED = false;
+export const CHI_APPROVED = true; // the author approved every text and entry (CHI-14, findings 2026-12-13 and 2026-12-17)
 
 export const CHI_BASE = '/chi/';
 

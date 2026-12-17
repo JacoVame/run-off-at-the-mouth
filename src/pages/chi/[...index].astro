@@ -171,6 +171,9 @@ const bozza = (stato: string) => (stato === 'bozza' ? '' : undefined);
   .chi-when { font-weight: normal; color: var(--muted); }
   .chi-glyph { width: 0.95rem; height: 1.05rem; vertical-align: -0.1rem; margin-right: 0.35rem; }
   .chi-glyph .g1 { fill: var(--face1); } .chi-glyph .g2 { fill: var(--face2); } .chi-glyph .g3 { fill: var(--face3); }
+  /* CHI-10: the faces are decorative and fall under 3:1 in Ambra; the outline (struct, >= 3:1 in every theme) is what
+     identifies the marker (WCAG 1.4.11). */
+  .chi-glyph path { stroke: var(--struct); stroke-width: 1.1; stroke-linejoin: round; }
   .chi-era-line { color: var(--muted); margin: 0.2rem 0 0.4rem; }
   .chi-segs { padding-left: 1.4rem; }
   .chi-segs li + li { margin-top: 0.35rem; }

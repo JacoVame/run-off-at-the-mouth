@@ -43,6 +43,9 @@ for (const [id, t] of Object.entries(THEMES)) {
   row(id, 'F4d testo pannello', t.fg, t.surface, 4.5);
   row(id, 'F4d bordo strato', t.struct, t.bg, 3);
   row(id, 'F4d bordo posto e pannello', t.hi, t.bg, 3);
+  // CHI-10, /chi/: era headings, dates and «in parallelo» lines are fg/muted/link on the background (rows above).
+  // The era marker is the site's cube glyph: its faces are decorative (under 3:1 in Ambra); its outline is struct.
+  row(id, 'CHI contorno marcatore era', t.struct, t.bg, 3);
 }
 console.log(failed ? `\n${failed} coppie sotto soglia.` : '\nTutte le coppie rispettano la soglia.');
 process.exit(failed ? 1 : 0);
