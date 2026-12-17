@@ -106,7 +106,7 @@
   title: "Java Senior Developer, Flex Developer"
   start: "2008-05"
   end: "2010-09"
-  summary: "Web service Java EE per la transcodifica di dati fra basi dati diverse; applicazioni RIA in Flex per proof of concept multimediali (TiLab)."
+  summary: "Web service Java EE per la transcodifica di dati fra basi dati diverse; applicazioni RIA in Flex per proof of concept multimediali."
   source: cv-2026-10
   status: confermato
 
@@ -154,7 +154,7 @@
   roles:
     - { title: ".NET Solution Developer", start: "2014-01", end: "2016-12" }
     - { title: ".NET Senior Manager/Developer, Front End, SharePoint Senior Developer", start: "2015-08", end: "2016-12" }
-  summary: "Servizi REST (OData v2, SOAP 1.2) su SharePoint per le app mobile di Enel Distribuzione; branding e sviluppo responsive su SharePoint 2013."
+  summary: "Servizi REST (OData v2, SOAP 1.2) su SharePoint per le app mobile di un grande distributore di energia; branding e sviluppo responsive su SharePoint 2013."
   source: cv-2026-10
   status: confermato
 
