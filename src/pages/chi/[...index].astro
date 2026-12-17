@@ -9,7 +9,7 @@ import { chiVisible, CHI_EXAMPLES } from '../../lib/chi';
 import { buildModel, published, views, type Entry, type Era, type Segment } from '../../lib/chi/timeline';
 import { whenLabel } from '../../lib/chi/format';
 import { APERTURA, COMPETENZE, CONTATTI, ERE, FIRMA, FOTO_ALT, FUORI, LINGUE, NOME } from '../../data/chi/testi';
-import foto from '../../assets/chi/foto.jpg';
+import foto from '../../assets/chi/foto.webp';
 
 export function getStaticPaths() {
   return chiVisible(import.meta.env.DEV, process.env.CHI_PREVIEW) ? [{ params: { index: undefined } }] : [];
@@ -167,7 +167,7 @@ const bozza = (stato: string) => (stato === 'bozza' ? '' : undefined);
   .chi-head { display: flex; gap: 1.25rem; align-items: center; margin-top: 1rem; }
   .chi-head h1 { margin: 0 0 0.3rem; }
   .chi-head .lede { margin: 0; }
-  .chi-foto { width: 6.5rem; height: auto; flex: none; border: 1px solid var(--rule); border-radius: 0.3rem; }
+  .chi-foto { width: 6.5rem; height: auto; flex: none; } /* transparent cut-out, no frame: it rests on the page (author 2026-12-17) */
   .chi-when { font-weight: normal; color: var(--muted); }
   .chi-glyph { width: 0.95rem; height: 1.05rem; vertical-align: -0.1rem; margin-right: 0.35rem; }
   .chi-glyph .g1 { fill: var(--face1); } .chi-glyph .g2 { fill: var(--face2); } .chi-glyph .g3 { fill: var(--face3); }

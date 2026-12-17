@@ -9,7 +9,7 @@ import { chiExamplesVisible } from '../../../lib/chi';
 import { buildModel, type Entry, type Era } from '../../../lib/chi/timeline';
 import { whenLabel } from '../../../lib/chi/format';
 import '../../../styles/scene3d.css';
-import foto from '../../../assets/chi/foto.jpg'; // the author's file, 2026-12-12 (CHI-D15); alt text by the author
+import foto from '../../../assets/chi/foto.webp'; // the author's file, 2026-12-12 (CHI-D15); alt text by the author
 
 export function getStaticPaths() {
   return chiExamplesVisible(import.meta.env.DEV, process.env.CHI_PREVIEW) ? [{ params: { index: undefined } }] : [];
@@ -123,7 +123,7 @@ const ALT = 'Jacob Vame'; // author, 2026-12-12
   .cx-list button[aria-pressed='true'] { color: var(--hi); font-weight: 600; }
   .cx-photo-row { display: flex; flex-wrap: wrap; gap: 2rem; align-items: flex-start; }
   .cx-photo-row figure { margin: 1rem 0 0; max-width: 22rem; }
-  .cx-photo-flat img { display: block; width: 13.5rem; height: auto; border: 1px solid var(--rule); border-radius: 0.3rem; padding: 0.4rem; background: var(--surface); }
+  .cx-photo-flat img { display: block; width: 13.5rem; height: auto; } /* transparent cut-out (author 2026-12-17) */
   .cx figcaption { font-size: 0.85rem; color: var(--muted); margin-top: 0.5rem; }
   /* A · the helicoid: bare surface by era parity (gaps between eras fainter), segments by kind; four light levels mixed
      towards black (no CSS filter: hundreds of filtered paths would slow the drag). Bare pieces are stroked with their
