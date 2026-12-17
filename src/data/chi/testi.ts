@@ -9,14 +9,14 @@ export interface Elenco { stato: Stato; voci: string[] }
 
 /** CHI-D1 (approved 2026-12-12): the heading is the author's name; one line says the texts are signed Jacob Vame. */
 export const NOME = 'Gianluca Gagliano';
-export const FIRMA: Testo = { stato: 'bozza', paragrafi: ['I testi di questo sito sono firmati Jacob Vame.'] };
+export const FIRMA: Testo = { stato: 'approvato', paragrafi: ['I testi di questo sito sono firmati Jacob Vame.'] };
 
 /** CHI-D15: the author's photo (flat until the 3D face model arrives); alt text by the author, 2026-12-12. */
 export const FOTO_ALT = 'Jacob Vame';
 
 /** Apertura (Appendix B, CHI-D6). Origins and the closing sentence from the author (2026-12-16); the «filo» paragraph is the agent's proposal. */
 export const APERTURA: Testo = {
-  stato: 'bozza',
+  stato: 'approvato',
   paragrafi: [
     'Ho cominciato a programmare a 12 anni, in BASIC su un Commodore VIC-20, poi in GW-BASIC sui primi PC Ericsson con l’8088. Mio padre è stato il mio mentore: sviluppatore della vecchia guardia, dalle schede perforate fino ad ASP.NET WebForms, e divulgatore di astronomia. Con lui ho cominciato a guardare le stelle a 10 anni.',
     "Nel 1995 mi sono diplomato all'istituto tecnico A. Volta. A Palermo ho frequentato un anno di Ingegneria elettronica e tre di Scienze geologiche, senza concluderli. Nel 2000 sono diventato tecnico IT nell'azienda di mio padre, mentre studiavo Informatica a Palermo.",
@@ -28,18 +28,18 @@ export const APERTURA: Testo = {
 
 /** One line per era (Appendix B), keyed by era id. */
 export const ERE: Record<string, Testo> = {
-  radici: { stato: 'bozza', paragrafi: ['Il diploma tecnico nel 1995, poi Ingegneria elettronica e Scienze geologiche a Palermo, non concluse.'] },
-  informatica: { stato: 'bozza', paragrafi: ["Tecnico IT nell'azienda di mio padre e laurea in Informatica a Palermo."] },
-  ricerca: { stato: 'bozza', paragrafi: ["Ricostruzione 3D e mosaicatura subacquea per l'archeologia, a Palermo."] },
-  interfacce: { stato: 'bozza', paragrafi: ['Java EE e Flex in Italtel, poi RIA, WPF, Silverlight, Windows Phone, CRM.'] },
-  piattaforme: { stato: 'bozza', paragrafi: ['SharePoint e servizi REST, fra Napoli e Roma.'] },
-  architettura: { stato: 'bozza', paragrafi: ['.NET dalle API a SharePoint, poi una piattaforma documentale e PEC con valore legale.'] },
-  guida: { stato: 'bozza', paragrafi: ['Architettura, sicurezza e un team che sviluppa con l’AI secondo regole verificabili; i corsi Anthropic su Claude Academy.'] },
+  radici: { stato: 'approvato', paragrafi: ['Il diploma tecnico nel 1995, poi Ingegneria elettronica e Scienze geologiche a Palermo, non concluse.'] },
+  informatica: { stato: 'approvato', paragrafi: ["Tecnico IT nell'azienda di mio padre e laurea in Informatica a Palermo."] },
+  ricerca: { stato: 'approvato', paragrafi: ["Ricostruzione 3D e mosaicatura subacquea per l'archeologia, a Palermo."] },
+  interfacce: { stato: 'approvato', paragrafi: ['Java EE e Flex in Italtel, poi RIA, WPF, Silverlight, Windows Phone, CRM.'] },
+  piattaforme: { stato: 'approvato', paragrafi: ['SharePoint e servizi REST, fra Napoli e Roma.'] },
+  architettura: { stato: 'approvato', paragrafi: ['.NET dalle API a SharePoint, poi una piattaforma documentale e PEC con valore legale.'] },
+  guida: { stato: 'approvato', paragrafi: ['Architettura, sicurezza e un team che sviluppa con l’AI secondo regole verificabili; i corsi Anthropic su Claude Academy.'] },
 };
 
 /** Competenze, from the CV (Appendix A): the author trims. */
 export const COMPETENZE: Elenco = {
-  stato: 'bozza',
+  stato: 'approvato',
   voci: [
     'Architettura e .NET: C#, .NET Framework e .NET moderno, ASP.NET Core Web API, ASP.NET WebForms (Telerik), Blazor, .NET MAUI, REST, design pattern, Entity Framework Core',
     'Dati: SQL Server e T-SQL, SQLite',
@@ -50,9 +50,9 @@ export const COMPETENZE: Elenco = {
   ],
 };
 
-export const LINGUE: Elenco = { stato: 'bozza', voci: ['Italiano (madrelingua)', 'Inglese (professionale)'] };
+export const LINGUE: Elenco = { stato: 'approvato', voci: ['Italiano (madrelingua)', 'Inglese (professionale)'] };
 
-export const FUORI: Testo = { stato: 'bozza', paragrafi: ['Musica, matematica, fisica e astronomia; varianti degli scacchi e game design.'] };
+export const FUORI: Testo = { stato: 'approvato', paragrafi: ['Musica, matematica, fisica e astronomia; varianti degli scacchi e game design.'] };
 
 /** CHI-D4 (approved 2026-12-12): GitHub only, no email, no LinkedIn. */
 export const CONTATTI = [{ label: 'GitHub', href: 'https://github.com/JacoVame' }];

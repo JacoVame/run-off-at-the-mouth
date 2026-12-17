@@ -364,7 +364,7 @@ Avvio dell'autore (2026-12-12): «prossima sezione del sito, leggi la spec e ini
 | CHI-11 | Nessun indirizzo email, telefono o indirizzo postale | NOT-DONE | |
 | CHI-12 | Solo organizzazioni presenti nei dati e progetti pubblici con link | NOT-DONE | |
 | CHI-13 | Riferimenti visivi, 3 temi × 390 e 1280 px, generati sul runner | NOT-DONE | |
-| CHI-14 | L'autore approva ogni testo e lo stato di ogni voce | NOT-DONE | |
+| CHI-14 | L'autore approva ogni testo e lo stato di ogni voce | DONE | 2026-12-17, spec CHI, Findings: voci «le voci sono tutte confermate» (2026-12-13), testi «tutti approvati» (2026-12-17); `testi.ts` senza blocchi `bozza` |
 | CHI-15 | ROADMAP con la fase; nota datata in ARCHITETTURA §3.1 | NOT-DONE | |
 | CHI-16 | Percorso Claude Academy: un segmento nella timeline, un corso per riga raggruppato per area | NOT-DONE | |
 
