@@ -456,12 +456,15 @@ function figure(fig: HTMLElement) {
   });
   new ResizeObserver(refit).observe(svg);
   refit();
-  /** Entrance when the form is chosen: the camera arrives turning and closing in (skipped with motion off). */
+  /** Entrance: the first time the view is shown the camera arrives turning and closing in (skipped with motion off).
+   *  On a lens change it does not: the lens's defocus is the transition, and a camera flight under it halved the frame
+   *  rate on the runner (CHI3D-9, 2026-12-18). */
   return {
-    intro() {
+    intro(sweep = true) {
       fitNow();
-      introUntil = performance.now() + 1200;
       const end = cam();
+      if (!sweep) { introUntil = 0; eng.jump(end); return; }
+      introUntil = performance.now() + 1200;
       if (moving()) eng.jump({ ...end, az: end.az - 75, tilt: Math.max(15, end.tilt - 18), zoom: end.zoom * 0.5 });
       eng.fly(end, false);
     },
@@ -479,7 +482,7 @@ if (app) lensView(app);
 function lensView(app: HTMLElement) {
 const always = app.dataset.cx === 'always';
 const figs = [...app.querySelectorAll<HTMLElement>('figure.cx-form')];
-let intros: Map<string, { intro(): void }> | null = null; // engines start the first time the view is shown
+let intros: Map<string, { intro(sweep?: boolean): void }> | null = null; // engines start the first time the view is shown
 const lenses = [...app.querySelectorAll<HTMLButtonElement>('.cx-wheel [role="radio"]')];
 const rot = app.querySelector<HTMLElement>('.cx-wheel-rot')!;
 const lensN = app.querySelector('.cx-lens-n')!, lensName = app.querySelector('.cx-lens-name')!, lensLine = app.querySelector('.cx-lens-line')!, lensFrase = app.querySelector('.cx-lens-frase')!;
@@ -526,7 +529,7 @@ function choose(id: string, focusLens = false) {
     if (on) { lensN.textContent = String(i + 1); lensName.textContent = f.dataset.name!; lensFrase.textContent = f.dataset.frase!; lensLine.textContent = f.dataset.line!; }
     if (on === !f.hidden) continue;
     f.hidden = !on;
-    if (on && intros) { focusIn(f, id); intros.get(id)!.intro(); }
+    if (on && intros) { focusIn(f, id); intros.get(id)!.intro(false); }
   }
   // The examples keep the lens in the URL hash; /chi/ remembers it (its hash belongs to the page's anchors).
   if (always) { if (location.hash !== '#' + id) history.replaceState(null, '', '#' + id); } else store.set(LENS_KEY, id);
