@@ -387,7 +387,7 @@ Avvio dell'autore (2026-12-12): «prossima sezione del sito, leggi la spec e ini
 | CHI3D-10 | axe, Lighthouse accessibilità ≥ 95, contrasto (ghiera compresa) | DONE | 2026-12-18: axe verde nei 3 temi; Lighthouse 12.8.2 accessibilità 100 a 1280×900; righe CHI3D di `check-contrast.mjs` ≥ 3:1 (minimo 3,74:1, contorno lente in Ambra) |
 | CHI3D-11 | `/chi/esempi/` mai costruita in produzione | DONE | 2026-12-18: `check-dist` di produzione OK |
 | CHI3D-12 | Riferimenti visivi 3 lenti × 3 temi × 1280 px, generati sul runner | DONE | 2026-12-18: generati dal runner (commit b6c389f); run 50275826464 su 2f5b74e verde, `visual` 272 test passati |
-| CHI3D-13 | L'autore approva il risultato nei 3 temi | NOT-VERIFIED | |
+| CHI3D-13 | L'autore approva il risultato nei 3 temi | DONE | 2026-12-18: «approvo CHI3D-13», dopo schermate e video del disegno in movimento nei 3 temi |
 
 ### DOC · Come è fatto — `NON INIZIATA`
 **Obiettivo:** una sezione pubblica del sito che spiega come funziona e perché, organizzata per domande, dalla mappa delle parti al flusso di pubblicazione degli articoli. Non ripete il colophon né il README. Viene prima di F3 (decisione dell'autore del 2026-12-08). Spec: `docs/spec/DOC-how-its-done.md`, decisioni e criteri approvati il 2026-12-08.
