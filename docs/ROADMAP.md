@@ -368,6 +368,27 @@ Avvio dell'autore (2026-12-12): «prossima sezione del sito, leggi la spec e ini
 | CHI-15 | ROADMAP con la fase; nota datata in ARCHITETTURA §3.1 | DONE | 2026-12-17: fase CHI in questo file; nota datata sotto la riga `/chi` in `docs/ARCHITETTURA.md` §3.1, riga originale invariata (commit 9ca1c09) |
 | CHI-16 | Percorso Claude Academy: un segmento nella timeline, un corso per riga raggruppato per area | DONE | 2026-12-17: un segmento «Percorso formativo su Claude Academy» nella timeline; 17 corsi, uno per riga in 4 aree con data e link di verifica, = 11 (report 2026-11-04) + 8 (badge) − 2 tolti dall'autore; test `views()` e `tests/visual/chi.spec.ts` («CHI-16») |
 
+### CHI3D · La timeline in 3D, «tre lenti» — `IN CORSO` (2026-12-18)
+**Obiettivo:** su `/chi/`, dagli schermi larghi, la stessa timeline vista con tre lenti 3D (Orbite, Strati, Cammino) scelte da una ghiera, con il testo sempre a un clic. Spec: `docs/spec/CHI3D-timeline-3d.md`, approvata dall'autore il 2026-12-18 («approvo la spec CHI3D, procedi»). PR #49, che sostituisce la #45.
+
+| # | Criterio | Stato | Evidenza |
+|---|---|---|---|
+| CHI3D-S1…S4 | Ricerca sulla forma: ≥ 4 forme, schizzi, tabella di confronto, fonti WebGL | NOT-DONE (superato) | L'autore ha scelto vedendo i tre esempi di CHI3D-E; la ricerca non è stata fatta e non si rifà |
+| CHI3D-S5 | Scelta dell'autore citata e datata; spec approvata prima di entrare in `/chi/` | DONE | 2026-12-18: «approvo la spec CHI3D, procedi» (spec CHI3D, Findings) |
+| CHI3D-1 | Le tre lenti disegnano le stesse voci della timeline testuale | DONE | 2026-12-18: `chi3d.spec.ts` CHI3D-1 verde, 27 voci per lente |
+| CHI3D-2 | Ghiera: gruppo radio fuori dalla scena, frecce, Home/End, testi da `LENTI`, bersagli ≥ 44 px | DONE | 2026-12-18: `chi3d.spec.ts` CHI3D-2 verde; axe verde |
+| CHI3D-3 | Una sfocatura diversa per lente, ≤ 650 ms; niente con Movimento spento | DONE | 2026-12-18: `chi3d.spec.ts` CHI3D-3 verde |
+| CHI3D-4 | Da 47,5 rem × 32 em con JS la vista 3D è quella iniziale; un comando passa al testo e la scelta resta | DONE | 2026-12-18: `chi3d.spec.ts` CHI3D-4/5 verde |
+| CHI3D-5 | Sotto soglia, senza JS, al 200% e a 320 px: la pagina CHI col testo invariato | DONE | 2026-12-18: `chi3d.spec.ts` e `chi.spec.ts` verdi |
+| CHI3D-6 | Ogni voce si sceglie con mouse, Invio, Spazio e frecce, in ordine cronologico | DONE | 2026-12-18: `chi3d.spec.ts` CHI3D-6 verde |
+| CHI3D-7 | Alternativa al trascinamento: pulsanti visibili per ruotare e zoomare | DONE | 2026-12-18: `chi3d.spec.ts` CHI3D-7 verde |
+| CHI3D-8 | JS di `/chi/` ≤ 40 KB gzip, nessuna richiesta a terzi, niente WebGL | DONE | 2026-12-18: `check-dist` OK, massimo 17,48 KB gzip |
+| CHI3D-9 | ≥ 45 fps per ciascuna lente | NOT-VERIFIED | 2026-12-18 in locale: Orbite 46,6–53,1, Strati 50,6–56,0, Cammino 50,2–54,5 fps a CPU ×6; manca la conferma sul runner |
+| CHI3D-10 | axe, Lighthouse accessibilità ≥ 95, contrasto (ghiera compresa) | DONE | 2026-12-18: axe verde nei 3 temi; Lighthouse 12.8.2 accessibilità 100 a 1280×900; righe CHI3D di `check-contrast.mjs` ≥ 3:1 (minimo 3,74:1, contorno lente in Ambra) |
+| CHI3D-11 | `/chi/esempi/` mai costruita in produzione | DONE | 2026-12-18: `check-dist` di produzione OK |
+| CHI3D-12 | Riferimenti visivi 3 lenti × 3 temi × 1280 px, generati sul runner | NOT-VERIFIED | In attesa del runner |
+| CHI3D-13 | L'autore approva il risultato nei 3 temi | NOT-VERIFIED | |
+
 ### DOC · Come è fatto — `NON INIZIATA`
 **Obiettivo:** una sezione pubblica del sito che spiega come funziona e perché, organizzata per domande, dalla mappa delle parti al flusso di pubblicazione degli articoli. Non ripete il colophon né il README. Viene prima di F3 (decisione dell'autore del 2026-12-08). Spec: `docs/spec/DOC-how-its-done.md`, decisioni e criteri approvati il 2026-12-08.
 
@@ -525,6 +546,7 @@ Niente blocchi del copia-incolla lato client (rompono l'accessibilità e si aggi
   - **Minuti di CI:** misurati circa 2.656 minuti di GitHub Actions negli ultimi 30 giorni, quasi tutti del workflow Test. Oggi non costano perché il repo è pubblico. La quota gratuita per i repo privati non è verificata (le fonti si contraddicono): decisione H1-D3.
   - **Deploy senza attesa:** il deploy attuale non aspetta i test.
   - **Fonti:** le pagine di Cloudflare e Squarespace non erano raggiungibili da questa sessione; i loro dati vengono da estratti di ricerca e vanno riletti in implementazione.
+- **2026-12-18** — CHI3D-9, fluidità. Alla prima misura le lenti su `/chi/` andavano a 18–30 fps a CPU ×6. Il costo stava nel ridisegno di centinaia di tracciati SVG a ogni fotogramma e nella conversione dei numeri in testo. Correzioni senza cambiare l'immagine da ferma (9 schermate prima/dopo identiche al pixel): conversione dei numeri più veloce con lo stesso risultato (test su 200 000 valori), punti calcolati una volta per fotogramma, testo delle etichette riscritto solo se cambia. In più, solo mentre la camera si muove: Orbite con una spirale più grezza e senza pareti, Strati con la griglia a metà risoluzione, Cammino con una linea del pavimento su due; l'ultimo fotogramma e la vista ferma sono quelli completi. È un compromesso visivo durante il movimento: va mostrato all'autore con CHI3D-13. Una prova che dava 60 fps era sbagliata (nascondeva anche la scena) ed è scartata.
 
 ---
 

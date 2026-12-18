@@ -64,8 +64,13 @@ test('CHI-11: email, mailto, tel, phone and postal address each fail', () => {
   assert.deepEqual(run([chiLinked, page('2008 – 2013, 11 corsi, dal 2019-09 al 2025-05')], { approved: true }), []);
 });
 
-test('CHI-7: an extra script or a third-party resource fails', () => {
-  one(run([chiLinked, { ...page('x'), html: page('x').html.replace('<h1>', '<script type="module" src="/_astro/chi.js"></script><h1>') }], { approved: true }), /script tags beyond/);
+test('CHI-7 (amended by CHI3D): only the lens view\'s data and one own module may be added; else, or third-party, fails', () => {
+  const add = (tags: string) => ({ ...page('x'), html: page('x').html.replace('<h1>', tags + '<h1>') });
+  const lens = '<script type="application/json" class="cx-data">{}</script><script type="module" src="/_astro/ChiLenti.js"></script>';
+  assert.deepEqual(run([chiLinked, add(lens)], { approved: true }), []);
+  one(run([chiLinked, add(lens + '<script type="module" src="/_astro/other.js"></script>')], { approved: true }), /script tags beyond/);
+  one(run([chiLinked, add('<script>track()</script>')], { approved: true }), /script tags beyond/);
+  one(run([chiLinked, add('<script type="module" src="https://cdn.example.com/x.js"></script>')], { approved: true }), /script tags beyond|third-party/);
   one(run([chiLinked, { ...page('x'), html: page('x').html.replace('<h1>', '<img src="https://cdn.example.com/p.jpg"><h1>') }], { approved: true }), /third-party/);
   one(run([chiLinked, { ...page('x'), html: page('x').html.replace('<h1>', '<link rel="stylesheet" href="https://fonts.example.com/a.css"><h1>') }], { approved: true }), /third-party/);
   // A plain outbound link (e.g. the GitHub profile, CHI-D4) is not a request.

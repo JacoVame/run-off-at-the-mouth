@@ -26,14 +26,17 @@ export interface View { vw: number; vh: number; ox: number; oy: number }
 export interface EngineOptions {
   moving(): boolean;
   view(): View;
-  overlay?(P: Project, d: PathOf): void;
+  /** `flying` is true on the frames of a camera or height tween (never on the last one): an overlay may draw a coarser
+   *  level of detail there and the full one at rest (CHI3D-9). */
+  overlay?(P: Project, d: PathOf, flying: boolean): void;
   /** Draw the relief floor (default true; the Leggi sphere has none). */
   floor?: boolean;
   /** Drawn after the cubes (in front of them), e.g. the near half of a wireframe. */
   front?(P: Project, d: PathOf): void;
 }
 
-export const f1 = (v: number) => (Math.round(v * 10) / 10).toString();
+export { f1 } from '../lib/fmt';
+import { f1 } from '../lib/fmt';
 
 export function createEngine(svg: SVGSVGElement, o: EngineOptions) {
   const mk = <K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number>, parent?: Element) => {
@@ -92,7 +95,7 @@ export function createEngine(svg: SVGSVGElement, o: EngineOptions) {
   }
   /** Continuous input (wheel, pinch): place the camera at once, no tween. */
   function jump(target: Camera) { Object.assign(cam, target); camTo = { ...cam }; kick(); }
-  let raf = 0;
+  let raf = 0, flying = false;
   function kick() { if (!raf) raf = requestAnimationFrame(frame); }
   function frame(now: number) {
     raf = 0;
@@ -105,7 +108,9 @@ export function createEngine(svg: SVGSVGElement, o: EngineOptions) {
     for (const c of cubes) c.h = eh < 1 ? c.from + (c.to - c.from) * eh : c.to;
     for (const t of tiles) t.h = eh < 1 ? t.from + (t.to - t.from) * eh : t.to;
     if (th < 1 && mv) busy = true;
+    flying = busy;
     draw();
+    flying = false;
     if (busy) kick();
   }
 
@@ -120,7 +125,7 @@ export function createEngine(svg: SVGSVGElement, o: EngineOptions) {
     const sd = (sh: number[], close: boolean) => { let s = 'M' + vs[sh[0]]; for (let i = 1; i < sh.length; i++) s += 'L' + vs[sh[i]]; return close ? s + 'Z' : s; };
     for (const b of fq) { let s = ''; for (const q of b.shapes) s += sd(q, true); b.el.setAttribute('d', s); }
     for (const b of fl) { let s = ''; for (const l of b.shapes) s += sd(l, false); b.el.setAttribute('d', s); }
-    o.overlay?.(P, d);
+    o.overlay?.(P, d, flying);
     if (tileTops && tileSides) {
       let ts = '', ss = '';
       const poly = (f: [number, number, number][]) => { let r = 'M' + f1(f[0][0]) + ' ' + f1(f[0][1]); for (let i = 1; i < f.length; i++) r += 'L' + f1(f[i][0]) + ' ' + f1(f[i][1]); return r + 'Z'; };
