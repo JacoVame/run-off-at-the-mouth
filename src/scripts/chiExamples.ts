@@ -401,31 +401,66 @@ function photoCube(fig: HTMLElement) {
   eng.jump(cam());
 }
 
-// ---- The form selector (author 2026-12-13: «un selettore/pannello che mi faccia scegliere tra le 3 forme; usa delle
-// transizioni»): one form at a time, a tab list with arrow keys, the choice kept in the URL hash. The new form fades in
-// and its camera flies in; with motion off it simply appears.
+// ---- The lens selector (author 2026-12-13: «un selettore/pannello che mi faccia scegliere tra le 3 forme; usa delle
+// transizioni»; 2026-12-18: a filter wheel, «la 1 con la 3», and «per ogni lente una transizione con una sfocatura
+// diversa dalle altre»). A radio group drawn as a telescope filter wheel: the chosen lens turns to the notch, the form
+// comes into focus with its own blur, its camera flies in; the choice is kept in the URL hash. Motion off: it appears.
 const figs = [...document.querySelectorAll<HTMLElement>('figure.cx-form')];
 const intros = new Map(figs.map((f) => [f.dataset.form!, figure(f)]));
-const tabs = [...document.querySelectorAll<HTMLButtonElement>('.cx-tabs [role="tab"]')];
-function choose(id: string, focusTab = false) {
+const lenses = [...document.querySelectorAll<HTMLButtonElement>('.cx-wheel [role="radio"]')];
+const rot = document.querySelector<HTMLElement>('.cx-wheel-rot')!;
+const lensN = document.querySelector('.cx-lens-n')!, lensName = document.querySelector('.cx-lens-name')!, lensLine = document.querySelector('.cx-lens-line')!;
+const blurG = document.getElementById('cx-blur-g')!;
+/** One defocus per lens: x/y weights of the Gaussian (isotropic, vertical, horizontal), its peak and the starting move. */
+const FOCUS: Record<string, { sx: number; sy: number; peak: number; from: string }> = {
+  elica: { sx: 1, sy: 1, peak: 9, from: 'rotate(-6deg) scale(0.96)' }, // Orbite: the image spins into focus
+  strati: { sx: 0.15, sy: 1, peak: 16, from: 'translateY(-1rem)' }, // Strati: it settles from above, like sediment
+  sentiero: { sx: 1, sy: 0.15, peak: 16, from: 'translateX(1.5rem)' }, // Cammino: a step along the way
+};
+const FOCUS_MS = 650;
+let focusRun = 0;
+function focusIn(f: HTMLElement, id: string) {
+  const run = ++focusRun, b = FOCUS[id];
+  if (!b || !moving()) return;
+  f.animate([{ transform: b.from, opacity: 0.2 }, { transform: 'none', opacity: 1 }], { duration: FOCUS_MS, easing: 'cubic-bezier(0.25, 0.8, 0.25, 1)' });
+  f.style.filter = 'url(#cx-blur)';
+  const t0 = performance.now();
+  const step = (now: number) => {
+    if (run !== focusRun) { f.style.filter = ''; return; }
+    const p = Math.min(1, (now - t0) / FOCUS_MS), s = b.peak * (1 - p) ** 3;
+    blurG.setAttribute('stdDeviation', `${(b.sx * s).toFixed(2)} ${(b.sy * s).toFixed(2)}`);
+    if (p < 1) requestAnimationFrame(step); else f.style.filter = '';
+  };
+  requestAnimationFrame(step);
+}
+let turn = 0;
+function choose(id: string, focusLens = false) {
   if (!intros.has(id)) id = figs[0].dataset.form!;
-  for (const t of tabs) { const on = t.dataset.form === id; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; if (on && focusTab) t.focus(); }
+  const i = lenses.findIndex((l) => l.dataset.form === id);
+  // shortest way round to the notch
+  let target = -i * (360 / lenses.length);
+  while (target - turn > 180) target -= 360;
+  while (turn - target > 180) target += 360;
+  turn = target;
+  rot.style.setProperty('--turn', `${turn}deg`);
+  for (const l of lenses) { const on = l.dataset.form === id; l.setAttribute('aria-checked', String(on)); l.tabIndex = on ? 0 : -1; if (on && focusLens) l.focus(); }
   for (const f of figs) {
     const on = f.dataset.form === id;
+    if (on) { lensN.textContent = String(i + 1); lensName.textContent = f.dataset.name!; lensLine.textContent = f.dataset.line!; }
     if (on === !f.hidden) continue;
     f.hidden = !on;
-    if (on) { f.classList.remove('cx-enter'); void f.offsetWidth; if (moving()) f.classList.add('cx-enter'); intros.get(id)!.intro(); }
+    if (on) { focusIn(f, id); intros.get(id)!.intro(); }
   }
   if (location.hash !== '#' + id) history.replaceState(null, '', '#' + id);
 }
-tabs.forEach((t, i) => {
-  t.addEventListener('click', () => choose(t.dataset.form!));
-  t.addEventListener('keydown', (ev) => {
-    const d = ev.key === 'ArrowRight' ? 1 : ev.key === 'ArrowLeft' ? -1 : 0;
-    if (ev.key === 'Home' || ev.key === 'End') { ev.preventDefault(); choose(tabs[ev.key === 'Home' ? 0 : tabs.length - 1].dataset.form!, true); return; }
+lenses.forEach((l, i) => {
+  l.addEventListener('click', () => choose(l.dataset.form!));
+  l.addEventListener('keydown', (ev) => {
+    const d = ev.key === 'ArrowRight' || ev.key === 'ArrowDown' ? 1 : ev.key === 'ArrowLeft' || ev.key === 'ArrowUp' ? -1 : 0;
+    if (ev.key === 'Home' || ev.key === 'End') { ev.preventDefault(); choose(lenses[ev.key === 'Home' ? 0 : lenses.length - 1].dataset.form!, true); return; }
     if (!d) return;
     ev.preventDefault();
-    choose(tabs[(i + d + tabs.length) % tabs.length].dataset.form!, true);
+    choose(lenses[(i + d + lenses.length) % lenses.length].dataset.form!, true);
   });
 });
 choose(location.hash.slice(1) || 'strati');

@@ -31,9 +31,9 @@ const erasInfo = model.eras.map((e) => ({ id: e.id, title: e.title, when: `${whe
 const json = JSON.stringify({ model, info, eras: erasInfo }).replace(/</g, '\\u003c');
 
 const FORMS = [
-  { id: 'elica', title: 'A · Elica', how: 'Un nastro elicoidale con corpo: sale e gira col tempo (dal basso, il più vecchio), si allarga col tempo, e ondeggia appena: le ondulazioni sono decorative e non cambiano mai l\'ordine del tempo. Sulla larghezza stanno le corsie: le cose in parallelo sono fasce affiancate, ognuna lunga quanto dura. Le ere sono le bande chiare e scure del nastro nudo; un solco sottile segna ogni gennaio. Scegliendo una voce la vista ruota e si avvicina.', risk: 'Le voci di un mese restano piccole anche col minimo visibile; la rotazione automatica cambia il punto di vista a ogni scelta.' },
-  { id: 'strati', title: 'B · Stratigrafia', how: 'Profondità = tempo: in basso il più vecchio, in superficie «oggi». Uno strato morbido per era, senza bordi, spesso quanto l\'era dura, con lo stesso rilievo del pavimento della home: passandoci sopra se ne colora anche lo spessore. Ogni voce è una carota verticale lunga quanto la sua durata, affiancata per corsia e colorata per tipo.', risk: 'Somiglia al colophon a strati (F4d): parentela voluta o ripetizione.' },
-  { id: 'sentiero', title: 'C · Sentiero', how: 'Tempo = distanza lungo un sentiero sinuoso su un pavimento più ampio di quello della home. Ogni voce è un cubo nel punto del suo inizio; le cose in parallelo stanno affiancate di traverso al sentiero; altezza = durata. Le ere sono zone del pavimento attorno al loro tratto: gruppi di cubi lungo il cammino.', risk: 'Il sentiero sinuoso non ha una direzione di lettura ovvia: serve l\'etichetta o l\'elenco per orientarsi.' },
+  { id: 'elica', title: 'A · Elica', name: 'Orbite', line: 'Ogni era è un giro completo: il tempo sale lungo la spirale, e ciò che è accaduto in parallelo si allarga di lato.', how: 'Un nastro elicoidale con corpo: sale e gira col tempo (dal basso, il più vecchio), si allarga col tempo, e ondeggia appena: le ondulazioni sono decorative e non cambiano mai l\'ordine del tempo. Sulla larghezza stanno le corsie: le cose in parallelo sono fasce affiancate, ognuna lunga quanto dura. Le ere sono le bande chiare e scure del nastro nudo; un solco sottile segna ogni gennaio. Scegliendo una voce la vista ruota e si avvicina.', risk: 'Le voci di un mese restano piccole anche col minimo visibile; la rotazione automatica cambia il punto di vista a ogni scelta.' },
+  { id: 'strati', title: 'B · Stratigrafia', name: 'Strati', line: 'Si scava nel tempo: ogni era è uno strato spesso quanto è durata, la più antica sul fondo, oggi in superficie.', how: 'Profondità = tempo: in basso il più vecchio, in superficie «oggi». Uno strato morbido per era, senza bordi, spesso quanto l\'era dura, con lo stesso rilievo del pavimento della home: passandoci sopra se ne colora anche lo spessore. Ogni voce è una carota verticale lunga quanto la sua durata, affiancata per corsia e colorata per tipo.', risk: 'Somiglia al colophon a strati (F4d): parentela voluta o ripetizione.' },
+  { id: 'sentiero', title: 'C · Sentiero', name: 'Cammino', line: 'Il tempo è la strada percorsa: ogni voce è una pietra miliare posata dove comincia, alta quanto è durata.', how: 'Tempo = distanza lungo un sentiero sinuoso su un pavimento più ampio di quello della home. Ogni voce è un cubo nel punto del suo inizio; le cose in parallelo stanno affiancate di traverso al sentiero; altezza = durata. Le ere sono zone del pavimento attorno al loro tratto: gruppi di cubi lungo il cammino.', risk: 'Il sentiero sinuoso non ha una direzione di lettura ovvia: serve l\'etichetta o l\'elenco per orientarsi.' },
 ];
 const ALT = 'Jacob Vame'; // author, 2026-12-12
 ---
@@ -47,13 +47,33 @@ const ALT = 'Jacob Vame'; // author, 2026-12-12
       <p><a href="/chi/">← Torna alla pagina Chi sono (anteprima)</a></p>
     </div>
 
-    <div class="cx-tabs" role="tablist" aria-label="Forma della linea del tempo">
-      {FORMS.map((f) => <button type="button" role="tab" id={`cx-tab-${f.id}`} aria-controls={`cx-panel-${f.id}`} data-form={f.id} aria-selected={f.id === 'strati' ? 'true' : 'false'} tabindex={f.id === 'strati' ? 0 : -1}>{f.title}</button>)}
+    <div class="cx-lenses">
+      <div class="cx-wheel" role="radiogroup" aria-label="Lente">
+        <span class="cx-notch" aria-hidden="true"></span>
+        <div class="cx-wheel-rot">
+          <svg class="cx-disc" viewBox="-60 -60 120 120" aria-hidden="true"><circle r="57" /><circle class="cx-disc-ring" r="34" /><circle class="cx-disc-hub" r="6" /></svg>
+          {FORMS.map((f, i) => (
+            <button type="button" role="radio" class="cx-lens" data-form={f.id} aria-label={f.name} aria-checked={f.id === 'strati' ? 'true' : 'false'} tabindex={f.id === 'strati' ? 0 : -1} style={`--a:${i * 120}deg`}>
+              <svg viewBox="-12 -12 24 24" aria-hidden="true">
+                {f.id === 'elica' && <><ellipse rx="9" ry="4.2" transform="rotate(-20)" /><circle class="g-dot" cx="6.4" cy="-5" r="1.8" /></>}
+                {f.id === 'strati' && <><path d="M-9 -5.5h18M-9 0h18M-9 5.5h18" /></>}
+                {f.id === 'sentiero' && <><path d="M-9 8C-2 8-7 0 0 0S2-8 9-8" /><circle class="g-dot" cx="-9" cy="8" r="1.6" /><circle class="g-dot" cx="9" cy="-8" r="1.6" /></>}
+              </svg>
+            </button>
+          ))}
+        </div>
+      </div>
+      <div class="cx-lens-text" aria-live="polite">
+        <p class="cx-lens-count">Lente <span class="cx-lens-n">2</span> di {FORMS.length}</p>
+        <p class="cx-lens-name">{FORMS[1].name}</p>
+        <p class="cx-lens-line">{FORMS[1].line}</p>
+      </div>
     </div>
+    <svg class="cx-defs" width="0" height="0" aria-hidden="true"><filter id="cx-blur" x="-15%" y="-15%" width="130%" height="130%"><feGaussianBlur id="cx-blur-g" stdDeviation="0" /></filter></svg>
 
     {FORMS.map((f) => (
-      <figure class="cx-form" id={`cx-panel-${f.id}`} role="tabpanel" data-form={f.id} aria-labelledby={`cx-tab-${f.id}`} hidden={f.id !== 'strati'}>
-        <h2 id={`cx-${f.id}`}>{f.title}</h2>
+      <figure class="cx-form" id={`cx-panel-${f.id}`} data-form={f.id} data-name={f.name} data-line={f.line} aria-labelledby={`cx-${f.id}`} hidden={f.id !== 'strati'}>
+        <h2 id={`cx-${f.id}`} class="sr-only">Lente {f.name}</h2>
         <p class="cx-how">{f.how} <em>Rischio:</em> {f.risk}</p>
         <div class="cx-stage"><svg class="cx-svg" tabindex="0" role="img" aria-label={`Forma ${f.title}: disegno della linea del tempo. Frecce sinistra e destra per scorrere le voci.`}></svg></div>
         <p class="cx-info sr-only" aria-live="polite"></p>
@@ -92,18 +112,38 @@ const ALT = 'Jacob Vame'; // author, 2026-12-12
 
 <style>
   .cx figure { margin: 3rem 0 0; }
-  /* Form selector: a segmented control; the chosen form fades and rises in (the camera flies in from the script). */
-  .cx-tabs { display: grid; grid-template-columns: repeat(3, auto); gap: 0.25rem; margin: 2rem 0 0; padding: 0.25rem; border: 1px solid var(--rule); border-radius: 0.6rem; width: fit-content; max-width: 100%; }
-  .cx-tabs button { all: unset; box-sizing: border-box; min-height: 2.75rem; padding: 0.55rem clamp(0.35rem, 2vw, 1rem); border-radius: 0.4rem; cursor: pointer; text-align: center; font: 600 clamp(0.74rem, 3.5vw, 0.95rem) var(--display); color: var(--muted); white-space: nowrap; transition: background 0.25s, color 0.25s; }
-  .cx-tabs button:hover { color: var(--fg); }
-  .cx-tabs button[aria-selected='true'] { background: color-mix(in srgb, var(--hi) 18%, transparent); color: var(--fg); box-shadow: inset 0 0 0 1px var(--hi); }
-  .cx-tabs button:focus-visible { outline: 2px solid var(--hi); outline-offset: 2px; }
+  /* Lens selector (author 2026-12-18, «la 1 con la 3»): a telescope filter wheel beside the stage, never over it, so it
+     cannot take a drag from the scene. The chosen lens turns to the fixed notch (the optical path). Under the drawing it
+     is a radio group: arrows move, the name and its line are read aloud. */
+  .cx-lenses { display: flex; flex-wrap: wrap; align-items: center; gap: 1.25rem; margin: 2rem 0 0; max-width: 47.5rem; }
+  .cx-wheel { position: relative; flex: none; width: 7.5rem; height: 7.5rem; }
+  .cx-wheel-rot { position: absolute; inset: 0; transform: rotate(var(--turn, 0deg)); transition: transform 0.7s cubic-bezier(0.3, 0.9, 0.3, 1); }
+  .cx-disc { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .cx-disc circle { fill: color-mix(in srgb, var(--struct) 9%, var(--bg)); stroke: var(--struct); stroke-width: 1.2; }
+  .cx-disc .cx-disc-ring { fill: none; stroke-opacity: 0.35; stroke-dasharray: 2 4; }
+  .cx-disc .cx-disc-hub { fill: var(--struct); stroke: none; opacity: 0.6; }
+  .cx-notch { position: absolute; z-index: 1; left: 50%; top: -0.45rem; width: 0; height: 0; transform: translateX(-50%); border: 0.45rem solid transparent; border-top-color: var(--hi); border-bottom: 0; }
+  .cx-lens { all: unset; box-sizing: border-box; position: absolute; left: 50%; top: 50%; width: 2.75rem; height: 2.75rem; margin: -1.375rem 0 0 -1.375rem; border-radius: 50%; cursor: pointer; transform: rotate(var(--a)) translateY(-2.15rem); background: var(--bg); border: 1.5px solid var(--struct); display: grid; place-items: center; transition: border-color 0.25s, background 0.25s; }
+  .cx-lens svg { width: 1.5rem; height: 1.5rem; overflow: visible; }
+  .cx-lens :is(ellipse, path) { fill: none; stroke: var(--muted); stroke-width: 1.6; stroke-linecap: round; }
+  .cx-lens .g-dot { fill: var(--muted); }
+  .cx-lens:hover :is(ellipse, path) { stroke: var(--fg); }
+  .cx-lens[aria-checked='true'] { border: 2px solid var(--hi); background: color-mix(in srgb, var(--hi) 16%, var(--bg)); }
+  .cx-lens[aria-checked='true'] :is(ellipse, path) { stroke: var(--fg); }
+  .cx-lens[aria-checked='true'] .g-dot { fill: var(--hi); }
+  .cx-lens:focus-visible { outline: 2px solid var(--hi); outline-offset: 2px; }
+  .cx-lens-text { flex: 1 1 15rem; min-width: 0; }
+  .cx .cx-lens-text p { text-align: left; hyphens: manual; }
+  .cx-lens-text p { margin: 0; }
+  .cx-lens-count { font: 0.75rem var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+  .cx-lens-name { font: 600 clamp(1.4rem, 5vw, 1.9rem) var(--display); line-height: 1.15; margin: 0.15rem 0 0.35rem !important; }
+  .cx-lens-line { color: var(--muted); font-size: 0.95rem; }
+  .cx-defs { position: absolute; }
+  @media (max-width: 26rem) { .cx-lenses { gap: 0.9rem; } .cx-wheel { width: 6.75rem; height: 6.75rem; } .cx-lens { transform: rotate(var(--a)) translateY(-1.85rem); } }
+  @media (prefers-reduced-motion: reduce) { .cx-wheel-rot, .cx-lens { transition: none; } }
+  :global(html[data-motion='off']) .cx-wheel-rot, :global(html[data-motion='off']) .cx-lens { transition: none; }
   .cx .cx-form { margin-top: 1.25rem; }
   .cx-form[hidden] { display: none; }
-  .cx-form.cx-enter { animation: cx-in 0.55s cubic-bezier(0.25, 0.8, 0.25, 1); }
-  @keyframes cx-in { from { opacity: 0; transform: translateY(0.75rem) scale(0.985); } to { opacity: 1; transform: none; } }
-  @media (prefers-reduced-motion: reduce) { .cx-form.cx-enter { animation: none; } .cx-tabs button { transition: none; } }
-  :global(html[data-motion='off']) .cx-form.cx-enter { animation: none; }
   .cx h2 { margin: 0 0 0.4rem; }
   /* Author, 2026-12-13: titles and subtitles on one line where possible, other text justified. */
   .cx :is(h1, h2, .kicker) { white-space: nowrap; }
