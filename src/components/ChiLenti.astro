@@ -138,6 +138,9 @@ const d = FORMS.findIndex((f) => f.id === DEFAULT);
   /* A · the helicoid: bare surface by era parity (gaps between eras fainter), segments by kind; four light levels mixed
      towards black (no CSS filter: hundreds of filtered paths would slow the drag). Bare pieces are stroked with their
      own colour so that no seam shows between them; segments keep a thin background edge. */
+  /* CHI3D-9: the sketch drawn during a camera tween instead of the full drawing (see chiLenti.ts). */
+  :global(.cx-sk) { fill: none; stroke: var(--struct); stroke-width: 1.2; stroke-linejoin: round; stroke-linecap: round; pointer-events: none; }
+  :global(.cx-sk.hi) { stroke: var(--hi); stroke-width: 2.4; }
   :global(.cx-hx) { --c: var(--struct); fill: var(--c); stroke: var(--c); stroke-width: 0.6; stroke-linejoin: round; cursor: pointer; }
   :global(.cx-hx.bare.ee) { --c: color-mix(in srgb, var(--struct) 34%, var(--bg)); }
   :global(.cx-hx.bare.eo) { --c: color-mix(in srgb, var(--struct) 22%, var(--bg)); }

@@ -57,11 +57,29 @@ function figure(fig: HTMLElement) {
   const shown = () => hover ?? selected;
 
   const pts: P3[] = []; // world points that bound the form: camera focus, zoom fit, the form's box on screen
-  let overlay: (P: Project, flying: boolean) => void = () => {};
+  let overlay: (P: Project) => void = () => {};
   const hitOf = new WeakMap<Element, Lit | null>(); // pooled paths whose entry changes per frame (Elica)
   let anchorOf: (P: Project, l: Lit) => [number, number] | null = () => null;
-  const eng = createEngine(svg, { moving, view, floor: false, overlay: (P, _d, flying) => overlay(P, flying), front: (P) => labels(P) });
-  const mkPath = (cls: string) => eng.mk('path', { class: cls }, eng.gLinks) as SVGPathElement;
+  // CHI3D-9 (author 2026-12-18: «procedi con il disegno semplificato in movimento»): during a camera tween the full
+  // drawing (group cx-full) is hidden and a sketch of a few lines (group cx-sketch) is drawn instead; the last frame of
+  // the tween and every frame at rest draw the full picture. During the tween the full group is moved off the stage with
+  // one transform (paint culls it, its paths are not touched): emptying or hiding hundreds of paths cost a long frame.
+  let sketch: (P: Project) => void = () => {};
+  let wasFlying = false;
+  const eng = createEngine(svg, {
+    moving, view, floor: false, sketchCubes: true, front: (P) => labels(P),
+    overlay: (P, _d, flying) => {
+      if (flying !== wasFlying) {
+        if (flying) gFull.setAttribute('transform', 'translate(-100000 -100000)');
+        else { gFull.removeAttribute('transform'); sk.setAttribute('d', ''); skHi.setAttribute('d', ''); }
+        wasFlying = flying;
+      }
+      if (flying) sketch(P); else overlay(P);
+    },
+  });
+  const gFull = eng.mk('g', { class: 'cx-full' }, eng.gLinks), gSketch = eng.mk('g', { class: 'cx-sketch' }, eng.gLinks);
+  const mkPath = (cls: string, parent: Element = gFull) => eng.mk('path', { class: cls }, parent) as SVGPathElement;
+  const sk = mkPath('cx-sk', gSketch), skHi = mkPath('cx-sk hi', gSketch);
 
   const cubes = new Map<string, SVGGElement>();
   const add = (s: Segment, at: { x: number; y: number; z: number; s: number } | undefined, h: number, cell: [number, number] = [0, 0]) => {
@@ -85,10 +103,6 @@ function figure(fig: HTMLElement) {
 
   if (form === 'elica') {
     const he = elicoide(model);
-    // CHI3D-9: a camera flight redraws everything every frame, and the cost is the number of paths (each new `d` is a
-    // style recalc) more than the script. So a flight draws a coarse helix with no year grooves (lod), and the last frame
-    // and every frame at rest draw the full one: the picture a visitor stops on is always the detailed one.
-    const lod = elicoide(model, { height: 520, r0: 60, gr: 150, w0: 10, gw: 16, slant: 0.5, minSpan: 0.006, perTurn: 2, samples: 8, thick: 9 });
     // Everything that is drawn shares one painter's order, far to near, rewritten every frame into a pool of paths:
     // surface pieces, the walls under the edges (body) and the year grooves (detail). The class says what an item is
     // (bare surface by era parity, or a segment by kind), how lit it is, and whether it is highlighted.
@@ -101,11 +115,11 @@ function figure(fig: HTMLElement) {
     const eraIdx = new Map(model.eras.map((e, i) => [e.id, i]));
     // Per geometry, everything a frame needs is allocated once: projected points go to one flat buffer, the painter's
     // order is an index sort, and nothing reads the DOM back.
-    const build = (h: typeof he, detail: boolean) => {
+    const build = (h: typeof he) => {
       const items: Item[] = [
         ...h.pieces.map((p) => ({ pts: p.pts, owner: p.owner, era: p.era, kind: 'face' as const, area: newell(p.pts) })),
-        ...(detail ? h.rims : []).map((p) => ({ pts: p.pts, owner: p.owner, era: p.era, kind: 'rim' as const, area: newell(p.pts) })),
-        ...(detail ? h.years : []).map((q) => ({ pts: q, owner: null, era: null, kind: 'year' as const, area: 1 })),
+        ...h.rims.map((p) => ({ pts: p.pts, owner: p.owner, era: p.era, kind: 'rim' as const, area: newell(p.pts) })),
+        ...h.years.map((q) => ({ pts: q, owner: null, era: null, kind: 'year' as const, area: 1 })),
       ];
       const offs: number[] = [];
       let total = 0;
@@ -116,18 +130,36 @@ function figure(fig: HTMLElement) {
         kindCls: items.map((it) => (it.owner ? `seg k-${segOf.get(it.owner)!.kind}` : it.era ? `bare e${(eraIdx.get(it.era)! % 2) ? 'o' : 'e'}` : 'bare gap')),
       };
     };
-    const full = build(he, true), coarse = build(lod, false);
+    const { items, offs, sx, sy, depthOf, faceOf, orderIdx, kindCls } = build(he);
     for (const p of he.pieces) for (let k = 0; k < p.pts.length; k += 3) pts.push(p.pts[k]);
     // Each pool slot remembers what it last wrote (class, id, era, d) so only changes reach the DOM.
-    const pool = full.items.map(() => mkPath('cx-hx'));
+    const pool = items.map(() => mkPath('cx-hx'));
     const lastCls: string[] = pool.map(() => ''), lastId: string[] = pool.map(() => ''), lastEra: string[] = pool.map(() => ''), lastD: string[] = pool.map(() => '');
-    // data-id / data-era are written at rest only (tests and the DOM read them there); hit-testing reads `hitOf`, kept
-    // current every frame without touching attributes, since every attribute write is a style invalidation.
+    // data-id / data-era only change when a slot changes entry (tests and the DOM read them); hit-testing reads `hitOf`.
     const domId: string[] = pool.map(() => ''), domEra: string[] = pool.map(() => '');
     const segLit = new Map(model.segments.map((x) => [x.id, { kind: 'seg' as const, id: x.id }]));
     const eraLit = new Map(model.eras.map((x) => [x.id, { kind: 'era' as const, id: x.id }]));
-    overlay = (P, flying) => {
-      const { items, offs, sx, sy, depthOf, faceOf, orderIdx, kindCls } = flying ? coarse : full;
+    // Sketch: the inner and outer edges of the ribbon, a tick across it where each era begins; the lit entry (or era)
+    // along the middle of its lane.
+    const SK = 16 * he.turns, tAt = (k: number) => k / SK;
+    const edges = [0, he.lanes].map((u) => Array.from({ length: SK + 1 }, (_, k) => he.at(tAt(k), u)));
+    const ticks = model.eras.filter((e) => e.t0 > 0).map((e) => [he.at(e.t0, 0), he.at(e.t0, he.lanes)]);
+    const litPts = (l: Lit | null): P3[] => {
+      if (!l) return [];
+      const span = l.kind === 'seg' ? he.spans.get(l.id) : (() => { const e = model.eras.find((x) => x.id === l.id); return e ? [e.t0, e.t1] as [number, number] : undefined; })();
+      if (!span) return [];
+      const u = l.kind === 'seg' ? (segOf.get(l.id)?.lane ?? 0) + 0.5 : he.lanes / 2, n = Math.max(2, Math.ceil((span[1] - span[0]) * SK));
+      return Array.from({ length: n + 1 }, (_, k) => he.at(span[0] + ((span[1] - span[0]) * k) / n, u));
+    };
+    sketch = (P) => {
+      let d = '';
+      for (const e of edges) d += line(e.map(P));
+      for (const t of ticks) d += line(t.map(P));
+      sk.setAttribute('d', d);
+      const h = litPts(shown());
+      skHi.setAttribute('d', h.length ? line(h.map(P)) : '');
+    };
+    overlay = (P) => {
       const lit = shown(), litEra = eraOfLit(lit);
       let fmax = 1e-6;
       for (let n = 0; n < items.length; n++) {
@@ -169,10 +201,8 @@ function figure(fig: HTMLElement) {
           const el = pool[slot];
           if (lastCls[slot] !== cls) { el.setAttribute('class', cls); lastCls[slot] = cls; }
           if (lastId[slot] !== id || lastEra[slot] !== era) { hitOf.set(el, id ? segLit.get(id)! : era ? eraLit.get(era)! : null); lastId[slot] = id; lastEra[slot] = era; }
-          if (!flying) {
-            if (domId[slot] !== id) { el.dataset.id = id; domId[slot] = id; }
-            if (domEra[slot] !== era) { el.dataset.era = era; domEra[slot] = era; }
-          }
+          if (domId[slot] !== id) { el.dataset.id = id; domId[slot] = id; }
+          if (domEra[slot] !== era) { el.dataset.era = era; domEra[slot] = era; }
         }
         d += 'M' + f1(sx[o]) + ' ' + f1(sy[o]);
         for (let k = 1; k < m; k++) d += 'L' + f1(sx[o + k]) + ' ' + f1(sy[o + k]);
@@ -182,7 +212,7 @@ function figure(fig: HTMLElement) {
       for (let j = slot + 1; j < pool.length; j++) {
         if (lastD[j] !== '') { pool[j].setAttribute('d', ''); lastD[j] = ''; }
         if (lastId[j] !== '' || lastEra[j] !== '') { hitOf.set(pool[j], null); lastId[j] = ''; lastEra[j] = ''; }
-        if (!flying && (domId[j] !== '' || domEra[j] !== '')) { pool[j].dataset.id = ''; pool[j].dataset.era = ''; domId[j] = ''; domEra[j] = ''; }
+        if (domId[j] !== '' || domEra[j] !== '') { pool[j].dataset.id = ''; pool[j].dataset.era = ''; domId[j] = ''; domEra[j] = ''; }
       }
     };
     const eraPoint = (id: string) => { const e = model.eras.find((x) => x.id === id); return e ? he.at((e.t0 + e.t1) / 2, he.lanes) : null; };
@@ -202,7 +232,7 @@ function figure(fig: HTMLElement) {
     const top0 = st.grid((x, y) => [x, y, 0]);
     const bucketOf = (i: number, j: number) => st.fade((top0[j][i][0] + top0[j][i + 1][0]) / 2, (top0[j][i][1] + top0[j + 1][i][1]) / 2);
     const layers = st.layers.map((L) => {
-      const g = eng.mk('g', { class: `cx-layer ${L.i % 2 ? 'odd' : 'even'}`, 'data-era': L.era }, eng.gLinks);
+      const g = eng.mk('g', { class: `cx-layer ${L.i % 2 ? 'odd' : 'even'}`, 'data-era': L.era }, gFull);
       const mk = (cls: string) => eng.mk('path', { class: cls }, g);
       return {
         L, g, top: st.grid(L.top), bot: st.grid(L.bottom),
@@ -222,19 +252,36 @@ function figure(fig: HTMLElement) {
     // touches it; the underside is projected only for the lit layer, the only one that draws it. During a camera flight
     // the grid is drawn at half resolution (every other node, the last row and column kept); at rest, in full.
     const nodes = (n: number, k: number) => { const r: number[] = []; for (let i = 0; i < n; i += k) r.push(i); r.push(n); return r; };
-    const fullI = nodes(st.nx, 1), fullJ = nodes(st.ny, 1), halfI = nodes(st.nx, 2), halfJ = nodes(st.ny, 2);
+    const I = nodes(st.nx, 1), J = nodes(st.ny, 1);
     const sT: string[][] = Array.from({ length: st.ny + 1 }, () => new Array<string>(st.nx + 1).fill(''));
     const sB: string[][] = Array.from({ length: st.ny + 1 }, () => new Array<string>(st.nx + 1).fill(''));
-    const fmt = (P: Project, g: P3[][], out: string[][], I: number[], J: number[]) => {
+    const fmt = (P: Project, g: P3[][], out: string[][]) => {
       for (const j of J) for (const i of I) { const q = P(g[j][i]); out[j][i] = f1(q[0]) + ' ' + f1(q[1]); }
       return out;
     };
-    overlay = (P, flying) => {
+    // Sketch: the outline of each layer's core (where the entries stand), the lit layer's in the highlight colour.
+    const rim = (f: (x: number, y: number) => P3) => {
+      const r: P3[] = [], n = 6;
+      for (let k = 0; k < 4 * n; k++) {
+        const side = Math.floor(k / n), q = (k % n) / n;
+        const x = side === 0 ? -1 + 2 * q : side === 1 ? 1 : side === 2 ? 1 - 2 * q : -1, y = side === 0 ? -1 : side === 1 ? -1 + 2 * q : side === 2 ? 1 : 1 - 2 * q;
+        r.push(f(SPAN / 2 + (x * cw) / 2, SPAN / 2 + (y * cd) / 2));
+      }
+      r.push(r[0]);
+      return r;
+    };
+    const outlines = st.layers.map((L) => ({ era: L.era, top: rim(L.top) }));
+    sketch = (P) => {
       const litEra = eraOfLit(shown());
-      const I = flying ? halfI : fullI, J = flying ? halfJ : fullJ;
+      let d = '', h = '';
+      for (const o of outlines) { const s = line(o.top.map(P)); if (o.era === litEra) h += s; else d += s; }
+      sk.setAttribute('d', d); skHi.setAttribute('d', h);
+    };
+    overlay = (P) => {
+      const litEra = eraOfLit(shown());
       for (const y of layers) {
         const lit = litEra === y.L.era;
-        const T = fmt(P, y.top, sT, I, J), B = lit ? fmt(P, y.bot, sB, I, J) : null;
+        const T = fmt(P, y.top, sT), B = lit ? fmt(P, y.bot, sB) : null;
         const fill = ['', '', ''], mesh = ['', '', ''], under = ['', '', ''];
         for (let jj = 0; jj + 1 < J.length; jj++) for (let ii = 0; ii + 1 < I.length; ii++) {
           const j = J[jj], i = I[ii], j2 = J[jj + 1], i2 = I[ii + 1];
@@ -250,7 +297,6 @@ function figure(fig: HTMLElement) {
         // Thickness, when lit: a vertical strut every other node of the visible part, from the underside to the top.
         let struts = '';
         if (B) for (let j = 0; j <= st.ny; j += 2) for (let i = 0; i <= st.nx; i += 2) {
-          if (flying && (j % 4 || i % 4)) continue;
           if (st.fade(y.top[j][i][0], y.top[j][i][1]) > 1) continue;
           struts += 'M' + B[j][i] + 'L' + T[j][i];
         }
@@ -286,13 +332,6 @@ function figure(fig: HTMLElement) {
       lines[fade(a, b0 + cs / 2)].push([0, 1, 2].map((h) => use(at(2 * k, 2 * j + h))));
       lines[fade(b0 + cs / 2, a)].push([0, 1, 2].map((h) => use(at(2 * j + h, 2 * k))));
     }
-    // During a camera flight: every other line, each piece two cells long, on the even lattice points only.
-    const flyLines: number[][][] = [[], [], []];
-    for (let k = 0; k <= N; k += 2) for (let j = 0; j + 1 < N; j += 2) {
-      const a = se.x0 + k * cs, b0 = se.y0 + j * cs;
-      flyLines[fade(a, b0 + cs)].push([0, 2, 4].map((h) => at(2 * k, 2 * j + h)));
-      flyLines[fade(b0 + cs, a)].push([0, 2, 4].map((h) => at(2 * j + h, 2 * k)));
-    }
     const linePaths = [0, 1, 2].map((b) => mkPath(`cx-floor f${b}`));
     const zoneCells = new Map<string, number[][]>();
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
@@ -305,10 +344,10 @@ function figure(fig: HTMLElement) {
     }
     const lattice: { k: number; p: P3 }[] = [];
     for (let k = 0; k < M * M; k++) if (need[k]) { const x = se.x0 + ((k % M) * cs) / 2, y = se.y0 + (Math.floor(k / M) * cs) / 2; lattice.push({ k, p: gp(x, y) }); }
-    const flyLattice = lattice.filter(({ k }) => (k % M) % 2 === 0 && Math.floor(k / M) % 2 === 0);
     const ls: string[] = new Array(M * M).fill('');
-    const zones = model.eras.map((e, i) => ({ e, cells: zoneCells.get(e.id) ?? [], el: eng.mk('path', { class: `cx-zone ${i % 2 ? 'odd' : 'even'}`, 'data-era': e.id }, eng.gLinks) }));
-    const trail = mkPath('cx-path');
+    const zones = model.eras.map((e, i) => ({ e, cells: zoneCells.get(e.id) ?? [], el: eng.mk('path', { class: `cx-zone ${i % 2 ? 'odd' : 'even'}`, 'data-era': e.id }, gFull) }));
+    const trail = mkPath('cx-path', eng.gLinks); // drawn in both states, so outside cx-full
+    const trailFly = Array.from({ length: 61 }, (_, k) => se.spine(k / 60));
     const trailPts = Array.from({ length: 241 }, (_, k) => se.spine(k / 240));
     for (const s of model.segments) {
       const b = se.place(s);
@@ -316,9 +355,22 @@ function figure(fig: HTMLElement) {
       tint(cubes.get(s.id)!, s);
     }
     for (const x of [se.x0, se.x0 + se.size]) for (const y of [se.y0, se.y0 + se.size]) pts.push([x, y, 0], [x, y, 150]);
-    overlay = (P, flying) => {
-      for (const { k, p } of flying ? flyLattice : lattice) { const q = P(p); ls[k] = f1(q[0]) + ' ' + f1(q[1]); }
-      (flying ? flyLines : lines).forEach((b, k) => { let d = ''; for (const l of b) d += 'M' + ls[l[0]] + 'L' + ls[l[1]] + 'L' + ls[l[2]]; linePaths[k].setAttribute('d', d); });
+    // Sketch: the edge of the ground (the relief along the border), the trail, and the lit era's stretch of trail.
+    const border: P3[] = [];
+    for (let k = 0; k <= 4 * N; k++) {
+      const side = Math.floor(Math.min(k, 4 * N - 1) / N), q = (k - side * N) / N;
+      const x = side === 0 ? q : side === 1 ? 1 : side === 2 ? 1 - q : 0, y = side === 0 ? 0 : side === 1 ? q : side === 2 ? 1 : 1 - q;
+      border.push(gp(se.x0 + x * se.size, se.y0 + y * se.size));
+    }
+    sketch = (P) => {
+      sk.setAttribute('d', line(border.map(P)));
+      trail.setAttribute('d', line(trailFly.map(P)));
+      const e = model.eras.find((x) => x.id === eraOfLit(shown()));
+      skHi.setAttribute('d', e ? line(Array.from({ length: 13 }, (_, k) => se.spine(e.t0 + ((e.t1 - e.t0) * k) / 12)).map(P)) : '');
+    };
+    overlay = (P) => {
+      for (const { k, p } of lattice) { const q = P(p); ls[k] = f1(q[0]) + ' ' + f1(q[1]); }
+      lines.forEach((b, k) => { let d = ''; for (const l of b) d += 'M' + ls[l[0]] + 'L' + ls[l[1]] + 'L' + ls[l[2]]; linePaths[k].setAttribute('d', d); });
       const litEra = eraOfLit(shown());
       for (const z of zones) { let d = ''; for (const c of z.cells) d += 'M' + ls[c[0]] + 'L' + ls[c[1]] + 'L' + ls[c[2]] + 'L' + ls[c[3]] + 'Z'; z.el.setAttribute('d', d); z.el.classList.toggle('zone', litEra === z.e.id); }
       trail.setAttribute('d', line(trailPts.map(P)));

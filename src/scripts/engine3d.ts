@@ -29,6 +29,8 @@ export interface EngineOptions {
   /** `flying` is true on the frames of a camera or height tween (never on the last one): an overlay may draw a coarser
    *  level of detail there and the full one at rest (CHI3D-9). */
   overlay?(P: Project, d: PathOf, flying: boolean): void;
+  /** During a tween draw only the cubes' tops (the sides are emptied, and rewritten on the first frame at rest). */
+  sketchCubes?: boolean;
   /** Draw the relief floor (default true; the Leggi sphere has none). */
   floor?: boolean;
   /** Drawn after the cubes (in front of them), e.g. the near half of a wireframe. */
@@ -95,7 +97,7 @@ export function createEngine(svg: SVGSVGElement, o: EngineOptions) {
   }
   /** Continuous input (wheel, pinch): place the camera at once, no tween. */
   function jump(target: Camera) { Object.assign(cam, target); camTo = { ...cam }; kick(); }
-  let raf = 0, flying = false;
+  let raf = 0, flying = false, lastViewBox = '', sideless = false;
   function kick() { if (!raf) raf = requestAnimationFrame(frame); }
   function frame(now: number) {
     raf = 0;
@@ -116,7 +118,9 @@ export function createEngine(svg: SVGSVGElement, o: EngineOptions) {
 
   function draw() {
     const { vw, vh, ox, oy } = o.view();
-    svg.setAttribute('viewBox', `0 0 ${f1(vw)} ${f1(vh)}`);
+    // Written only when it changes: even an identical value invalidates the whole SVG's layout (CHI3D-9).
+    const vb = `0 0 ${f1(vw)} ${f1(vh)}`;
+    if (vb !== lastViewBox) { svg.setAttribute('viewBox', vb); lastViewBox = vb; }
     const pj = projector(cam);
     const P: Project = (p) => { const q = pj(p[0], p[1], p[2]); return [ox + q[0], oy + q[1], q[2]]; };
     const d: PathOf = (pts, close = false) => pts.map((p, i) => { const q = P(p); return (i ? 'L' : 'M') + f1(q[0]) + ' ' + f1(q[1]); }).join('') + (close ? 'Z' : '');
@@ -137,11 +141,14 @@ export function createEngine(svg: SVGSVGElement, o: EngineOptions) {
       tileSides.setAttribute('d', ss); tileTops.setAttribute('d', ts);
     }
     // Cubes: back faces culled by winding; cubes painted far to near.
+    const sketchy = flying && !!o.sketchCubes;
+    if (sketchy && !sideless) for (const c of cubes) for (const el of c.sides) el.setAttribute('d', '');
+    sideless = sketchy;
     const order = cubes.map((c) => {
       const pr = c.at ? box(c.at.x, c.at.y, c.at.z, c.at.s, Math.max(1, c.h)) : prism(c.cell[0], c.cell[1], Math.max(1, c.h));
-      const top = pr.top.map(P), sides = pr.sides.map((f) => f.map(P));
+      const top = pr.top.map(P), sides = sketchy ? [] : pr.sides.map((f) => f.map(P));
       const cxs = top.reduce((s, p) => s + p[0], 0) / 4;
-      c.sides.forEach((el, i) => {
+      if (!sketchy) c.sides.forEach((el, i) => {
         const f = sides[i], vis = facesViewer(f);
         // Write state only when it changes: every class or style write invalidates style, and with ~50 cubes that is
         // most of a frame at CPU x6 (F4c-51 profile, 2026-12-07).
