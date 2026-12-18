@@ -26,8 +26,16 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+      # Offline switch: while a file named OFFLINE exists at the repository root, publish only the placeholder in
+      # offline/ (index.html, and 404.html for every other path). Delete OFFLINE to publish the site again.
       - name: Install, build, upload
+        if: hashFiles('OFFLINE') == ''
         uses: withastro/action@v6
+      - name: Upload the offline placeholder
+        if: hashFiles('OFFLINE') != ''
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: offline
 
   deploy:
     needs: build
