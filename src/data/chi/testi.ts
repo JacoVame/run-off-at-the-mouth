@@ -56,3 +56,34 @@ export const FUORI: Testo = { stato: 'approvato', paragrafi: ['Musica, matematic
 
 /** CHI-D4 (approved 2026-12-12): GitHub only, no email, no LinkedIn. */
 export const CONTATTI = [{ label: 'GitHub', href: 'https://github.com/JacoVame' }];
+
+/**
+ * The three lenses of the 3D view (CHI3D; author's decisions 2026-12-18, docs/spec/CHI-chi-sono.md). One sentence
+ * above the wheel (variant A), then for each lens: name, sentence (the metaphor) and line (what the drawing encodes).
+ * Keys are the form ids of src/lib/chi/shapes.ts. Variant C of the intro is kept in the spec for a future choice.
+ */
+export interface Lente { nome: string; frase: string; riga: string }
+export const LENTI_INTRO: Testo = {
+  stato: 'approvato',
+  paragrafi: ['La vita è costellata di eventi: alcuni durano anni, altri pochi mesi; alcuni corrono in parallelo, altri si chiudono prima che ne cominci un altro. Come in cielo, non tutto si osserva con lo stesso strumento. Per questo qui la stessa storia passa sotto tre lenti diverse.'],
+};
+export const LENTI: { stato: Stato; lenti: Record<'elica' | 'strati' | 'sentiero', Lente> } = {
+  stato: 'approvato',
+  lenti: {
+    elica: {
+      nome: 'Orbite',
+      frase: 'Gli anni si contano in orbite: un giro della Terra intorno al Sole. Ma un’orbita, se ci aggiungi il tempo, non si chiude mai: diventa una spirale.',
+      riga: 'Ogni era è un giro completo: il tempo sale lungo la spirale, e ciò che è accaduto in parallelo si allarga di lato.',
+    },
+    strati: {
+      nome: 'Strati',
+      frase: 'Un geologo legge il tempo in una parete di roccia: dal basso verso l’alto, strato dopo strato, fra pieghe, faglie e a volte un fossile. La stratigrafia è una misura del tempo.',
+      riga: 'Si scava nel tempo: ogni era è uno strato spesso quanto è durata, la più antica sul fondo, oggi in superficie.',
+    },
+    sentiero: {
+      nome: 'Cammino',
+      frase: 'Lungo le strade antiche le pietre miliari segnavano la strada già fatta. Qui il cielo è sopra e la roccia sotto: in mezzo, la strada su cui cammino.',
+      riga: 'Il tempo è la strada percorsa: ogni voce è una pietra posata dove comincia, alta quanto è durata.',
+    },
+  },
+};

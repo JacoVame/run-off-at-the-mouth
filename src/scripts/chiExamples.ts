@@ -409,7 +409,7 @@ const figs = [...document.querySelectorAll<HTMLElement>('figure.cx-form')];
 const intros = new Map(figs.map((f) => [f.dataset.form!, figure(f)]));
 const lenses = [...document.querySelectorAll<HTMLButtonElement>('.cx-wheel [role="radio"]')];
 const rot = document.querySelector<HTMLElement>('.cx-wheel-rot')!;
-const lensN = document.querySelector('.cx-lens-n')!, lensName = document.querySelector('.cx-lens-name')!, lensLine = document.querySelector('.cx-lens-line')!;
+const lensN = document.querySelector('.cx-lens-n')!, lensName = document.querySelector('.cx-lens-name')!, lensLine = document.querySelector('.cx-lens-line')!, lensFrase = document.querySelector('.cx-lens-frase')!;
 const blurG = document.getElementById('cx-blur-g')!;
 /** One defocus per lens: x/y weights of the Gaussian (isotropic, vertical, horizontal), its peak and the starting move. */
 const FOCUS: Record<string, { sx: number; sy: number; peak: number; from: string }> = {
@@ -446,7 +446,7 @@ function choose(id: string, focusLens = false) {
   for (const l of lenses) { const on = l.dataset.form === id; l.setAttribute('aria-checked', String(on)); l.tabIndex = on ? 0 : -1; if (on && focusLens) l.focus(); }
   for (const f of figs) {
     const on = f.dataset.form === id;
-    if (on) { lensN.textContent = String(i + 1); lensName.textContent = f.dataset.name!; lensLine.textContent = f.dataset.line!; }
+    if (on) { lensN.textContent = String(i + 1); lensName.textContent = f.dataset.name!; lensFrase.textContent = f.dataset.frase!; lensLine.textContent = f.dataset.line!; }
     if (on === !f.hidden) continue;
     f.hidden = !on;
     if (on) { focusIn(f, id); intros.get(id)!.intro(); }

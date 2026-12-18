@@ -9,6 +9,7 @@ import { chiExamplesVisible } from '../../../lib/chi';
 import { buildModel, type Entry, type Era } from '../../../lib/chi/timeline';
 import { whenLabel } from '../../../lib/chi/format';
 import '../../../styles/scene3d.css';
+import { LENTI, LENTI_INTRO } from '../../../data/chi/testi';
 import foto from '../../../assets/chi/foto.webp'; // the author's file, 2026-12-12 (CHI-D15); alt text by the author
 
 export function getStaticPaths() {
@@ -30,11 +31,12 @@ const info = model.segments.map((s) => ({
 const erasInfo = model.eras.map((e) => ({ id: e.id, title: e.title, when: `${whenLabel(e.start)} – ${whenLabel(e.end)}` }));
 const json = JSON.stringify({ model, info, eras: erasInfo }).replace(/</g, '\\u003c');
 
-const FORMS = [
-  { id: 'elica', title: 'A · Elica', name: 'Orbite', line: 'Ogni era è un giro completo: il tempo sale lungo la spirale, e ciò che è accaduto in parallelo si allarga di lato.', how: 'Un nastro elicoidale con corpo: sale e gira col tempo (dal basso, il più vecchio), si allarga col tempo, e ondeggia appena: le ondulazioni sono decorative e non cambiano mai l\'ordine del tempo. Sulla larghezza stanno le corsie: le cose in parallelo sono fasce affiancate, ognuna lunga quanto dura. Le ere sono le bande chiare e scure del nastro nudo; un solco sottile segna ogni gennaio. Scegliendo una voce la vista ruota e si avvicina.', risk: 'Le voci di un mese restano piccole anche col minimo visibile; la rotazione automatica cambia il punto di vista a ogni scelta.' },
-  { id: 'strati', title: 'B · Stratigrafia', name: 'Strati', line: 'Si scava nel tempo: ogni era è uno strato spesso quanto è durata, la più antica sul fondo, oggi in superficie.', how: 'Profondità = tempo: in basso il più vecchio, in superficie «oggi». Uno strato morbido per era, senza bordi, spesso quanto l\'era dura, con lo stesso rilievo del pavimento della home: passandoci sopra se ne colora anche lo spessore. Ogni voce è una carota verticale lunga quanto la sua durata, affiancata per corsia e colorata per tipo.', risk: 'Somiglia al colophon a strati (F4d): parentela voluta o ripetizione.' },
-  { id: 'sentiero', title: 'C · Sentiero', name: 'Cammino', line: 'Il tempo è la strada percorsa: ogni voce è una pietra miliare posata dove comincia, alta quanto è durata.', how: 'Tempo = distanza lungo un sentiero sinuoso su un pavimento più ampio di quello della home. Ogni voce è un cubo nel punto del suo inizio; le cose in parallelo stanno affiancate di traverso al sentiero; altezza = durata. Le ere sono zone del pavimento attorno al loro tratto: gruppi di cubi lungo il cammino.', risk: 'Il sentiero sinuoso non ha una direzione di lettura ovvia: serve l\'etichetta o l\'elenco per orientarsi.' },
+const FORMS_RAW = [
+  { id: 'elica', title: 'A · Elica', how: 'Un nastro elicoidale con corpo: sale e gira col tempo (dal basso, il più vecchio), si allarga col tempo, e ondeggia appena: le ondulazioni sono decorative e non cambiano mai l\'ordine del tempo. Sulla larghezza stanno le corsie: le cose in parallelo sono fasce affiancate, ognuna lunga quanto dura. Le ere sono le bande chiare e scure del nastro nudo; un solco sottile segna ogni gennaio. Scegliendo una voce la vista ruota e si avvicina.', risk: 'Le voci di un mese restano piccole anche col minimo visibile; la rotazione automatica cambia il punto di vista a ogni scelta.' },
+  { id: 'strati', title: 'B · Stratigrafia', how: 'Profondità = tempo: in basso il più vecchio, in superficie «oggi». Uno strato morbido per era, senza bordi, spesso quanto l\'era dura, con lo stesso rilievo del pavimento della home: passandoci sopra se ne colora anche lo spessore. Ogni voce è una carota verticale lunga quanto la sua durata, affiancata per corsia e colorata per tipo.', risk: 'Somiglia al colophon a strati (F4d): parentela voluta o ripetizione.' },
+  { id: 'sentiero', title: 'C · Sentiero', how: 'Tempo = distanza lungo un sentiero sinuoso su un pavimento più ampio di quello della home. Ogni voce è un cubo nel punto del suo inizio; le cose in parallelo stanno affiancate di traverso al sentiero; altezza = durata. Le ere sono zone del pavimento attorno al loro tratto: gruppi di cubi lungo il cammino.', risk: 'Il sentiero sinuoso non ha una direzione di lettura ovvia: serve l\'etichetta o l\'elenco per orientarsi.' },
 ];
+const FORMS = FORMS_RAW.map((f) => { const l = LENTI.lenti[f.id as keyof typeof LENTI.lenti]; return { ...f, name: l.nome, frase: l.frase, line: l.riga }; });
 const ALT = 'Jacob Vame'; // author, 2026-12-12
 ---
 
@@ -47,6 +49,7 @@ const ALT = 'Jacob Vame'; // author, 2026-12-12
       <p><a href="/chi/">← Torna alla pagina Chi sono (anteprima)</a></p>
     </div>
 
+    <p class="cx-lenses-intro measure">{LENTI_INTRO.paragrafi[0]}</p>
     <div class="cx-lenses">
       <div class="cx-wheel" role="radiogroup" aria-label="Lente">
         <span class="cx-notch" aria-hidden="true"></span>
@@ -66,13 +69,14 @@ const ALT = 'Jacob Vame'; // author, 2026-12-12
       <div class="cx-lens-text" aria-live="polite">
         <p class="cx-lens-count">Lente <span class="cx-lens-n">2</span> di {FORMS.length}</p>
         <p class="cx-lens-name">{FORMS[1].name}</p>
+        <p class="cx-lens-frase">{FORMS[1].frase}</p>
         <p class="cx-lens-line">{FORMS[1].line}</p>
       </div>
     </div>
     <svg class="cx-defs" width="0" height="0" aria-hidden="true"><filter id="cx-blur" x="-15%" y="-15%" width="130%" height="130%"><feGaussianBlur id="cx-blur-g" stdDeviation="0" /></filter></svg>
 
     {FORMS.map((f) => (
-      <figure class="cx-form" id={`cx-panel-${f.id}`} data-form={f.id} data-name={f.name} data-line={f.line} aria-labelledby={`cx-${f.id}`} hidden={f.id !== 'strati'}>
+      <figure class="cx-form" id={`cx-panel-${f.id}`} data-form={f.id} data-name={f.name} data-frase={f.frase} data-line={f.line} aria-labelledby={`cx-${f.id}`} hidden={f.id !== 'strati'}>
         <h2 id={`cx-${f.id}`} class="sr-only">Lente {f.name}</h2>
         <p class="cx-how">{f.how} <em>Rischio:</em> {f.risk}</p>
         <div class="cx-stage"><svg class="cx-svg" tabindex="0" role="img" aria-label={`Forma ${f.title}: disegno della linea del tempo. Frecce sinistra e destra per scorrere le voci.`}></svg></div>
@@ -137,7 +141,9 @@ const ALT = 'Jacob Vame'; // author, 2026-12-12
   .cx-lens-text p { margin: 0; }
   .cx-lens-count { font: 0.75rem var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
   .cx-lens-name { font: 600 clamp(1.4rem, 5vw, 1.9rem) var(--display); line-height: 1.15; margin: 0.15rem 0 0.35rem !important; }
+  .cx-lens-frase { font-style: italic; margin-bottom: 0.35rem !important; }
   .cx-lens-line { color: var(--muted); font-size: 0.95rem; }
+  .cx .cx-lenses-intro { margin: 2rem 0 0; }
   .cx-defs { position: absolute; }
   @media (max-width: 26rem) { .cx-lenses { gap: 0.9rem; } .cx-wheel { width: 6.75rem; height: 6.75rem; } .cx-lens { transform: rotate(var(--a)) translateY(-1.85rem); } }
   @media (prefers-reduced-motion: reduce) { .cx-wheel-rot, .cx-lens { transition: none; } }
