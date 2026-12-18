@@ -383,10 +383,10 @@ Avvio dell'autore (2026-12-12): «prossima sezione del sito, leggi la spec e ini
 | CHI3D-6 | Ogni voce si sceglie con mouse, Invio, Spazio e frecce, in ordine cronologico | DONE | 2026-12-18: `chi3d.spec.ts` CHI3D-6 verde |
 | CHI3D-7 | Alternativa al trascinamento: pulsanti visibili per ruotare e zoomare | DONE | 2026-12-18: `chi3d.spec.ts` CHI3D-7 verde |
 | CHI3D-8 | JS di `/chi/` ≤ 40 KB gzip, nessuna richiesta a terzi, niente WebGL | DONE | 2026-12-18: `check-dist` OK, massimo 17,48 KB gzip |
-| CHI3D-9 | ≥ 45 fps per ciascuna lente | DONE | 2026-12-18 sul runner (commit 41fb4af): Orbite 58,5 / 55,5, Strati 59,0 / 57,5, Cammino 56,0 / 49,6 fps a CPU ×6 (run 50274627059 e 50274633750) |
+| CHI3D-9 | ≥ 45 fps per ciascuna lente | DONE | 2026-12-18 sul runner (commit 41fb4af e 2f5b74e, tre misure): Orbite 52,1–58,5, Strati 54,5–59,0, Cammino 46,1–56,0 fps a CPU ×6 (run 50274627059, 50274633750, 50275826464). Margine di Cammino sottile: minimo 46,1 |
 | CHI3D-10 | axe, Lighthouse accessibilità ≥ 95, contrasto (ghiera compresa) | DONE | 2026-12-18: axe verde nei 3 temi; Lighthouse 12.8.2 accessibilità 100 a 1280×900; righe CHI3D di `check-contrast.mjs` ≥ 3:1 (minimo 3,74:1, contorno lente in Ambra) |
 | CHI3D-11 | `/chi/esempi/` mai costruita in produzione | DONE | 2026-12-18: `check-dist` di produzione OK |
-| CHI3D-12 | Riferimenti visivi 3 lenti × 3 temi × 1280 px, generati sul runner | NOT-VERIFIED | 2026-12-18: generati dal runner (commit b6c389f); manca il job `visual` verde su un commit che li contiene |
+| CHI3D-12 | Riferimenti visivi 3 lenti × 3 temi × 1280 px, generati sul runner | DONE | 2026-12-18: generati dal runner (commit b6c389f); run 50275826464 su 2f5b74e verde, `visual` 272 test passati |
 | CHI3D-13 | L'autore approva il risultato nei 3 temi | NOT-VERIFIED | |
 
 ### DOC · Come è fatto — `NON INIZIATA`
