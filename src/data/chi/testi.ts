@@ -22,7 +22,7 @@ export const APERTURA: Testo = {
     "Nel 1995 mi sono diplomato all'istituto tecnico A. Volta. A Palermo ho frequentato un anno di Ingegneria elettronica e tre di Scienze geologiche, senza concluderli. Nel 2000 sono diventato tecnico IT nell'azienda di mio padre, mentre studiavo Informatica a Palermo.",
     "Fra il 2006 e il 2007, a Palermo, ho fatto ricerca: ricostruzione 3D e mosaicatura di fondali per l'archeologia. Dal 2008 scrivo software per le aziende, fra Torino, Napoli e Roma: prima applicazioni in Java, Flex, WPF e Silverlight, poi piattaforme enterprise su SharePoint, poi backend e architetture .NET. Dal 2022 sono in Euroged, dove da giugno 2025 sono Technical Lead.",
     'Se c’è un filo che tiene insieme tutto questo, comincia sotto il cielo, accanto a mio padre. Guardando le stelle si impara presto che la luce arriva da lontano e in ritardo, e che per credere a ciò che vedi devi misurarlo, aspettare, guardare di nuovo. Quella pazienza è diventata una domanda che mi segue dal BASIC del VIC-20 fino ai sistemi che costruisco oggi: come faccio a sapere che funziona davvero? Su questo sito provo a porla ad alta voce, insieme a voi.',
-    'La scuola tecnica ed il pensiero scientifico mi hanno permesso di arrivare dove sono oggi, con quattro carte su cui costruire ed una strada solida su cui camminare.',
+    'La scuola tecnica e il pensiero scientifico mi hanno permesso di arrivare dove sono oggi, con quattro carte su cui costruire e una strada solida su cui camminare.',
   ],
 };
 
