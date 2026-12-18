@@ -2,8 +2,9 @@
 // View pad (spec F4c, F4c-49; WCAG 2.2 SC 2.5.7 and 2.5.1): a single-pointer, no-drag alternative to every gesture on
 // a 3D scene. Wired by src/scripts/gestures3d.ts; styled by src/styles/scene3d.css. Needs JS: render it inside a scene
 // that only exists with JS, or hide it without.
-interface Props { noun: string } // what moves, in Italian with its article: «la mappa», «la scena»
-const { noun } = Astro.props;
+// what moves, in Italian with its article: «la mappa», «la scena»; `zoom` adds a row of zoom buttons (CHI3D-7)
+interface Props { noun: string; zoom?: boolean }
+const { noun, zoom = false } = Astro.props;
 ---
 
 <div class="x3d-pad closed" role="group" aria-label="Comandi della vista">
@@ -18,5 +19,6 @@ const { noun } = Astro.props;
     <button type="button" class="x3d-pbtn" data-cam="tilt-" aria-label="Guarda più dall'alto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l8 8-8 8-8-8z" /></svg></button>
     <button type="button" class="x3d-pbtn" data-cam="down" aria-label={`Sposta ${noun} in giù`}>▼</button>
     <button type="button" class="x3d-pbtn" data-cam="tilt+" aria-label="Guarda più di lato"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9l10 3-10 3-10-3z" /></svg></button>
+    {zoom && <><button type="button" class="x3d-pbtn" data-cam="zout" aria-label="Allontana">−</button><span aria-hidden="true"></span><button type="button" class="x3d-pbtn" data-cam="zin" aria-label="Avvicina">+</button></>}
   </div>
 </div>

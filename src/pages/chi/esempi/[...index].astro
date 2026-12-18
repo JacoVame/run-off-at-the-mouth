@@ -1,0 +1,81 @@
+---
+// /chi/esempi/ (spec docs/spec/CHI-chi-sono.md, CHI3D-E and CHI-D15; author 2026-12-12: «per i modelli 3D crea degli
+// esempi su cui valutare la resa e l'impatto UI/UX. Prevedi anche uno spazio per la foto profilo»). PREVIEW ONLY: built
+// in dev or with CHI_PREVIEW=1, never in production even after CHI is approved (scripts/chi-dist.mjs). The data are the
+// seed entries, still «da verificare»: they stand in as examples, not as published facts.
+import { getCollection } from 'astro:content';
+import Base from '../../../layouts/Base.astro';
+import { chiExamplesVisible } from '../../../lib/chi';
+import { buildModel, type Entry, type Era } from '../../../lib/chi/timeline';
+import '../../../styles/scene3d.css';
+import ChiLenti from '../../../components/ChiLenti.astro';
+import foto from '../../../assets/chi/foto.webp'; // the author's file, 2026-12-12 (CHI-D15); alt text by the author
+
+export function getStaticPaths() {
+  return chiExamplesVisible(import.meta.env.DEV, process.env.CHI_PREVIEW) ? [{ params: { index: undefined } }] : [];
+}
+
+const entries: Entry[] = (await getCollection('timeline')).map((e) => ({ ...(e.data as Entry), id: e.id }));
+const eras: Era[] = (await getCollection('ere')).map((e) => ({ ...(e.data as Era), id: e.id }));
+const model = buildModel(entries, eras);
+
+const FORMS_RAW = [
+  { id: 'elica', title: 'A · Elica', how: 'Un nastro elicoidale con corpo: sale e gira col tempo (dal basso, il più vecchio), si allarga col tempo, e ondeggia appena: le ondulazioni sono decorative e non cambiano mai l\'ordine del tempo. Sulla larghezza stanno le corsie: le cose in parallelo sono fasce affiancate, ognuna lunga quanto dura. Le ere sono le bande chiare e scure del nastro nudo; un solco sottile segna ogni gennaio. Scegliendo una voce la vista ruota e si avvicina.', risk: 'Le voci di un mese restano piccole anche col minimo visibile; la rotazione automatica cambia il punto di vista a ogni scelta.' },
+  { id: 'strati', title: 'B · Stratigrafia', how: 'Profondità = tempo: in basso il più vecchio, in superficie «oggi». Uno strato morbido per era, senza bordi, spesso quanto l\'era dura, con lo stesso rilievo del pavimento della home: passandoci sopra se ne colora anche lo spessore. Ogni voce è una carota verticale lunga quanto la sua durata, affiancata per corsia e colorata per tipo.', risk: 'Somiglia al colophon a strati (F4d): parentela voluta o ripetizione.' },
+  { id: 'sentiero', title: 'C · Sentiero', how: 'Tempo = distanza lungo un sentiero sinuoso su un pavimento più ampio di quello della home. Ogni voce è un cubo nel punto del suo inizio; le cose in parallelo stanno affiancate di traverso al sentiero; altezza = durata. Le ere sono zone del pavimento attorno al loro tratto: gruppi di cubi lungo il cammino.', risk: 'Il sentiero sinuoso non ha una direzione di lettura ovvia: serve l\'etichetta o l\'elenco per orientarsi.' },
+];
+const HOW = Object.fromEntries(FORMS_RAW.map((f) => [f.id, `${f.how} Rischio: ${f.risk}`]));
+const ALT = 'Jacob Vame'; // author, 2026-12-12
+---
+
+<Base title="Chi sono · esempi 3D" description="Anteprima: forme 3D candidate per la linea del tempo e spazio per la foto.">
+  <div class="cx">
+    <div class="measure">
+      <p class="kicker">Anteprima · non pubblicata</p>
+      <h1>Esempi: la linea del tempo in 3D</h1>
+      <p>Tre forme candidate disegnate con lo stesso motore delle scene del sito, dai dati di prova (tutte le voci sono ancora «da verificare»). Servono a giudicare resa e uso, non sono una scelta: scegli la forma dal selettore qui sotto. Trascina per ruotare e inclinare; Maiusc+trascina o tasto destro per spostare; Ctrl+rotella o pizzico per lo zoom; due dita spostano. Passa sopra una voce o un'era per leggerla, tocca per fissarla. Da tastiera: frecce per le voci in ordine di tempo, Q/E ruota, R/F inclina, +/− zoom.</p>
+      <p><a href="/chi/">← Torna alla pagina Chi sono (anteprima)</a></p>
+    </div>
+
+    <ChiLenti mode="always" model={model} entries={entries} how={HOW} />
+
+    <section class="cx-photos" aria-labelledby="cx-foto">
+      <div class="measure">
+        <h2 id="cx-foto">Spazio per la foto</h2>
+        <p>Due varianti con la foto dell'autore (file locale, dimensioni dichiarate, testo alternativo scritto dall'autore, nessun host esterno).</p>
+      </div>
+      <div class="cx-photo-row">
+        <figure class="cx-photo-flat">
+          <img src={foto.src} width={foto.width} height={foto.height} alt={ALT} />
+          <figcaption>1 · Piatta, incorniciata accanto all'apertura. Si legge anche senza JS e a 320 px.</figcaption>
+        </figure>
+        <figure class="cx-photo3d" data-photo={foto.src}>
+          <div class="cx-stage cx-stage-sq"><svg class="cx-svg" tabindex="0" role="img" aria-label={`${ALT}, foto su una faccia del cubo`}></svg></div>
+          <figcaption>2 · Su una faccia del cubo isometrico del sito. Ruotando, la foto si deforma e poi sparisce dietro il cubo: senza JS serve la variante 1 come ripiego.</figcaption>
+        </figure>
+      </div>
+    </section>
+  </div>
+</Base>
+
+<script>
+  import '../../../scripts/chiExamples';
+</script>
+
+<style>
+  .cx figure { margin: 3rem 0 0; }
+  .cx h2 { margin: 0 0 0.4rem; }
+  /* Author, 2026-12-13: titles and subtitles on one line where possible, other text justified. */
+  .cx :is(h1, h2, .kicker) { white-space: nowrap; }
+  .cx h1 { font-size: min(clamp(1.8rem, 4.5vw, 2.5rem), 5.4vw); }
+  .cx :is(p, figcaption):not(.kicker, :has(> a:only-child)) { text-align: justify; hyphens: auto; }
+  .cx-stage-sq { max-width: 22rem; height: 22rem; }
+  .cx label { font: 0.8rem var(--mono); color: var(--muted); display: inline-flex; align-items: center; gap: 0.5rem; }
+  .cx-photo-row { display: flex; flex-wrap: wrap; gap: 2rem; align-items: flex-start; }
+  .cx-photo-row figure { margin: 1rem 0 0; max-width: 22rem; }
+  .cx-photo-flat img { display: block; width: 13.5rem; height: auto; } /* transparent cut-out (author 2026-12-17) */
+  .cx figcaption { font-size: 0.85rem; color: var(--muted); margin-top: 0.5rem; }
+  /* The photo cube keeps its own stage (the lens stages are styled in ChiLenti.astro). */
+  .cx-stage-sq { position: relative; width: 100%; border: 1px solid var(--rule); border-radius: 0.4rem; touch-action: none; cursor: grab; }
+  .cx-photos .cx-svg { width: 100%; height: 100%; display: block; }
+</style>

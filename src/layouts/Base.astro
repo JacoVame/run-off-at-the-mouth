@@ -10,6 +10,7 @@ import SiteControls from '../components/SiteControls.astro';
 import { AUTHOR, LICENSE } from '../lib/license';
 import { colophonVisible } from '../lib/colophon';
 import { DOC_BASE, docVisible } from '../lib/doc';
+import { CHI_BASE, chiVisible } from '../lib/chi';
 import { SITE_OG_ALT } from '../lib/og/inputs.ts';
 import { OG_HEIGHT, OG_WIDTH } from '../lib/og/size.ts';
 
@@ -29,6 +30,7 @@ const ogAlt = og?.alt ?? SITE_OG_ALT;
 const path = Astro.url.pathname; // active nav item (review F4b, L5)
 const showColophon = colophonVisible(import.meta.env.DEV, process.env.COLOPHON_PREVIEW); // F4-C, author decision 2026-12-07
 const showDoc = docVisible(import.meta.env.DEV, process.env.DOC_PREVIEW); // DOC-2, DOC-8 (DOC-D10, author 2026-12-08)
+const showChi = chiVisible(import.meta.env.DEV, process.env.CHI_PREVIEW); // CHI-6, CHI-D3 (author 2026-12-12)
 ---
 
 <!doctype html>
@@ -109,7 +111,7 @@ const showDoc = docVisible(import.meta.env.DEV, process.env.DOC_PREVIEW); // DOC
     <footer class="site">
       <div class="wrap">
         <p class="motto">…più potenti del continuo…</p>
-        <p class="license">© {AUTHOR} · <a rel="license" href={LICENSE.url} title={LICENSE.nameIt}>{LICENSE.short}</a> · niente tracciamento, niente cookie{showColophon && <> · <a href="/colophon/">Colophon</a></>}{showDoc && <> · <a href={DOC_BASE}>Come è fatto</a></>}</p>
+        <p class="license">© {AUTHOR} · <a rel="license" href={LICENSE.url} title={LICENSE.nameIt}>{LICENSE.short}</a> · niente tracciamento, niente cookie{showColophon && <> · <a href="/colophon/">Colophon</a></>}{showDoc && <> · <a href={DOC_BASE}>Come è fatto</a></>}{showChi && <> · <a href={CHI_BASE}>Chi sono</a></>}</p>
       </div>
     </footer>
   </body>

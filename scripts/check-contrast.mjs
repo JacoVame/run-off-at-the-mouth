@@ -15,6 +15,13 @@ const ratio = (a, b) => {
   return (x + 0.05) / (y + 0.05);
 };
 
+// CSS color-mix(in srgb, a p%, b): per-channel interpolation of the encoded sRGB values.
+const mix = (a, p, b) => {
+  const ch = (h, k) => (parseInt(h.slice(1), 16) >> k) & 255;
+  const v = [16, 8, 0].map((k) => Math.round(ch(a, k) * p + ch(b, k) * (1 - p)));
+  return '#' + v.map((x) => x.toString(16).padStart(2, '0')).join('');
+};
+
 let failed = 0;
 const row = (theme, label, fg, bg, min) => {
   const r = ratio(fg, bg);
@@ -43,6 +50,15 @@ for (const [id, t] of Object.entries(THEMES)) {
   row(id, 'F4d testo pannello', t.fg, t.surface, 4.5);
   row(id, 'F4d bordo strato', t.struct, t.bg, 3);
   row(id, 'F4d bordo posto e pannello', t.hi, t.bg, 3);
+  // CHI-10, /chi/: era headings, dates and «in parallelo» lines are fg/muted/link on the background (rows above).
+  // The era marker is the site's cube glyph: its faces are decorative (under 3:1 in Ambra); its outline is struct.
+  row(id, 'CHI contorno marcatore era', t.struct, t.bg, 3);
+  // CHI3D-10, the lens wheel: lens outlines (struct), the notch and the chosen lens's border (hi) on the background;
+  // the lens glyph (muted) on the background; the chosen glyph (fg) on its tint, color-mix(hi 16%, bg).
+  row(id, 'CHI3D contorno lente', t.struct, t.bg, 3);
+  row(id, 'CHI3D tacca e lente scelta', t.hi, t.bg, 3);
+  row(id, 'CHI3D simbolo lente', t.muted, t.bg, 3);
+  row(id, 'CHI3D simbolo lente scelta', t.fg, mix(t.hi, 0.16, t.bg), 3);
 }
 console.log(failed ? `\n${failed} coppie sotto soglia.` : '\nTutte le coppie rispettano la soglia.');
 process.exit(failed ? 1 : 0);

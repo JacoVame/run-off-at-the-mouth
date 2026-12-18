@@ -1,6 +1,7 @@
 import { defineCollection } from 'astro:content';
-import { glob } from 'astro/loaders';
+import { file, glob } from 'astro/loaders';
 import { z } from 'astro/zod';
+import { DAY, KINDS, WHEN, entryProblems, type Entry } from './lib/chi/timeline';
 
 // Typed relations between posts (the "map" of the site).
 export const RELATION_TYPES = ['cita', 'estende', 'analogo', 'contraddice', 'applica'] as const;
@@ -48,4 +49,36 @@ const howto = defineCollection({
   schema: z.object({ order: z.number().int().min(1).max(7) }),
 });
 
-export const collections = { posts, concepts, howto };
+
+// «Chi sono» (spec docs/spec/CHI-chi-sono.md, ADR-CHI-1): one typed source for the timeline and the CV. YAML is parsed by
+// Astro's own file() loader (astro/dist/content/loaders/file.js handles json, yml/yaml and toml; no new dependency).
+// Two files, not one: file() reads one array or id-keyed map per file, and a custom parser would need a YAML library.
+const when = z.string().regex(WHEN, 'YYYY or YYYY-MM');
+const whenOrToday = z.union([when, z.literal('oggi')]);
+const timeline = defineCollection({
+  loader: file('./src/data/chi/voci.yaml'),
+  schema: z.object({
+    id: z.string().regex(/^[a-z0-9-]+$/),
+    kind: z.enum(KINDS),
+    title: z.string().min(2),
+    org: z.string().optional(),
+    place: z.string().optional(),
+    start: when,
+    end: whenOrToday.optional(),
+    roles: z.array(z.object({ title: z.string().min(2), start: when, end: whenOrToday.optional() })).optional(),
+    items: z.array(z.object({ title: z.string().min(2), area: z.string().optional(), completed: z.string().regex(DAY), link: z.string().url().startsWith('https://').optional() })).optional(),
+    summary: z.string().max(200).optional(),
+    links: z.array(z.string().url().startsWith('https://')).optional(),
+    overlapNote: z.string().min(3).optional(),
+    source: z.string().min(2),
+    status: z.enum(['confermato', 'da-verificare']),
+  }).superRefine((e, ctx) => {
+    for (const message of entryProblems(e as Entry)) ctx.addIssue({ code: 'custom', message });
+  }),
+});
+const ere = defineCollection({
+  loader: file('./src/data/chi/ere.yaml'),
+  schema: z.object({ id: z.string().regex(/^[a-z0-9-]+$/), title: z.string().min(2), start: when, end: whenOrToday }),
+});
+
+export const collections = { posts, concepts, howto, timeline, ere };

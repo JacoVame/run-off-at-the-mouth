@@ -1,0 +1,204 @@
+---
+// The «Chi sono» timeline in 3D, three lenses (spec docs/spec/CHI3D-timeline-3d.md). One component for /chi/ (where it
+// replaces the text of «Il percorso» from 47.5rem × 32em with JS, CHI3D-4) and for the preview-only examples page.
+// Texts come from src/data/chi/testi.ts (LENTI_INTRO, LENTI); the forms from src/lib/chi/shapes.ts; wired by
+// src/scripts/chiLenti.ts. Without JS the whole block stays hidden (CHI3D-5).
+import ViewPad from './ViewPad.astro';
+import '../styles/scene3d.css';
+import { LENTI, LENTI_INTRO } from '../data/chi/testi';
+import { whenLabel } from '../lib/chi/format';
+import type { Entry, TimelineModel } from '../lib/chi/timeline';
+
+interface Props {
+  model: TimelineModel;
+  entries: Entry[];
+  /** 'page': /chi/, shown only in the 3D mode; 'always': the examples page. */
+  mode: 'page' | 'always';
+  /** Examples page only: the technical description and risk of each form. */
+  how?: Record<string, string>;
+}
+const { model, entries, mode, how } = Astro.props;
+const byId = new Map(entries.map((e) => [e.id, e]));
+const eraTitle = new Map(model.eras.map((e) => [e.id, e.title]));
+const info = model.segments.map((s) => ({
+  id: s.id,
+  label: s.org ? `${s.org} · ${s.title}` : s.title,
+  when: s.end ? `${whenLabel(s.start)} – ${whenLabel(s.end)}` : whenLabel(s.start),
+  era: s.era ? eraTitle.get(s.era)! : '—',
+  check: byId.get(s.entry)!.status === 'da-verificare',
+}));
+const erasInfo = model.eras.map((e) => ({ id: e.id, title: e.title, when: `${whenLabel(e.start)} – ${whenLabel(e.end)}` }));
+const json = JSON.stringify({ model, info, eras: erasInfo }).replace(/</g, '\\u003c');
+const IDS = ['elica', 'strati', 'sentiero'] as const;
+const FORMS = IDS.map((id) => ({ id, ...LENTI.lenti[id] }));
+const DEFAULT = 'strati';
+const d = FORMS.findIndex((f) => f.id === DEFAULT);
+---
+
+<div class="cx-root" data-cx={mode}>
+  <p class="cx-lenses-intro">{LENTI_INTRO.paragrafi[0]}</p>
+  <div class="cx-lenses">
+    <div class="cx-wheel" role="radiogroup" aria-label="Lente">
+      <span class="cx-notch" aria-hidden="true"></span>
+      <div class="cx-wheel-rot">
+        <svg class="cx-disc" viewBox="-60 -60 120 120" aria-hidden="true"><circle r="57" /><circle class="cx-disc-ring" r="34" /><circle class="cx-disc-hub" r="6" /></svg>
+        {FORMS.map((f, i) => (
+          <button type="button" role="radio" class="cx-lens" data-form={f.id} aria-label={f.nome} aria-checked={f.id === DEFAULT ? 'true' : 'false'} tabindex={f.id === DEFAULT ? 0 : -1} style={`--a:${i * 120}deg`}>
+            <svg viewBox="-12 -12 24 24" aria-hidden="true">
+              {f.id === 'elica' && <><ellipse rx="9" ry="4.2" transform="rotate(-20)" /><circle class="g-dot" cx="6.4" cy="-5" r="1.8" /></>}
+              {f.id === 'strati' && <path d="M-9 -5.5h18M-9 0h18M-9 5.5h18" />}
+              {f.id === 'sentiero' && <><path d="M-9 8C-2 8-7 0 0 0S2-8 9-8" /><circle class="g-dot" cx="-9" cy="8" r="1.6" /><circle class="g-dot" cx="9" cy="-8" r="1.6" /></>}
+            </svg>
+          </button>
+        ))}
+      </div>
+    </div>
+    <div class="cx-lens-text" aria-live="polite">
+      <p class="cx-lens-count">Lente <span class="cx-lens-n">{d + 1}</span> di {FORMS.length}</p>
+      <p class="cx-lens-name">{FORMS[d].nome}</p>
+      <p class="cx-lens-frase">{FORMS[d].frase}</p>
+      <p class="cx-lens-line">{FORMS[d].riga}</p>
+    </div>
+  </div>
+  <svg class="cx-defs" width="0" height="0" aria-hidden="true"><filter id="cx-blur" x="-15%" y="-15%" width="130%" height="130%"><feGaussianBlur id="cx-blur-g" stdDeviation="0" /></filter></svg>
+
+  {FORMS.map((f) => (
+    <figure class="cx-form" id={`cx-panel-${f.id}`} data-form={f.id} data-name={f.nome} data-frase={f.frase} data-line={f.riga} aria-labelledby={`cx-${f.id}`} hidden={f.id !== DEFAULT}>
+      <figcaption id={`cx-${f.id}`} class="sr-only">Lente {f.nome}</figcaption>
+      {how?.[f.id] && <p class="cx-how">{how[f.id]}</p>}
+      <div class="cx-stage">
+        <svg class="cx-svg" tabindex="0" role="img" aria-label={`Lente ${f.nome}: disegno della linea del tempo. Frecce sinistra e destra per scorrere le voci, Esc per tornare alla vista intera.`}></svg>
+        <ViewPad noun="il disegno" zoom />
+      </div>
+      <p class="cx-info sr-only" aria-live="polite"></p>
+      <details class="cx-list-wrap">
+        <summary>Voci in ordine di tempo ({info.length})</summary>
+        <ol class="cx-list">
+          {info.map((i) => <li><button type="button" data-id={i.id} aria-pressed="false">{i.label} · {i.when}</button></li>)}
+        </ol>
+      </details>
+    </figure>
+  ))}
+  <script type="application/json" class="cx-data" set:html={json} />
+</div>
+
+<script>
+  import '../scripts/chiLenti';
+</script>
+
+<style>
+  /* Without JS, and on /chi/ until the script chooses the 3D mode, the block does not exist (CHI3D-4, CHI3D-5). */
+  .cx-root[data-cx='page'] { display: none; }
+  :global(html.cx3d) .cx-root[data-cx='page'] { display: block; }
+  .cx-stage { position: relative; }
+  /* Lens selector (author 2026-12-18, «la 1 con la 3»): a telescope filter wheel beside the stage, never over it, so it
+     cannot take a drag from the scene. The chosen lens turns to the fixed notch (the optical path). Under the drawing it
+     is a radio group: arrows move, the name and its line are read aloud. */
+  .cx-lenses { display: flex; flex-wrap: wrap; align-items: center; gap: 1.25rem; margin: 2rem 0 0; max-width: 47.5rem; }
+  .cx-wheel { position: relative; flex: none; width: 7.5rem; height: 7.5rem; }
+  .cx-wheel-rot { position: absolute; inset: 0; transform: rotate(var(--turn, 0deg)); transition: transform 0.7s cubic-bezier(0.3, 0.9, 0.3, 1); }
+  .cx-disc { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .cx-disc circle { fill: color-mix(in srgb, var(--struct) 9%, var(--bg)); stroke: var(--struct); stroke-width: 1.2; }
+  .cx-disc .cx-disc-ring { fill: none; stroke-opacity: 0.35; stroke-dasharray: 2 4; }
+  .cx-disc .cx-disc-hub { fill: var(--struct); stroke: none; opacity: 0.6; }
+  .cx-notch { position: absolute; z-index: 1; left: 50%; top: -0.45rem; width: 0; height: 0; transform: translateX(-50%); border: 0.45rem solid transparent; border-top-color: var(--hi); border-bottom: 0; }
+  .cx-lens { all: unset; box-sizing: border-box; position: absolute; left: 50%; top: 50%; width: 2.75rem; height: 2.75rem; margin: -1.375rem 0 0 -1.375rem; border-radius: 50%; cursor: pointer; transform: rotate(var(--a)) translateY(-2.15rem); background: var(--bg); border: 1.5px solid var(--struct); display: grid; place-items: center; transition: border-color 0.25s, background 0.25s; }
+  .cx-lens svg { width: 1.5rem; height: 1.5rem; overflow: visible; }
+  .cx-lens :is(ellipse, path) { fill: none; stroke: var(--muted); stroke-width: 1.6; stroke-linecap: round; }
+  .cx-lens .g-dot { fill: var(--muted); }
+  .cx-lens:hover :is(ellipse, path) { stroke: var(--fg); }
+  .cx-lens[aria-checked='true'] { border: 2px solid var(--hi); background: color-mix(in srgb, var(--hi) 16%, var(--bg)); }
+  .cx-lens[aria-checked='true'] :is(ellipse, path) { stroke: var(--fg); }
+  .cx-lens[aria-checked='true'] .g-dot { fill: var(--hi); }
+  .cx-lens:focus-visible { outline: 2px solid var(--hi); outline-offset: 2px; }
+  .cx-lens-text { flex: 1 1 15rem; min-width: 0; }
+  .cx-lens-text p { text-align: left; hyphens: manual; }
+  .cx-lens-text p { margin: 0; }
+  .cx-lens-count { font: 0.75rem var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+  .cx-lens-name { font: 600 clamp(1.4rem, 5vw, 1.9rem) var(--display); line-height: 1.15; margin: 0.15rem 0 0.35rem !important; }
+  .cx-lens-frase { font-style: italic; margin-bottom: 0.35rem !important; }
+  .cx-lens-line { color: var(--muted); font-size: 0.95rem; }
+  .cx-lenses-intro { margin: 1.5rem 0 0; }
+  .cx-defs { position: absolute; }
+  @media (max-width: 26rem) { .cx-lenses { gap: 0.9rem; } .cx-wheel { width: 6.75rem; height: 6.75rem; } .cx-lens { transform: rotate(var(--a)) translateY(-1.85rem); } }
+  @media (prefers-reduced-motion: reduce) { .cx-wheel-rot, .cx-lens { transition: none; } }
+  :global(html[data-motion='off']) .cx-wheel-rot, :global(html[data-motion='off']) .cx-lens { transition: none; }
+  .cx-form { margin: 1.25rem 0 0; }
+  .cx-form[hidden] { display: none; }
+  .cx-how { color: var(--muted); max-width: 47.5rem; }
+  .cx-stage { width: 100%; max-width: 47.5rem; height: min(32em, 70vh); border: 1px solid var(--rule); border-radius: 0.4rem; touch-action: none; }
+  .cx-svg:focus-visible { outline: 2px solid var(--hi); outline-offset: -2px; }
+  .cx-stage { cursor: grab; }
+  :global(.cx-stage.dragging) { cursor: grabbing; }
+  .cx-svg { width: 100%; height: 100%; display: block; }
+  .cx-list { padding-left: 1.4rem; max-width: 47.5rem; }
+  .cx-list button { all: unset; display: block; cursor: pointer; padding: 0.15rem 0.3rem; border-radius: 0.2rem; }
+  .cx-list button:focus-visible { outline: 2px solid var(--hi); }
+  .cx-list button[aria-pressed='true'] { color: var(--hi); font-weight: 600; }
+  /* A · the helicoid: bare surface by era parity (gaps between eras fainter), segments by kind; four light levels mixed
+     towards black (no CSS filter: hundreds of filtered paths would slow the drag). Bare pieces are stroked with their
+     own colour so that no seam shows between them; segments keep a thin background edge. */
+  /* CHI3D-9: the sketch drawn during a camera tween instead of the full drawing (see chiLenti.ts). */
+  :global(.cx-sk) { fill: none; stroke: var(--struct); stroke-width: 1.2; stroke-linejoin: round; stroke-linecap: round; pointer-events: none; }
+  :global(.cx-sk.hi) { stroke: var(--hi); stroke-width: 2.4; }
+  :global(.cx-hx) { --c: var(--struct); fill: var(--c); stroke: var(--c); stroke-width: 0.6; stroke-linejoin: round; cursor: pointer; }
+  :global(.cx-hx.bare.ee) { --c: color-mix(in srgb, var(--struct) 34%, var(--bg)); }
+  :global(.cx-hx.bare.eo) { --c: color-mix(in srgb, var(--struct) 22%, var(--bg)); }
+  :global(.cx-hx.bare.gap) { --c: color-mix(in srgb, var(--struct) 10%, var(--bg)); cursor: default; }
+  :global(.cx-hx.bare.zone) { --c: color-mix(in srgb, var(--hi) 30%, var(--bg)); }
+  :global(.cx-hx.seg) { --k: var(--face2); --c: var(--k); stroke: var(--bg); }
+  :global(.cx-hx.seg.k-lavoro) { --k: var(--link); }
+  :global(.cx-hx.seg.k-studio), :global(.cx-hx.seg.k-ricerca) { --k: var(--face3); }
+  :global(.cx-hx.seg.k-progetto), :global(.cx-hx.seg.k-corso), :global(.cx-hx.seg.k-certificazione) { --k: var(--face1); }
+  /* While an entry is lit the others fade towards the background: in Ambra --hi and --link are both brown, so colour
+     alone could not single it out (author 2026-12-13). */
+  :global(.cx-hx.seg.dim) { --c: color-mix(in srgb, var(--k) 30%, var(--bg)); }
+  :global(.cx-hx.l0) { fill: color-mix(in srgb, var(--c) 62%, #000); }
+  :global(.cx-hx.bare.l0) { stroke: color-mix(in srgb, var(--c) 62%, #000); }
+  :global(.cx-hx.l1) { fill: color-mix(in srgb, var(--c) 78%, #000); }
+  :global(.cx-hx.bare.l1) { stroke: color-mix(in srgb, var(--c) 78%, #000); }
+  :global(.cx-hx.l2) { fill: color-mix(in srgb, var(--c) 90%, #000); }
+  :global(.cx-hx.bare.l2) { stroke: color-mix(in srgb, var(--c) 90%, #000); }
+  :global(.cx-hx.seg.hot) { fill: var(--hi); stroke: var(--fg); stroke-width: 1.6; }
+  /* Body and detail: the walls under the edges are the surface's own colour in shadow; year grooves are hairlines. */
+  :global(.cx-hx.rim) { fill: color-mix(in srgb, var(--c) 45%, #000); stroke: color-mix(in srgb, var(--c) 45%, #000); }
+  :global(.cx-hx.rim.hot) { fill: color-mix(in srgb, var(--hi) 60%, #000); }
+  :global(.cx-hx.yr) { fill: none; stroke: var(--bg); stroke-width: 0.9; opacity: 0.55; pointer-events: none; }
+  /* B · soft layers with no edge: they fade out in three steps; when lit, the underside and the struts show the
+     thickness in the highlight colour. */
+  :global(.cx-layer) { cursor: pointer; }
+  :global(.cx-top) { stroke: none; fill: var(--struct); }
+  :global(.cx-layer.even .cx-top.f0) { fill-opacity: 0.26; }
+  :global(.cx-layer.even .cx-top.f1) { fill-opacity: 0.15; }
+  :global(.cx-layer.even .cx-top.f2) { fill-opacity: 0.06; }
+  :global(.cx-layer.odd .cx-top.f0) { fill-opacity: 0.15; }
+  :global(.cx-layer.odd .cx-top.f1) { fill-opacity: 0.09; }
+  :global(.cx-layer.odd .cx-top.f2) { fill-opacity: 0.035; }
+  :global(.cx-mesh), :global(.cx-under), :global(.cx-struts) { fill: none; stroke: var(--struct); stroke-width: 0.6; }
+  :global(.cx-mesh.f0) { stroke-opacity: 0.55; }
+  :global(.cx-mesh.f1) { stroke-opacity: 0.3; }
+  :global(.cx-mesh.f2) { stroke-opacity: 0.12; }
+  :global(.cx-layer.zone .cx-top) { fill: var(--hi); }
+  :global(.cx-layer.zone :is(.cx-mesh, .cx-under, .cx-struts)) { stroke: var(--hi); }
+  :global(.cx-under.f0), :global(.cx-struts) { stroke-opacity: 0.6; }
+  :global(.cx-under.f1) { stroke-opacity: 0.32; }
+  :global(.cx-under.f2) { stroke-opacity: 0.12; }
+  /* C · the larger floor (fading towards its border) and the era zones along the trail. */
+  :global(.cx-floor) { fill: none; stroke: var(--struct); stroke-width: 0.8; }
+  :global(.cx-floor.f0) { stroke-opacity: 0.5; }
+  :global(.cx-floor.f1) { stroke-opacity: 0.28; }
+  :global(.cx-floor.f2) { stroke-opacity: 0.12; }
+  :global(.cx-zone) { stroke: none; cursor: pointer; }
+  :global(.cx-zone.even) { fill: color-mix(in srgb, var(--struct) 30%, transparent); }
+  :global(.cx-zone.odd) { fill: color-mix(in srgb, var(--struct) 16%, transparent); }
+  :global(.cx-zone.zone) { fill: color-mix(in srgb, var(--hi) 32%, transparent); }
+  :global(.cx-tipback) { fill: color-mix(in srgb, var(--bg) 86%, transparent); }
+  /* The label: beside the form, joined by a leader line. */
+  :global(.cx-lead) { fill: none; stroke: var(--hi); stroke-width: 1.2; }
+  :global(.cx-dot) { fill: var(--hi); stroke: var(--bg); stroke-width: 1.5; }
+  :global(.cx-tiptext) { paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; }
+  :global(.cx-t1) { font: 600 0.9rem var(--serif); fill: var(--fg); }
+  :global(.cx-t2) { font: 0.75rem var(--mono); fill: var(--muted); }
+  :global(.cx-path) { fill: none; stroke: var(--link); stroke-width: 2; stroke-dasharray: 5 5; opacity: 0.8; }
+
+</style>

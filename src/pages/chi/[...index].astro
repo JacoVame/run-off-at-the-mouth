@@ -1,0 +1,205 @@
+---
+// /chi/ (spec docs/spec/CHI-chi-sono.md, «Page»). Sections in the order of CHI-D6 (approved 2026-12-12). Facts come
+// only from the timeline data (src/data/chi/voci.yaml, ere.yaml) through the model; prose comes from
+// src/data/chi/testi.ts and is marked data-bozza until the author approves it (CHI-14). Built only when chiVisible()
+// says so (CHI-6). The photo is a plain <img>, the timeline plain HTML; the only client script is the 3D view of
+// «Il percorso» (ChiLenti, spec docs/spec/CHI3D-timeline-3d.md), which replaces the text there only with JS from 47.5rem.
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { chiVisible, CHI_EXAMPLES } from '../../lib/chi';
+import { buildModel, published, views, type Entry, type Era, type Segment } from '../../lib/chi/timeline';
+import { whenLabel } from '../../lib/chi/format';
+import { APERTURA, COMPETENZE, CONTATTI, ERE, FIRMA, FOTO_ALT, FUORI, LINGUE, NOME } from '../../data/chi/testi';
+import foto from '../../assets/chi/foto.webp';
+import ChiLenti from '../../components/ChiLenti.astro';
+
+export function getStaticPaths() {
+  return chiVisible(import.meta.env.DEV, process.env.CHI_PREVIEW) ? [{ params: { index: undefined } }] : [];
+}
+
+const preview = import.meta.env.DEV || process.env.CHI_PREVIEW === '1';
+const all: Entry[] = (await getCollection('timeline')).map((e) => ({ ...(e.data as Entry), id: e.id }));
+const eras: Era[] = (await getCollection('ere')).map((e) => ({ ...(e.data as Era), id: e.id }));
+const entries = published(all, preview);
+const model = buildModel(entries, eras);
+const orphans = model.segments.filter((s) => !s.era);
+if (orphans.length) throw new Error(`chi: segments outside every era: ${orphans.map((s) => s.id).join(', ')}`);
+const v = views(entries);
+const byId = new Map(entries.map((e) => [e.id, e]));
+const sections = [
+  { id: 'esperienza', title: 'Esperienza', list: v.esperienza },
+  { id: 'formazione', title: 'Formazione', list: v.formazione },
+  { id: 'ricerca', title: 'Ricerca e pubblicazioni', list: v.ricerca },
+];
+// Concurrency said in text (CHI-9): only between spans of work, study or research in the same era. Points (a paper, a
+// certification) and courses are not «in parallel» with anything: listing them made every line a list of the era.
+const spans = (s: Segment) => ['lavoro', 'studio', 'ricerca'].includes(s.kind) && byId.get(s.entry)!.end !== undefined;
+// A shared boundary month (one job ends, the next begins) is not concurrency (Appendix A, «Overlaps to explain»).
+const shared = (a: Segment, b: Segment) => Math.min(a.m1, b.m1) - Math.max(a.m0, b.m0) + 1;
+const others = (s: Segment) => (spans(s) ? model.segments.filter((o) => o !== s && o.entry !== s.entry && o.era === s.era && spans(o) && shared(s, o) > 1) : []);
+const name = (s: Segment) => s.org ?? s.title;
+const bozza = (stato: string) => (stato === 'bozza' ? '' : undefined);
+---
+
+<Base title="Chi sono" description="Chi scrive questo sito: percorso, lavoro, ricerca e formazione.">
+  <div class="measure chi">
+    {preview && <p class="chi-preview" role="note">Anteprima: i testi marcati «bozza» e le voci «da verificare» aspettano la revisione dell'autore. <a href={CHI_EXAMPLES}>Esempi 3D e foto</a>.</p>}
+
+    <header class="chi-head">
+      <img class="chi-foto" src={foto.src} width={foto.width} height={foto.height} alt={FOTO_ALT} />
+      <div>
+        <h1>{NOME}</h1>
+        {FIRMA.paragrafi.map((p) => <p class="lede" data-bozza={bozza(FIRMA.stato)}>{p}</p>)}
+      </div>
+    </header>
+
+    <section class="chi-open" aria-label="Apertura" data-bozza={bozza(APERTURA.stato)}>
+      {APERTURA.paragrafi.map((p) => <p>{p}</p>)}
+    </section>
+
+    <section aria-labelledby="chi-tl">
+      <div class="chi-tl-head">
+        <h2 id="chi-tl">Il percorso</h2>
+        <button type="button" class="chi-toggle" data-cx-toggle>Leggi come testo</button>
+      </div>
+      <ChiLenti mode="page" model={model} entries={entries} />
+      <div class="chi-tl-text">
+      {model.eras.map((era) => {
+        const t = ERE[era.id];
+        return (
+          <section class="chi-era" aria-labelledby={`era-${era.id}`}>
+            <h3 id={`era-${era.id}`}>
+              <svg class="chi-glyph" viewBox="0 0 20 22" aria-hidden="true"><path class="g1" d="M10 1 19 6 10 11 1 6z" /><path class="g2" d="M1 6 10 11v10L1 16z" /><path class="g3" d="M19 6 10 11v10l9-5z" /></svg>
+              {era.title} <span class="chi-when"><time datetime={era.start}>{whenLabel(era.start)}</time> – {era.end === 'oggi' ? 'oggi' : <time datetime={era.end}>{whenLabel(era.end)}</time>}</span>
+            </h3>
+            {t && t.paragrafi.map((p) => <p class="chi-era-line" data-bozza={bozza(t.stato)}>{p}</p>)}
+            <ol class="chi-segs">
+              {model.segments.filter((s) => s.era === era.id).map((s) => {
+                const e = byId.get(s.entry)!;
+                const par = others(s);
+                return (
+                  <li data-status={e.status} style={`--lane:${par.length ? s.lane : 0}`}>
+                    <span class="chi-seg-title">{s.title}{s.org && <>, {s.org}</>}</span>
+                    {' · '}<time datetime={s.start}>{whenLabel(s.start)}</time>{s.end !== undefined ? <> – {s.end === 'oggi' ? 'oggi' : <time datetime={s.end}>{whenLabel(s.end!)}</time>}</> : null}
+                    {par.length > 0 && <span class="chi-par"> · in parallelo con {par.map(name).filter((x, i, a) => a.indexOf(x) === i).join(', ')}</span>}
+                    {e.overlapNote && <span class="chi-note"> · {e.overlapNote}</span>}
+                    {e.status === 'da-verificare' && <em class="chi-check"> (da verificare)</em>}
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
+        );
+      })}
+      </div>
+    </section>
+
+    {sections.filter((x) => x.list.length).map((x) => (
+      <section aria-labelledby={`cv-${x.id}`}>
+        <h2 id={`cv-${x.id}`}>{x.title}</h2>
+        <ul class="chi-cv">
+          {x.list.map((e) => (
+            <li data-status={e.status}>
+              <strong>{e.org ?? e.title}</strong>{e.place && <> · {e.place}</>} · <time datetime={e.start}>{whenLabel(e.start)}</time>{e.end && <> – {e.end === 'oggi' ? 'oggi' : <time datetime={e.end}>{whenLabel(e.end)}</time>}</>}
+              {e.roles ? <ul>{e.roles.map((ro) => <li>{ro.title} · <time datetime={ro.start}>{whenLabel(ro.start)}</time> {ro.end !== undefined && <> – {ro.end === 'oggi' ? 'oggi' : <time datetime={ro.end}>{whenLabel(ro.end)}</time>}</>}</li>)}</ul> : e.org && <div>{e.title}</div>}
+              {e.summary && <p>{e.summary}</p>}
+              {e.links?.map((l) => <p><a href={l}>{l.replace(/^https:\/\//, '')}</a></p>)}
+              {e.status === 'da-verificare' && <em class="chi-check">da verificare</em>}
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+
+    <section aria-labelledby="cv-comp" data-bozza={bozza(COMPETENZE.stato)}>
+      <h2 id="cv-comp">Competenze</h2>
+      <ul class="chi-cv">{COMPETENZE.voci.map((c) => <li>{c}</li>)}</ul>
+    </section>
+
+    {(v.certificazioni.length > 0) && (
+      <section aria-labelledby="cv-cert">
+        <h2 id="cv-cert">Certificazioni e corsi</h2>
+        {v.certificazioni.map(({ entry, areas }) => (
+          <div class="chi-cert" data-status={entry.status}>
+            <h3>{entry.org ? `${entry.org} · ` : ''}{entry.title} <span class="chi-when"><time datetime={entry.start}>{whenLabel(entry.start)}</time>{entry.end && <> – {entry.end === 'oggi' ? 'oggi' : <time datetime={entry.end}>{whenLabel(entry.end)}</time>}</>}</span></h3>
+            {entry.summary && <p>{entry.summary}</p>}
+            {areas.map((a) => (
+              <>
+                {a.area && <h4>{a.area}</h4>}
+                <ul class="chi-cv">{a.items.map((i) => <li>{i.link ? <a href={i.link}>{i.title}</a> : i.title} · <time datetime={i.completed}>{whenLabel(i.completed)}</time></li>)}</ul>
+              </>
+            ))}
+            {entry.status === 'da-verificare' && <em class="chi-check">da verificare</em>}
+          </div>
+        ))}
+      </section>
+    )}
+
+    {v.progetti.length > 0 && (
+      <section aria-labelledby="cv-prog">
+        <h2 id="cv-prog">Progetti</h2>
+        <ul class="chi-cv">
+          {v.progetti.map((e) => (
+            <li data-status={e.status}>
+              <strong>{e.title}</strong> · <time datetime={e.start}>{whenLabel(e.start)}</time>{e.end && <> – {e.end === 'oggi' ? 'oggi' : <time datetime={e.end}>{whenLabel(e.end)}</time>}</>}
+              {e.summary && <p>{e.summary}</p>}
+              {e.links?.map((l) => <p><a href={l}>{l.replace(/^https:\/\//, '')}</a></p>)}
+              {e.status === 'da-verificare' && <em class="chi-check">da verificare</em>}
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+
+    <section aria-labelledby="cv-lingue" data-bozza={bozza(LINGUE.stato)}>
+      <h2 id="cv-lingue">Lingue</h2>
+      <ul class="chi-cv">{LINGUE.voci.map((l) => <li>{l}</li>)}</ul>
+    </section>
+
+    <section aria-labelledby="cv-fuori" data-bozza={bozza(FUORI.stato)}>
+      <h2 id="cv-fuori">Fuori dal lavoro</h2>
+      {FUORI.paragrafi.map((p) => <p>{p}</p>)}
+    </section>
+
+    <section aria-labelledby="cv-contatti">
+      <h2 id="cv-contatti">Contatti</h2>
+      <p>{CONTATTI.map((c, i) => <>{i > 0 && ' · '}<a href={c.href} rel="me">{c.label}</a></>)}</p>
+    </section>
+  </div>
+</Base>
+
+<style>
+  .chi h2 { margin-top: 2.6rem; }
+  /* CHI3D-4: the switch between the lenses and the text exists only where the lenses can be shown (with JS, wide). */
+  .chi-tl-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem 1rem; }
+  .chi-toggle { display: none; font: 0.8rem var(--mono); color: var(--fg); background: var(--surface); border: 1px solid var(--rule); border-radius: 0.4rem; padding: 0.55rem 0.8rem; min-height: 2.75rem; box-sizing: border-box; cursor: pointer; }
+  .chi-toggle:hover { border-color: var(--link); }
+  .chi-toggle:focus-visible { outline: 2px solid var(--hi); outline-offset: 2px; }
+  :global(html.cx-wide) .chi-toggle { display: inline-flex; align-items: center; }
+  :global(html.cx3d) .chi-tl-text { display: none; }
+  .chi h3 { font-size: 1rem; margin-top: 1.6rem; }
+  .chi-head { display: flex; gap: 1.25rem; align-items: center; margin-top: 1rem; }
+  .chi-head h1 { margin: 0 0 0.3rem; }
+  .chi-head .lede { margin: 0; }
+  .chi-foto { width: 6.5rem; height: auto; flex: none; } /* transparent cut-out, no frame: it rests on the page (author 2026-12-17) */
+  .chi-when { font-weight: normal; color: var(--muted); }
+  .chi-glyph { width: 0.95rem; height: 1.05rem; vertical-align: -0.1rem; margin-right: 0.35rem; }
+  .chi-glyph .g1 { fill: var(--face1); } .chi-glyph .g2 { fill: var(--face2); } .chi-glyph .g3 { fill: var(--face3); }
+  /* CHI-10: the faces are decorative and fall under 3:1 in Ambra; the outline (struct, >= 3:1 in every theme) is what
+     identifies the marker (WCAG 1.4.11). */
+  .chi-glyph path { stroke: var(--struct); stroke-width: 1.1; stroke-linejoin: round; }
+  .chi-era-line { color: var(--muted); margin: 0.2rem 0 0.4rem; }
+  .chi-segs { padding-left: 1.4rem; }
+  .chi-segs li + li { margin-top: 0.35rem; }
+  .chi-par, .chi-note, .chi-preview, .chi-check { color: var(--muted); }
+  .chi-cv { padding-left: 1.2rem; }
+  .chi-cv li + li { margin-top: 0.6rem; }
+  .chi-cv p { margin: 0.2rem 0 0; }
+  .chi a { overflow-wrap: anywhere; }
+  /* From 47.5rem, concurrent segments stand side by side by lane (spec «Page»): an indent per lane, a rule marks it. */
+  @media (min-width: 47.5rem) {
+    .chi-segs li { margin-left: calc(var(--lane) * 1.6rem); }
+    .chi-segs li:not([style*='--lane:0']) { border-left: 2px solid var(--rule); padding-left: 0.6rem; }
+  }
+  @media (max-width: 24rem) { .chi-head { flex-direction: column; align-items: flex-start; } }
+</style>

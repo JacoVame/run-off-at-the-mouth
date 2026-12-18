@@ -12,3 +12,6 @@ dist/
 # Playwright
 test-results/
 playwright-report/
+
+# Wrangler local state (H1)
+.wrangler/

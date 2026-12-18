@@ -86,3 +86,29 @@ for (const g of GESTURES) {
     expect(r.fps).toBeGreaterThanOrEqual(MIN_FPS);
   });
 }
+
+// CHI3D-9: the three lenses of «Chi sono» exist only from 47.5rem × 32em, so they are measured on a desktop viewport at
+// the same CPU ×6: the camera flies to an entry (arrow on the stage) and, with motion on, the lens defocus runs.
+test.describe('CHI3D-9 · lenses', () => {
+  test.use({ viewport: { width: 1280, height: 900 }, isMobile: false, hasTouch: false, deviceScaleFactor: 1 });
+  for (const lens of ['elica', 'strati', 'sentiero'] as const) {
+    test(`CHI3D-9 · ≥ ${MIN_FPS} fps at CPU ×${RATE} · chi · ${lens} · fly to an entry, then change lens`, async ({ page, context }) => {
+      await page.addInitScript((l) => { try { localStorage.setItem('theme', 'neon-viola'); localStorage.setItem('motion', 'on'); localStorage.setItem('chi-lente', l); } catch {} }, lens);
+      await page.goto('/chi/', { waitUntil: 'networkidle' });
+      await page.evaluate(() => document.fonts.ready);
+      await page.locator(`figure.cx-form[data-form="${lens}"] .cx-svg`).focus();
+      await page.waitForTimeout(1500);
+      const cdp = await context.newCDPSession(page);
+      await cdp.send('Emulation.setCPUThrottlingRate', { rate: RATE });
+      const run = frames(page);
+      await page.keyboard.press('ArrowRight');
+      await page.waitForTimeout(1000);
+      const next = lens === 'elica' ? 'strati' : lens === 'strati' ? 'sentiero' : 'elica';
+      await page.locator(`.cx-lens[data-form="${next}"]`).click();
+      const r = stats(await run);
+      await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+      console.log(`CHI3D-9 ${lens}: ${r.fps.toFixed(1)} fps, p95 ${r.p95.toFixed(1)} ms, worst ${r.worst.toFixed(1)} ms`);
+      expect(r.fps).toBeGreaterThanOrEqual(MIN_FPS);
+    });
+  }
+});

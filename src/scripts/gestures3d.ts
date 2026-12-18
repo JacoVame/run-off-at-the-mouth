@@ -32,6 +32,10 @@ export interface ViewInputOptions {
   keys?: HTMLElement;
   /** After the pad opens or closes. */
   padToggled?(open: boolean): void;
+  /** What a one-pointer drag does (default 'pan'). With 'orbit' (CHI3D-E examples, author 2026-12-13: rotate and tilt
+   *  by mouse and touch, no sliders): left drag or one finger orbits, Shift+drag or right drag pans, and two fingers
+   *  pan with their midpoint instead of tilting. */
+  primary?: 'pan' | 'orbit';
 }
 
 const DRAG = 6, ROT_PX = 0.35, TILT_PX = 0.25;
@@ -102,14 +106,17 @@ export function attachViewInput(o: ViewInputOptions) {
 
   // ---- Pointer gestures.
   const ptrs = new Map<number, { x: number; y: number; x0: number; y0: number; touch: boolean }>();
-  let mode: 'pan' | 'orbit' | null = null, two: { d: number; a: number; my: number; z: number } | null = null, gestured = false;
+  const orbitFirst = o.primary === 'orbit';
+  let mode: 'pan' | 'orbit' | null = null, two: { d: number; a: number; mx: number; my: number; z: number } | null = null, gestured = false;
   const pair = () => { const [p, q] = [...ptrs.values()]; return { d: Math.hypot(p.x - q.x, p.y - q.y), a: Math.atan2(q.y - p.y, q.x - p.x), mx: (p.x + q.x) / 2, my: (p.y + q.y) / 2 }; };
   svg.addEventListener('pointerdown', (ev) => {
-    if (ev.pointerType === 'mouse' && ev.button !== 0 && ev.button !== 1) return;
+    if (ev.pointerType === 'mouse' && ev.button !== 0 && ev.button !== 1 && !(orbitFirst && ev.button === 2)) return;
     if (ev.button === 1) ev.preventDefault(); // no autoscroll
     ptrs.set(ev.pointerId, { x: ev.clientX, y: ev.clientY, x0: ev.clientX, y0: ev.clientY, touch: ev.pointerType !== 'mouse' });
-    mode = ev.pointerType === 'mouse' && ev.button === 1 ? 'orbit' : 'pan';
-    if (ptrs.size === 2) { const f = pair(); two = { d: f.d, a: f.a, my: f.my, z: v.zoom }; gestured = true; }
+    const mouse = ev.pointerType === 'mouse';
+    if (orbitFirst) mode = ev.button === 2 || ev.shiftKey ? 'pan' : 'orbit';
+    else mode = mouse && ev.button === 1 ? 'orbit' : 'pan';
+    if (ptrs.size === 2) { const f = pair(); two = { d: f.d, a: f.a, mx: f.mx, my: f.my, z: v.zoom }; gestured = true; }
   });
   svg.addEventListener('pointermove', (ev) => {
     const p = ptrs.get(ev.pointerId);
@@ -121,7 +128,9 @@ export function attachViewInput(o: ViewInputOptions) {
       let da = ((f.a - two.a) * 180) / Math.PI;
       if (da > 180) da -= 360; if (da < -180) da += 360;
       v.rot -= da; two.a = f.a;
-      v.tiltOff = tilt(v.tiltOff + (f.my - two.my) * TILT_PX); two.my = f.my;
+      if (orbitFirst) { v.panX += f.mx - two.mx; v.panY += f.my - two.my; }
+      else v.tiltOff = tilt(v.tiltOff + (f.my - two.my) * TILT_PX);
+      two.mx = f.mx; two.my = f.my;
       const z = two.d > 0 ? Math.min(lim.zmax, Math.max(lim.zmin, two.z * (f.d / two.d))) : v.zoom;
       if (z !== v.zoom) zoomAt(z, f.mx, f.my); else o.follow();
       return;
@@ -140,6 +149,7 @@ export function attachViewInput(o: ViewInputOptions) {
   };
   svg.addEventListener('pointerup', lift); svg.addEventListener('pointercancel', lift);
   svg.addEventListener('auxclick', (ev) => { if (ev.button === 1) ev.preventDefault(); });
+  if (orbitFirst) svg.addEventListener('contextmenu', (ev) => ev.preventDefault()); // right drag pans
   // With one finger left to the page, two fingers must not scroll it or zoom it.
   if (o.touch === 'two') svg.addEventListener('touchmove', (ev) => { if (ev.touches.length > 1 && ev.cancelable) ev.preventDefault(); }, { passive: false });
 

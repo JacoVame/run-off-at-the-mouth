@@ -1,0 +1,9 @@
+# Spec CHI (docs/spec/CHI-chi-sono.md), Appendix A: the eras of the timeline. DRAFT names (CHI-D6), every one to be
+# approved by the author. The "ricerca" era spans the papers' dates (author, 2026-12-12, CHI-D7). Eras never overlap.
+- { id: radici,       title: "Radici",                 start: "1995",    end: "1999" }   # author, 2026-12-16
+- { id: informatica,  title: "Informatica a Palermo",  start: "2000",    end: "2003" }   # was "Radici" until 2026-12-16
+- { id: ricerca,      title: "Ricerca",                start: "2006",    end: "2007-01" }
+- { id: interfacce,   title: "Gli anni di Flex e Silverlight", start: "2008-05", end: "2013-12" }   # author, 2026-12-17
+- { id: piattaforme,  title: "Piattaforme enterprise", start: "2014-01", end: "2019-08" }
+- { id: architettura, title: "Backend e architettura", start: "2019-09", end: "2025-05" }
+- { id: guida,        title: "Guidare e verificare",   start: "2025-06", end: "oggi" }

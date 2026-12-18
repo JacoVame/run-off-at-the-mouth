@@ -87,6 +87,7 @@ Cloudflare Workers non esegue C#: per questo il backend .NET sta su VPS e non "s
 - `/esplora` — mappa a grafo di articoli e concetti (Escher, Gödel, Dijkstra, Kant… come *nodi concetto*), con vista lista equivalente.
 - `/p/{slug}` — articolo: testo, formule, figure, "Dove porta" (relazioni tipizzate), reazioni, commenti.
 - `/chi` — la tua mente senza spaventare: breve, personale, con il codice di condotta dei commenti.
+  - *Nota 2026-12-17 (fase CHI, spec `docs/spec/CHI-chi-sono.md`):* `/chi` ora porta anche il CV e la linea del tempo, generati da un'unica fonte di dati (`src/data/chi/`: voci, ere, testi), con la foto dell'autore e testi approvati da lui. La riga sopra resta com'era; il codice di condotta dei commenti non fa parte di questa fase.
 - `/feed.xml` (RSS), `/privacy`, `/colophon` (come è costruito il sito: coerente col tema).
 
 ### 3.2 Principi UX
