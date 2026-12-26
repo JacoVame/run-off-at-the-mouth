@@ -1,0 +1,77 @@
+# Phase spec: CHI4 · «Chi sono», the scene as the opening (variant A)
+
+Status: NOT STARTED (awaiting the author's approval)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-26
+
+## Objective (one sentence)
+On `/chi/`, wide screens open on the 3D timeline: a borderless scene that fills the first screen, with the author's header over it and every timeline entry shown as a panel tied to the scene (as in «Leggi»); the rest of the page uses the full width, and long paragraphs are justified.
+
+## Background and decisions (author, 2026-12-26, verbatim)
+Requests on the published page (site offline for review since 2026-12-18):
+1. «Non è giustificata e adattata all'intera larghezza disponibile»
+2. «i capitoli e le visualizzazioni 3D sono troppo in basso, il rischio è non vederle, mi proponi un modo alternativo per mostrarle in un "unica pagina" dove possibile?»
+3. «le scene 3D non devono avere limiti laterali netti - al più sfumati verso i bordi della pagina»
+4. «Le esperienze vanno separate dai testi e mostrate sempre come pannelli legati alla scena 3D - come nella sezione "Leggi"»
+5. «La foto è grande, riducila dal basso e disponi il testo accanto per l'altezza e poi continua sotto»
+6. «Cambia il nome in "Luca Gagliano"»
+
+The agent proposed two layouts (wireframes A and B, 1440 px, sent 2026-12-26). Answers:
+- «scelgo A» (the scene as the opening of the page).
+- Panels: «tutte le voci» (every timeline entry, not only «Esperienza»).
+- Below the threshold and without JS the entries go back to text lists: «accetto».
+- Justified text: «paragrafi lunghi».
+
+Measured before the change (production build, 1440×900, neon-viola): the page is one 32.5rem column; the 3D stage starts about 2,400 px down a 7,738 px page; the photo is 6.5rem wide, full height of the 360×640 cut-out.
+
+This phase changes decisions approved in CHI (CHI-D6, section order) and CHI3D (the stage inside the reading column, with a frame). Those specs stay as they are; this spec records the change.
+
+## Scope
+In (wide = from 47.5rem × 32em with JS, the CHI3D-4 threshold, 3D view chosen):
+- **First screen.** The stage fills the viewport under the site header (no frame, no border). Over it, top left: photo, name, signature line and the first paragraph of «Apertura». Bottom left: the lens wheel with «Lente n di 3», name, sentence and line (unchanged texts from `LENTI`), and the «Leggi come testo» switch. Pan/zoom pad bottom right, as today.
+- **Borderless scene.** The scene fades towards the page edges: a mask gradient, no hard edge on any side. A visible focus indicator stays (WCAG 2.4.7): the lit entry plus a ring, as in «Leggi», not the stage frame.
+- **Panels for every entry.** Choosing any entry (mouse, Enter, Space, arrows: CHI3D-6 unchanged) opens a card tied to its place in the scene by a tether line, like `.l3d-card` in «Leggi». The card shows only data of that entry from `voci.yaml`: kind and era, title and organisation, place and dates, roles with dates, summary, links, «da verificare» if so. A close button and Escape close it.
+- **Text lists out of the wide view.** In the wide 3D view the lists «Il percorso» (text timeline), «Esperienza», «Formazione», «Ricerca e pubblicazioni» are not shown: their entries live in the panels. They stay in the page source and come back with «Leggi come testo», below the threshold, and without JS (CHI3D-5).
+- **Below the first screen.** The rest of «Apertura» in a reading column of about 35rem; the lens intro sentence (`LENTI_INTRO`) as the first paragraph after it (proposal: it explains the scene the reader has just seen); then Competenze, Certificazioni e corsi, Progetti, Lingue, Fuori dal lavoro, Contatti on the full width of the layout (64rem), in a grid of up to three columns.
+- **Photo (every width).** Cropped from the bottom to the shoulders (3:4, top-anchored), width unchanged (6.5rem); the text flows beside it for its height and continues below (float).
+- **Justification (every width).** Long paragraphs only: «Apertura», «Fuori dal lavoro», summaries in the panels and in the lists, the certification summary. `text-align: justify` with `hyphens: auto` (the page is `lang="it"`). Lists, headings, short lines and meta lines stay left-aligned.
+- **Name.** `NOME` = «Luca Gagliano» (`src/data/chi/testi.ts`). Signature line and photo alt text unchanged.
+
+Out (explicitly):
+- New texts or entries: none; the panels show only existing data.
+- Any change below the threshold other than photo, justification and name.
+- The 3D face model of the photo (postponed by the author on 2026-12-13).
+- Other pages.
+
+## Acceptance criteria
+
+| # | Criterion | How to verify (command / measure) | Result | Evidence |
+|---|---|---|---|---|
+| CHI4-1 | Wide view: at 1280×900 and 1440×900 the stage is visible without scrolling: its top is under the site header and its height is ≥ 70% of the viewport | visual spec measures `getBoundingClientRect()` | NOT-VERIFIED | |
+| CHI4-2 | The stage has no border or outline at rest, and its pixels fade to the background towards the left and right edges (mask present; the edge columns equal the page background) | visual spec reads computed styles; pixel check on the screenshot | NOT-VERIFIED | |
+| CHI4-3 | Focus stays visible on the chosen entry with keyboard (ring and lit entry), contrast ≥ 3:1 | visual spec + `check-contrast.mjs` row | NOT-VERIFIED | |
+| CHI4-4 | Every entry of the model opens a panel with only its own data, tied by a tether; Escape and the close button close it | visual spec iterates all entries and compares the card to `voci.yaml` | NOT-VERIFIED | |
+| CHI4-5 | In the wide 3D view the four text lists are hidden; with «Leggi come testo», below the threshold, and without JS they are shown unchanged (CHI3D-5) | `chi3d.spec.ts` / `chi.spec.ts` cases | NOT-VERIFIED | |
+| CHI4-6 | Header over the scene: photo, name, signature, first paragraph of «Apertura»; lens wheel and texts bottom left; no overlap between header, wheel, card and pad at 1280×900, 1440×900, 1600×1000 | visual spec checks bounding boxes pairwise | NOT-VERIFIED | |
+| CHI4-7 | Below the first screen: rest of «Apertura» (≤ 36rem), `LENTI_INTRO`, then the other sections in a grid of up to 3 columns within 64rem | visual spec | NOT-VERIFIED | |
+| CHI4-8 | Photo: 3:4 crop from the top, width 6.5rem, text beside and below it, at every width | visual spec (computed size, `object-position`, a text line beside and one below the photo) | NOT-VERIFIED | |
+| CHI4-9 | Long paragraphs justified with `hyphens: auto`; lists and headings left-aligned | visual spec reads computed `text-align`/`hyphens` per block | NOT-VERIFIED | |
+| CHI4-10 | The heading reads «Luca Gagliano» | `grep` on `dist/chi/index.html` + visual spec | NOT-VERIFIED | |
+| CHI4-11 | CHI3D-1…12 still hold (except where this spec changes them: stage size and frame); in particular ≥ 45 fps per lens on the runner with the larger stage | CI `visual` green, fps log | NOT-VERIFIED | |
+| CHI4-12 | No horizontal overflow 320–1600 px in the 3 themes; axe 0 violations; Lighthouse accessibility ≥ 95 | `chi.spec.ts` (CHI-8/9), Lighthouse | NOT-VERIFIED | |
+| CHI4-13 | Visual references regenerated on the runner | CI `visual` green | NOT-VERIFIED | |
+| CHI4-14 | The author approves the result in the 3 themes | dated finding | NOT-VERIFIED | |
+
+## Risks
+- **Fluidity (CHI4-11).** A full-viewport stage is about 2–3× the pixel area of today's stage (585×575 px at 1440). Paint cost grows with it; Cammino already had a thin margin on the runner (46.1 fps minimum). If it fails, options go to the author (smaller scene area, lower detail at rest, or the measure).
+- **Justification in narrow columns.** Even with hyphenation, justified text below about 30 characters per line opens gaps; on phones it is applied only to long paragraphs as decided.
+
+## Constraints
+- Language: agent-facing files in English; human-facing text in Italian.
+- Never invent content, relations or data: stop and ask the author.
+- Honesty rule (CHI3D): a geometric property encodes only time, duration or concurrency.
+- Technical claims anchored to files/lines or sources.
+
+## Definition of Done gate
+All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.md. No silent downgrades. Merged only on the author's explicit request. The site goes back online (removing `OFFLINE`) only on the author's request.
+
+## Findings log (append-only, dated, never revisionist)
+- 2026-12-26: Spec drafted by the agent from the author's six requests, the wireframes A/B and the answers quoted above. Awaiting approval.

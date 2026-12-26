@@ -389,6 +389,26 @@ Avvio dell'autore (2026-12-12): «prossima sezione del sito, leggi la spec e ini
 | CHI3D-12 | Riferimenti visivi 3 lenti × 3 temi × 1280 px, generati sul runner | DONE | 2026-12-18: generati dal runner (commit b6c389f); run 50275826464 su 2f5b74e verde, `visual` 272 test passati |
 | CHI3D-13 | L'autore approva il risultato nei 3 temi | DONE | 2026-12-18: «approvo CHI3D-13», dopo schermate e video del disegno in movimento nei 3 temi |
 
+### CHI4 · «Chi sono», la scena come apertura — `SPEC DA APPROVARE` (2026-12-26)
+**Obiettivo:** dagli schermi larghi `/chi/` si apre sulla timeline 3D, a tutto schermo e senza bordi, con foto, nome e inizio del racconto sopra la scena e ogni voce in un pannello legato alla scena, come in «Leggi»; il resto della pagina usa tutta la larghezza, i paragrafi lunghi sono giustificati, la foto è tagliata alle spalle, il nome diventa «Luca Gagliano». Spec: `docs/spec/CHI4-chi-layout.md`. Scelte dell'autore del 2026-12-26: variante A, pannelli per tutte le voci, elenchi di testo sotto soglia e senza JS, giustificazione solo per i paragrafi lunghi.
+
+| # | Criterio | Stato | Evidenza |
+|---|---|---|---|
+| CHI4-1 | La scena si vede senza scorrere, alta almeno il 70% dello schermo | NOT-VERIFIED | |
+| CHI4-2 | Nessun bordo: la scena sfuma verso i lati della pagina | NOT-VERIFIED | |
+| CHI4-3 | Il fuoco resta visibile sulla voce scelta, contrasto ≥ 3:1 | NOT-VERIFIED | |
+| CHI4-4 | Ogni voce apre un pannello con i suoi soli dati, legato alla scena; Esc e × lo chiudono | NOT-VERIFIED | |
+| CHI4-5 | Nella vista 3D gli elenchi di testo sono nascosti; tornano con «Leggi come testo», sotto soglia e senza JS | NOT-VERIFIED | |
+| CHI4-6 | Testata, ghiera, pannello e comandi non si sovrappongono (1280, 1440, 1600 px) | NOT-VERIFIED | |
+| CHI4-7 | Sotto il primo schermo: resto del racconto, frase delle lenti, sezioni in colonne su 64 rem | NOT-VERIFIED | |
+| CHI4-8 | Foto tagliata 3:4 dall'alto, testo accanto e poi sotto | NOT-VERIFIED | |
+| CHI4-9 | Paragrafi lunghi giustificati con sillabazione; elenchi e titoli a sinistra | NOT-VERIFIED | |
+| CHI4-10 | Il titolo è «Luca Gagliano» | NOT-VERIFIED | |
+| CHI4-11 | I criteri CHI3D restano veri, compresi ≥ 45 fps per lente sul runner con la scena più grande | NOT-VERIFIED | |
+| CHI4-12 | Nessuno sbordamento 320–1600 px, axe, Lighthouse ≥ 95 | NOT-VERIFIED | |
+| CHI4-13 | Riferimenti visivi rigenerati sul runner | NOT-VERIFIED | |
+| CHI4-14 | L'autore approva il risultato nei 3 temi | NOT-VERIFIED | |
+
 ### DOC · Come è fatto — `NON INIZIATA`
 **Obiettivo:** una sezione pubblica del sito che spiega come funziona e perché, organizzata per domande, dalla mappa delle parti al flusso di pubblicazione degli articoli. Non ripete il colophon né il README. Viene prima di F3 (decisione dell'autore del 2026-12-08). Spec: `docs/spec/DOC-how-its-done.md`, decisioni e criteri approvati il 2026-12-08.
 
