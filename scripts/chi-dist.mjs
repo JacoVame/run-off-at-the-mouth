@@ -45,12 +45,14 @@ export function checkChiDist(pages, { approved, preview, baseline }) {
       if (m) out.push(`chi: chi/index.html shows ${what}: «${m[0].trim()}» (CHI-11)`);
     }
     // CHI-7, amended by CHI3D (2026-12-18): beyond the layout's scripts, only the lens view may add its JSON data and
-    // one bundled module of our own; nothing else.
+    // one bundled module of our own; amended by CHI4 (2026-12-26): plus one inline script marked data-cx-early, which
+    // picks the wide 3D layout before the first paint. Nothing else.
     const extra = [...main.html.matchAll(/<script\b[^>]*>/g)].map((m) => m[0]);
     for (const b of [...baseline.matchAll(/<script\b[^>]*>/g)].map((m) => m[0])) { const i = extra.indexOf(b); if (i >= 0) extra.splice(i, 1); }
     const data = extra.filter((t) => /^<script type="application\/json" class="cx-data"/.test(t));
     const mods = extra.filter((t) => /^<script type="module" src="\/_astro\/[^"]+\.js"><\/?/.test(t + '<'));
-    if (extra.length !== data.length + mods.length || data.length > 1 || mods.length > 1) out.push(`chi: chi/index.html has script tags beyond the layout's and the lens view's (CHI-7, CHI3D): ${extra.join(' ')}`);
+    const early = extra.filter((t) => t === '<script data-cx-early>');
+    if (extra.length !== data.length + mods.length + early.length || data.length > 1 || mods.length > 1 || early.length > 1) out.push(`chi: chi/index.html has script tags beyond the layout's and the lens view's (CHI-7, CHI3D): ${extra.join(' ')}`);
     const third = [...main.html.matchAll(/\bsrc="(https?:\/\/[^"]+)"|<link\b(?=[^>]*\brel="(?:stylesheet|preload|modulepreload|preconnect|dns-prefetch|icon)")[^>]*\bhref="(https?:\/\/[^"]+)"/g)].map((m) => m[1] ?? m[2]);
     if (third.length) out.push(`chi: chi/index.html requests third-party resources: ${third.join(', ')} (CHI-7)`);
   }

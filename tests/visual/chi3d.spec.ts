@@ -39,9 +39,11 @@ test('CHI3D-2 · the lens wheel: a radio group of three, arrows turn it, texts f
   const radios = page.locator('.cx-wheel[role="radiogroup"] [role="radio"]');
   await expect(radios).toHaveCount(3);
   for (const r of await radios.all()) { const b = (await r.boundingBox())!; expect(Math.min(b.width, b.height)).toBeGreaterThanOrEqual(44); }
-  // The wheel sits beside the stage, never over it.
+  // CHI4 (2026-12-26) moved the wheel over the scene, bottom left: it stays clear of the header over the scene
+  // (pairwise boxes in chi4.spec.ts, CHI4-6) and inside the first screen.
   const wheel = (await page.locator('.cx-wheel').boundingBox())!, stage = (await page.locator(`${fig('strati')} .cx-stage`).boundingBox())!;
-  expect(wheel.y + wheel.height).toBeLessThanOrEqual(stage.y);
+  expect(wheel.y).toBeGreaterThanOrEqual(stage.y);
+  expect(wheel.y + wheel.height).toBeLessThanOrEqual(stage.y + stage.height);
   await expect(page.locator('.cx-lens[aria-checked="true"]')).toHaveAttribute('data-form', 'strati');
   await page.locator('.cx-lens[aria-checked="true"]').focus();
   await page.keyboard.press('ArrowRight');

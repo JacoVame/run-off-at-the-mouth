@@ -7,6 +7,7 @@ import ViewPad from './ViewPad.astro';
 import '../styles/scene3d.css';
 import { LENTI, LENTI_INTRO } from '../data/chi/testi';
 import { whenLabel } from '../lib/chi/format';
+import { KIND_LABEL } from '../data/chi/testi';
 import type { Entry, TimelineModel } from '../lib/chi/timeline';
 
 interface Props {
@@ -32,11 +33,15 @@ const json = JSON.stringify({ model, info, eras: erasInfo }).replace(/</g, '\\u0
 const IDS = ['elica', 'strati', 'sentiero'] as const;
 const FORMS = IDS.map((id) => ({ id, ...LENTI.lenti[id] }));
 const DEFAULT = 'strati';
+// CHI4-4: on /chi/ each entry of the model opens a card with only that entry's data (voci.yaml) and the era of its
+// segment; one template per segment, copied into the single card by chiLenti.ts.
+const range = (a: string, b?: string) => (b === undefined ? [a] : [a, b]);
 const d = FORMS.findIndex((f) => f.id === DEFAULT);
 ---
 
 <div class="cx-root" data-cx={mode}>
-  <p class="cx-lenses-intro">{LENTI_INTRO.paragrafi[0]}</p>
+  {/* CHI4 (author 2026-12-26): on /chi/ the intro follows the story below the scene (the page renders it). */}
+  {mode === 'always' && <p class="cx-lenses-intro">{LENTI_INTRO.paragrafi[0]}</p>}
   <div class="cx-lenses">
     <div class="cx-wheel" role="radiogroup" aria-label="Lente">
       <span class="cx-notch" aria-hidden="true"></span>
@@ -79,6 +84,30 @@ const d = FORMS.findIndex((f) => f.id === DEFAULT);
       </details>
     </figure>
   ))}
+  {mode === 'page' && (
+    <>
+      <svg class="cx-tether" aria-hidden="true" focusable="false"><path /></svg>
+      <article class="cx-card" aria-labelledby="cx-card-h" hidden>
+        <button type="button" class="cx-close" aria-label="Chiudi la scheda">×</button>
+        <div class="cx-card-body"></div>
+      </article>
+      {model.segments.map((s) => {
+        const e = byId.get(s.entry)!;
+        return (
+          <template data-card={s.id}>
+            <p class="cx-card-meta">{KIND_LABEL[e.kind]} · era «{s.era ? eraTitle.get(s.era) : '—'}»</p>
+            <h3 id="cx-card-h">{e.title}</h3>
+            {e.org && <p class="cx-card-org">{e.org}</p>}
+            <p class="cx-card-meta">{e.place && <>{e.place} · </>}{range(e.start, e.end).map((d, k) => <>{k > 0 && ' – '}{d === 'oggi' ? 'oggi' : <time datetime={d}>{whenLabel(d)}</time>}</>)}</p>
+            {e.roles && <ul class="cx-card-roles">{e.roles.map((ro) => <li>{ro.title} · {range(ro.start, ro.end).map((d, k) => <>{k > 0 && ' – '}{d === 'oggi' ? 'oggi' : <time datetime={d}>{whenLabel(d)}</time>}</>)}</li>)}</ul>}
+            {e.summary && <p class="cx-card-sum">{e.summary}</p>}
+            {e.links?.map((l) => <p class="cx-card-link"><a href={l}>{l.replace(/^https:\/\//, '')}</a></p>)}
+            {e.status === 'da-verificare' && <p><em class="cx-card-check">da verificare</em></p>}
+          </template>
+        );
+      })}
+    </>
+  )}
   <script type="application/json" class="cx-data" set:html={json} />
 </div>
 
@@ -201,4 +230,51 @@ const d = FORMS.findIndex((f) => f.id === DEFAULT);
   :global(.cx-t2) { font: 0.75rem var(--mono); fill: var(--muted); }
   :global(.cx-path) { fill: none; stroke: var(--link); stroke-width: 2; stroke-dasharray: 5 5; opacity: 0.8; }
 
+
+  /* ---- CHI4, /chi/ in the wide 3D view: the scene fills the first screen under the site header (the page sizes the
+     block), with no frame; it fades to the page at every edge (a mask, so the page's own background shows through).
+     The wheel and its texts lie over the scene bottom left; the card of the chosen entry top right, tied to it. */
+  :global(html.cx3d) .cx-root[data-cx='page'] { position: absolute; inset: 0; }
+  :global(html.cx3d) [data-cx='page'] .cx-form { position: absolute; inset: 0; margin: 0; }
+  :global(html.cx3d) [data-cx='page'] .cx-stage { max-width: none; height: 100%; border: 0; border-radius: 0; }
+  :global(html.cx3d) [data-cx='page'] .cx-svg {
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 9%, #000 91%, transparent), linear-gradient(to bottom, transparent, #000 7%, #000 90%, transparent);
+    mask-image: linear-gradient(to right, transparent, #000 9%, #000 91%, transparent), linear-gradient(to bottom, transparent, #000 7%, #000 90%, transparent);
+    -webkit-mask-composite: source-in; mask-composite: intersect;
+    will-change: transform;
+  }
+  /* CHI4-3: no stage frame; the focus shows on the chosen entry (lit, with a ring). With nothing chosen yet, a thin
+     inset line still says the scene has the focus (WCAG 2.4.7). */
+  :global(html.cx3d) [data-cx='page'] .cx-svg:focus-visible { outline: none; }
+  :global(html.cx3d) [data-cx='page'] .cx-svg:focus-visible:not(.has-sel) { outline: 2px dashed var(--hi); outline-offset: -0.75rem; }
+  :global(.cx-ring) { fill: none; stroke: var(--hi); stroke-width: 2.5; pointer-events: none; }
+  :global(.cx-ring-back) { fill: none; stroke: var(--bg); stroke-width: 6; opacity: 0.85; pointer-events: none; }
+  /* The left edge of the layout (64rem, centred), so the overlays line up with the page's text. */
+  :global(html.cx3d) [data-cx='page'] .cx-lenses { position: absolute; z-index: 3; left: max(1.25rem, calc(50vw - 32rem + 1.25rem)); bottom: 4.4rem; margin: 0; max-width: min(27rem, 40vw); flex-wrap: nowrap; align-items: flex-end; }
+  :global(html.cx3d) [data-cx='page'] .cx-lens-text { flex: 1 1 auto; }
+  :global(html.cx3d) [data-cx='page'] .cx-lens-name { font-size: 1.5rem; }
+  :global(html.cx3d) [data-cx='page'] .cx-lens-frase, :global(html.cx3d) [data-cx='page'] .cx-lens-line { font-size: 0.85rem; line-height: 1.45; }
+  /* The chronological list of the entries (CHI3D-6): its summary sits beside the switch, the list opens upwards. */
+  :global(html.cx3d) [data-cx='page'] .cx-list-wrap { position: absolute; z-index: 4; left: max(12.5rem, calc(50vw - 32rem + 12.5rem)); bottom: 1rem; }
+  :global(html.cx3d) [data-cx='page'] .cx-list-wrap summary { font: 0.8rem var(--mono); color: var(--fg); background: var(--surface); border: 1px solid var(--rule); border-radius: 0.4rem; padding: 0 0.8rem; min-height: 2.75rem; display: flex; align-items: center; cursor: pointer; }
+  :global(html.cx3d) [data-cx='page'] .cx-list-wrap summary:focus-visible { outline: 2px solid var(--hi); outline-offset: 2px; }
+  :global(html.cx3d) [data-cx='page'] .cx-list-wrap[open] .cx-list { position: absolute; bottom: calc(100% + 0.4rem); left: 0; width: min(30rem, 60vw); max-height: 60vh; overflow: auto; margin: 0; padding: 0.6rem 0.8rem 0.6rem 2rem; background: var(--surface); border: 1px solid var(--rule); border-radius: 0.6rem; font-size: 0.9rem; }
+  :global(html.cx3d) [data-cx='page'] :global(.x3d-pad) { right: max(1.25rem, calc(50vw - 32rem + 1.25rem)); bottom: 1rem; }
+  .cx-card { position: absolute; z-index: 5; right: max(1.25rem, calc(50vw - 32rem + 1.25rem)); top: 1.2rem; width: min(23rem, 32vw); max-height: calc(100% - 6rem); overflow: auto;
+    padding: 0.9rem 1.15rem 0.5rem; background: var(--surface); border: 1px solid var(--rule); border-radius: 0.8rem; box-shadow: 0 0.6rem 1.6rem rgba(0, 0, 0, 0.3); }
+  .cx-card[hidden] { display: none; }
+  .cx-card :global(h3) { font-size: 1.2rem; line-height: 1.25; margin: 0.25rem 0 0.35rem; }
+  .cx-card :global(p) { margin: 0 0 0.45rem; }
+  .cx-card :global(.cx-card-meta) { font: 0.75rem var(--mono); color: var(--muted); }
+  .cx-card :global(.cx-card-meta:first-child) { padding-right: 2.4rem; }
+  .cx-card :global(.cx-card-org) { font-weight: 600; }
+  .cx-card :global(.cx-card-roles) { padding-left: 1.1rem; margin: 0 0 0.45rem; font-size: 0.9rem; }
+  .cx-card :global(.cx-card-sum) { text-align: justify; hyphens: auto; font-size: 0.95rem; }
+  .cx-card :global(.cx-card-check) { color: var(--muted); }
+  .cx-card :global(a) { overflow-wrap: anywhere; }
+  .cx-close { all: unset; box-sizing: border-box; position: absolute; right: 0.3rem; top: 0.3rem; width: 2.75rem; height: 2.75rem; display: grid; place-items: center; color: var(--fg); font-size: 1.2rem; border-radius: 0.4rem; cursor: pointer; }
+  .cx-close:focus-visible { outline: 2px solid var(--hi); }
+  .cx-tether { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 4; overflow: visible; }
+  .cx-tether path { fill: none; stroke: var(--hi); stroke-width: 1.5; stroke-linecap: round; opacity: 0.85; }
+  .cx-tether:not(.on) { display: none; }
 </style>

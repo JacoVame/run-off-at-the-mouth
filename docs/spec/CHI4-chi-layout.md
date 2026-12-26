@@ -1,6 +1,6 @@
 # Phase spec: CHI4 · «Chi sono», the scene as the opening (variant A)
 
-Status: NOT STARTED (awaiting the author's approval)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-26
+Status: IN PROGRESS (approved by the author on 2026-12-26)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-26
 
 ## Objective (one sentence)
 On `/chi/`, wide screens open on the 3D timeline: a borderless scene that fills the first screen, with the author's header over it and every timeline entry shown as a panel tied to the scene (as in «Leggi»); the rest of the page uses the full width, and long paragraphs are justified.
@@ -75,3 +75,6 @@ All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.m
 
 ## Findings log (append-only, dated, never revisionist)
 - 2026-12-26: Spec drafted by the agent from the author's six requests, the wireframes A/B and the answers quoted above. Awaiting approval.
+- 2026-12-26: Approved by the author on the decision card, option «Approvo, frase dopo il racconto» (the spec as written, with `LENTI_INTRO` right after the story).
+- 2026-12-26: Implementation notes. (1) To keep the page from opening as a column and then jumping into the scene, one inline script marked `data-cx-early` picks the wide 3D layout before the first paint (same test as `chiLenti.ts`); `scripts/chi-dist.mjs` (CHI-7) now allows exactly that one, with a negative test. (2) CHI3D-2 said the wheel sits beside the stage, never over it; this spec puts it over the scene, bottom left: the `chi3d.spec.ts` assertion now checks it lies inside the first screen, and CHI4-6 checks it never overlaps header, switch, list, card or pad. (3) The header has a soft veil of the page colour behind its text, so the scene passing under it never cuts the lines. (4) With nothing chosen, the focused scene shows a thin dashed inset line (WCAG 2.4.7); once an entry is chosen the ring replaces it. (5) The card's kind names come from `KIND_LABEL` in `testi.ts`, one word per `kind`.
+- 2026-12-26: CHI4-11, local fluidity at CPU ×6, 1280×900 (`fps.spec.ts`, CHI3D-9). Before the change (main): Orbite 56.5, Strati 58.0, Cammino 55.0 fps. First version: 42.1 / 40.3 / 47.1. Without the mask: 47.8 / 49.6 / 54.1. With the mask on its own compositing layer (`will-change: transform` on the drawing), three runs: Orbite 49.0–50.6, Strati 48.6–51.1, Cammino 47.6–48.6. Local numbers only: the runner decides.
