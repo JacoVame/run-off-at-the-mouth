@@ -394,19 +394,19 @@ Avvio dell'autore (2026-12-12): «prossima sezione del sito, leggi la spec e ini
 
 | # | Criterio | Stato | Evidenza |
 |---|---|---|---|
-| CHI4-1 | La scena si vede senza scorrere, alta almeno il 70% dello schermo | NOT-VERIFIED | |
-| CHI4-2 | Nessun bordo: la scena sfuma verso i lati della pagina | NOT-VERIFIED | |
-| CHI4-3 | Il fuoco resta visibile sulla voce scelta, contrasto ≥ 3:1 | NOT-VERIFIED | |
-| CHI4-4 | Ogni voce apre un pannello con i suoi soli dati, legato alla scena; Esc e × lo chiudono | NOT-VERIFIED | |
-| CHI4-5 | Nella vista 3D gli elenchi di testo sono nascosti; tornano con «Leggi come testo», sotto soglia e senza JS | NOT-VERIFIED | |
-| CHI4-6 | Testata, ghiera, pannello e comandi non si sovrappongono (1280, 1440, 1600 px) | NOT-VERIFIED | |
-| CHI4-7 | Sotto il primo schermo: resto del racconto, frase delle lenti, sezioni in colonne su 64 rem | NOT-VERIFIED | |
-| CHI4-8 | Foto tagliata 3:4 dall'alto, testo accanto e poi sotto | NOT-VERIFIED | |
-| CHI4-9 | Paragrafi lunghi giustificati con sillabazione; elenchi e titoli a sinistra | NOT-VERIFIED | |
-| CHI4-10 | Il titolo è «Luca Gagliano» | NOT-VERIFIED | |
-| CHI4-11 | I criteri CHI3D restano veri, compresi ≥ 45 fps per lente sul runner con la scena più grande | NOT-VERIFIED | |
-| CHI4-12 | Nessuno sbordamento 320–1600 px, axe, Lighthouse ≥ 95 | NOT-VERIFIED | |
-| CHI4-13 | Riferimenti visivi rigenerati sul runner | NOT-VERIFIED | |
+| CHI4-1 | La scena si vede senza scorrere, alta almeno il 70% dello schermo | DONE | 2026-12-26: `chi4.spec.ts` CHI4-1 verde (Test run 52014367207 su 0e90a91); in locale 1280×823 e 1440×823, 91,4% dell'altezza, sotto l'intestazione |
+| CHI4-2 | Nessun bordo: la scena sfuma verso i lati della pagina | DONE | 2026-12-26: `chi4.spec.ts` CHI4-2 verde (Test run 52014367207 su 0e90a91); colonne ai bordi uguali allo sfondo, differenza massima 0 nei 3 temi |
+| CHI4-3 | Il fuoco resta visibile sulla voce scelta, contrasto ≥ 3:1 | DONE | 2026-12-26: `chi4.spec.ts` CHI4-3 verde; riga «CHI4 anello voce scelta» di `check-contrast.mjs`: minimo 5,41:1 (Ambra) |
+| CHI4-4 | Ogni voce apre un pannello con i suoi soli dati, legato alla scena; Esc e × lo chiudono | DONE | 2026-12-26: `chi4.spec.ts` CHI4-4 verde, tutte le voci del modello confrontate con `voci.yaml` (Test run 52014367207 su 0e90a91) |
+| CHI4-5 | Nella vista 3D gli elenchi di testo sono nascosti; tornano con «Leggi come testo», sotto soglia e senza JS | DONE | 2026-12-26: `chi4.spec.ts` CHI4-5 e `chi3d.spec.ts` CHI3D-4/5 verdi (Test run 52014367207 su 0e90a91) |
+| CHI4-6 | Testata, ghiera, pannello e comandi non si sovrappongono (1280, 1440, 1600 px) | DONE | 2026-12-26: `chi4.spec.ts` CHI4-6 verde (Test run 52014367207 su 0e90a91) |
+| CHI4-7 | Sotto il primo schermo: resto del racconto, frase delle lenti, sezioni in colonne su 64 rem | DONE | 2026-12-26: `chi4.spec.ts` CHI4-7 verde; in locale a 1440: racconto 630 px, griglia 1107 px in 3 colonne |
+| CHI4-8 | Foto tagliata 3:4 dall'alto, testo accanto e poi sotto | DONE | 2026-12-26: `chi4.spec.ts` CHI4-8 verde a 320, 768 e 1280 px (Test run 52014367207 su 0e90a91) |
+| CHI4-9 | Paragrafi lunghi giustificati con sillabazione; elenchi e titoli a sinistra | DONE | 2026-12-26: `chi4.spec.ts` CHI4-9 verde (Test run 52014367207 su 0e90a91) |
+| CHI4-10 | Il titolo è «Luca Gagliano» | DONE | 2026-12-26: `chi4.spec.ts` CHI4-10 verde; «Luca Gagliano» in `dist/chi/index.html` |
+| CHI4-11 | I criteri CHI3D restano veri, compresi ≥ 45 fps per lente sul runner con la scena più grande | DONE | 2026-12-26: misura scelta dall'autore, mediana di 5 prove a CPU ×6, test di fluidità da soli dopo gli altri (Test run 52014367207 su 0e90a91): Orbite 52,0, Strati 51,6, Cammino 48,6 fps. CHI3D-2 cambiato dalla spec (ghiera sopra la scena) |
+| CHI4-12 | Nessuno sbordamento 320–1600 px, axe, Lighthouse ≥ 95 | DONE | 2026-12-26: `chi.spec.ts` CHI-8/CHI-9 verdi nei 3 temi (Test run 52014367207 su 0e90a91); Lighthouse 12.8.2 accessibilità 100 a 1280×900 (desktop, build locale) |
+| CHI4-13 | Riferimenti visivi rigenerati sul runner | DONE | 2026-12-26: commit 9707f47 generato dal runner; Test run 52014367207 su 0e90a91 verde, 271 + 11 test passati |
 | CHI4-14 | L'autore approva il risultato nei 3 temi | NOT-VERIFIED | |
 
 ### DOC · Come è fatto — `NON INIZIATA`
