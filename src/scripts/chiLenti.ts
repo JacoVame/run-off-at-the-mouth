@@ -58,13 +58,24 @@ function figure(fig: HTMLElement) {
   // CHI3D-9: the stage size is cached (read on resize and when the view is shown), never measured inside a frame: a
   // getBoundingClientRect after the paths are rewritten forces a layout every frame.
   let box0 = { w: 1, h: 1 };
-  const measure = () => { const r = svg.getBoundingClientRect(); box0 = { w: Math.max(1, r.width), h: Math.max(1, r.height) }; };
+  // CHI4 (author 2026-12-26): on the page, Orbite starts beside the header's text, on its right. `freeL` is where
+  // that text ends, in stage pixels (read with the stage size, never inside a frame).
+  let freeL = 0;
+  const head = onPage ? document.querySelector<HTMLElement>('.chi-head') : null;
+  const measure = () => {
+    const r = svg.getBoundingClientRect(); box0 = { w: Math.max(1, r.width), h: Math.max(1, r.height) };
+    if (head) freeL = Math.max(0, ...[...head.children].map((c) => c.getBoundingClientRect().right)) - r.left;
+  };
+  /** Orbite on the page's first screen: the span right of the header (a fade's width kept free at the right edge). */
+  const besideText = () => onPage && form === 'elica' && box0.w >= WIDE && !(card && !card.hidden);
+  const span = () => { const { w } = box0, L = freeL + 24, R = w - Math.max(24, w * 0.07); return { L, R }; };
   const size = () => box0;
   /** Where the form's centre sits on the stage before panning. */
   // CHI4: on the page's first screen the header lies top left and the wheel bottom left: the form stands right of
   // centre, and moves left while the card (top right) is open.
   const home = () => {
     const { w, h } = size();
+    if (besideText()) { const { L, R } = span(); return { x: (L + R) / 2, y: h / 2 }; }
     if (onPage && w >= WIDE) return { x: w * (card && !card.hidden ? 0.5 : 0.58), y: h / 2 };
     return w >= WIDE ? { x: w * 0.3, y: h / 2 } : { x: w / 2, y: (h + BAND) / 2 };
   };
@@ -549,7 +560,12 @@ function figure(fig: HTMLElement) {
   const radius = Math.max(...pts.map((p) => Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2])));
   const cam = (): Camera => { const f = focus ?? c; return { az: 45 + v.rot, tilt: ISO + v.tiltOff, zoom: fit * v.zoom, fx: f[0], fy: f[1], fz: f[2], focal: 4200 }; };
   let introUntil = 0; // while the entrance flies, a resize (the panel just shown) retargets the flight instead of cutting it
-  const fitNow = () => { measure(); const { w, h } = size(); fit = (w >= WIDE ? Math.min(w * 0.36, h * 0.46) : Math.min(w * 0.46, (h - BAND) * 0.46)) / radius; };
+  const fitNow = () => {
+    measure(); const { w, h } = size();
+    let r = w >= WIDE ? Math.min(w * 0.36, h * 0.46) : Math.min(w * 0.46, (h - BAND) * 0.46);
+    if (besideText()) { const { L, R } = span(); r = Math.min(r, h * 0.44, Math.max(80, (R - L) / 2)); }
+    fit = r / radius;
+  };
   const refit = () => { readCard(); fitNow(); if (performance.now() < introUntil) eng.fly(cam(), false); else eng.jump(cam()); };
   const input = attachViewInput({
     stage, svg, pad: fig.querySelector<HTMLElement>('.x3d-pad'), v, lim: { zmin: 0.5, zmax: 4, tmin: 15, tmax: 88 },
