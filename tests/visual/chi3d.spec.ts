@@ -39,9 +39,11 @@ test('CHI3D-2 · the lens wheel: a radio group of three, arrows turn it, texts f
   const radios = page.locator('.cx-wheel[role="radiogroup"] [role="radio"]');
   await expect(radios).toHaveCount(3);
   for (const r of await radios.all()) { const b = (await r.boundingBox())!; expect(Math.min(b.width, b.height)).toBeGreaterThanOrEqual(44); }
-  // The wheel sits beside the stage, never over it.
-  const wheel = (await page.locator('.cx-wheel').boundingBox())!, stage = (await page.locator(`${fig('strati')} .cx-stage`).boundingBox())!;
-  expect(wheel.y + wheel.height).toBeLessThanOrEqual(stage.y);
+  // CHI4: the wheel sits bottom left of the first screen, over the scene (overlaps are checked in chi4.spec.ts).
+  const wheel = (await page.locator('.cx-wheel').boundingBox())!, first = (await page.locator('.chi-first').boundingBox())!;
+  expect(wheel.x).toBeLessThan(first.x + first.width / 3);
+  expect(wheel.y + wheel.height).toBeLessThanOrEqual(first.y + first.height);
+  expect(wheel.y).toBeGreaterThan(first.y + first.height / 2);
   await expect(page.locator('.cx-lens[aria-checked="true"]')).toHaveAttribute('data-form', 'strati');
   await page.locator('.cx-lens[aria-checked="true"]').focus();
   await page.keyboard.press('ArrowRight');
@@ -81,23 +83,30 @@ test('CHI3D-3 · each lens comes into focus with its own blur; none with reduced
 });
 
 test('CHI3D-4/5 · lenses by default from 47.5rem × 32em with JS; the switch is remembered; text below, text without JS', async ({ page, browser }) => {
+  // CHI4: there are two switches, one in the scene (3D view) and one at the head of the text timeline (text view).
+  const in3d = '.cx-root [data-cx-toggle]', inText = '.chi-tl-head [data-cx-toggle]';
+  const bothHidden = async (p: Page) => { await expect(p.locator(in3d)).toBeHidden(); await expect(p.locator(inText)).toBeHidden(); };
   await open(page);
   expect(await isLens(page)).toBe(true);
   await expect(page.locator('.chi-tl-text')).toBeHidden();
-  await expect(page.locator('[data-cx-toggle]')).toHaveText('Leggi come testo');
-  await page.locator('[data-cx-toggle]').click();
+  await expect(page.locator(in3d)).toHaveText('Leggi come testo');
+  await page.locator(in3d).click();
   expect(await isLens(page)).toBe(false);
   await expect(page.locator('.chi-tl-text')).toBeVisible();
-  await expect(page.locator('[data-cx-toggle]')).toHaveText('Vista a tre lenti');
+  await expect(page.locator(inText)).toHaveText('Vista a tre lenti');
+  await expect(page.locator(inText)).toBeFocused();
   await page.reload({ waitUntil: 'networkidle' });
   expect(await isLens(page)).toBe(false);
+  await page.locator(inText).click();
+  expect(await isLens(page)).toBe(true);
+  await expect(page.locator(in3d)).toBeFocused();
   for (const [w, h] of [[700, 900], [1280, 480]]) {
     const ctx = await browser.newContext({ viewport: { width: w, height: h } });
     const p = await ctx.newPage();
     await p.goto(PATH, { waitUntil: 'networkidle' });
     expect(await isLens(p), `${w}×${h}`).toBe(false);
     await expect(p.locator('.chi-tl-text')).toBeVisible();
-    await expect(p.locator('[data-cx-toggle]')).toBeHidden();
+    await bothHidden(p);
     await expect(p.locator('.cx-root')).toBeHidden();
     await ctx.close();
   }
@@ -106,7 +115,7 @@ test('CHI3D-4/5 · lenses by default from 47.5rem × 32em with JS; the switch is
   await p.goto(PATH);
   await expect(p.locator('.chi-tl-text')).toBeVisible();
   await expect(p.locator('.cx-root')).toBeHidden();
-  await expect(p.locator('[data-cx-toggle]')).toBeHidden();
+  await bothHidden(p);
   await ctx.close();
 });
 

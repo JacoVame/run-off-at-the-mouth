@@ -1,6 +1,6 @@
 # Phase spec: CHI4 · «Chi sono», the scene as the opening (variant A)
 
-Status: NOT STARTED (awaiting the author's approval)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-26
+Status: IN PROGRESS (approved by the author 2026-12-26)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-26
 
 ## Objective (one sentence)
 On `/chi/`, wide screens open on the 3D timeline: a borderless scene that fills the first screen, with the author's header over it and every timeline entry shown as a panel tied to the scene (as in «Leggi»); the rest of the page uses the full width, and long paragraphs are justified.
@@ -75,3 +75,6 @@ All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.m
 
 ## Findings log (append-only, dated, never revisionist)
 - 2026-12-26: Spec drafted by the agent from the author's six requests, the wireframes A/B and the answers quoted above. Awaiting approval.
+- 2026-12-26: The author approved this spec: «approvo la spec CHI4, procedi». This includes the agent's two proposals stated with the request for approval: `LENTI_INTRO` right after the rest of «Apertura»; signature line and photo alt text unchanged. Status → IN PROGRESS.
+- 2026-12-26 (fps, local container, 4 CPUs, CHI3D-9 test with one worker, two runs each; local figures are noisy and only the runner's count for CHI4-11): `main` 50.2/54.6/50.1 and 52.6/49.1/53.1 fps (Orbite/Strati/Cammino). First CHI4 build, with a CSS mask on the drawing for the faded edges: 27–30 fps. A probe that switched parts off showed the mask cost about 6 fps and the veils behind the header and the lens texts 2–4. Changes: the fade is a still layer of `--bg` gradients over the scene (`.cx-stage::before`), not a mask; no `will-change`; on /chi/ the form fits in `min(0.2·w, 0.36·h)` instead of `min(0.23·w, 0.42·h)`, so the stage keeps its size and the drawing is a little smaller. Result: 49.1/50.6/48.1 and 51.2/49.1/47.1 fps.
+- 2026-12-26 (design detail): the panel follows the chosen entry only, not the hovered one; a hover that swapped it would change the panel under a pointer on its way to a link in it. While nothing is chosen, a hover still shows the label beside the form. Entries without a chosen panel and the examples page (`/chi/esempi/`) keep the CHI3D label.

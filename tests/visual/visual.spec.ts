@@ -32,7 +32,7 @@ for (const [name, path] of PAGES) {
   }
 }
 
-// CHI3D-12: each lens of «Il percorso» in 3D, 3 themes × 1280 px (the view exists from 47.5rem), stage in view.
+// CHI3D-12 / CHI4-13: each lens of «Il percorso» in 3D, 3 themes × 1280 px (the view exists from 47.5rem): the first screen.
 for (const lens of ['elica', 'strati', 'sentiero'] as const) {
   for (const theme of THEMES) {
     test(`chi3d · ${lens} · ${theme} · 1280`, async ({ page }) => {
@@ -42,9 +42,8 @@ for (const lens of ['elica', 'strati', 'sentiero'] as const) {
       }, [theme, lens] as const);
       await page.goto('/chi/', { waitUntil: 'networkidle' });
       await page.evaluate(() => document.fonts.ready);
-      const sec = page.locator('section[aria-labelledby="chi-tl"]');
-      await sec.scrollIntoViewIfNeeded();
-      await expect(sec).toHaveScreenshot(`chi3d-${lens}-${theme}-1280.png`);
+      // CHI4: the lenses are the first screen of the page.
+      await expect(page.locator('.chi-first')).toHaveScreenshot(`chi3d-${lens}-${theme}-1280.png`);
     });
   }
 }

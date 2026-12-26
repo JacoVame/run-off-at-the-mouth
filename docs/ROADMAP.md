@@ -389,8 +389,8 @@ Avvio dell'autore (2026-12-12): «prossima sezione del sito, leggi la spec e ini
 | CHI3D-12 | Riferimenti visivi 3 lenti × 3 temi × 1280 px, generati sul runner | DONE | 2026-12-18: generati dal runner (commit b6c389f); run 50275826464 su 2f5b74e verde, `visual` 272 test passati |
 | CHI3D-13 | L'autore approva il risultato nei 3 temi | DONE | 2026-12-18: «approvo CHI3D-13», dopo schermate e video del disegno in movimento nei 3 temi |
 
-### CHI4 · «Chi sono», la scena come apertura — `SPEC DA APPROVARE` (2026-12-26)
-**Obiettivo:** dagli schermi larghi `/chi/` si apre sulla timeline 3D, a tutto schermo e senza bordi, con foto, nome e inizio del racconto sopra la scena e ogni voce in un pannello legato alla scena, come in «Leggi»; il resto della pagina usa tutta la larghezza, i paragrafi lunghi sono giustificati, la foto è tagliata alle spalle, il nome diventa «Luca Gagliano». Spec: `docs/spec/CHI4-chi-layout.md`. Scelte dell'autore del 2026-12-26: variante A, pannelli per tutte le voci, elenchi di testo sotto soglia e senza JS, giustificazione solo per i paragrafi lunghi.
+### CHI4 · «Chi sono», la scena come apertura — `IN CORSO` (2026-12-26)
+**Obiettivo:** dagli schermi larghi `/chi/` si apre sulla timeline 3D, a tutto schermo e senza bordi, con foto, nome e inizio del racconto sopra la scena e ogni voce in un pannello legato alla scena, come in «Leggi»; il resto della pagina usa tutta la larghezza, i paragrafi lunghi sono giustificati, la foto è tagliata alle spalle, il nome diventa «Luca Gagliano». Spec: `docs/spec/CHI4-chi-layout.md`, approvata dall'autore il 2026-12-26 («approvo la spec CHI4, procedi»). Scelte dell'autore del 2026-12-26: variante A, pannelli per tutte le voci, elenchi di testo sotto soglia e senza JS, giustificazione solo per i paragrafi lunghi.
 
 | # | Criterio | Stato | Evidenza |
 |---|---|---|---|

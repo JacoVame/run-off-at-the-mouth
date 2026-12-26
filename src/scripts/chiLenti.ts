@@ -9,6 +9,7 @@ import { createEngine, f1, ISO, type P3, type Project } from './engine3d';
 import { attachViewInput, type ViewState } from './gestures3d';
 import { box, SPAN, type Camera } from '../lib/graph/stage';
 import { elicoide, sentieroCurvo, strataMorbidi } from '../lib/chi/shapes';
+import { movable } from './movable';
 import type { Segment, TimelineModel } from '../lib/chi/timeline';
 
 interface Info { id: string; label: string; when: string; era: string; check: boolean }
@@ -30,6 +31,11 @@ const order = model.segments.map((s) => s.id);
 const WIDE = 600, BAND = 46, GAP = 22;
 
 type Lit = { kind: 'seg' | 'era'; id: string };
+/** CHI4 (approved 2026-12-26): on /chi/ the lenses fill the first screen and the hovered or chosen entry shows in a
+ *  panel tied to the scene (as in «Leggi»), instead of the label drawn beside the form (kept on the examples page). */
+const PAGE = app?.dataset.cx === 'page';
+interface Card { update(fig: HTMLElement, lit: Lit | null, at: [number, number] | null): void }
+let card: Card | null = null;
 const eraOfLit = (l: Lit | null) => (!l ? null : l.kind === 'era' ? l.id : segOf.get(l.id)?.era ?? null);
 
 /** Wire one figure: engine, form, hover/selection label, gestures and keys, chronological list. */
@@ -48,7 +54,7 @@ function figure(fig: HTMLElement) {
   const measure = () => { const r = svg.getBoundingClientRect(); box0 = { w: Math.max(1, r.width), h: Math.max(1, r.height) }; };
   const size = () => box0;
   /** Where the form's centre sits on the stage before panning. */
-  const home = () => { const { w, h } = size(); return w >= WIDE ? { x: w * 0.3, y: h / 2 } : { x: w / 2, y: (h + BAND) / 2 }; };
+  const home = () => { const { w, h } = size(); return PAGE ? { x: w * 0.56, y: h * 0.5 } : w >= WIDE ? { x: w * 0.3, y: h / 2 } : { x: w / 2, y: (h + BAND) / 2 }; };
   const view = () => { const { w, h } = size(); const c = home(); return { vw: w, vh: h, ox: c.x + v.panX, oy: c.y + v.panY }; };
 
   // ---- Hover and selection. The hovered thing wins over the selected one; with neither, no label at all.
@@ -454,7 +460,10 @@ function figure(fig: HTMLElement) {
     return v;
   };
   function labels(P: Project) {
-    const lit = shown();
+    // CHI4: on /chi/ the panel shows the chosen entry only (a hover that changed it would swap the panel under a
+    // pointer on its way to a link in it); while nothing is chosen, a hover shows the label beside the form.
+    if (card && !fig.hidden) card.update(fig, selected, selected ? anchorOf(P, selected) : null);
+    const lit = card && selected ? null : shown();
     const a = lit ? anchorOf(P, lit) : null;
     if (!lit || !a) { tip.style.display = 'none'; return; }
     tip.style.display = '';
@@ -498,7 +507,7 @@ function figure(fig: HTMLElement) {
   const radius = Math.max(...pts.map((p) => Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2])));
   const cam = (): Camera => { const f = focus ?? c; return { az: 45 + v.rot, tilt: ISO + v.tiltOff, zoom: fit * v.zoom, fx: f[0], fy: f[1], fz: f[2], focal: 4200 }; };
   let introUntil = 0; // while the entrance flies, a resize (the panel just shown) retargets the flight instead of cutting it
-  const fitNow = () => { measure(); const { w, h } = size(); fit = (w >= WIDE ? Math.min(w * 0.36, h * 0.46) : Math.min(w * 0.46, (h - BAND) * 0.46)) / radius; };
+  const fitNow = () => { measure(); const { w, h } = size(); fit = (PAGE ? Math.min(w * 0.2, h * 0.36) : w >= WIDE ? Math.min(w * 0.36, h * 0.46) : Math.min(w * 0.46, (h - BAND) * 0.46)) / radius; };
   const refit = () => { fitNow(); if (performance.now() < introUntil) eng.fly(cam(), false); else eng.jump(cam()); };
   const input = attachViewInput({
     stage, svg, pad: fig.querySelector<HTMLElement>('.x3d-pad'), v, lim: { zmin: 0.5, zmax: 4, tmin: 15, tmax: 88 },
@@ -512,6 +521,7 @@ function figure(fig: HTMLElement) {
    *  On a lens change it does not: the lens's defocus is the transition, and a camera flight under it halved the frame
    *  rate on the runner (CHI3D-9, 2026-12-18). */
   return {
+    clear() { hover = null; select(null); svg.focus({ preventScroll: true }); },
     intro(sweep = true) {
       fitNow();
       const end = cam();
@@ -534,7 +544,7 @@ if (app) lensView(app);
 function lensView(app: HTMLElement) {
 const always = app.dataset.cx === 'always';
 const figs = [...app.querySelectorAll<HTMLElement>('figure.cx-form')];
-let intros: Map<string, { intro(sweep?: boolean): void }> | null = null; // engines start the first time the view is shown
+let intros: Map<string, { intro(sweep?: boolean): void; clear(): void }> | null = null; // engines start the first time the view is shown
 const lenses = [...app.querySelectorAll<HTMLButtonElement>('.cx-wheel [role="radio"]')];
 const rot = app.querySelector<HTMLElement>('.cx-wheel-rot')!;
 const lensN = app.querySelector('.cx-lens-n')!, lensName = app.querySelector('.cx-lens-name')!, lensLine = app.querySelector('.cx-lens-line')!, lensFrase = app.querySelector('.cx-lens-frase')!;
@@ -603,7 +613,69 @@ if (always) addEventListener('hashchange', () => choose(location.hash.slice(1)))
 // «Il percorso»; a button switches to the text and back, remembered like Movimento. The examples page always shows them.
 const root = document.documentElement;
 const mq = matchMedia('(min-width: 47.5rem) and (min-height: 32em)');
-const toggle = document.querySelector<HTMLButtonElement>('[data-cx-toggle]');
+// ---- CHI4: the first screen on /chi/ and the panel of the hovered or chosen entry.
+/** The first screen spans the window without its scroll bar and starts under the site header (CSS reads both). */
+function frame() {
+  root.style.setProperty('--chi-vw', root.clientWidth + 'px');
+  const h = document.querySelector('header.site');
+  if (h) root.style.setProperty('--chi-top', Math.round(h.getBoundingClientRect().bottom + scrollY) + 'px');
+}
+if (PAGE) {
+  addEventListener('resize', frame);
+  new ResizeObserver(frame).observe(document.body);
+  const el = app.querySelector<HTMLElement>('.cx-card')!, body = el.querySelector<HTMLElement>('.cx-card-body')!;
+  const tether = app.querySelector<SVGSVGElement>('.cx-tether')!, tPath = tether.querySelector('path')!, ring = tether.querySelector('circle')!;
+  const tpl = new Map([...app.querySelectorAll<HTMLTemplateElement>('template[data-card]')].map((t) => [t.dataset.card!, t]));
+  const R = 15;
+  let key = '', box: { l: number; t: number; r: number; b: number } | null = null, at: [number, number] | null = null;
+  // CHI3D-9: the panel's box is measured when it changes (content, drag, resize), never inside a frame of the scene.
+  const measureCard = () => {
+    if (el.hidden) { box = null; return; }
+    const a = app.getBoundingClientRect(), b = el.getBoundingClientRect();
+    box = { l: b.left - a.left, t: b.top - a.top, r: b.right - a.left, b: b.bottom - a.top };
+  };
+  // As in «Leggi» (F4f-5): a soft line from a ring around the entry to the nearest point of the panel's edge.
+  const tie = () => {
+    if (!at || !box) { tether.classList.remove('on'); return; }
+    const [cx, cy] = at;
+    const x1 = Math.max(box.l, Math.min(box.r, cx)), y1 = Math.max(box.t, Math.min(box.b, cy)), d = Math.hypot(x1 - cx, y1 - cy);
+    ring.setAttribute('cx', f1(cx)); ring.setAttribute('cy', f1(cy));
+    if (d <= R) { tPath.setAttribute('d', ''); tether.classList.add('on'); return; }
+    const x0 = cx + ((x1 - cx) / d) * R, y0 = cy + ((y1 - cy) / d) * R;
+    const side = x1 === box.l || x1 === box.r, k = 0.5;
+    const c1 = side ? [x0 + (x1 - x0) * k, y0] : [x0, y0 + (y1 - y0) * k];
+    const c2 = side ? [x1 - (x1 - x0) * k, y1] : [x1, y1 - (y1 - y0) * k];
+    tPath.setAttribute('d', `M${f1(x0)} ${f1(y0)}C${f1(c1[0])} ${f1(c1[1])} ${f1(c2[0])} ${f1(c2[1])} ${f1(x1)} ${f1(y1)}`);
+    tether.classList.add('on');
+  };
+  card = {
+    update(_fig, lit, a) {
+      at = a;
+      const k = !lit ? '' : lit.kind === 'era' ? 'a:' + lit.id : 'e:' + (segOf.get(lit.id)?.entry ?? '');
+      if (k !== key) {
+        key = k;
+        const t = tpl.get(k);
+        if (!t) { el.hidden = true; box = null; }
+        else {
+          body.replaceChildren(t.content.cloneNode(true));
+          const era = body.querySelector('[data-f="era"]');
+          if (era && lit?.kind === 'seg') era.textContent = infoOf.get(lit.id)?.era ?? '';
+          el.hidden = false; el.scrollTop = 0;
+          measureCard();
+        }
+      }
+      tie();
+    },
+  };
+  movable(el, app, 'chi-card');
+  new MutationObserver(() => { measureCard(); tie(); }).observe(el, { attributes: true, attributeFilter: ['style', 'hidden'] });
+  new ResizeObserver(() => { measureCard(); tie(); }).observe(app);
+  const close = () => intros?.get(current)?.clear();
+  el.querySelector('.cx-close')!.addEventListener('click', close);
+  el.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { ev.preventDefault(); close(); } });
+}
+
+const toggles = [...document.querySelectorAll<HTMLButtonElement>('[data-cx-toggle]')];
 function start() {
   if (intros) return;
   intros = new Map(figs.map((f) => [f.dataset.form!, figure(f)]));
@@ -613,13 +685,17 @@ function apply() {
   const want = always || (mq.matches && store.get(VIEW_KEY) !== 'testo');
   root.classList.toggle('cx-wide', always || mq.matches);
   root.classList.toggle('cx3d', want);
-  if (toggle) toggle.textContent = want ? 'Leggi come testo' : 'Vista a tre lenti';
+  for (const t of toggles) t.textContent = want ? 'Leggi come testo' : 'Vista a tre lenti';
+  if (PAGE) frame();
   if (want) { if (intros) intros.get(current)!.intro(); else start(); }
 }
-toggle?.addEventListener('click', () => {
-  store.set(VIEW_KEY, root.classList.contains('cx3d') ? 'testo' : 'lenti');
+toggles.forEach((t) => t.addEventListener('click', () => {
+  const was3d = root.classList.contains('cx3d');
+  store.set(VIEW_KEY, was3d ? 'testo' : 'lenti');
   apply();
-});
+  // The switch the reader pressed is gone with the view it belonged to: focus the one of the new view.
+  toggles.find((x) => x.offsetParent)?.focus({ preventScroll: !was3d });
+}));
 mq.addEventListener('change', apply);
 apply();
 }

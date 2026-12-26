@@ -8,7 +8,7 @@ export interface Testo { stato: Stato; paragrafi: string[] }
 export interface Elenco { stato: Stato; voci: string[] }
 
 /** CHI-D1 (approved 2026-12-12): the heading is the author's name; one line says the texts are signed Jacob Vame. */
-export const NOME = 'Gianluca Gagliano';
+export const NOME = 'Luca Gagliano';
 export const FIRMA: Testo = { stato: 'approvato', paragrafi: ['I testi di questo sito sono firmati Jacob Vame.'] };
 
 /** CHI-D15: the author's photo (flat until the 3D face model arrives); alt text by the author, 2026-12-12. */

@@ -5,7 +5,7 @@
 // src/scripts/chiLenti.ts. Without JS the whole block stays hidden (CHI3D-5).
 import ViewPad from './ViewPad.astro';
 import '../styles/scene3d.css';
-import { LENTI, LENTI_INTRO } from '../data/chi/testi';
+import { ERE, LENTI, LENTI_INTRO } from '../data/chi/testi';
 import { whenLabel } from '../lib/chi/format';
 import type { Entry, TimelineModel } from '../lib/chi/timeline';
 
@@ -33,10 +33,25 @@ const IDS = ['elica', 'strati', 'sentiero'] as const;
 const FORMS = IDS.map((id) => ({ id, ...LENTI.lenti[id] }));
 const DEFAULT = 'strati';
 const d = FORMS.findIndex((f) => f.id === DEFAULT);
+const page = mode === 'page';
+// CHI4-4 (author 2026-12-26: «tutte le voci»): on /chi/ every entry, and every era, opens a panel tied to the scene. The
+// panels are rendered here from the entry data only and cloned by the script; the era of a segment fills [data-f=era].
+const KIND: Record<string, string> = { lavoro: 'Esperienza', studio: 'Formazione', ricerca: 'Ricerca', progetto: 'Progetto', certificazione: 'Certificazione', corso: 'Corso', comunita: 'Comunità' };
+const cardEntries = page ? [...new Set(model.segments.map((s) => s.entry))].map((id) => byId.get(id)!) : [];
+const areasOf = (e: Entry) => {
+  const out: { area: string; items: NonNullable<Entry['items']> }[] = [];
+  for (const it of [...(e.items ?? [])].sort((a, b) => a.completed.localeCompare(b.completed) || a.title.localeCompare(b.title))) {
+    let g = out.find((x) => x.area === (it.area ?? ''));
+    if (!g) out.push(g = { area: it.area ?? '', items: [] });
+    g.items.push(it);
+  }
+  return out;
+};
+const span = (a: string, b?: string) => (b ? `${whenLabel(a)} – ${b === 'oggi' ? 'oggi' : whenLabel(b)}` : whenLabel(a));
 ---
 
 <div class="cx-root" data-cx={mode}>
-  <p class="cx-lenses-intro">{LENTI_INTRO.paragrafi[0]}</p>
+  {page ? <h2 class="sr-only">Il percorso</h2> : <p class="cx-lenses-intro">{LENTI_INTRO.paragrafi[0]}</p>}
   <div class="cx-lenses">
     <div class="cx-wheel" role="radiogroup" aria-label="Lente">
       <span class="cx-notch" aria-hidden="true"></span>
@@ -58,6 +73,7 @@ const d = FORMS.findIndex((f) => f.id === DEFAULT);
       <p class="cx-lens-name">{FORMS[d].nome}</p>
       <p class="cx-lens-frase">{FORMS[d].frase}</p>
       <p class="cx-lens-line">{FORMS[d].riga}</p>
+      {page && <button type="button" class="chi-toggle cx-toggle" data-cx-toggle>Leggi come testo</button>}
     </div>
   </div>
   <svg class="cx-defs" width="0" height="0" aria-hidden="true"><filter id="cx-blur" x="-15%" y="-15%" width="130%" height="130%"><feGaussianBlur id="cx-blur-g" stdDeviation="0" /></filter></svg>
@@ -79,6 +95,40 @@ const d = FORMS.findIndex((f) => f.id === DEFAULT);
       </details>
     </figure>
   ))}
+  {page && (
+    <>
+      <svg class="cx-tether" aria-hidden="true" focusable="false"><circle r="15" /><path /></svg>
+      <article class="cx-card" aria-label="Scheda della voce" hidden>
+        <button type="button" class="cx-close" aria-label="Chiudi la scheda">×</button>
+        <div class="cx-card-body"></div>
+      </article>
+      {cardEntries.map((e) => (
+        <template data-card={`e:${e.id}`}>
+          <p class="cx-c-meta">{KIND[e.kind] ?? e.kind} · era «<span data-f="era"></span>»</p>
+          <h3 class="cx-c-title">{e.org ?? e.title}</h3>
+          <p class="cx-c-meta">{e.place && <>{e.place} · </>}<time datetime={e.start}>{whenLabel(e.start)}</time>{e.end && <> – {e.end === 'oggi' ? 'oggi' : <time datetime={e.end}>{whenLabel(e.end)}</time>}</>}</p>
+          {e.roles ? <ul class="cx-c-roles">{e.roles.map((r) => <li>{r.title} · {span(r.start, r.end)}</li>)}</ul> : e.org && <p class="cx-c-sub">{e.title}</p>}
+          {e.summary && <p class="cx-c-sum chi-long">{e.summary}</p>}
+          {areasOf(e).map((a) => (
+            <>
+              {a.area && <p class="cx-c-area">{a.area}</p>}
+              <ul class="cx-c-items">{a.items.map((i) => <li>{i.link ? <a href={i.link}>{i.title}</a> : i.title} · <time datetime={i.completed}>{whenLabel(i.completed)}</time></li>)}</ul>
+            </>
+          ))}
+          {e.links?.map((l) => <p class="cx-c-link"><a href={l}>{l.replace(/^https:\/\//, '')}</a></p>)}
+          {e.status === 'da-verificare' && <p class="cx-c-meta"><em>da verificare</em></p>}
+        </template>
+      ))}
+      {model.eras.map((e) => (
+        <template data-card={`a:${e.id}`}>
+          <p class="cx-c-meta">Era</p>
+          <h3 class="cx-c-title">{e.title}</h3>
+          <p class="cx-c-meta">{span(e.start, e.end)}</p>
+          {ERE[e.id]?.paragrafi.map((p) => <p class="cx-c-sum chi-long">{p}</p>)}
+        </template>
+      ))}
+    </>
+  )}
   <script type="application/json" class="cx-data" set:html={json} />
 </div>
 
@@ -201,4 +251,48 @@ const d = FORMS.findIndex((f) => f.id === DEFAULT);
   :global(.cx-t2) { font: 0.75rem var(--mono); fill: var(--muted); }
   :global(.cx-path) { fill: none; stroke: var(--link); stroke-width: 2; stroke-dasharray: 5 5; opacity: 0.8; }
 
+  /* CHI4 (approved 2026-12-26): on /chi/, in the 3D view, the lenses fill the first screen (.chi-first, set up by the
+     page): the root covers it, the stage has no frame and its drawing fades out towards every edge (CHI4-2); the wheel
+     and its texts sit bottom left over the scene, the panel top right, the list of entries beside the view pad. */
+  :global(html.cx3d) .cx-root[data-cx='page'] { position: absolute; inset: 0; }
+  .cx-root[data-cx='page'] .cx-lenses { position: absolute; z-index: 3; left: var(--chi-gut); bottom: 1.5rem; margin: 0; max-width: 30rem; flex-wrap: nowrap; align-items: flex-end;
+    padding: 0.6rem 1rem 0.4rem; margin-left: -1rem; background: radial-gradient(farthest-side at 40% 50%, color-mix(in srgb, var(--bg) 94%, transparent) 72%, transparent); border-radius: 2rem; }
+  .cx-root[data-cx='page'] .cx-lens-frase, .cx-root[data-cx='page'] .cx-lens-line { font-size: 0.9rem; }
+  .cx-root[data-cx='page'] .cx-toggle { margin-top: 0.6rem; }
+  .cx-root[data-cx='page'] .cx-form { position: absolute; inset: 0; margin: 0; }
+  .cx-root[data-cx='page'] .cx-stage { max-width: none; height: 100%; border: 0; border-radius: 0; }
+  /* CHI3D-9: a mask on the drawing was repainted with it every frame (-6 fps at CPU ×6); the page background is solid,
+     so the fade is a still layer of --bg over the scene, composited apart from it. */
+  .cx-root[data-cx='page'] .cx-stage::before { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    background: linear-gradient(90deg, var(--bg), transparent 12%, transparent 88%, var(--bg)), linear-gradient(var(--bg), transparent 7%, transparent 90%, var(--bg)); }
+
+  /* CHI4-3: with no frame, keyboard focus on the scene is a soft ring inside the first screen, never a hard edge of the
+     drawing; the chosen entry has its own ring (the tether's circle). */
+  .cx-root[data-cx='page'] .cx-svg:focus-visible { outline: none; }
+  .cx-root[data-cx='page'] .cx-stage:has(.cx-svg:focus-visible)::after { content: ''; position: absolute; inset: 0.6rem calc(var(--chi-gut) - 1rem); border: 1.5px dashed var(--hi); border-radius: 1.5rem; pointer-events: none; opacity: 0.6; }
+  .cx-root[data-cx='page'] :global(.x3d-pad) { right: var(--chi-gut); bottom: 1.5rem; z-index: 4; }
+  .cx-root[data-cx='page'] .cx-list-wrap { position: absolute; z-index: 3; right: calc(var(--chi-gut) + 4rem); bottom: 1.9rem; max-width: 24rem; font-size: 0.85rem; }
+  .cx-root[data-cx='page'] .cx-list-wrap[open] { background: var(--surface); border: 1px solid var(--rule); border-radius: 0.6rem; padding: 0.5rem 0.6rem; }
+  .cx-root[data-cx='page'] .cx-list-wrap summary { cursor: pointer; text-align: right; }
+  .cx-root[data-cx='page'] .cx-list { max-height: min(22rem, 45vh); overflow: auto; margin: 0.4rem 0 0; }
+  .cx-card { position: absolute; z-index: 4; right: var(--chi-gut); top: 1.5rem; width: min(22rem, 30%); max-height: calc(100% - 7.5rem); overflow: auto; box-sizing: border-box;
+    padding: 0.9rem 1.1rem 0.5rem; background: var(--surface); border: 1px solid var(--rule); border-radius: 0.8rem; box-shadow: 0 0.6rem 1.6rem rgba(0, 0, 0, 0.3);
+    touch-action: none; cursor: grab; }
+  .cx-card[hidden] { display: none; }
+  :global(.cx-card.dragging) { cursor: grabbing; }
+  .cx-card :is(a, button) { cursor: pointer; }
+  .cx-close { all: unset; box-sizing: border-box; position: absolute; right: 0.3rem; top: 0.3rem; width: 2.75rem; height: 2.75rem; display: grid; place-items: center; color: var(--fg); font-size: 1.2rem; border-radius: 0.4rem; }
+  .cx-close:focus-visible { outline: 2px solid var(--hi); }
+  .cx-card :global(p) { margin: 0 0 0.45rem; }
+  .cx-card :global(.cx-c-meta) { font: 0.75rem var(--mono); color: var(--muted); padding-right: 2.4rem; }
+  .cx-card :global(.cx-c-meta ~ .cx-c-meta) { padding-right: 0; }
+  .cx-card :global(.cx-c-title) { font: 600 1.25rem/1.2 var(--display); margin: 0.2rem 2rem 0.35rem 0; }
+  .cx-card :global(.cx-c-roles), .cx-card :global(.cx-c-items) { margin: 0 0 0.5rem; padding-left: 1.1rem; font-size: 0.92rem; }
+  .cx-card :global(.cx-c-items) { font-size: 0.85rem; }
+  .cx-card :global(.cx-c-area) { font-weight: 600; font-size: 0.85rem; margin: 0.3rem 0 0.15rem; }
+  .cx-card :global(.cx-c-sum) { font-size: 0.95rem; text-align: justify; hyphens: auto; -webkit-hyphens: auto; }
+  .cx-card :global(a) { overflow-wrap: anywhere; }
+  .cx-tether { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; overflow: visible; }
+  .cx-tether :is(path, circle) { fill: none; stroke: var(--hi); stroke-width: 1.5; stroke-linecap: round; opacity: 0.85; }
+  .cx-tether:not(.on) { display: none; }
 </style>
