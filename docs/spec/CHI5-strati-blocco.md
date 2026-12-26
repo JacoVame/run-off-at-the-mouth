@@ -67,3 +67,4 @@ All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.m
 
 ## Findings log (append-only, dated, never revisionist)
 - 2026-12-26: Spec drafted by the agent from the author's request and the reference image, with an interactive mockup on the real model. Mockup measurements in «Technique». Awaiting decisions D1–D6 and approval.
+- 2026-12-26: D1 decided by the author on the decision card: «Ondulazione comune leggera» (shared undulation, every boundary moved by the same fraction t, as in the mockup). D2–D6 still open; spec not yet approved.
