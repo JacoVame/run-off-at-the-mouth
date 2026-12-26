@@ -621,6 +621,9 @@ function focusIn(f: HTMLElement, id: string) {
   const run = ++focusRun, b = FOCUS[id];
   if (!b || !moving()) return;
   f.animate([{ transform: b.from, opacity: 0.2 }, { transform: 'none', opacity: 1 }], { duration: FOCUS_MS, easing: 'cubic-bezier(0.25, 0.8, 0.25, 1)' });
+  // CHI4-11 (author 2026-12-26, «Sì, togli la sfocatura»): on /chi/, where the scene fills the screen, the lens keeps
+  // its own entrance movement and fade but no blur: blurring the full-screen figure cost 6–10 fps on every lens.
+  if (!always) return;
   f.style.filter = 'url(#cx-blur)';
   const t0 = performance.now();
   const step = (now: number) => {
