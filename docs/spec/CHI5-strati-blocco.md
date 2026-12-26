@@ -1,0 +1,69 @@
+# Phase spec: CHI5 · «Strati» as a cut geological block
+
+Status: DRAFT, awaiting the author's approval   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-26
+
+## Objective (one sentence)
+The «Strati» lens on `/chi/` becomes a geological block diagram cut on its sides, with one textured rock layer per era and one intrusive body per entry, drawn from the same model as today and at least as fluid.
+
+## Background
+- 2026-12-26, the author, with a reference image (origin and licence unknown): «l'immagine che vedi è un esempio più complesso di una sezione geologica. Era questo che avevo in mente per la vista "Strati" perché come è adesso non è particolarmente bella. Puoi riadattarla in modo che somigli all'immagine che ti ho dato?»
+- The reference is used as a model of style and structure only. Nothing is traced or embedded: the textures and shapes are drawn from scratch.
+- Mockup (not the site): artifact «Strati: prova del blocco geologico», source `/mnt/project-files/strati/prova-strati.html`, screenshots in the same folder. It uses the confirmed model built from `main` (1aabee1), 27 entries and 7 eras.
+
+## Mapping (proposed; every row is the author's call)
+| Picture | Data | Why it is honest |
+|---|---|---|
+| Rock layer, bottom (1995) to top (today) | One era | Thickness = duration, as in CHI3D |
+| Plain hatched band between layers | A gap between eras (2004–2005, 2007-02 → 2008-04): the «lacuna» | Shows time with no era instead of hiding it |
+| Vertical intrusive body on the faces at constant y | One entry: lane → position across the block, start/end → bottom/top | Height = duration; it crosses layers only if the entry crossed eras |
+| Body cropping out on the top surface | An entry with no end (still going) | «Reaches today» |
+| Gentle shared undulation of all boundaries (toggle in the mockup) | Nothing (decoration) | Every boundary moves by the same fraction t, so each layer keeps its thickness proportional to its era at every point |
+| Grass texture on top, era textures on the faces | Nothing (decoration) | Textures distinguish eras; they encode no quantity |
+
+Not taken from the reference, on purpose: the mushroom intrusion that domes the layers above, the folds that change a layer's thickness, the rocky hollow on the top. Each would suggest a relation or a quantity the data does not have (CHI3D constraint: «a geometric property encodes only time, duration or concurrency»).
+
+## Decisions needed from the author (before any code)
+- D1 · Undulation: shared undulation as in the mockup, or flat layers. The CHI3D honesty rule says «the drawings do not show folds»; the shared undulation keeps proportions but reads as a gentle fold.
+- D2 · A closed block: on 2026-12-13 the author asked for layers «indefinite in larghezza e lunghezza, non confinate in un parallelepipedo». The reference is a cut block. This spec assumes the new request supersedes that decision; confirm.
+- D3 · Palette: natural rock tones in all 3 themes (mockup), or tones derived from each theme.
+- D4 · Entries as bodies: with this data most entries are short, so most bodies read as pods inside one layer; only `tecnico-it-famiglia` (2000–2007) and `corsi-visione` (2003–2007) cross several layers like the dikes of the reference. That is the data; no entry is lengthened.
+- D5 · Projection: this lens becomes orthographic (the other lenses keep focal 4200). It is what makes the fluidity possible (see Technique).
+- D6 · The lens sentence in `testi.ts` mentions «pieghe, faglie e a volte un fossile»: keep it as a metaphor, or rewrite it (the author's text).
+
+## Technique (measured on the mockup, 2026-12-26)
+Measured locally, headless Chromium, CPU ×6, 1280×900, continuous rotation, rAF intervals over 3 s; the mockup, not the site:
+- Per-frame redraw of every face as SVG paths, textures as patterns with a per-frame `patternTransform` (the current Strati technique): 28–32 fps; without textures 35–42 fps. Profile: `setAttribute` (path parsing) and paint dominate, as in CHI3D-9.
+- Faces drawn once in face-local coordinates and placed by one affine `transform` per visible face per frame (exact with an orthographic camera); textures as `userSpaceOnUse` patterns inside the face group, so they follow at no cost; only the top surface (≈ 400 points), the cropping bodies and the labels are recomputed: 56–58 fps, with and without textures.
+Alternatives considered: Canvas 2D (fast textures, but hit-testing, focus and the visual tests would be rewritten, and the engine is SVG); WebGL (excluded by CHI3D, «no WebGL and no new dependency»); a static prerendered picture (loses rotation, CHI3D-7). Recommended: the static-face SVG technique.
+The runner is 1.5–2× slower than the local machine (CHI3D findings): the local number is a strong indication, not evidence. CHI5-6 decides.
+
+## Scope
+In: the `strati` branch of `src/scripts/chiLenti.ts` and `strataMorbidi` in `src/lib/chi/shapes.ts` (or a new shape beside it), the lens styles, tests and references. Designed for the CHI4 stage (full-screen, borderless, entry panels): CHI5 starts after CHI4 is merged, on top of it.
+Out: the other two lenses; the model and the data (`voci.yaml`, `ere.yaml`); WebGL or any new dependency; the reference image itself.
+
+## Acceptance criteria
+| # | Criterion | How to verify (command / measure) | Result | Evidence |
+|---|---|---|---|---|
+| CHI5-1 | Same model: one layer per era, one body per confirmed entry, same order as the text timeline | `chi3d.spec.ts` CHI3D-1 stays green; a new count of bodies per era | NOT-VERIFIED | |
+| CHI5-2 | Layer thickness ∝ era duration at the block's front corner; body height ∝ entry duration (minimum height stated in code) | unit test on the shape: thickness / duration ratio equal across eras within 1% | NOT-VERIFIED | |
+| CHI5-3 | Gaps between eras are drawn as «lacuna» bands, never filled by a neighbouring era | unit test: band list covers [0, 1] with eras and gaps only | NOT-VERIFIED | |
+| CHI5-4 | Open entries (no end) crop out on the top surface; no other body does | visual spec: top-surface bodies = entries with no end | NOT-VERIFIED | |
+| CHI5-5 | Every body and every layer can be chosen with mouse, Enter, Space and arrows; choosing opens the same panel as CHI4 | `chi3d.spec.ts` CHI3D-6 stays green on this lens | NOT-VERIFIED | |
+| CHI5-6 | ≥ 45 fps on the runner (CHI3D-9 rule, CPU ×6) | `tests/visual/fps.spec.ts` strati case, runner | NOT-VERIFIED | |
+| CHI5-7 | Contrast: block outline ≥ 3:1 against the background in the 3 themes; labels ≥ 4.5:1 | `check-contrast.mjs` rows | NOT-VERIFIED | |
+| CHI5-8 | axe without violations in the 3 themes; Movimento off / reduced motion unchanged | `chi.spec.ts`, `chi3d.spec.ts` CHI3D-3 | NOT-VERIFIED | |
+| CHI5-9 | JS budget of `/chi/` still ≤ 40 KB gzip; no third-party request | `check-dist` | NOT-VERIFIED | |
+| CHI5-10 | References for Strati, 3 themes × 1280 px, regenerated on the runner | CI `visual` green | NOT-VERIFIED | |
+| CHI5-11 | The author approves the result in the 3 themes | dated finding | NOT-VERIFIED | |
+
+## Constraints
+- Language: agent-facing files in English; human-facing text in Italian.
+- Never invent content, relations or data: stop and ask the author.
+- Honesty rule (CHI3D): geometry encodes only time, duration or concurrency; decoration is declared as such in the mapping table.
+- Technical claims anchored to files/lines or measurements.
+
+## Definition of Done gate
+All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.md. No silent downgrades. Merged only on the author's explicit request.
+
+## Findings log (append-only, dated, never revisionist)
+- 2026-12-26: Spec drafted by the agent from the author's request and the reference image, with an interactive mockup on the real model. Mockup measurements in «Technique». Awaiting decisions D1–D6 and approval.

@@ -409,6 +409,23 @@ Avvio dell'autore (2026-12-12): «prossima sezione del sito, leggi la spec e ini
 | DOC-13 | L'autore ha rivisto e approvato i testi di ogni pagina | NOT-DONE | |
 | DOC-14 | La pagina 3 riporta parola per parola la dichiarazione dell'autore sull'uso dell'AI; verificato con fonti se agli articoli si applicano obblighi di trasparenza; nessuna menzione di LinkedIn, nomi di sessioni o branch, GSD | NOT-DONE | |
 
+### CHI5 · «Strati» come blocco geologico — `SPEC DA APPROVARE` (2026-12-26)
+**Obiettivo:** la lente «Strati» di `/chi/` diventa un blocco geologico tagliato sui lati, con uno strato di roccia testurizzato per era e un corpo intrusivo per voce, dagli stessi dati di oggi e almeno altrettanto fluida. Richiesta dell'autore del 2026-12-26, con un'immagine di riferimento usata solo come modello di stile (non ricalcata). Spec: `docs/spec/CHI5-strati-blocco.md`. Prova interattiva sui dati veri: artifact «Strati: prova del blocco geologico». Parte dopo CHI4, sulla sua scena. Decisioni aperte D1–D6 nella spec (ondulazione, blocco chiuso al posto degli strati senza bordi del 13 dicembre, colori, corpi delle voci, proiezione ortogonale, frase della lente).
+
+| # | Criterio | Stato | Evidenza |
+|---|---|---|---|
+| CHI5-1 | Stesso modello: uno strato per era, un corpo per voce confermata, stesso ordine della timeline di testo | NOT-VERIFIED | |
+| CHI5-2 | Spessore dello strato proporzionale alla durata dell'era; altezza del corpo proporzionale alla durata della voce | NOT-VERIFIED | |
+| CHI5-3 | Gli anni fra un'era e l'altra sono bande «lacuna», mai riempite da un'era vicina | NOT-VERIFIED | |
+| CHI5-4 | Solo le voci ancora in corso affiorano in superficie | NOT-VERIFIED | |
+| CHI5-5 | Ogni corpo e ogni strato si sceglie con mouse e tastiera e apre il pannello di CHI4 | NOT-VERIFIED | |
+| CHI5-6 | ≥ 45 fps sul runner (CPU ×6) | NOT-VERIFIED | Prova locale, non il sito: 56–58 fps con facce disegnate una volta e spostate con una matrice; 28–32 fps con la tecnica attuale |
+| CHI5-7 | Contorno del blocco ≥ 3:1 e etichette ≥ 4,5:1 nei 3 temi | NOT-VERIFIED | |
+| CHI5-8 | axe senza violazioni nei 3 temi; Movimento spento invariato | NOT-VERIFIED | |
+| CHI5-9 | JS di `/chi/` ≤ 40 KB gzip, nessuna richiesta a terzi | NOT-VERIFIED | |
+| CHI5-10 | Riferimenti visivi di Strati rigenerati sul runner | NOT-VERIFIED | |
+| CHI5-11 | L'autore approva il risultato nei 3 temi | NOT-VERIFIED | |
+
 ### F3 · Interazione — `NON INIZIATA`
 **Obiettivo:** reazioni e commenti pre-moderati funzionano, con restore del DB provato.
 Stima: 7–11 gg. Prerequisiti: M1, ≥ 6 articoli. Contenuto: VPS + Cloudflare + SQLite/Litestream, spike passkey, Turnstile, privacy.
