@@ -73,3 +73,8 @@ Sono noti e li considero solidi, ma non ho controllato la fonte durante la stesu
 - **Dual_EC_DRBG.** NIST: tolto dalla bozza il 21 aprile 2014, dalla versione definitiva il 25 giugno 2015.
 - **Gasarch.** Verificato: 109 su 124 (88%), sondaggio pubblicato nel 2019.
 - **Blocco A, da rileggere il giorno della pubblicazione.** Il 5 dicembre OpenAI e Anthropic hanno pubblicato una dichiarazione congiunta sulle nuove debolezze crittografiche (da Aaronson, fonte di seconda mano). Il testo è aggiornato fino a quel punto.
+
+## Reperti del 2026-12-27 (revisione testi, voce N8; aggiunti)
+
+- **«21 crittografi».** Fonte letta: [cirg.org](https://cirg.org/) elenca 21 membri del *Cryptography Incident Review Group*, «in a personal capacity». La dichiarazione [Initial Assessment of Anthropic's Findings on Lattice Cryptography](https://cirg.org/statements/1/), 30 novembre 2026, definisce «galactic» la scala dell'attacco e dice che Anthropic aveva condiviso i risultati «with several of us» il 16 novembre. Confermato.
+- **Cloudflare.** Fonte letta: [Post-quantum cryptography is still safe](https://blog.cloudflare.com/pq-is-still-safe/), 1 dicembre 2026 (Aumasson, Galicer, Patton, Westerbaan): «Anthropic's results don't indicate a fundamental flaw in ML-KEM or ML-DSA». Confermato. Nota: il post è del giorno dopo, mentre il paragrafo è datato lunedì 30 novembre.

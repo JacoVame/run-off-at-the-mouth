@@ -15,3 +15,7 @@
 | 12 | EF Core: indice non unico di default; duplicato → eccezione; `[Index(..., IsUnique = true)]` | MS Learn Indexes (WebFetch) | VERIFICATO sulla doc; C# NON eseguito |
 | 13 | Stati "in corso/completata"; confini esterni | Ragionamento mio, dichiarato | ELUCUBRAZIONE |
 | 14 | Neutro/"operazione sicura da ritentare" | Mia analogia, dichiarata | ELUCUBRAZIONE |
+
+## Reperti del 2026-12-27 (revisione testi, voce B3; aggiunti)
+
+- **B3.** `https://en.wikipedia.org/wiki/Projection_(mathematics)` esiste: «a projection is a mapping from a set to itself … that is idempotent». Il vecchio `Projection_map` è un redirect a questa voce.

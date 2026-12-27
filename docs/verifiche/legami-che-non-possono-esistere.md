@@ -38,3 +38,7 @@ Stato: **verificato** = controllato sulla fonte durante la stesura (pagina apert
 - **Autofac.** Regola «la vita del consumatore deve essere minore o uguale a quella del servizio» confermata; URL spostato sulla versione `latest`.
 - **Bart Wullems.** Il blog non è stato riletto: tolta l'affermazione «né direttamente né tramite un transient intermedio» e rimossa la fonte. Sostituita da Microsoft Learn.
 - **Ancora non fatto.** I quattro esempi C# non sono stati compilati (nessun SDK .NET disponibile).
+
+## Reperti del 2026-12-27 (revisione testi, voce L5; aggiunti)
+
+- **L5.** Entrambe le forme rispondono 200; l'URL canonico dichiarato dalla pagina è `https://www.infoq.com/articles/DI-Mark-Seemann/` («Dependency Injection with Mark Seemann»). Si usa questo in tutte e due le righe.
