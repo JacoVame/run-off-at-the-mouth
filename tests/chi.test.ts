@@ -180,3 +180,58 @@ test('CHI3D-E (2026-12-13, round 2): soft forms keep time honest', async () => {
     if (a.m1 >= q.m0 && q.m1 >= a.m0 && a.lane !== q.lane) assert.ok(d(c.place(a), c.place(q)) >= c.cube * 0.9, `${a.id} vs ${q.id}`);
   }
 });
+
+test('CHI5-1…4: the «Strati» block keeps the model: bands, durations, gaps, veins, outcrops, scars by date', async () => {
+  const { blocco, MIN_VEIN, W, D } = await import('../src/lib/chi/blocco.ts');
+  // A fixture with the scars' anchor entries (the real ids) and a gap between eras.
+  const eras: Era[] = [{ id: 'a', title: 'A', start: '2000', end: '2007-12' }, { id: 'b', title: 'B', start: '2009-01', end: 'oggi' }];
+  const data: Entry[] = [
+    e({ id: 'laurea-informatica', kind: 'studio', start: '2000', end: '2003' }),
+    e({ id: 'italtel', kind: 'lavoro', start: '2008-05', end: '2010-09', roles: [{ title: 'dev', start: '2008-05', end: '2010-01' }, { title: 'pausa', start: '2010-01', end: '2010-09' }] }),
+    e({ id: 'firstel', kind: 'lavoro', start: '2010-09', end: '2011-06' }),
+    e({ id: 'pub', kind: 'ricerca', start: '2006-03' }),
+    e({ id: 'job', kind: 'lavoro', start: '2011-06', end: 'oggi' }),
+  ];
+  const m = buildModel(data, eras, TODAY);
+  const b = blocco(m);
+  // CHI5-1: one band per era, in order, and one vein per segment.
+  assert.deepEqual(b.bands.filter((x) => x.era).map((x) => x.era), m.eras.map((x) => x.id));
+  assert.deepEqual(b.veins.map((v) => v.id), m.segments.map((s) => s.id));
+  // CHI5-3: the bands cover [0, 1] with no hole; a gap is its own band, never a neighbouring era.
+  assert.equal(b.bands[0].t0, 0);
+  assert.equal(b.bands.at(-1)!.t1, 1);
+  for (let i = 1; i < b.bands.length; i++) assert.ok(Math.abs(b.bands[i].t0 - b.bands[i - 1].t1) < 1e-12);
+  const gaps = b.bands.filter((x) => !x.era);
+  assert.equal(gaps.length, 1);
+  const ea = m.eras[0], eb = m.eras[1];
+  assert.ok(Math.abs(gaps[0].t0 - ea.t1) < 1e-12 && Math.abs(gaps[0].t1 - eb.t0) < 1e-12);
+  // Scars by date only: at the end of the degree, at the start of the second Italtel role, at the end of Firstel.
+  const seg = new Map(m.segments.map((s) => [s.id, s]));
+  assert.deepEqual(b.scars.map((s) => [s.key, s.kind, s.T]), [
+    ['laurea', 'faglia', seg.get('laurea-informatica')!.t1], ['cassa', 'piega', seg.get('italtel#1')!.t0], ['firstel', 'faglia', seg.get('firstel')!.t1],
+  ]);
+  // CHI5-2: at the corner (0, 0) every scar is zero, so each band is exactly as thick as its time.
+  for (const s of b.scars) assert.ok(Math.abs(s.f(0, 0)) < 1e-9, s.key);
+  const ratio = b.bands.map((x) => (b.Z(x.t1, 0, 0) - b.Z(x.t0, 0, 0)) / (x.t1 - x.t0));
+  for (const r of ratio) assert.ok(Math.abs(r / ratio[0] - 1) < 0.01, `ratio ${r} vs ${ratio[0]}`);
+  // Boundaries never cross anywhere on the block: z rises with t at every sampled point.
+  for (let i = 0; i <= 10; i++) for (let j = 0; j <= 10; j++) {
+    const x = (W * i) / 10, y = (D * j) / 10;
+    let prev = -Infinity;
+    for (let k = 0; k <= 200; k++) { const z = b.Z(k / 200, x, y); assert.ok(z > prev, `z rises at ${x},${y},${k}`); prev = z; }
+  }
+  // CHI5-2: at its centre a vein fills exactly its own time span (MIN_VEIN at least); elsewhere it stays inside it.
+  for (const v of b.veins) for (const y of [0, D]) {
+    const q = b.vein(v, y, 44), c = q[22];
+    const lo = b.Z(v.t0, v.x, y), hi = b.Z(v.t1, v.x, y);
+    if (!v.open) assert.ok(Math.abs(c[1] - c[2] - Math.max(hi - lo, MIN_VEIN)) < 1e-6, `${v.id} centre height`);
+    else assert.ok(Math.abs(c[1] - b.Z(1, v.x, y)) < 1e-9 && c[2] <= lo + 1e-6, `${v.id} reaches the top`);
+    if (hi - lo >= MIN_VEIN && !v.open) for (const r of q) {
+      assert.ok(r[1] <= b.Z(v.t1, r[0], y) + 1e-6 && r[2] >= b.Z(v.t0, r[0], y) - 1e-6, `${v.id} inside its span`);
+    }
+  }
+  // CHI5-4: the veins that crop out on the top are exactly the entries still going (end «oggi»); a single-date entry
+  // (no end) is not one of them.
+  assert.deepEqual(b.veins.filter((v) => v.open).map((v) => v.id), m.segments.filter((s) => s.end === 'oggi').map((s) => s.id));
+  assert.ok(!b.veins.find((v) => v.id === 'pub')!.open);
+});

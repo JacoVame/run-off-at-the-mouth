@@ -59,6 +59,11 @@ for (const [id, t] of Object.entries(THEMES)) {
   row(id, 'CHI3D tacca e lente scelta', t.hi, t.bg, 3);
   // CHI4-3: the ring around the chosen entry and the tether to its card (hi) on the background.
   row(id, 'CHI4 anello voce scelta', t.hi, t.bg, 3);
+  // CHI5: the «Strati» block's top edge (struct) and an era's label (fg, examples page) on the background; a chosen
+  // vein is outlined in hi.
+  row(id, 'CHI5 bordo blocco', t.struct, t.bg, 3);
+  row(id, 'CHI5 etichetta era', t.fg, t.bg, 4.5);
+  row(id, 'CHI5 filone scelto', t.hi, t.bg, 3);
   row(id, 'CHI3D simbolo lente', t.muted, t.bg, 3);
   row(id, 'CHI3D simbolo lente scelta', t.fg, mix(t.hi, 0.16, t.bg), 3);
 }

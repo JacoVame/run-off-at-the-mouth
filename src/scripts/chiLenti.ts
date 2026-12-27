@@ -8,12 +8,14 @@
 import { createEngine, f1, ISO, type P3, type Project } from './engine3d';
 import { attachViewInput, type ViewState } from './gestures3d';
 import { box, SPAN, type Camera } from '../lib/graph/stage';
-import { elicoide, sentieroCurvo, strataMorbidi } from '../lib/chi/shapes';
+import { elicoide, sentieroCurvo } from '../lib/chi/shapes';
+import { blocco, D, H, W } from '../lib/chi/blocco';
 import type { Segment, TimelineModel } from '../lib/chi/timeline';
 
 interface Info { id: string; label: string; when: string; era: string; check: boolean }
 interface EraInfo { id: string; title: string; when: string }
-interface Data { model: TimelineModel; info: Info[]; eras: EraInfo[] }
+interface Scar { quando: string; righe: [string, string] }
+interface Data { model: TimelineModel; info: Info[]; eras: EraInfo[]; scars?: Record<string, Scar> }
 
 const root = document.documentElement;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
@@ -42,8 +44,8 @@ const readCard = () => {
 /** Stage layout: wide stages keep their right side for the label; narrow ones keep a band on top. */
 const WIDE = 600, BAND = 46, GAP = 22;
 
-type Lit = { kind: 'seg' | 'era'; id: string };
-const eraOfLit = (l: Lit | null) => (!l ? null : l.kind === 'era' ? l.id : segOf.get(l.id)?.era ?? null);
+type Lit = { kind: 'seg' | 'era' | 'scar'; id: string };
+const eraOfLit = (l: Lit | null) => (!l || l.kind === 'scar' ? null : l.kind === 'era' ? l.id : segOf.get(l.id)?.era ?? null);
 
 /** Wire one figure: engine, form, hover/selection label, gestures and keys, chronological list. */
 function figure(fig: HTMLElement) {
@@ -53,7 +55,8 @@ function figure(fig: HTMLElement) {
   const live = fig.querySelector<HTMLElement>('.cx-info')!;
   // The bounding sphere is a loose fit for a flat floor: C starts closer.
   const baseZoom = form === 'sentiero' ? 1.55 : 1;
-  const v: ViewState = { rot: 0, tiltOff: (form === 'strati' ? 72 : 58) - ISO, zoom: baseZoom, panX: 0, panY: 0 };
+  // CHI5: the block starts as in the approved mockup (azimuth 34°, tilt 62°).
+  const v: ViewState = { rot: form === 'strati' ? -11 : 0, tiltOff: (form === 'strati' ? 62 : 58) - ISO, zoom: baseZoom, panX: 0, panY: 0 };
   let fit = 1;
   // CHI3D-9: the stage size is cached (read on resize and when the view is shown), never measured inside a frame: a
   // getBoundingClientRect after the paths are rewritten forces a layout every frame.
@@ -87,7 +90,7 @@ function figure(fig: HTMLElement) {
   const shown = () => hover ?? selected;
 
   const pts: P3[] = []; // world points that bound the form: camera focus, zoom fit, the form's box on screen
-  let overlay: (P: Project) => void = () => {};
+  let overlay: (P: Project, fly: boolean) => void = () => {};
   const hitOf = new WeakMap<Element, Lit | null>(); // pooled paths whose entry changes per frame (Elica)
   let anchorOf: (P: Project, l: Lit) => [number, number] | null = () => null;
   // CHI3D-9 (author 2026-12-18: «procedi con il disegno semplificato in movimento»): during a camera tween the full
@@ -95,16 +98,18 @@ function figure(fig: HTMLElement) {
   // the tween and every frame at rest draw the full picture. During the tween the full group is moved off the stage with
   // one transform (paint culls it, its paths are not touched): emptying or hiding hundreds of paths cost a long frame.
   let sketch: (P: Project) => void = () => {};
+  let sketchy = true; // false: the lens draws in full during a flight too (CHI5)
   let wasFlying = false;
   const eng = createEngine(svg, {
     moving, view, floor: false, sketchCubes: true, front: (P) => { labels(P); tie(P); },
-    overlay: (P, _d, flying) => {
+    overlay: (P, _d, fly) => {
+      const flying = fly && sketchy;
       if (flying !== wasFlying) {
         if (flying) gFull.setAttribute('transform', 'translate(-100000 -100000)');
         else { gFull.removeAttribute('transform'); sk.setAttribute('d', ''); skHi.setAttribute('d', ''); }
         wasFlying = flying;
       }
-      if (flying) sketch(P); else overlay(P);
+      if (flying) sketch(P); else overlay(P, fly);
     },
   });
   const gFull = eng.mk('g', { class: 'cx-full' }, eng.gLinks), gSketch = eng.mk('g', { class: 'cx-sketch' }, eng.gLinks);
@@ -256,93 +261,229 @@ function figure(fig: HTMLElement) {
       return { p: w, az: 90 - theta };
     };
   } else if (form === 'strati') {
-    const st = strataMorbidi(model);
-    // Per layer, bottom to top: the underside grid (faint), the struts that show its thickness (only when lit), the top
-    // quads and the top grid, each split in three opacity buckets so the layer fades out with no edge.
-    const top0 = st.grid((x, y) => [x, y, 0]);
-    const bucketOf = (i: number, j: number) => st.fade((top0[j][i][0] + top0[j][i + 1][0]) / 2, (top0[j][i][1] + top0[j + 1][i][1]) / 2);
-    const layers = st.layers.map((L) => {
-      const g = eng.mk('g', { class: `cx-layer ${L.i % 2 ? 'odd' : 'even'}`, 'data-era': L.era }, gFull);
-      const mk = (cls: string) => eng.mk('path', { class: cls }, g);
-      return {
-        L, g, top: st.grid(L.top), bot: st.grid(L.bottom),
-        under: [0, 1, 2].map((b) => mk(`cx-under f${b}`)), struts: mk('cx-struts'),
-        fill: [0, 1, 2].map((b) => mk(`cx-top f${b}`)), mesh: [0, 1, 2].map((b) => mk(`cx-mesh f${b}`)),
-      };
+    // CHI5 (spec docs/spec/CHI5-strati-blocco.md, approved by the author 2026-12-27): a cut geological block. One rock
+    // band per era (and per gap between eras), the entries as veins of their kind's colour, the scars as faults and a
+    // fold. Technique (CHI5 «Technique»): with an orthographic camera every planar face maps affinely, so each side
+    // face is drawn ONCE in face-local coordinates (u along the face, v = H - z) and placed every frame by one matrix;
+    // its textures are userSpaceOnUse patterns inside the face, so they follow at no cost. Only the top surface, the
+    // veins cropping out on it, the fault traces and the era labels are recomputed per frame.
+    sketchy = false; // the full drawing is cheap enough to stay on during a camera flight
+    const bl = blocco(model);
+    const { bands, faults, veins, Z, xs } = bl;
+    const fold = bl.scars.find((s) => s.kind === 'piega');
+    const m3 = (x: number) => String(Math.round(x * 1000) / 1000);
+    const pt = (q: [number, number, number]) => f1(q[0]) + ' ' + f1(q[1]);
+    const ink = (v: string, k = 62) => `color-mix(in srgb, var(${v}) ${k}%, #000)`;
+    const lite = (v: string) => `color-mix(in srgb, var(${v}) 45%, #fff)`;
+    // ---- Textures (original drawings): one tile per rock, per vein kind, and the top's speckle.
+    const P_ = (parent: Element, d: string, style: string, extra: Record<string, string | number> = {}) => eng.mk('path', { d, style, ...extra }, parent);
+    const R_ = (parent: Element, w: number, h: number, v: string) => eng.mk('rect', { width: w, height: h, style: `fill:var(${v})` }, parent);
+    const TILES: Record<string, (g: Element, v: string) => [number, number]> = {
+      cracks: (g, v) => { R_(g, 90, 60, v); P_(g, 'M0 22 L18 18 L30 0 M18 18 L26 40 L10 60 M26 40 L52 34 L60 12 L90 18 M52 34 L64 60 M60 12 L44 0', `fill:none;stroke:${ink(v)};stroke-width:1.4`); P_(g, 'M3 25 L16 22 L23 39 L8 56 Z M30 4 L56 10 L49 30 L28 37 L21 20 Z M57 37 L86 23 L88 56 L68 58 Z', 'fill:#000;opacity:.07'); return [90, 60]; },
+      streak: (g, v) => { R_(g, 120, 14, v); P_(g, 'M0 4 C30 3 60 6 120 4 M10 10 C40 9 80 11 110 10', `fill:none;stroke:${ink(v)};stroke-width:.9;opacity:.8`); return [120, 14]; },
+      bricks: (g, v) => { R_(g, 48, 22, v); P_(g, 'M0 0.5 H48 M0 11 H48 M12 0 V11 M36 11 V22', `fill:none;stroke:${ink(v)};stroke-width:1.3`); eng.mk('rect', { x: 13, y: 1.5, width: 22, height: 4, style: 'fill:#fff;opacity:.25' }, g); return [48, 22]; },
+      dots: (g, v) => { R_(g, 26, 18, v); P_(g, 'M4 4h1.6v1.6h-1.6z M15 9h1.4v1.4h-1.4z M9 14h1.2v1.2h-1.2z M21 3h1.2v1.2h-1.2z M22 15h1.4v1.4h-1.4z', `fill:${ink(v)}`); return [26, 18]; },
+      hatch: (g, v) => { R_(g, 10, 10, v); P_(g, 'M0 10 L10 0', `stroke:${ink(v)};stroke-width:1`); return [10, 10]; },
+      plain: (g, v) => { R_(g, 10, 10, v); return [10, 10]; },
+      vein: (g, v) => { R_(g, 44, 16, v); P_(g, 'M0 4 C10 3 24 6 44 4 M0 11 C14 10 30 13 44 11', `fill:none;stroke:${ink(v, 55)};stroke-width:.7;opacity:.55`); P_(g, 'M4 6l7-2l3 2l-7 2z M22 9l9-3l2 2l-8 3z M34 2l6-1l1 2l-6 1z M12 13l5-2l2 1l-5 2z', `fill:${lite(v)};opacity:.75`); P_(g, 'M18 3h1.4v1.4h-1.4z M30 13h1.2v1.2h-1.2z M8 9h1.2v1.2h-1.2z M40 8h1.3v1.3h-1.3z', `fill:${ink(v, 55)}`); return [44, 16]; },
+      grass: (g) => { R_(g, 60, 60, '--st-top'); P_(g, 'M6 8c3-3 8-2 8 2s-6 5-8 2z M30 20c4-2 9 0 8 4s-7 4-9 0z M44 6c2-2 6-1 5 2s-5 3-6 0z M12 40c4-3 10-1 9 3s-8 4-10 0z M40 44c3-2 8 0 7 3s-6 4-8 1z M52 30c2-1 5 0 4 2s-4 2-5 0z M24 52c2-1 5 0 4 2s-4 2-5 0z', 'fill:var(--st-grass);opacity:.85'); return [60, 60]; },
+    };
+    const pattern = (id: string, tile: string, v: string) => {
+      const p = eng.mk('pattern', { id, patternUnits: 'userSpaceOnUse' }, eng.defs);
+      const [w, h] = TILES[tile](p, v);
+      p.setAttribute('width', String(w)); p.setAttribute('height', String(h));
+      return p;
+    };
+    // Rocks by era, bottom to top (cycled if the eras grow): texture and the number of thin laminae drawn inside.
+    const ROCKS = [{ tile: 'cracks', lam: 0 }, { tile: 'streak', lam: 3 }, { tile: 'plain', lam: 2 }, { tile: 'bricks', lam: 0 }, { tile: 'plain', lam: 7 }, { tile: 'dots', lam: 2 }, { tile: 'dots', lam: 0 }];
+    let eraN = 0;
+    const rock = bands.map((b) => {
+      if (!b.era) { pattern(`st-b${b.i}`, 'hatch', '--st-gap'); return { lam: 0, v: '--st-gap' }; }
+      const k = eraN++ % ROCKS.length, r = ROCKS[k];
+      pattern(`st-b${b.i}`, r.tile, `--st-l${k}`);
+      return { lam: r.lam, v: `--st-l${k}` };
     });
-    for (const s of model.segments) {
-      const z0 = st.z(s.t0), z1 = st.z(s.t1);
-      add(s, { x: st.x(s.lane), y: SPAN / 2, z: z0, s: 22 }, Math.max(4, z1 - z0));
-      tint(cubes.get(s.id)!, s);
+    const kinds = [...new Set(veins.map((v) => v.kind))];
+    for (const k of kinds) pattern(`st-v-${k}`, 'vein', `--st-k-${k}`);
+    // Top patterns are referenced from screen space: each gets the top plane's matrix every frame.
+    const topPats = [pattern('st-top', 'grass', '--st-top'), ...[...new Set(veins.filter((v) => v.open).map((v) => v.kind))].map((k) => pattern(`st-vt-${k}`, 'vein', `--st-k-${k}`))];
+
+    // ---- The block. D2 (author 2026-12-27, «Bordi sfumati»): it fades out towards its border. Not a mask (measured,
+    // CHI3D-9: a mask over the block cost about a quarter of the frames at CPU ×6): a veil of the page's background is
+    // drawn over the block's box, clear in the middle and opaque at its edge, as the mask of the mockup was.
+    const fg = eng.mk('radialGradient', { id: 'st-fadeg', cx: 0.5, cy: 0.5, r: 0.5 }, eng.defs);
+    for (const [o, a] of [[0, 0], [0.55, 0], [0.97, 1]] as const) eng.mk('stop', { offset: o, style: `stop-color:var(--bg);stop-opacity:${a}` }, fg);
+    const gScene = eng.mk('g', { class: 'cx-block' }, gFull);
+    type Face = { n: [number, number]; o: [number, number]; e: [number, number]; len: number; y?: number };
+    const FACES: Face[] = [
+      { n: [0, -1], o: [0, 0], e: [1, 0], len: W, y: 0 },
+      { n: [1, 0], o: [W, 0], e: [0, 1], len: D },
+      { n: [0, 1], o: [W, D], e: [-1, 0], len: W, y: D },
+      { n: [-1, 0], o: [0, D], e: [0, -1], len: D },
+    ];
+    const at = (F: Face, u: number): [number, number] => [F.o[0] + F.e[0] * u, F.o[1] + F.e[1] * u];
+    const uOf = (F: Face, x: number) => (F.e[0] > 0 ? x : W - x); // u of a point of an x-running face
+    const usOf = (F: Face) => (F.y === undefined ? Array.from({ length: 29 }, (_, i) => (F.len * i) / 28) : xs(F.y).map((x) => uOf(F, x)).sort((a, b) => a - b));
+    const light = [-0.5, -0.65];
+    const faceEls = FACES.map((F) => {
+      const g = eng.mk('g', { class: 'cx-face' }, gScene);
+      const us = usOf(F);
+      const edge = (t: number) => us.map((u) => { const [x, y] = at(F, u); return f1(u) + ' ' + f1(H - Z(t, x, y)); });
+      const area = (t0: number, t1: number) => 'M' + edge(t1).join('L') + 'L' + edge(t0).reverse().join('L') + 'Z';
+      let lam = '';
+      const his: SVGPathElement[] = [];
+      for (const b of bands) {
+        eng.mk('path', { class: b.era ? 'cx-band' : 'cx-band gap', ...(b.era ? { 'data-era': b.era } : {}), fill: `url(#st-b${b.i})`, style: `--flat:var(${rock[b.i].v})`, d: area(b.t0, b.t1) }, g);
+        const n = rock[b.i].lam;
+        for (let j = 1; j <= n; j++) lam += 'M' + edge(b.t0 + ((b.t1 - b.t0) * j) / (n + 1)).join('L');
+      }
+      eng.mk('path', { class: 'cx-lam', d: lam }, g);
+      const dn = F.n[0] * light[0] + F.n[1] * light[1];
+      eng.mk('path', { class: 'cx-shade', style: `opacity:${m3(Math.max(0, 0.32 - dn * 0.3))}`, d: area(0, 1) }, g);
+      for (const b of bands) if (b.era) his.push(eng.mk('path', { class: 'cx-band-hi', 'data-era': b.era, d: area(b.t0, b.t1) }, g) as SVGPathElement);
+      // The fold: the surface of its time, traced on every face, below which the layers bend.
+      if (fold) eng.mk('path', { class: 'cx-scar fold', 'data-scar': fold.key, d: 'M' + edge(fold.T).join('L') }, g);
+      return { F, g, his };
+    });
+
+    // ---- The top surface (today): fill, relief shading in four buckets, fault scarps; static world points.
+    const gTop = eng.mk('g', { class: 'cx-topsurf' }, gScene);
+    const ringW: P3[] = [];
+    for (const F of FACES) for (const u of usOf(F).slice(0, -1)) { const [x, y] = at(F, u); ringW.push([x, y, Z(1, x, y)]); }
+    const NX = 24, NY = 16;
+    const grid: P3[] = [];
+    for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) { const x = (W * i) / NX, y = (D * j) / NY; grid.push([x, y, Z(1, x, y)]); }
+    const gi = (i: number, j: number) => j * (NX + 1) + i;
+    const buckets: number[][][] = [[], [], [], []]; // cells by light level: two darker, two lighter (static: world normals)
+    for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
+      const a = grid[gi(i, j)], b = grid[gi(i + 1, j)], c = grid[gi(i, j + 1)];
+      const ux = [b[0] - a[0], 0, b[2] - a[2]], uy = [0, c[1] - a[1], c[2] - a[2]];
+      const nx = -ux[2] * uy[1], ny = -uy[2] * ux[0], nz = ux[0] * uy[1];
+      const d = (nx * -0.5 + ny * -0.65 + nz * 0.57) / Math.hypot(nx, ny, nz);
+      const k = d < 0.5 ? 0 : d < 0.56 ? 1 : d > 0.66 ? 3 : d > 0.61 ? 2 : -1;
+      if (k >= 0) buckets[k].push([gi(i, j), gi(i + 1, j), gi(i + 1, j + 1), gi(i, j + 1)]);
     }
-    // Fit and label placement use the core of the layers, where the entries stand, not the faded border.
-    const [cw, cd] = st.core;
-    for (const L of st.layers) for (const x of [-1, 1]) for (const y of [-1, 1]) pts.push(L.top(SPAN / 2 + (x * cw) / 2, SPAN / 2 + (y * cd) / 2), L.bottom(SPAN / 2 + (x * cw) / 2, SPAN / 2 + (y * cd) / 2));
-    // CHI3D-9: each grid point is projected and formatted once per frame and its string reused by every cell that
-    // touches it; the underside is projected only for the lit layer, the only one that draws it. During a camera flight
-    // the grid is drawn at half resolution (every other node, the last row and column kept); at rest, in full.
-    const nodes = (n: number, k: number) => { const r: number[] = []; for (let i = 0; i < n; i += k) r.push(i); r.push(n); return r; };
-    const I = nodes(st.nx, 1), J = nodes(st.ny, 1);
-    const sT: string[][] = Array.from({ length: st.ny + 1 }, () => new Array<string>(st.nx + 1).fill(''));
-    const sB: string[][] = Array.from({ length: st.ny + 1 }, () => new Array<string>(st.nx + 1).fill(''));
-    const fmt = (P: Project, g: P3[][], out: string[][]) => {
-      for (const j of J) for (const i of I) { const q = P(g[j][i]); out[j][i] = f1(q[0]) + ' ' + f1(q[1]); }
-      return out;
+    const topFill = eng.mk('path', { class: 'cx-top-fill', fill: 'url(#st-top)' }, gTop);
+    const topShade = buckets.map((_, k) => eng.mk('path', { class: `cx-top-shade s${k}` }, gTop));
+    const scarps = faults.map((s) => ({ s, ...bl.faultTop(s), el: eng.mk('path', { class: 'cx-scarp' }, gTop) }));
+
+    // ---- Over the top: the veins (one group per entry: its two side views and, if open, its outcrop), the faults.
+    const gOver = eng.mk('g', { class: 'cx-over' }, gScene);
+    const yFaces = [0, 2] as const;
+    const veinEls = veins.map((v) => {
+      const g = eng.mk('g', { class: `x-cube cx-entry k-${v.kind}`, 'data-id': v.id }, gOver) as SVGGElement;
+      const sides = yFaces.map((fi) => {
+        const F = FACES[fi], q = bl.vein(v, F.y!);
+        const T = q.map((r) => f1(uOf(F, r[0])) + ' ' + f1(H - r[1])), B = q.map((r) => f1(uOf(F, r[0])) + ' ' + f1(H - r[2]));
+        return eng.mk('path', { class: 'cx-vein', fill: `url(#st-v-${v.kind})`, d: 'M' + T.join('L') + 'L' + B.reverse().join('L') + 'Z' }, g) as SVGPathElement;
+      });
+      const cr = v.open ? { ...bl.crop(v), el: eng.mk('path', { class: 'cx-crop', fill: `url(#st-vt-${v.kind})` }, g) } : null;
+      cubes.set(v.id, g);
+      return { v, g, sides, cr };
+    });
+    const sideFaults = faults.map((s) => yFaces.map((fi) => {
+      const F = FACES[fi], x = s.line!(F.y!), u = uOf(F, x), top = Math.max(Z(1, x - 3, F.y!), Z(1, x + 3, F.y!));
+      const d = `M${f1(u)} ${f1(H)}L${f1(u)} ${f1(H - top)}`;
+      return [eng.mk('path', { class: 'cx-scar fault', d }, gOver), eng.mk('path', { class: 'cx-scar-hit', 'data-scar': s.key, d }, gOver)] as SVGPathElement[];
+    }));
+    const topFaults = scarps.map((q) => [eng.mk('path', { class: 'cx-scar fault' }, gOver), eng.mk('path', { class: 'cx-scar-hit', 'data-scar': q.s.key }, gOver)]);
+    const edgeEl = eng.mk('path', { class: 'cx-edge' }, gScene);
+    const veil = eng.mk('rect', { class: 'cx-veil', fill: 'url(#st-fadeg)' }, gFull);
+    // Era labels at the leftmost vertical edge, with a short leader (outside the mask: they do not fade). Examples page
+    // only: on /chi/ the header and the lens texts take that side, and an era is named when hovered or chosen.
+    const gLab = eng.mk('g', { class: 'cx-elabs' }, gFull);
+    const labEls = bands.map((b) => {
+      const t = eng.mk('text', { class: b.era ? 'cx-elab' : 'cx-elab gap', 'text-anchor': 'end' }, gLab);
+      t.textContent = b.era ? eraOf.get(b.era)?.title ?? b.era : 'lacuna';
+      return { b, t, l: eng.mk('path', { class: 'cx-elead' }, gLab) };
+    });
+
+    // World points that bound the block: camera focus, zoom fit, the label's side.
+    for (const [x, y] of [[0, 0], [W, 0], [W, D], [0, D]]) pts.push([x, y, 0]);
+    for (let k = 0; k < ringW.length; k += 4) pts.push(ringW[k]);
+    let vis = [true, false, false, true], yVis = 0;
+    const affine = (P: Project, o: P3, u: P3, w: P3) => {
+      const a = P(o), b = P(u), c = P(w);
+      return `matrix(${m3((b[0] - a[0]) / 100)} ${m3((b[1] - a[1]) / 100)} ${m3((c[0] - a[0]) / 100)} ${m3((c[1] - a[1]) / 100)} ${f1(a[0])} ${f1(a[1])})`;
     };
-    // Sketch: the outline of each layer's core (where the entries stand), the lit layer's in the highlight colour.
-    const rim = (f: (x: number, y: number) => P3) => {
-      const r: P3[] = [], n = 6;
-      for (let k = 0; k < 4 * n; k++) {
-        const side = Math.floor(k / n), q = (k % n) / n;
-        const x = side === 0 ? -1 + 2 * q : side === 1 ? 1 : side === 2 ? 1 - 2 * q : -1, y = side === 0 ? -1 : side === 1 ? -1 + 2 * q : side === 2 ? 1 : 1 - 2 * q;
-        r.push(f(SPAN / 2 + (x * cw) / 2, SPAN / 2 + (y * cd) / 2));
-      }
-      r.push(r[0]);
-      return r;
-    };
-    const outlines = st.layers.map((L) => ({ era: L.era, top: rim(L.top) }));
-    sketch = (P) => {
-      const litEra = eraOfLit(shown());
-      let d = '', h = '';
-      for (const o of outlines) { const s = line(o.top.map(P)); if (o.era === litEra) h += s; else d += s; }
-      sk.setAttribute('d', d); skHi.setAttribute('d', h);
-    };
-    overlay = (P) => {
-      const litEra = eraOfLit(shown());
-      for (const y of layers) {
-        const lit = litEra === y.L.era;
-        const T = fmt(P, y.top, sT), B = lit ? fmt(P, y.bot, sB) : null;
-        const fill = ['', '', ''], mesh = ['', '', ''], under = ['', '', ''];
-        for (let jj = 0; jj + 1 < J.length; jj++) for (let ii = 0; ii + 1 < I.length; ii++) {
-          const j = J[jj], i = I[ii], j2 = J[jj + 1], i2 = I[ii + 1];
-          const b = bucketOf(i, j);
-          if (b > 2) continue;
-          fill[b] += 'M' + T[j][i] + 'L' + T[j][i2] + 'L' + T[j2][i2] + 'L' + T[j2][i] + 'Z';
-          mesh[b] += 'M' + T[j2][i] + 'L' + T[j][i] + 'L' + T[j][i2];
-          if (B) under[b] += 'M' + B[j2][i] + 'L' + B[j][i] + 'L' + B[j][i2];
+    const show = (e: Element & { style: CSSStyleDeclaration }, on: boolean) => { const d = on ? '' : 'none'; if (e.style.display !== d) e.style.display = d; };
+    let litWas: string | null | undefined, flat = false;
+    overlay = (P, fly) => {
+      // CHI3D-9: during a camera flight the textures give way to their flat colours (one class on the stage).
+      if (fly !== flat) { flat = fly; svg.classList.toggle('cx-flat', fly); }
+      vis = FACES.map((F) => { const cx = F.o[0] + (F.e[0] * F.len) / 2, cy = F.o[1] + (F.e[1] * F.len) / 2; return P([cx + F.n[0], cy + F.n[1], H / 2])[2] > P([cx, cy, H / 2])[2]; });
+      yVis = vis[0] ? 0 : D;
+      const tr: string[] = [];
+      FACES.forEach((F, fi) => {
+        const e = faceEls[fi];
+        show(e.g as SVGGElement, vis[fi]);
+        if (!vis[fi]) return;
+        tr[fi] = affine(P, [...at(F, 0), H], [...at(F, 100), H], [...at(F, 0), H - 100]);
+        e.g.setAttribute('transform', tr[fi]);
+      });
+      for (const { sides } of veinEls) yFaces.forEach((fi, k) => { show(sides[k], vis[fi]); if (vis[fi]) sides[k].setAttribute('transform', tr[fi]); });
+      for (const pair of sideFaults) yFaces.forEach((fi, k) => { for (const e of pair[k]) { show(e, vis[fi]); if (vis[fi]) e.setAttribute('transform', tr[fi]); } });
+      // Top: the ring, the shading, the plane's matrix for its patterns.
+      const G = grid.map((p) => pt(P(p)));
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      const pr = (p: P3) => { const q = P(p); if (q[0] < x0) x0 = q[0]; if (q[0] > x1) x1 = q[0]; if (q[1] < y0) y0 = q[1]; if (q[1] > y1) y1 = q[1]; return pt(q); };
+      const ringS = 'M' + ringW.map(pr).join('L') + 'Z';
+      for (const [x, y] of [[0, 0], [W, 0], [W, D], [0, D]]) pr([x, y, 0]);
+      veil.setAttribute('x', f1(x0 - 2)); veil.setAttribute('y', f1(y0 - 2)); veil.setAttribute('width', f1(x1 - x0 + 4)); veil.setAttribute('height', f1(y1 - y0 + 4));
+      topFill.setAttribute('d', ringS);
+      const ptr = affine(P, [0, 0, H], [100, 0, H], [0, 100, H]);
+      for (const p of topPats) p.setAttribute('patternTransform', ptr);
+      buckets.forEach((cells, k) => { let d = ''; for (const c of cells) d += 'M' + G[c[0]] + 'L' + G[c[1]] + 'L' + G[c[2]] + 'L' + G[c[3]] + 'Z'; topShade[k].setAttribute('d', d); });
+      for (const q of scarps) q.el.setAttribute('d', 'M' + q.hi.map((p) => pt(P(p))).join('L') + 'L' + q.lo.slice().reverse().map((p) => pt(P(p))).join('L') + 'Z');
+      topFaults.forEach((els, k) => { const d = 'M' + scarps[k].hi.map((p) => pt(P(p))).join('L'); for (const e of els) e.setAttribute('d', d); });
+      for (const { cr } of veinEls) if (cr) cr.el.setAttribute('d', 'M' + cr.L.map((p) => pt(P(p))).join('L') + 'L' + cr.R.slice().reverse().map((p) => pt(P(p))).join('L') + 'Z');
+      // Outline: the top ring and the visible vertical edges.
+      let o = ringS;
+      for (const [x, y] of [[0, 0], [W, 0], [W, D], [0, D]]) { if (((x === 0 ? vis[3] : vis[1]) || (y === 0 ? vis[0] : vis[2]))) o += 'M' + pt(P([x, y, 0])) + 'L' + pt(P([x, y, Z(1, x, y)])); }
+      edgeEl.setAttribute('d', o);
+      // Era labels (wide stages of the examples page), stacked at least 17 px apart, from the top down.
+      const wide = !onPage && box0.w >= WIDE;
+      show(gLab as SVGGElement, wide);
+      if (wide) {
+        const c = ([[0, 0], [W, 0], [W, D], [0, D]] as [number, number][]).map(([x, y]) => ({ x, y, s: P([x, y, H / 2]) })).reduce((a, b) => (b.s[0] < a.s[0] ? b : a));
+        let last = -Infinity;
+        for (let i = labEls.length - 1; i >= 0; i--) {
+          const { b, t, l } = labEls[i];
+          const q = P([c.x, c.y, Z((b.t0 + b.t1) / 2, c.x, c.y)]);
+          const y = Math.max(q[1], last + 17);
+          last = y;
+          t.setAttribute('x', f1(q[0] - 28)); t.setAttribute('y', f1(y + 4));
+          l.setAttribute('d', `M${f1(q[0] - 24)} ${f1(y)}L${f1(q[0] - 6)} ${f1(q[1])}L${f1(q[0] - 1)} ${f1(q[1])}`);
         }
-        y.fill.forEach((el, k) => el.setAttribute('d', fill[k]));
-        y.mesh.forEach((el, k) => el.setAttribute('d', mesh[k]));
-        y.under.forEach((el, k) => el.setAttribute('d', under[k]));
-        // Thickness, when lit: a vertical strut every other node of the visible part, from the underside to the top.
-        let struts = '';
-        if (B) for (let j = 0; j <= st.ny; j += 2) for (let i = 0; i <= st.nx; i += 2) {
-          if (st.fade(y.top[j][i][0], y.top[j][i][1]) > 1) continue;
-          struts += 'M' + B[j][i] + 'L' + T[j][i];
-        }
-        y.struts.setAttribute('d', struts);
-        y.g.classList.toggle('zone', lit);
       }
+      const litEra = eraOfLit(shown());
+      if (litEra !== litWas) { litWas = litEra; for (const e of faceEls) for (const h of e.his) h.classList.toggle('zone', h.dataset.era === litEra); for (const l of labEls) l.t.classList.toggle('zone', l.b.era === litEra); }
     };
-    const eraPoint = (id: string): P3 | null => { const L = st.layers.find((x) => x.era === id); return L ? [SPAN / 2 + cw / 2, SPAN / 2, (L.zb + L.zt) / 2] : null; };
+    const veinPoint = (id: string): P3 | null => {
+      const v = veins.find((q) => q.id === id);
+      return v ? [v.x, yVis, (Z(v.t0, v.x, yVis) + Z(v.t1, v.x, yVis)) / 2] : null;
+    };
+    const eraPoint = (id: string): P3 | null => {
+      const b = bands.find((q) => q.era === id);
+      return b ? [W / 2, yVis, Z((b.t0 + b.t1) / 2, W / 2, yVis)] : null;
+    };
+    const scarPoint = (key: string): P3 | null => {
+      const s = bl.scars.find((q) => q.key === key);
+      if (!s) return null;
+      if (s.line) { const y = D / 2, x = s.line(y); return [x, y, Math.max(Z(1, x - 4, y), Z(1, x + 4, y))]; }
+      return [W / 2, yVis, Z(s.T, W / 2, yVis)];
+    };
     anchorOf = (P, l) => {
-      if (l.kind === 'era') { const w = eraPoint(l.id); if (!w) return null; const q = P(w); return [q[0], q[1]]; }
-      return cubeAnchor(l);
+      const w = l.kind === 'seg' ? veinPoint(l.id) : l.kind === 'era' ? eraPoint(l.id) : scarPoint(l.id);
+      if (!w) return null;
+      const q = P(w);
+      return [q[0], q[1]];
     };
     focusOf = (l) => {
-      if (l.kind === 'era') { const w = eraPoint(l.id); return w ? { p: [SPAN / 2, SPAN / 2, w[2]] } : null; }
-      const s = segOf.get(l.id);
-      return s ? { p: [st.x(s.lane), SPAN / 2, (st.z(s.t0) + st.z(s.t1)) / 2] } : null;
+      if (l.kind === 'scar') return null;
+      if (l.kind === 'era') { const b = bands.find((q) => q.era === l.id); return b ? { p: [W / 2, D / 2, Z((b.t0 + b.t1) / 2, W / 2, D / 2)] } : null; }
+      const p = veinPoint(l.id);
+      return p ? { p } : null;
     };
   } else {
     const se = sentieroCurvo(model);
@@ -420,8 +561,9 @@ function figure(fig: HTMLElement) {
   const litOf = (t: EventTarget | null): Lit | null => {
     const h = hitOf.get(t as Element);
     if (h !== undefined) return h;
-    const el = (t as Element | null)?.closest?.('[data-id], [data-era]') as SVGElement | null;
+    const el = (t as Element | null)?.closest?.('[data-id], [data-era], [data-scar]') as SVGElement | null;
     if (!el) return null;
+    if (el.dataset.scar) return { kind: 'scar', id: el.dataset.scar };
     const id = el.dataset.id, era = el.dataset.era;
     return id ? { kind: 'seg', id } : era ? { kind: 'era', id: era } : null;
   };
@@ -436,6 +578,7 @@ function figure(fig: HTMLElement) {
     selected = l;
     if (onPage) openCard(l?.kind === 'seg' ? l.id : null);
     if (l?.kind === 'seg') { const i = infoOf.get(l.id)!; live.textContent = `${i.label} · ${i.when} · era «${i.era}»${i.check ? ' · da verificare' : ''}`; }
+    else if (l?.kind === 'scar') { const c = data.scars?.[l.id]; live.textContent = c ? `Cicatrice · ${c.quando} · ${c.righe.join(' ')}` : ''; }
     else if (l) { const e = eraOf.get(l.id)!; live.textContent = `Era «${e.title}» · ${e.when}`; }
     else live.textContent = '';
     // Fly: to the selection (turned to the front in A, a little closer), or back to the whole form.
@@ -522,6 +665,7 @@ function figure(fig: HTMLElement) {
     tip.style.display = '';
     let head: string, details: string[];
     if (lit.kind === 'seg') { const i = infoOf.get(lit.id)!; head = i.label; details = [i.when, `era «${i.era}»`, i.check ? 'da verificare' : '']; }
+    else if (lit.kind === 'scar') { const c = data.scars?.[lit.id]; head = 'Cicatrice'; details = c ? [c.quando, c.righe[0], c.righe[1]] : ['', '', '']; }
     else { const e = eraOf.get(lit.id)!; head = `Era · ${e.title}`; details = [e.when, '', '']; }
     let x0 = Infinity, x1 = -Infinity;
     for (const p of pts) { const q = P(p); x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); }
@@ -558,7 +702,7 @@ function figure(fig: HTMLElement) {
   const lo = [0, 1, 2].map((k) => Math.min(...pts.map((p) => p[k]))), hi = [0, 1, 2].map((k) => Math.max(...pts.map((p) => p[k])));
   const c = lo.map((x, k) => (x + hi[k]) / 2);
   const radius = Math.max(...pts.map((p) => Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2])));
-  const cam = (): Camera => { const f = focus ?? c; return { az: 45 + v.rot, tilt: ISO + v.tiltOff, zoom: fit * v.zoom, fx: f[0], fy: f[1], fz: f[2], focal: 4200 }; };
+  const cam = (): Camera => { const f = focus ?? c; return { az: 45 + v.rot, tilt: ISO + v.tiltOff, zoom: fit * v.zoom, fx: f[0], fy: f[1], fz: f[2], focal: form === 'strati' ? 1e9 : 4200 }; };
   let introUntil = 0; // while the entrance flies, a resize (the panel just shown) retargets the flight instead of cutting it
   const fitNow = () => {
     measure(); const { w, h } = size();
