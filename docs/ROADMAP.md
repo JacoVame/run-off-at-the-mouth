@@ -389,7 +389,7 @@ Avvio dell'autore (2026-12-12): «prossima sezione del sito, leggi la spec e ini
 | CHI3D-12 | Riferimenti visivi 3 lenti × 3 temi × 1280 px, generati sul runner | DONE | 2026-12-18: generati dal runner (commit b6c389f); run 50275826464 su 2f5b74e verde, `visual` 272 test passati |
 | CHI3D-13 | L'autore approva il risultato nei 3 temi | DONE | 2026-12-18: «approvo CHI3D-13», dopo schermate e video del disegno in movimento nei 3 temi |
 
-### CHI4 · «Chi sono», la scena come apertura — `IN CORSO` (2026-12-26)
+### CHI4 · «Chi sono», la scena come apertura — `DONE` (2026-12-27; 14/14 criteri, PR #51)
 **Obiettivo:** dagli schermi larghi `/chi/` si apre sulla timeline 3D, a tutto schermo e senza bordi, con foto, nome e inizio del racconto sopra la scena e ogni voce in un pannello legato alla scena, come in «Leggi»; il resto della pagina usa tutta la larghezza, i paragrafi lunghi sono giustificati, la foto è tagliata alle spalle, il nome diventa «Luca Gagliano». Spec: `docs/spec/CHI4-chi-layout.md`. Scelte dell'autore del 2026-12-26: variante A, pannelli per tutte le voci, elenchi di testo sotto soglia e senza JS, giustificazione solo per i paragrafi lunghi. Spec approvata dall'autore il 2026-12-26 («Approvo, frase dopo il racconto»). PR #51.
 
 | # | Criterio | Stato | Evidenza |
@@ -407,7 +407,7 @@ Avvio dell'autore (2026-12-12): «prossima sezione del sito, leggi la spec e ini
 | CHI4-11 | I criteri CHI3D restano veri, compresi ≥ 45 fps per lente sul runner con la scena più grande | DONE | 2026-12-27: misura scelta dall'autore (mediana di 5 prove a CPU ×6, test di fluidità da soli dopo gli altri); su sua scelta niente sfocatura al cambio di lente su /chi/ (CHI3D-3 cambiato). Run 52018303841 su af952d9, due esecuzioni: Orbite 58,5 e 57,0, Strati 58,5 e 58,0, Cammino 56,0 e 53,6 fps. Prima della modifica Cammino era sceso a 43,0 (run 52015574115). CHI3D-2 cambiato dalla spec (ghiera sopra la scena) |
 | CHI4-12 | Nessuno sbordamento 320–1600 px, axe, Lighthouse ≥ 95 | DONE | 2026-12-26: `chi.spec.ts` CHI-8/CHI-9 verdi nei 3 temi (Test run 52014367207 su 0e90a91); Lighthouse 12.8.2 accessibilità 100 a 1280×900 (desktop, build locale) |
 | CHI4-13 | Riferimenti visivi rigenerati sul runner | DONE | 2026-12-26: commit 9707f47 generato dal runner; Test run 52014367207 su 0e90a91 verde, 271 + 11 test passati |
-| CHI4-14 | L'autore approva il risultato nei 3 temi | NOT-VERIFIED | |
+| CHI4-14 | L'autore approva il risultato nei 3 temi | DONE | 2026-12-27: l'autore, sugli screenshot nei 3 temi: «Temi approvati, procedi» |
 
 ### DOC · Come è fatto — `NON INIZIATA`
 **Obiettivo:** una sezione pubblica del sito che spiega come funziona e perché, organizzata per domande, dalla mappa delle parti al flusso di pubblicazione degli articoli. Non ripete il colophon né il README. Viene prima di F3 (decisione dell'autore del 2026-12-08). Spec: `docs/spec/DOC-how-its-done.md`, decisioni e criteri approvati il 2026-12-08.

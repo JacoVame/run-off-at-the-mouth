@@ -1,6 +1,6 @@
 # Phase spec: CHI4 · «Chi sono», the scene as the opening (variant A)
 
-Status: IN PROGRESS (approved by the author on 2026-12-26)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-26
+Status: DONE (14/14 PASS, 2026-12-27; spec approved by the author on 2026-12-26)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-26
 
 ## Objective (one sentence)
 On `/chi/`, wide screens open on the 3D timeline: a borderless scene that fills the first screen, with the author's header over it and every timeline entry shown as a panel tied to the scene (as in «Leggi»); the rest of the page uses the full width, and long paragraphs are justified.
@@ -58,7 +58,7 @@ Out (explicitly):
 | CHI4-11 | CHI3D-1…12 still hold (except where this spec changes them: stage size and frame); in particular ≥ 45 fps per lens on the runner with the larger stage | CI `visual` green, fps log | PASS | 2026-12-27, Test run 52018303841, two attempts (see Findings) |
 | CHI4-12 | No horizontal overflow 320–1600 px in the 3 themes; axe 0 violations; Lighthouse accessibility ≥ 95 | `chi.spec.ts` (CHI-8/9), Lighthouse | PASS | 2026-12-26, Test run 52014367207 (commit 0e90a91) and ROADMAP row |
 | CHI4-13 | Visual references regenerated on the runner | CI `visual` green | PASS | 2026-12-26, Test run 52014367207 (commit 0e90a91) and ROADMAP row |
-| CHI4-14 | The author approves the result in the 3 themes | dated finding | NOT-VERIFIED | |
+| CHI4-14 | The author approves the result in the 3 themes | dated finding | PASS | 2026-12-27, see Findings |
 
 ## Risks
 - **Fluidity (CHI4-11).** A full-viewport stage is about 2–3× the pixel area of today's stage (585×575 px at 1440). Paint cost grows with it; Cammino already had a thin margin on the runner (46.1 fps minimum). If it fails, options go to the author (smaller scene area, lower detail at rest, or the measure).
@@ -92,3 +92,4 @@ All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.m
 - 2026-12-26: Author: «Sì, togli la sfocatura». On /chi/ the lens change keeps each lens's entrance movement and fade, without the Gaussian blur (the examples page keeps it). CHI3D-3 changed accordingly in `chi3d.spec.ts` (movement per lens, no filter; none with reduced motion). Local, fps project alone: Orbite 54.5, Strati 55.0, Cammino 46.5 (median of 5).
 - 2026-12-27: Author, after comparing this version with a parallel one from another session (branch `claude/chi4-layout-alt-1798311946`, not merged): «tieni la #51 e aggiungi l'elenco dei corsi nella scheda». The panel of a course or certificate entry now lists its items as the page does (CHI-16): grouped by area, one line each with its link and `<time>`, in the same order (`views()` in `timeline.ts`); the list scrolls inside the panel. New test in `chi4.spec.ts`: the Claude Academy panel matches the page's 4 areas and 17 lines, every line has a verify link and a date, an entry without items has no list.
 - 2026-12-27: CHI4-11 on the runner without the blur (Test run 52018303841, commit af952d9, fps alone, two attempts of the same job), medians: Orbite 58.5 / 57.0, Strati 58.5 / 58.0, Cammino 56.0 / 53.6 fps; both attempts green (271 + 11 tests). CHI4-1…13 PASS; CHI4-14 waits for the author.
+- 2026-12-27: CHI4-14. The author, on the screenshots in the 3 themes (Orbite, Cammino and course panels, Strati, phone): «Temi approvati, procedi». CI green on aea8011 (Test run, 272 + 11 tests; fps medians 58.0 / 57.5 / 54.1).
