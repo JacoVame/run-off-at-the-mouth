@@ -81,12 +81,12 @@ const albums = [...new Set(PLAYLIST.map((t) => `${t.artist}\u0000${t.album}`))].
 
     <div class="csec" data-csec="6">
     <h2>Cosa non c'è</h2>
-    <p>Niente tracciamento, niente cookie, niente statistiche, nessuna richiesta a servizi di terzi mentre leggi. Restano nel tuo browser, e solo lì, le scelte che fai: il tema, il movimento ridotto, l'audio e la posizione delle leve in Esplora.</p>
+    <p>Niente tracciamento, niente cookie, niente statistiche, nessuna richiesta a servizi di terzi mentre leggi. Restano nel tuo browser, e solo lì, le scelte che fai: il tema, il movimento ridotto, l'audio e la posizione dei cursori in Esplora.</p>
     </div>
 
     <div class="csec" data-csec="5">
     <h2 id="musica">Musica</h2>
-    <p>Il pulsante «Audio» suona, solo quando lo premi, tre album interi uno dopo l'altro, e poi ricomincia. Sono pubblicati su Free Music Archive con licenze Creative Commons. I file sono stati soltanto convertiti in formato OGG, per essere serviti da questo sito; il volume delle tracce più forti viene abbassato mentre le ascolti, senza toccare i file.</p>
+    <p>Il tasto di riproduzione in alto suona, solo quando lo premi, tre album interi uno dopo l'altro, e poi ricomincia. Sono pubblicati su Free Music Archive con licenze Creative Commons. I file sono stati soltanto convertiti in formato OGG, per essere serviti da questo sito; il volume delle tracce più forti viene abbassato mentre le ascolti, senza toccare i file.</p>
     {albums.map((a) => (
       <>
         <h3>{a.artist}, <cite>{a.album}</cite></h3>
