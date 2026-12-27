@@ -7,9 +7,15 @@ export type Stato = 'bozza' | 'approvato';
 export interface Testo { stato: Stato; paragrafi: string[] }
 export interface Elenco { stato: Stato; voci: string[] }
 
-/** CHI-D1 (approved 2026-12-12): the heading is the author's name; one line says the texts are signed Jacob Vame. */
-export const NOME = 'Gianluca Gagliano';
+/** CHI-D1 (approved 2026-12-12): the heading is the author's name; one line says the texts are signed Jacob Vame.
+ *  CHI4 (author 2026-12-26, «Cambia il nome in "Luca Gagliano"»). */
+export const NOME = 'Luca Gagliano';
 export const FIRMA: Testo = { stato: 'approvato', paragrafi: ['I testi di questo sito sono firmati Jacob Vame.'] };
+
+/** CHI4-4: the kind of an entry, as the card over the 3D scene names it (one word per `kind` of voci.yaml). */
+export const KIND_LABEL: Record<string, string> = {
+  lavoro: 'Lavoro', studio: 'Studio', ricerca: 'Ricerca', progetto: 'Progetto', certificazione: 'Certificazione', corso: 'Corso', comunita: 'Comunità',
+};
 
 /** CHI-D15: the author's photo (flat until the 3D face model arrives); alt text by the author, 2026-12-12. */
 export const FOTO_ALT = 'Jacob Vame';

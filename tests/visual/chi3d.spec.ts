@@ -39,9 +39,11 @@ test('CHI3D-2 · the lens wheel: a radio group of three, arrows turn it, texts f
   const radios = page.locator('.cx-wheel[role="radiogroup"] [role="radio"]');
   await expect(radios).toHaveCount(3);
   for (const r of await radios.all()) { const b = (await r.boundingBox())!; expect(Math.min(b.width, b.height)).toBeGreaterThanOrEqual(44); }
-  // The wheel sits beside the stage, never over it.
+  // CHI4 (2026-12-26) moved the wheel over the scene, bottom left: it stays clear of the header over the scene
+  // (pairwise boxes in chi4.spec.ts, CHI4-6) and inside the first screen.
   const wheel = (await page.locator('.cx-wheel').boundingBox())!, stage = (await page.locator(`${fig('strati')} .cx-stage`).boundingBox())!;
-  expect(wheel.y + wheel.height).toBeLessThanOrEqual(stage.y);
+  expect(wheel.y).toBeGreaterThanOrEqual(stage.y);
+  expect(wheel.y + wheel.height).toBeLessThanOrEqual(stage.y + stage.height);
   await expect(page.locator('.cx-lens[aria-checked="true"]')).toHaveAttribute('data-form', 'strati');
   await page.locator('.cx-lens[aria-checked="true"]').focus();
   await page.keyboard.press('ArrowRight');
@@ -57,18 +59,26 @@ test('CHI3D-2 · the lens wheel: a radio group of three, arrows turn it, texts f
   await expect(page.locator(fig('elica'))).toBeVisible();
 });
 
-test('CHI3D-3 · each lens comes into focus with its own blur; none with reduced motion', async ({ page, browser }) => {
+test('CHI3D-3 (changed by CHI4-11) · on /chi/ each lens comes in with its own movement and no blur; none with reduced motion', async ({ page, browser }) => {
+  // The author (2026-12-26) dropped the defocus blur on /chi/, where the scene fills the screen: each lens keeps its
+  // entrance (spin, settle from above, step sideways) and fade. The blur stays on the preview-only examples page.
   await open(page, { motion: 'on' });
   const sample = async (id: string) => {
     await page.locator(`.cx-lens[data-form="${id}"]`).click();
-    return page.evaluate(() => new Promise<number[]>((done) => requestAnimationFrame(() => requestAnimationFrame(() => {
-      done(document.getElementById('cx-blur-g')!.getAttribute('stdDeviation')!.split(' ').map(Number));
-    }))));
+    return page.evaluate((sel) => new Promise<{ anims: number; filter: string; from: string }>((done) => requestAnimationFrame(() => {
+      const f = document.querySelector<HTMLElement>(sel)!, a = f.getAnimations()[0] as Animation | undefined;
+      const k = (a?.effect as KeyframeEffect | undefined)?.getKeyframes()[0];
+      done({ anims: f.getAnimations().length, filter: f.style.filter, from: String(k?.transform ?? '') });
+    })), fig(id));
   };
-  const [ex, ey] = await sample('elica'), [sx, sy] = await sample('strati'), [cx, cy] = await sample('sentiero');
-  expect(ex).toBeGreaterThan(0); expect(Math.abs(ex - ey)).toBeLessThan(0.01); // isotropic
-  expect(sy).toBeGreaterThan(sx * 3); // vertical
-  expect(cx).toBeGreaterThan(cy * 3); // horizontal
+  const seen = new Set<string>();
+  for (const id of ['elica', 'strati', 'sentiero']) {
+    const r = await sample(id);
+    expect(r.anims, id).toBeGreaterThan(0);
+    expect(r.filter, id).toBe('');
+    seen.add(r.from);
+  }
+  expect(seen.size).toBe(3); // one movement per lens
   const ctx = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 1280, height: 900 } });
   const p2 = await ctx.newPage();
   await p2.goto(PATH, { waitUntil: 'networkidle' });

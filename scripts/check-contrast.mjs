@@ -57,6 +57,8 @@ for (const [id, t] of Object.entries(THEMES)) {
   // the lens glyph (muted) on the background; the chosen glyph (fg) on its tint, color-mix(hi 16%, bg).
   row(id, 'CHI3D contorno lente', t.struct, t.bg, 3);
   row(id, 'CHI3D tacca e lente scelta', t.hi, t.bg, 3);
+  // CHI4-3: the ring around the chosen entry and the tether to its card (hi) on the background.
+  row(id, 'CHI4 anello voce scelta', t.hi, t.bg, 3);
   row(id, 'CHI3D simbolo lente', t.muted, t.bg, 3);
   row(id, 'CHI3D simbolo lente scelta', t.fg, mix(t.hi, 0.16, t.bg), 3);
 }

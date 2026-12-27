@@ -70,6 +70,9 @@ test('CHI-7 (amended by CHI3D): only the lens view\'s data and one own module ma
   assert.deepEqual(run([chiLinked, add(lens)], { approved: true }), []);
   one(run([chiLinked, add(lens + '<script type="module" src="/_astro/other.js"></script>')], { approved: true }), /script tags beyond/);
   one(run([chiLinked, add('<script>track()</script>')], { approved: true }), /script tags beyond/);
+  // CHI4: one early layout script is allowed, a second one is not.
+  assert.deepEqual(run([chiLinked, add(lens + '<script data-cx-early>x()</script>')], { approved: true }), []);
+  one(run([chiLinked, add(lens + '<script data-cx-early>x()</script><script data-cx-early>y()</script>')], { approved: true }), /script tags beyond/);
   one(run([chiLinked, add('<script type="module" src="https://cdn.example.com/x.js"></script>')], { approved: true }), /script tags beyond|third-party/);
   one(run([chiLinked, { ...page('x'), html: page('x').html.replace('<h1>', '<img src="https://cdn.example.com/p.jpg"><h1>') }], { approved: true }), /third-party/);
   one(run([chiLinked, { ...page('x'), html: page('x').html.replace('<h1>', '<link rel="stylesheet" href="https://fonts.example.com/a.css"><h1>') }], { approved: true }), /third-party/);

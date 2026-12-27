@@ -42,7 +42,10 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npx astro build
-      - run: npx playwright test --trace off
+      - run: npx playwright test --trace off --project=built --project=dev-fixture
+      # Frame rates (F4c-41, F4c-50, CHI3D-9) alone, one test at a time, after everything else (CHI4-11, 2026-12-26).
+      - if: success() || failure()
+        run: npx playwright test --trace off --project=fps --workers=1
       - if: failure()
         uses: actions/upload-artifact@v4
         with:

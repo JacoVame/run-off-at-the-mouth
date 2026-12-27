@@ -12,7 +12,11 @@ export default defineConfig({
   expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.02, animations: 'disabled', caret: 'hide' } },
   use: { trace: 'off' },
   projects: [
-    { name: 'built', testIgnore: /fixture\.spec/, use: { baseURL: 'http://localhost:4329' } },
+    { name: 'built', testIgnore: [/fixture\.spec/, /fps\.spec/], use: { baseURL: 'http://localhost:4329' } },
+    // CHI4-11 (2026-12-26): frame-rate tests are measured on their own, one at a time. In parallel with other tests on
+    // the CI runner's two workers they measured the runner's load (interleaved runs, finding in docs/spec/CHI4-chi-layout.md).
+    // CI runs this project in a separate step with --workers=1, after the others.
+    { name: 'fps', testMatch: /fps\.spec/, fullyParallel: false, use: { baseURL: 'http://localhost:4329' } },
     { name: 'dev-fixture', testMatch: /fixture\.spec/, use: { baseURL: 'http://localhost:4330' } },
   ],
   webServer: [
