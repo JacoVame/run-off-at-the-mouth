@@ -228,3 +228,26 @@ test('CHI4-10 · the heading reads «Luca Gagliano»', async ({ page }) => {
   await open(page);
   await expect(page.locator('main h1')).toHaveText('Luca Gagliano');
 });
+
+test('CHI4-4 · a course entry lists its courses in the panel as on the page (author 2026-12-27)', async ({ page }) => {
+  await open(page);
+  const f = fig('strati');
+  // The page's own list (CHI-16): areas and lines of the Claude Academy entry, read in the text view's markup.
+  const cert = page.locator('.chi-cert').filter({ hasText: 'Claude Academy' });
+  const pageAreas = (await cert.locator('h4').allTextContents()).map((a) => a.trim());
+  const pageLines = (await cert.locator('li').allTextContents()).map((t) => t.replace(/\s+/g, ' ').trim());
+  expect(pageLines).toHaveLength(17);
+  await page.locator(`${f} summary`).click();
+  await page.locator(`${f} .cx-list button`).filter({ hasText: 'Claude Academy' }).first().click();
+  const card = page.locator('.cx-card');
+  await expect(card).toBeVisible();
+  expect((await card.locator('.cx-card-area').allTextContents()).map((a) => a.trim())).toEqual(pageAreas);
+  expect((await card.locator('.cx-card-items li').allTextContents()).map((t) => t.replace(/\s+/g, ' ').trim())).toEqual(pageLines);
+  for (const li of await card.locator('.cx-card-items li').all()) {
+    await expect(li.locator('time')).toHaveCount(1);
+    await expect(li.locator('a')).toHaveAttribute('href', /^https:\/\/academy\.claude\.com\/verify\/[0-9a-f]{32}$/);
+  }
+  // An entry with no courses has no list.
+  await page.locator(`${f} .cx-list button`).first().click();
+  await expect(card.locator('.cx-card-items')).toHaveCount(0);
+});

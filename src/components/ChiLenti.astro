@@ -8,7 +8,7 @@ import '../styles/scene3d.css';
 import { LENTI, LENTI_INTRO } from '../data/chi/testi';
 import { whenLabel } from '../lib/chi/format';
 import { KIND_LABEL } from '../data/chi/testi';
-import type { Entry, TimelineModel } from '../lib/chi/timeline';
+import { views, type Entry, type TimelineModel } from '../lib/chi/timeline';
 
 interface Props {
   model: TimelineModel;
@@ -21,6 +21,9 @@ interface Props {
 const { model, entries, mode, how } = Astro.props;
 const byId = new Map(entries.map((e) => [e.id, e]));
 const eraTitle = new Map(model.eras.map((e) => [e.id, e.title]));
+// Author 2026-12-27 («aggiungi l'elenco dei corsi nella scheda»): a course or certificate entry with items lists them in
+// its panel as on the page (CHI-16): one line each, grouped by area, with date and link, in the page's order.
+const areasOf = new Map(views(entries).certificazioni.map((c) => [c.entry.id, c.areas]));
 const info = model.segments.map((s) => ({
   id: s.id,
   label: s.org ? `${s.org} · ${s.title}` : s.title,
@@ -101,6 +104,12 @@ const d = FORMS.findIndex((f) => f.id === DEFAULT);
             <p class="cx-card-meta">{e.place && <>{e.place} · </>}{range(e.start, e.end).map((d, k) => <>{k > 0 && ' – '}{d === 'oggi' ? 'oggi' : <time datetime={d}>{whenLabel(d)}</time>}</>)}</p>
             {e.roles && <ul class="cx-card-roles">{e.roles.map((ro) => <li>{ro.title} · {range(ro.start, ro.end).map((d, k) => <>{k > 0 && ' – '}{d === 'oggi' ? 'oggi' : <time datetime={d}>{whenLabel(d)}</time>}</>)}</li>)}</ul>}
             {e.summary && <p class="cx-card-sum">{e.summary}</p>}
+            {areasOf.get(e.id)?.filter((a) => a.items.length).map((a) => (
+              <>
+                {a.area && <p class="cx-card-area">{a.area}</p>}
+                <ul class="cx-card-items">{a.items.map((i) => <li>{i.link ? <a href={i.link}>{i.title}</a> : i.title} · <time datetime={i.completed}>{whenLabel(i.completed)}</time></li>)}</ul>
+              </>
+            ))}
             {e.links?.map((l) => <p class="cx-card-link"><a href={l}>{l.replace(/^https:\/\//, '')}</a></p>)}
             {e.status === 'da-verificare' && <p><em class="cx-card-check">da verificare</em></p>}
           </template>
@@ -269,6 +278,9 @@ const d = FORMS.findIndex((f) => f.id === DEFAULT);
   .cx-card :global(.cx-card-meta:first-child) { padding-right: 2.4rem; }
   .cx-card :global(.cx-card-org) { font-weight: 600; }
   .cx-card :global(.cx-card-roles) { padding-left: 1.1rem; margin: 0 0 0.45rem; font-size: 0.9rem; }
+  .cx-card :global(.cx-card-area) { font-weight: 600; font-size: 0.85rem; margin: 0.5rem 0 0.15rem; }
+  .cx-card :global(.cx-card-items) { padding-left: 1.1rem; margin: 0 0 0.45rem; font-size: 0.85rem; }
+  .cx-card :global(.cx-card-items li + li) { margin-top: 0.15rem; }
   .cx-card :global(.cx-card-sum) { text-align: justify; hyphens: auto; font-size: 0.95rem; }
   .cx-card :global(.cx-card-check) { color: var(--muted); }
   .cx-card :global(a) { overflow-wrap: anywhere; }
