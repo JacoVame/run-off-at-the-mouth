@@ -114,7 +114,7 @@ Le illustrazioni di questo articolo sono generate con strumenti di intelligenza 
 - Internet Encyclopedia of Philosophy, *Karl Popper: Philosophy of Science* (falsificazione, demarcazione, ipotesi ad hoc): [iep.utm.edu](https://iep.utm.edu/pop-sci/)
 - Wikipedia, *Mutation testing* (Lipton 1971, DeMillo-Lipton-Sayward, Budd, ipotesi del programmatore competente e coupling effect): [en.wikipedia.org](https://en.wikipedia.org/wiki/Mutation_testing)
 - DeMillo, Lipton, Sayward, *Hints on Test Data Selection: Help for the Practicing Programmer*, *Computer* 11(4), 1978, pp. 34-41, DOI 10.1109/C-M.1978.218136 (riferimento bibliografico riportato in: [users.cs.northwestern.edu](https://users.cs.northwestern.edu/~chrdimo/teaching/eecs396-w19/16.pdf))
-- Budd, *Mutation Analysis of Program Test Data*, Yale PhD, 1980: [gwern.net](https://www.Gwern.net/doc/cs/algorithm/1980-budd.pdf)
+- Budd, *Mutation Analysis of Program Test Data*, Yale PhD, 1980: [gwern.net](https://gwern.net/doc/cs/algorithm/1980-budd.pdf)
 - Budd, DeMillo, Lipton, Sayward, *Theoretical and Empirical Studies on Using Program Mutation to Test the Functional Correctness of Programs*, 1980: [apps.dtic.mil](https://apps.dtic.mil/sti/pdfs/ADA083078.pdf)
 - Microsoft Learn, *Mutation testing* (Stryker.NET; uccisi, sopravvissuti, timeout; non inseguire il 100%): [learn.microsoft.com](https://learn.microsoft.com/en-us/dotnet/core/testing/mutation-testing)
 - Stryker Mutator, *Announcing .NET Framework support* (mutante ucciso se almeno un test fallisce): [stryker-mutator.io](https://stryker-mutator.io/blog/announcing-dotnet-framework-support/)

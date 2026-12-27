@@ -211,7 +211,7 @@ Leggo la legge del contenimento anche come una legge sul potere. Il singleton du
 
 Tra persone lo schema si ripete. Ti appoggi bene a qualcuno quando quella persona regge il tempo del tuo bisogno. Il legame si guasta quando chi ha più potere e più stabilità trattiene chi aveva un compito breve oltre quel compito. Lo scope factory descrive l'alternativa: chiedi, usi, restituisci.
 
-La DI dice qualcosa anche sulla debolezza. Quando scrivi una dipendenza nel costruttore, confessi che senza di essa la classe non funziona. Un Service Locator, o uno static nascosto, tiene segreta la stessa debolezza; Seemann osserva in [un'intervista](https://www.infoq.com/articles/di-mark-seemann) che il Service Locator nasconde la complessità.
+La DI dice qualcosa anche sulla debolezza. Quando scrivi una dipendenza nel costruttore, confessi che senza di essa la classe non funziona. Un Service Locator, o uno static nascosto, tiene segreta la stessa debolezza; Seemann osserva in [un'intervista](https://www.infoq.com/articles/DI-Mark-Seemann/) che il Service Locator nasconde la complessità.
 
 Preferisco il codice in cui vedo ogni dipendenza, perché nessuno può usarne una nascosta per sorprendermi. Un composition root ben fatto assomiglia al mondo che vorrei, dove ognuno dichiara le proprie debolezze e nessuno le usa per umiliarlo.
 

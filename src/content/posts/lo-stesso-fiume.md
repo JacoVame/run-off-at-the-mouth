@@ -173,10 +173,10 @@ Le illustrazioni di questo articolo sono generate con strumenti di intelligenza 
 - Microsoft Learn, *Iterators (C#)* (il compilatore genera `Current`, `MoveNext`, `Dispose`; gli iteratori sono la base dell'esecuzione differita di LINQ).
 - Raymond Chen, *The implementation of iterators in C# and its consequences*, The Old New Thing, 12 agosto 2008: [devblogs.microsoft.com](https://devblogs.microsoft.com/oldnewthing/20080812-00)
 - Microsoft Learn, *Enumerable.All* (true se la sequenza è vuota).
-- Wikipedia, *C Sharp 3.0* (rilascio il 19 novembre 2007 con .NET Framework 3.5).
-- Hudak, Hughes, Peyton Jones, Wadler, *A History of Haskell: Being Lazy With Class* (2007); Henderson, Morris, *A Lazy Evaluator*, POPL 1976; Friedman, Wise, *CONS should not Evaluate its Arguments*, 1976.
-- Java SE, package `java.util.stream` (laziness, uso singolo, non-interferenza): [cs-214.epfl.ch](https://cs-214.epfl.ch/jdk-21.0.9-docs/api/java.base/java/util/stream/package-summary.html)
+- Wikipedia, *C Sharp 3.0* (rilascio il 19 novembre 2007 con .NET Framework 3.5): [en.wikipedia.org](https://en.wikipedia.org/wiki/C_Sharp_3.0)
+- Hudak, Hughes, Peyton Jones, Wadler, *A History of Haskell: Being Lazy With Class* (2007) ([Microsoft Research](https://www.microsoft.com/en-us/research/publication/a-history-of-haskell-being-lazy-with-class/)); Henderson, Morris, *A Lazy Evaluator*, POPL 1976; Friedman, Wise, *CONS should not Evaluate its Arguments*, 1976.
+- Java SE, package `java.util.stream` (laziness, uso singolo, non-interferenza): [docs.oracle.com](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/stream/package-summary.html)
 - The Rust Programming Language, cap. 13.2, *Processing a Series of Items with Iterators*: [doc.rust-lang.org](https://doc.rust-lang.org/book/ch13-02-iterators.html)
 - Internet Encyclopedia of Philosophy, *Heraclitus* (Cratilo 402a = DK 22 A6; frammento DK 22 B12): [iep.utm.edu](https://iep.utm.edu/page/heraclit)
 - Stanford Encyclopedia of Philosophy, *Heraclitus*: [plato.stanford.edu](https://plato.stanford.edu/entries/heraclitus/)
-- Wikipedia, *Cratylus* (Aristotele: Cratilo «nemmeno una volta»): [wikipedia.org](https://www.wikipedia.org/wiki/Cratylus)
+- Wikipedia, *Cratylus* (Aristotele: Cratilo «nemmeno una volta»): [en.wikipedia.org](https://en.wikipedia.org/wiki/Cratylus)

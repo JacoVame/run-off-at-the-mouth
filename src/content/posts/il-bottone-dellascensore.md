@@ -129,7 +129,7 @@ Le illustrazioni di questo articolo sono generate con strumenti di intelligenza 
 
 - Wikipedia, *Idempotence* (etimologia, Peirce 1870, `∪` e `∩`, elemento neutro come unico idempotente nei gruppi): [en.wikipedia.org](https://en.wikipedia.org/wiki/Idempotence)
 - Art of Problem Solving, *Idempotence* (identità, funzioni costanti, valore assoluto, segno): [wiki.artofproblemsolving.com](https://wiki.artofproblemsolving.com/wiki/index.php/Idempotence)
-- Wikipedia, *Projection (mathematics)*: [wikipedia.org](https://www.Wikipedia.org/wiki/Projection_map)
+- Wikipedia, *Projection (mathematics)*: [en.wikipedia.org](https://en.wikipedia.org/wiki/Projection_(mathematics))
 - MDN, *Idempotent*: [developer.mozilla.org](https://developer.mozilla.org/en-US/docs/Glossary/Idempotent)
 - W3C, RFC 2616 §9.1 (sequenze idempotenti): [w3.org](https://www.w3.org/Protocols/rfc2616/rfc2616-sec9)
 - IETF HTTP WG, messaggio di Willy Tarreau con la risposta di Julian Reschke, 2013: [lists.w3.org](https://lists.w3.org/Archives/Public/ietf-http-wg/2013OctDec/0121.html)
