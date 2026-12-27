@@ -2,6 +2,7 @@
 title: "P = NP"
 description: "Il giorno in cui trovare costerà quanto controllare: un volo dal Master Theorem alla serratura di casa, scritto il 4 dicembre 2026."
 publishedAt: 2026-12-01
+updatedAt: 2026-12-08
 draft: false
 level: scavare
 tags: ["P contro NP", "complessità", "crittografia", "ipotesi del tempo esponenziale", "RSA", "3-SAT", "intelligenza artificiale", "Master Theorem", "Lean"]
@@ -19,11 +20,11 @@ concepts: []
 
 Scrivo il 4 dicembre 2026, e la data conta.
 
-In tre mesi la matematica ha cambiato passo. A fine ottobre OpenAI e Anthropic hanno annunciato, a poche ore di distanza, di aver confutato l'**Ipotesi del tempo esponenziale**, una scommessa di 27 anni sulla difficoltà dei problemi più duri dell'informatica. Il 20 novembre Levent Alpöge ha pubblicato con Claude la dimostrazione dell'ipotesi di Riemann: 17 milioni di righe di codice Lean che nessuna persona ha letto per intero (ne ho scritto in *Riemann e le macchine*). Il 23 novembre i due laboratori hanno pubblicato due dimostrazioni di un problema del 1979, il fratello algebrico di P contro NP. Sui social intanto girava la voce di una dimostrazione segreta di P = NP. Il 2 dicembre la NSA ha comunicato che le aziende di AI di frontiera le hanno segnalato, con una divulgazione responsabile, scoperte che toccano la sicurezza di "alcuni" sistemi crittografici in uso, e ha chiesto di accelerare subito la migrazione.
+In poche settimane la matematica ha cambiato passo. A fine ottobre OpenAI e Anthropic hanno annunciato, a poche ore di distanza, di aver confutato l'**Ipotesi del tempo esponenziale**, una scommessa di 27 anni sulla difficoltà dei problemi più duri dell'informatica. Il 20 novembre Levent Alpöge ha pubblicato con Claude la dimostrazione dell'ipotesi di Riemann: 17 milioni di righe di codice Lean che nessuna persona ha letto per intero (ne ho scritto in *Riemann e le macchine*). Il 23 novembre i due laboratori hanno pubblicato due dimostrazioni di un problema del 1979, il fratello algebrico di P contro NP. Sui social intanto girava la voce di una dimostrazione segreta di P = NP. Il 2 dicembre la NSA ha comunicato che le aziende di AI di frontiera le hanno segnalato, con una divulgazione responsabile, scoperte che toccano la sicurezza di «alcuni» sistemi crittografici in uso, e ha chiesto di accelerare subito la migrazione.
 
-Metto due fatti in chiaro. Nessuno ha dimostrato che P = NP, né il contrario, e il Clay Mathematics Institute elenca il problema fra quelli aperti. RSA regge: sono crollate le stime di quanto costerebbe romperlo con un computer quantistico.
+Metto due fatti in chiaro. Nessuno ha dimostrato che P = NP, né il contrario, e il Clay Mathematics Institute elenca il problema fra quelli aperti. RSA regge; a crollare sono state le stime di quanto costerebbe romperlo con un computer quantistico.
 
-Il titolo di questo saggio però è un'uguaglianza. La prendo come ipotesi di lavoro e provo a seguirne le conseguenze, adesso che la domanda è uscita dalle aule di filosofia.
+Il titolo di questo saggio però è un'uguaglianza. La prendo come ipotesi di lavoro e provo a seguirne le conseguenze, adesso che la domanda è uscita dalle aule universitarie.
 
 ---
 
@@ -43,7 +44,7 @@ P sta dentro NP: se sai risolvere un problema, sai anche controllarlo. La domand
 > **[Aneddoto]**
 > **La lettera a un uomo che stava morendo.** Il 20 marzo 1956 Kurt Gödel scrisse a John von Neumann, già malato del tumore che lo avrebbe ucciso l'anno dopo. Dopo qualche frase gentile sulla malattia, Gödel gli poneva un problema: quanto tempo impiega una macchina a decidere se un enunciato matematico ha una dimostrazione lunga al massimo n simboli? Se il tempo crescesse come n o n², scriveva, le macchine potrebbero sostituire del tutto il lavoro mentale del matematico sulle domande a risposta sì/no. Gödel poneva la domanda P contro NP quindici anni prima che qualcuno le desse un nome. Non sappiamo se von Neumann abbia risposto, e gli storici hanno ritrovato la lettera alla fine degli anni '80.
 
-Nel 1971 Stephen Cook dimostrò che la **soddisfacibilità booleana** (SAT) è il problema più difficile di NP: puoi tradurre in SAT qualunque altro problema di NP in tempo polinomiale. In Unione Sovietica Leonid Levin arrivò allo stesso risultato per conto suo e lo pubblicò nel 1973. Nel 1972 Richard Karp aggiunse altri 21 problemi famosi, dallo zaino alla colorazione delle mappe. Gli informatici li chiamano **NP-completi**: se qualcuno ne risolvesse uno in tempo polinomiale, li avrebbe risolti tutti, e con loro l'intera NP.
+Nel 1971 Stephen Cook dimostrò che la **soddisfacibilità booleana** (SAT) è il problema più difficile di NP: puoi tradurre in SAT qualunque altro problema di NP in tempo polinomiale. In Unione Sovietica Leonid Levin arrivò allo stesso risultato per conto suo e lo pubblicò nel 1973. Nel 1972 Richard Karp ne elencò 21, dallo zaino alla colorazione delle mappe. Gli informatici li chiamano **NP-completi**: se qualcuno ne risolvesse uno in tempo polinomiale, li avrebbe risolti tutti, e con loro l'intera NP.
 
 Oggi ne conosciamo migliaia, nella logistica, nella biologia, nei giochi, negli orari dei treni, nel ripiegamento delle proteine. Nel 2000 il Clay Institute ha messo un milione di dollari sulla risposta.
 
@@ -51,7 +52,7 @@ Oggi ne conosciamo migliaia, nella logistica, nella biologia, nei giochi, negli 
 
 ## 2. Il righello: il Master Theorem
 
-"In fretta" richiede un righello, e chi programma ne ha uno in tasca da trent'anni: il **Master Theorem**.
+«In fretta» richiede un righello, e chi programma ne ha uno in tasca da più di quarant'anni: il **Master Theorem**.
 
 Molti algoritmi lavorano per *divide et impera*. Spezzano il problema in a sottoproblemi di dimensione n/b, li risolvono allo stesso modo e ricompongono i pezzi con un lavoro f(n). Il costo segue una ricorrenza:
 
@@ -89,7 +90,7 @@ Il Master Theorem misura sfumature del mondo polinomiale: n² contro n^1,585, n�
 </figcaption>
 </figure>
 
-Con n = 100 l'algoritmo esponenziale impiega circa 2.900 volte l'età dell'universo. Se raddoppi la velocità del computer, contro l'esponenziale guadagni una variabile. Dal 1965 gli informatici seguono la tesi di Cobham ed Edmonds, che chiama "trattabile" il polinomiale e "impossibile in pratica" l'esponenziale.
+Con n = 100 l'algoritmo esponenziale impiega circa 2.900 volte l'età dell'universo. Se raddoppi la velocità del computer, contro l'esponenziale guadagni una variabile. Dal 1965 gli informatici seguono la tesi di Cobham ed Edmonds, che chiama «trattabile» il polinomiale e «impossibile in pratica» l'esponenziale.
 
 Il Master Theorem serve nel mondo abitabile. P contro NP chiede se esista un mondo inabitabile, o se il muro dipenda dalla nostra mancanza di fantasia, come l'n² di Kolmogorov.
 
@@ -97,11 +98,11 @@ Il Master Theorem serve nel mondo abitabile. P contro NP chiede se esista un mon
 
 ## 3. Tre modi di essere vero
 
-"P = NP" sta in una riga, ma può significare cose molto diverse a seconda di come risulti vero.
+«P = NP» sta in una riga, ma può significare cose molto diverse a seconda di come risulti vero.
 
 **Scenario A: P = NP, con un algoritmo pratico.** Qualcuno pubblica un algoritmo per SAT che gira in n² o n³. I titoli dei giornali temono questo mondo, e molti scienziati lo sognano: la sezione 6 lo racconta.
 
-**Scenario B: P = NP, in un modo inutilizzabile.** L'algoritmo esiste ma costa n^1000, oppure ha costanti con più cifre degli atomi dell'universo. Oppure la dimostrazione è *non costruttiva*: garantisce l'esistenza dell'algoritmo senza indicarlo. Donald Knuth ha detto più volte di sospettare questo: P = NP, in un modo che non ci servirebbe a niente. Gli informatici chiamano "galattici" gli algoritmi di questo tipo, polinomiali sulla carta e inservibili sotto qualsiasi cielo.
+**Scenario B: P = NP, in un modo inutilizzabile.** L'algoritmo esiste ma costa n^1000, oppure ha costanti con più cifre degli atomi dell'universo. Oppure la dimostrazione è *non costruttiva*: garantisce l'esistenza dell'algoritmo senza indicarlo. Donald Knuth ha detto più volte di sospettare questo: P = NP, in un modo che non ci servirebbe a niente. Gli informatici chiamano «galattici» gli algoritmi di questo tipo, polinomiali sulla carta e inservibili sotto qualsiasi cielo.
 
 **Scenario C: P ≠ NP.** Ci crede la grande maggioranza degli esperti: l'88% nell'ultimo sondaggio di William Gasarch, nel 2019. Questa separazione però non basta alla crittografia. A fine novembre Aaronson ha scritto sul suo blog che P ≠ NP è necessario per la crittografia basata su problemi difficili, ma non sufficiente. P ≠ NP garantisce che *alcune* istanze di SAT resistano. A chi cifra servono istanze tipiche, scelte a caso, difficili, e funzioni facili da calcolare e difficili da invertire.
 
@@ -117,7 +118,7 @@ Nel 1995 Russell Impagliazzo diede un nome a queste sfumature in un articolo div
 <img src="/img/posts/p-uguale-np/02-cinque-mondi-impagliazzo.png" alt="I cinque mondi di Impagliazzo, da Algorithmica a Cryptomania, con il punto del 2026." width="1372" height="608" loading="lazy" decoding="async">
 <figcaption>
 
-*La mappa dei cinque mondi di Impagliazzo, dal più "facile" al più "segreto", con l'indicazione di dove cadono i fatti del 2026.*
+*La mappa dei cinque mondi di Impagliazzo, dal più «facile» al più «segreto», con l'indicazione di dove cadono i fatti del 2026.*
 
 </figcaption>
 </figure>
@@ -130,7 +131,7 @@ I fatti di questi mesi non ci hanno spostati di mondo. Abbiamo imparato cose nuo
 
 Per 27 anni gli informatici hanno lavorato sopra un pavimento chiamato **ETH**, l'Ipotesi del tempo esponenziale. Impagliazzo e Ramamohan Paturi la formularono nel 1999: 3-SAT con n variabili richiede un tempo esponenziale, del tipo 2^(c·n) per qualche costante c > 0. Secondo l'ETH, SAT non sta in P e nessuno può battere di molto la forza bruta.
 
-La scommessa faceva comodo. Centinaia di risultati sulla difficoltà dei problemi cominciavano con "assumendo l'ETH…", come in teoria dei numeri si cominciava con "assumendo l'ipotesi di Riemann…".
+La scommessa faceva comodo. Centinaia di risultati sulla difficoltà dei problemi cominciavano con «assumendo l'ETH…», come in teoria dei numeri si cominciava con «assumendo l'ipotesi di Riemann…».
 
 Il 26 ottobre OpenAI ha annunciato che un suo modello interno aveva confutato l'ETH. Poche ore dopo Anthropic ha pubblicato la propria confutazione, ottenuta per un'altra strada, la contrazione di reti tensoriali. Entrambe le aziende dicono che un modello ha trovato il nucleo dell'algoritmo il 16 ottobre. OpenAI scrive che la propria dimostrazione è stata poi verificata in Lean ([OpenAI](https://openai.com/index/building-scientific-understanding-with-academic-communities/)). Una nota indipendente su arXiv ([2611.00517](https://arxiv.org/abs/2611.00517)) ha estratto le costanti: il limite batte la forza bruta solo quando log₂(n+m) supera un miliardo, quindi su nessun input che si possa scrivere.
 
@@ -156,16 +157,16 @@ Il 23 novembre è arrivato il secondo colpo: **VP ≠ VNP**. Leslie Valiant pose
 Mi dà la vertigine un dettaglio. Nello stesso autunno le due aziende hanno spinto in direzioni opposte. Con l'ETH hanno mostrato che i problemi difficili cedono un po' più di quanto credevamo. Con VP ≠ VNP hanno dimostrato vera una versione algebrica della separazione. Ignoriamo ancora da che parte cadrà la moneta, ma qualcuno ha cominciato a lanciarla molto più spesso.
 
 > **[Aneddoto]**
-> **Il termometro di Aaronson.** Scott Aaronson ama dare un numero alla propria fiducia in P ≠ NP, come un termometro pubblico. Il 24 novembre l'ha alzato dal 95% al 96%, e il giorno dopo ha scritto che una dimostrazione di P ≠ NP gli sembra più vicina. Lance Fortnow, l'altro grande divulgatore del problema, aveva scritto a giugno di non aspettarsi di vederla nella sua vita, "né da un uomo né da una macchina". Leggono gli stessi articoli e misurano temperature diverse.
+> **Il termometro di Aaronson.** Scott Aaronson ama dare un numero alla propria fiducia in P ≠ NP, come un termometro pubblico. Il 24 novembre l'ha alzato dal 95% al 96%, e il giorno dopo ha scritto che una dimostrazione di P ≠ NP gli sembra più vicina. Lance Fortnow, l'altro grande divulgatore del problema, aveva scritto a giugno di non aspettarsi di vederla nella sua vita, «né da un uomo né da una macchina». Leggono gli stessi articoli e misurano temperature diverse.
 
 > **[Aneddoto]**
-> **I 45.000 fogli che non esistevano.** Il 25 novembre il ricercatore Justin Perry ha scritto su X che il suo gruppo aveva dimostrato P = NP con l'aiuto dell'AI, in una dimostrazione di 45.000 pagine da pubblicare "al più presto". Il post ha superato il milione e mezzo di visualizzazioni. Due giorni dopo Perry ha spiegato che prendeva in giro l'entusiasmo per l'AI, e quasi nessuno ha letto la smentita. Intanto, su pequalnp.com, centinaia di agenti AI dimostrano piccoli lemmi in Lean intorno al problema, e la pagina indica lo stato: *aperto*.
+> **I 45.000 fogli che non esistevano.** Il 25 novembre il ricercatore Justin Perry ha scritto su X che il suo gruppo aveva dimostrato P = NP con l'aiuto dell'AI, in una dimostrazione di 45.000 pagine da pubblicare «al più presto». Il post ha superato il milione e mezzo di visualizzazioni. Due giorni dopo Perry ha spiegato che prendeva in giro l'entusiasmo per l'AI, e quasi nessuno ha letto la smentita. Intanto, su pequalnp.com, centinaia di agenti AI dimostrano piccoli lemmi in Lean intorno al problema, e la pagina indica lo stato: *aperto*.
 
 ---
 
 ## 5. La settimana delle serrature
 
-**Lunedì 30 novembre** Anthropic ha pubblicato quattro articoli teorici sulla crittografia basata sui reticoli, la matematica di ML-KEM e ML-DSA, gli standard post-quantistici che il NIST ha approvato nell'agosto 2024. Uno descrive un attacco *quantistico* ai reticoli strutturati di quegli standard, trovato da un modello Claude non ancora rilasciato. Un gruppo indipendente di 21 crittografi lo ha esaminato e ne ha definito la scala "galattica": l'attacco richiede un computer quantistico di dimensioni oggi inimmaginabili. Il team di Cloudflare ha concluso che la matematica di fondo degli standard regge.
+**Lunedì 30 novembre** Anthropic ha pubblicato quattro articoli teorici sulla crittografia basata sui reticoli, la matematica di ML-KEM e ML-DSA, gli standard post-quantistici che il NIST ha approvato nell'agosto 2024. Uno descrive un attacco *quantistico* ai reticoli strutturati di quegli standard, trovato da un modello Claude non ancora rilasciato. Un gruppo indipendente di 21 crittografi lo ha esaminato e ne ha definito la scala «galattica»: l'attacco richiede un computer quantistico di dimensioni oggi inimmaginabili. Il team di Cloudflare ha concluso che la matematica di fondo degli standard regge.
 
 **Mercoledì 2 dicembre** la NSA, la CISA e l'Ufficio del direttore nazionale per la cybersicurezza della Casa Bianca hanno firmato una dichiarazione congiunta. Le aziende americane di AI di frontiera, dicono, hanno comunicato al governo, con una divulgazione responsabile, scoperte che incidono sulla sicurezza di alcuni sistemi crittografici in uso; le agenzie escludono però una minaccia immediata e diffusa. Con un avviso a parte la NSA chiede ai sistemi di sicurezza nazionale di accelerare *subito* la migrazione al post-quantistico. Lo stesso giorno Amazon, Anthropic, Apple, Cloudflare, Google, Microsoft, OpenAI e Oracle hanno pubblicato una dichiarazione congiunta a sostegno delle indicazioni della NSA.
 
@@ -177,9 +178,9 @@ RSA ha un'altra storia, quella dei computer quantistici. Nel 1994 Peter Shor dim
 |---|---|---|
 | 2019 | 20 milioni di qubit fisici, 8 ore | Gidney ed Ekerå |
 | 2025 | meno di 1 milione di qubit, meno di una settimana | Gidney, Google |
-| feb 2026 | meno di 100.000 qubit | Iceberg Quantum, architettura "Pinnacle" |
+| feb 2026 | meno di 100.000 qubit | Iceberg Quantum, architettura «Pinnacle» |
 | mar 2026 | circa 10.000 atomi riconfigurabili | Cain, Preskill, Bluvstein e altri |
-| ott 2026 | 22.593 "cat qubit", 3,14 giorni | Alice & Bob |
+| ott 2026 | 22.593 «cat qubit», 3,14 giorni | Alice & Bob |
 
 <figure>
 <img src="/img/posts/p-uguale-np/04-qubit-rsa-2048.png" alt="Stime del numero di qubit per rompere RSA-2048, dal 2019 al 2026, su scala logaritmica." width="1372" height="668" loading="lazy" decoding="async">
@@ -205,7 +206,7 @@ Chi scassina una serratura dimostra che quella serratura era debole. P = NP dire
 
 Immagina una mattina di primavera. Un articolo di dodici pagine presenta un algoritmo per SAT che gira in n³ con costanti piccole. Siamo nello scenario A, l'Algorithmica di Impagliazzo, e la tua giornata cambia così.
 
-**Il lucchetto del browser perde significato.** HTTPS si regge sullo scambio di chiavi e sui certificati. Ricavare la chiave privata da quella pubblica è un problema di ricerca la cui soluzione verifichi in un attimo, quindi in Algorithmica un attaccante la trova in un attimo. Cadono con lui la home banking, i pagamenti con carta, le chat cifrate di Signal e WhatsApp.
+**Il lucchetto del browser perde significato.** HTTPS si regge sullo scambio di chiavi e sui certificati. Ricavare la chiave privata da quella pubblica è un problema di ricerca la cui soluzione verifichi in un attimo, quindi in Algorithmica un attaccante la trova in un attimo. Cadono con lui l'home banking, i pagamenti con carta, le chat cifrate di Signal e WhatsApp.
 
 **La firma digitale smette di firmare.** SPID, Carta d'Identità Elettronica, PEC e la firma con cui il notaio rogita una casa poggiano su firme a chiave pubblica. Se chiunque produce una firma valida a nome tuo, la firma non attesta più nulla.
 
@@ -213,7 +214,7 @@ Immagina una mattina di primavera. Un articolo di dodici pagine presenta un algo
 
 **Le criptovalute evaporano**, perché un portafoglio è una chiave privata, e in Algorithmica chiunque la ricava da quella pubblica. Le password valgono quanto la loro entropia: un hash crittografico è una funzione a senso unico, e senza funzioni a senso unico un attaccante risale dall'hash alla password.
 
-Sopravvive poco, e quel poco insegna qualcosa. Sopravvive il **cifrario di Vernam** (il "one-time pad"), con una chiave casuale lunga quanto il messaggio, usata una volta sola: la teoria dell'informazione ne garantisce la sicurezza, perché senza la chiave ogni messaggio della stessa lunghezza ha la stessa probabilità. Sopravvive la distribuzione quantistica delle chiavi, che poggia sulla fisica e ignora la complessità. E sopravvive il segreto che nessuno ha mai scritto.
+Sopravvive poco, e quel poco insegna qualcosa. Sopravvive il **cifrario di Vernam** (il «one-time pad»), con una chiave casuale lunga quanto il messaggio, usata una volta sola: la teoria dell'informazione ne garantisce la sicurezza, perché senza la chiave ogni messaggio della stessa lunghezza ha la stessa probabilità. Sopravvive la distribuzione quantistica delle chiavi, che poggia sulla fisica e ignora la complessità. E sopravvive il segreto che nessuno ha mai scritto.
 
 Algorithmica porterebbe anche un'abbondanza mai vista. Aaronson, in una provocazione famosa che cito a memoria, scrisse che in quel mondo chiunque sappia apprezzare una sinfonia sarebbe Mozart. Chi progetta orari dei treni, rotte aeree, reti elettriche e catene di approvvigionamento troverebbe la soluzione ottima. I biologi risolverebbero il ripiegamento delle proteine e la progettazione dei farmaci come problemi di ricerca. Il sogno di Gödel si avvererebbe: per ogni enunciato con una dimostrazione ragionevolmente corta, una macchina la troverebbe.
 
@@ -230,11 +231,11 @@ Qui devo contraddire il mio stesso titolo.
 Se tratti P = NP come la grande minaccia alla privacy, sposti il pericolo in un futuro improbabile e in un territorio da matematici. Intanto la privacy sta già morendo, e la matematica c'entra pochissimo.
 
 > **[Aneddoto]**
-> **Il governatore e il CAP.** Nel 1997 il Massachusetts rese pubblici i dati sanitari dei dipendenti statali, dopo averli "anonimizzati" togliendo nomi e indirizzi. Latanya Sweeney, dottoranda del MIT, comprò per venti dollari le liste elettorali di Cambridge, incrociò data di nascita, sesso e codice postale, trovò la cartella clinica del governatore William Weld e gliela spedì. Qualche anno dopo calcolò che quei tre dati bastano a identificare in modo univoco circa l'**87%** dei cittadini americani. Le bastò un incrocio di tabelle, senza rompere una sola chiave.
+> **Il governatore e il CAP.** Nel 1997 il Massachusetts rese pubblici i dati sanitari dei dipendenti statali, dopo averli «anonimizzati» togliendo nomi e indirizzi. Latanya Sweeney, dottoranda del MIT, comprò per venti dollari le liste elettorali di Cambridge, incrociò data di nascita, sesso e codice postale, trovò la cartella clinica del governatore William Weld e gliela spedì. Qualche anno dopo calcolò che quei tre dati bastano a identificare in modo univoco circa l'**87%** dei cittadini americani. Le bastò un incrocio di tabelle, senza rompere una sola chiave.
 
 La crittografia protegge i tuoi dati in transito e a riposo. Quando li consegni a chi li elabora, la crittografia smette di proteggerli, e lo stesso vale per i metadati: chi chiami, quando, da dove, per quanto. Contro chi detiene le chiavi per mestiere non ti protegge affatto.
 
-Ricordo un fatto per onestà. Secondo i documenti che Edward Snowden rese pubblici nel 2013, la stessa agenzia che oggi ci chiede di migrare in fretta aveva spinto uno standard di generazione di numeri casuali, Dual_EC_DRBG, con una debolezza che soltanto lei sapeva sfruttare. Il NIST lo tolse dalla bozza delle raccomandazioni il 21 aprile 2014 e dalla versione definitiva nel giugno 2015 ([NIST](https://www.nist.gov/news-events/news/2014/04/nist-removes-cryptography-algorithm-random-number-generator-recommendations)). Il consiglio di oggi resta giusto, ma la storia ricorda che chi decide che cosa sia "sicuro" esercita un potere, e che conoscere una debolezza prima degli altri è un vantaggio.
+Ricordo un fatto per onestà. Secondo i documenti che Edward Snowden rese pubblici nel 2013, la stessa agenzia che oggi ci chiede di migrare in fretta aveva spinto uno standard di generazione di numeri casuali, Dual_EC_DRBG, con una debolezza che soltanto lei sapeva sfruttare. Il NIST lo tolse dalla bozza delle raccomandazioni il 21 aprile 2014 e dalla versione definitiva nel giugno 2015 ([NIST](https://www.nist.gov/news-events/news/2014/04/nist-removes-cryptography-algorithm-random-number-generator-recommendations)). Il consiglio di oggi resta giusto, ma la storia ricorda che chi decide che cosa sia «sicuro» esercita un potere, e che conoscere una debolezza prima degli altri è un vantaggio.
 
 > **[Aneddoto]**
 > **Il segreto più segreto.** RSA porta i nomi di Rivest, Shamir e Adleman, che lo pubblicarono nel 1977. Nel 1973 però Clifford Cocks, un giovane matematico appena arrivato al GCHQ britannico, aveva inventato lo stesso schema in poche settimane. Il governo tenne classificato il suo lavoro fino al 1997: per ventiquattro anni l'idea alla base della riservatezza del mondo è rimasta un segreto di Stato.
@@ -250,7 +251,7 @@ Resta la domanda che mi interessa di più, sul bias della storia che si ripete.
 > **[Aneddoto]**
 > **Il pollo induttivista.** Nel 1912 Bertrand Russell raccontò di un pollo che ogni mattina vede arrivare l'uomo con il becchime. Giorno dopo giorno l'aspettativa diventa certezza. Una mattina l'uomo arriva e gli tira il collo. Il pollo aveva generalizzato in modo impeccabile da dati che non contenevano l'unico evento importante.
 
-Siamo tutti polli di Russell, e ci serve per sopravvivere: il cervello cerca regolarità, e "la storia si ripete" è la regolarità più economica. Ti funziona finché il sistema resta nello stesso regime e ti tradisce quando il sistema attraversa una **soglia**.
+Siamo tutti polli di Russell, e ci serve per sopravvivere: il cervello cerca regolarità, e «la storia si ripete» è la regolarità più economica. Ti funziona finché il sistema resta nello stesso regime e ti tradisce quando il sistema attraversa una **soglia**.
 
 L'informatica offre un esempio di soglia dentro SAT. Prendi formule casuali di 3-SAT con n variabili e m clausole, e fai crescere il rapporto m/n. Con poche clausole quasi ogni formula ammette una soluzione, e il risolutore la trova in fretta. Con moltissime clausole quasi ogni formula è impossibile, e il risolutore lo dimostra in fretta. Intorno a un rapporto di circa **4,27** la probabilità di soddisfacibilità crolla da quasi 1 a quasi 0, e il tempo di calcolo esplode.
 
@@ -288,13 +289,13 @@ La logica la conosce da quasi un secolo. Nel 1931 Gödel dimostrò che ogni sist
 
 P contro NP aggiunge un capitolo più sottile, il mio preferito.
 
-Nel 1975 Theodore Baker, John Gill e Robert Solovay costruirono "mondi con un oracolo" in cui P = NP e altri in cui P ≠ NP. Ne segue che nessuna dimostrazione valida allo stesso modo in tutti quei mondi può risolvere il problema, e molte tecniche classiche, compresa quella con cui Turing dimostrò l'indecidibilità, hanno questa proprietà. È la prima barriera.
+Nel 1975 Theodore Baker, John Gill e Robert Solovay costruirono «mondi con un oracolo» in cui P = NP e altri in cui P ≠ NP. Ne segue che nessuna dimostrazione valida allo stesso modo in tutti quei mondi può risolvere il problema, e molte tecniche classiche, compresa quella con cui Turing dimostrò l'indecidibilità, hanno questa proprietà. È la prima barriera.
 
 Nel 1994 Alexander Razborov e Steven Rudich trovarono la seconda e la chiamarono delle **dimostrazioni naturali**. Quasi tutte le tecniche note per dimostrare che un problema è difficile cercano una proprietà semplice che i problemi facili non hanno. Razborov e Rudich dimostrarono che, **se la crittografia forte esiste**, nessuna tecnica di questo tipo può dimostrare P ≠ NP: chi la possedesse saprebbe distinguere le funzioni pseudocasuali da quelle casuali, e quindi romperebbe la crittografia stessa.
 
 La sicurezza dei lucchetti impedisce di dimostrare che i lucchetti sono sicuri. Il segreto protegge i nostri messaggi e anche la prova della propria esistenza, e chi vorrebbe scrivere la certezza deve usare un linguaggio che la nasconde. Nel 2008 Aaronson e Avi Wigderson aggiunsero una terza barriera, l'*algebrizzazione*. Chi risolverà P contro NP, persona o macchina, dovrà passare fra tre muri che la logica ha costruito contro sé stessa.
 
-Il 2026 ha portato un linguaggio nuovo, **Lean**. Ti dà certezze indipendenti dalla fiducia nell'autore, e ci ha dato l'ipotesi di Riemann. Ci ha consegnato anche una forma nuova di ignoranza: sappiamo *che* il teorema è vero senza sapere *perché*, con diciassette milioni di righe corrette che nessuno sa raccontare. Una dimostrazione di P ≠ NP in questa forma ci direbbe che la crittografia è possibile senza spiegarci il motivo. Una dimostrazione non costruttiva di P = NP ci direbbe che ogni lucchetto si apre, senza metterci in mano una chiave.
+Il 2026 ha dato un ruolo nuovo a un linguaggio, **Lean**. Ti dà certezze indipendenti dalla fiducia nell'autore, e ci ha dato l'ipotesi di Riemann. Ci ha consegnato anche una forma nuova di ignoranza: sappiamo *che* il teorema è vero senza sapere *perché*, con diciassette milioni di righe corrette che nessuno sa raccontare. Una dimostrazione di P ≠ NP in questa forma ci direbbe che la crittografia è possibile senza spiegarci il motivo. Una dimostrazione non costruttiva di P = NP ci direbbe che ogni lucchetto si apre, senza metterci in mano una chiave.
 
 La matematica può distruggere il mondo come lo conosciamo, in un modo diverso da quello che temiamo. Nessuno ha mai dimostrato la sicurezza di RSA: migliaia di persone la controllano ogni giorno e la scommettono, con buone ragioni. La matematica distrugge le **ipotesi che avevamo scambiato per leggi di natura**: che moltiplicare costi n², che 3-SAT costi 2ⁿ, che i primi restino un mistero, che un segreto resti segreto perché nessuno ha il tempo di cercarlo.
 
