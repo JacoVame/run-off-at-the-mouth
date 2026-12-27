@@ -151,3 +151,57 @@ test('CHI3D-7 · the view pad rotates and zooms without dragging', async ({ page
     await expect.poll(shape, { message: cam }).not.toBe(before);
   }
 });
+
+test('CHI5-1/4 · the block draws one body per entry and one layer per era; only entries still going crop out on top', async ({ page }) => {
+  await open(page);
+  const f = fig('strati');
+  const model = await page.evaluate(() => JSON.parse(document.querySelector('.cx-data')!.textContent!).model as { segments: { id: string; end?: string }[]; eras: { id: string }[] });
+  const ids = (sel: string, key: 'id' | 'era') => page.locator(`${f} ${sel}`).evaluateAll((es, k) => [...new Set(es.map((e) => (e as SVGElement).dataset[k]))], key);
+  expect(await ids('.cx-entry', 'id')).toEqual(model.segments.map((s) => s.id));
+  await expect(page.locator(`${f} .cx-entry`)).toHaveCount(model.segments.length);
+  expect(await ids('.cx-band[data-era]', 'era')).toEqual(model.eras.map((e) => e.id));
+  const open_ = await page.locator(`${f} .cx-crop`).evaluateAll((es) => es.map((e) => (e.closest('[data-id]') as SVGElement).dataset.id));
+  expect(open_).toEqual(model.segments.filter((s) => s.end === 'oggi').map((s) => s.id));
+});
+
+test('CHI5-5 · entries, layers and scars are chosen with the mouse and with the keys', async ({ page }) => {
+  await open(page);
+  const f = fig('strati'), info = page.locator(`${f} .cx-info`);
+  // A real click on the first painted point of an element (the header's text lies over part of the stage).
+  const click = async (sel: string) => {
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))); // the view is redrawn on the next frame
+    const pt = await page.evaluate((q) => {
+      for (const e of document.querySelectorAll<SVGElement>(q)) {
+        const r = e.getBoundingClientRect();
+        for (let i = 1; i < 30; i++) for (let j = 1; j < 30; j++) { const x = r.left + (r.width * i) / 30, y = r.top + (r.height * j) / 30; if (document.elementFromPoint(x, y) === e) return [x, y]; }
+      }
+      return null;
+    }, `${f} ${sel}`);
+    expect(pt, sel).not.toBeNull();
+    await page.mouse.click(pt![0], pt![1]);
+  };
+  await click('.cx-band[data-era]');
+  await expect(info).toContainText('Era «');
+  await page.locator(`${f} .cx-svg`).focus();
+  await page.keyboard.press('Escape');
+  await click('.cx-scar-hit');
+  await expect(info).toContainText('Cicatrice');
+  await page.keyboard.press('Escape');
+  await click('.cx-vein');
+  await expect(page.locator('.cx-card')).toBeVisible();
+  await page.keyboard.press('Escape');
+  // Up walks the layers and the scars from the bottom; every one of them is reached.
+  const seen: string[] = [];
+  const total = await page.evaluate(() => { const d = JSON.parse(document.querySelector('.cx-data')!.textContent!); return d.model.eras.length + Object.keys(d.scars).length; });
+  for (let k = 0; k < total; k++) { await page.keyboard.press('ArrowUp'); seen.push((await info.textContent())!); }
+  expect(new Set(seen).size).toBe(total);
+  expect(seen.filter((t) => t.startsWith('Cicatrice'))).toHaveLength(3);
+  // Enter and Space on the list choose an entry too.
+  await page.locator(`${f} summary`).click();
+  for (const [k, key] of ['Enter', 'Space'].entries()) {
+    const b = page.locator(`${f} .cx-list button`).nth(k);
+    await b.focus();
+    await page.keyboard.press(key);
+    await expect(b).toHaveAttribute('aria-pressed', 'true');
+  }
+});

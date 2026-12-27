@@ -75,7 +75,7 @@ const d = FORMS.findIndex((f) => f.id === DEFAULT);
       <figcaption id={`cx-${f.id}`} class="sr-only">Lente {f.nome}</figcaption>
       {how?.[f.id] && <p class="cx-how">{how[f.id]}</p>}
       <div class="cx-stage">
-        <svg class="cx-svg" tabindex="0" role="img" aria-label={`Lente ${f.nome}: disegno della linea del tempo. Frecce sinistra e destra per scorrere le voci, Esc per tornare alla vista intera.`}></svg>
+        <svg class="cx-svg" tabindex="0" role="img" aria-label={`Lente ${f.nome}: disegno della linea del tempo. Frecce sinistra e destra per scorrere le voci${f.id === 'strati' ? ', su e giù per gli strati e le cicatrici' : ''}, Esc per tornare alla vista intera.`}></svg>
         <ViewPad noun="il disegno" zoom />
       </div>
       <p class="cx-info sr-only" aria-live="polite"></p>

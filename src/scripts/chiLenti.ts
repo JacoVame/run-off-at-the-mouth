@@ -98,6 +98,7 @@ function figure(fig: HTMLElement) {
   // the tween and every frame at rest draw the full picture. During the tween the full group is moved off the stage with
   // one transform (paint culls it, its paths are not touched): emptying or hiding hundreds of paths cost a long frame.
   let sketch: (P: Project) => void = () => {};
+  let column: Lit[] = []; // CHI5: layers and scars, bottom to top (Up/Down keys)
   let sketchy = true; // false: the lens draws in full during a flight too (CHI5)
   let wasFlying = false;
   const eng = createEngine(svg, {
@@ -271,6 +272,7 @@ function figure(fig: HTMLElement) {
     const bl = blocco(model);
     const { bands, faults, veins, Z, xs } = bl;
     const fold = bl.scars.find((s) => s.kind === 'piega');
+    column = [...bands.filter((b) => b.era).map((b) => ({ t: b.t0, l: { kind: 'era', id: b.era! } as Lit })), ...bl.scars.map((s) => ({ t: s.T, l: { kind: 'scar', id: s.key } as Lit }))].sort((a, b) => a.t - b.t).map((c) => c.l);
     const m3 = (x: number) => String(Math.round(x * 1000) / 1000);
     const pt = (q: [number, number, number]) => f1(q[0]) + ' ' + f1(q[1]);
     const ink = (v: string, k = 62) => `color-mix(in srgb, var(${v}) ${k}%, #000)`;
@@ -602,6 +604,14 @@ function figure(fig: HTMLElement) {
   svg.addEventListener('keydown', (ev) => {
     if (ev.shiftKey || ev.ctrlKey || ev.metaKey || ev.altKey) return;
     if (ev.key === 'Escape') { select(null); return; }
+    // CHI5-5: Up/Down walk the block's layers and scars in time, so the mouse is not the only way to them.
+    const up = ev.key === 'ArrowUp' ? 1 : ev.key === 'ArrowDown' ? -1 : 0;
+    if (up && column.length) {
+      ev.preventDefault();
+      const i = selected && selected.kind !== 'seg' ? column.findIndex((c) => same(c, selected)) : up > 0 ? -1 : column.length;
+      select(column[Math.min(column.length - 1, Math.max(0, i + up))]);
+      return;
+    }
     const dir = ev.key === 'ArrowRight' ? 1 : ev.key === 'ArrowLeft' ? -1 : 0;
     if (!dir) return;
     ev.preventDefault();
