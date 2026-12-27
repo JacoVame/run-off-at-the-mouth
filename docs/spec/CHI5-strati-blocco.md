@@ -44,16 +44,16 @@ Out: the other two lenses; the model and the data (`voci.yaml`, `ere.yaml`); Web
 ## Acceptance criteria
 | # | Criterion | How to verify (command / measure) | Result | Evidence |
 |---|---|---|---|---|
-| CHI5-1 | Same model: one layer per era, one body per confirmed entry, same order as the text timeline | `chi3d.spec.ts` CHI3D-1 stays green; a new count of bodies per era | NOT-VERIFIED | |
-| CHI5-2 | Layer thickness ∝ era duration at the block's front corner; body height ∝ entry duration (minimum height stated in code) | unit test on the shape: thickness / duration ratio equal across eras within 1% | NOT-VERIFIED | |
-| CHI5-3 | Gaps between eras are drawn as «lacuna» bands, never filled by a neighbouring era | unit test: band list covers [0, 1] with eras and gaps only | NOT-VERIFIED | |
-| CHI5-4 | Open entries (no end) crop out on the top surface; no other body does | visual spec: top-surface bodies = entries with no end | NOT-VERIFIED | |
-| CHI5-5 | Every body and every layer can be chosen with mouse, Enter, Space and arrows; choosing opens the same panel as CHI4 | `chi3d.spec.ts` CHI3D-6 stays green on this lens | NOT-VERIFIED | |
-| CHI5-6 | ≥ 45 fps on the runner (CHI3D-9 rule, CPU ×6) | `tests/visual/fps.spec.ts` strati case, runner | NOT-VERIFIED | |
-| CHI5-7 | Contrast: block outline ≥ 3:1 against the background in the 3 themes; labels ≥ 4.5:1 | `check-contrast.mjs` rows | NOT-VERIFIED | |
-| CHI5-8 | axe without violations in the 3 themes; Movimento off / reduced motion unchanged | `chi.spec.ts`, `chi3d.spec.ts` CHI3D-3 | NOT-VERIFIED | |
-| CHI5-9 | JS budget of `/chi/` still ≤ 40 KB gzip; no third-party request | `check-dist` | NOT-VERIFIED | |
-| CHI5-10 | References for Strati, 3 themes × 1280 px, regenerated on the runner | CI `visual` green | NOT-VERIFIED | |
+| CHI5-1 | Same model: one layer per era, one body per confirmed entry, same order as the text timeline | `chi3d.spec.ts` CHI3D-1 stays green; a new count of bodies per era | DONE | `chi3d.spec` CHI3D-1 and CHI5-1/4, `chi.test` CHI5-1…4, run 52181305178 (ce4948a) |
+| CHI5-2 | Layer thickness ∝ era duration at the block's front corner; body height ∝ entry duration (minimum height stated in code) | unit test on the shape: thickness / duration ratio equal across eras within 1% | DONE | `chi.test` CHI5-1…4: ratio equal within 1% at the corner (0, 0); a vein's centre is its time span (minimum `MIN_VEIN`); run 52181305178 (ce4948a) |
+| CHI5-3 | Gaps between eras are drawn as «lacuna» bands, never filled by a neighbouring era | unit test: band list covers [0, 1] with eras and gaps only | DONE | `chi.test` CHI5-1…4 on a fixture with a gap (the real data has none left); run 52181305178 (ce4948a) |
+| CHI5-4 | Open entries (no end) crop out on the top surface; no other body does | visual spec: top-surface bodies = entries with no end | DONE | `chi3d.spec` CHI5-1/4; «open» = `end: oggi` (finding 2026-12-27); run 52181305178 (ce4948a) |
+| CHI5-5 | Every body and every layer can be chosen with mouse, Enter, Space and arrows; choosing opens the same panel as CHI4 | `chi3d.spec.ts` CHI3D-6 stays green on this lens | DONE | `chi3d.spec` CHI3D-6 and CHI5-5; entries open the card, layers and scars show their label, as CHI4 had no card for layers; run 52181305178 (ce4948a) |
+| CHI5-6 | ≥ 45 fps on the runner (CHI3D-9 rule, CPU ×6) | `tests/visual/fps.spec.ts` strati case, runner | DONE | median 59.0 fps, 5 runs, run 52181305178 (ce4948a) |
+| CHI5-7 | Contrast: block outline ≥ 3:1 against the background in the 3 themes; labels ≥ 4.5:1 | `check-contrast.mjs` rows | DONE | `check-contrast` rows CHI5: outline ≥ 3.74:1, labels ≥ 14.28:1 |
+| CHI5-8 | axe without violations in the 3 themes; Movimento off / reduced motion unchanged | `chi.spec.ts`, `chi3d.spec.ts` CHI3D-3 | DONE | `chi.spec` CHI-9 (3 themes), `chi3d.spec` CHI3D-3, run 52181305178 (ce4948a) |
+| CHI5-9 | JS budget of `/chi/` still ≤ 40 KB gzip; no third-party request | `check-dist` | DONE | `check-dist`: max 22.82 KB gzip, no third-party request (CHI-7 rule) |
+| CHI5-10 | References for Strati, 3 themes × 1280 px, regenerated on the runner | CI `visual` green | DONE | references 446373f (run 52145114881); `visual` 274 passed, run 52181305178 (ce4948a) |
 | CHI5-11 | The author approves the result in the 3 themes | dated finding | NOT-VERIFIED | |
 
 ## Constraints
@@ -85,3 +85,4 @@ All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.m
 - 2026-12-27: Local evidence (not the runner): `npm test` 99/99; `chi.spec`, `chi3d.spec`, `chi4.spec` 24/24; fps spec «chi · strati» median 50.7 fps (min 47.1) at CPU ×6; `check-contrast` OK with the CHI5 rows; `check-dist` OK, JS max 22.61 KB gzip. The full visual suite fails locally only on screenshots (references come from the runner) and on three tests that pass when run alone.
 - 2026-12-27: Runner, run 52145106116 (f5e08d8): fps «chi · strati» median 57.5 (min 57.5, max 58.0) at CPU ×6; `visual` failed only on the six expected screenshots of /chi/ (page and Strati, 3 themes). References regenerated on the runner (446373f, run 52145114881).
 - 2026-12-27: Two corrections after looking at the labels: they wrap and never lie under the header's text; layers and scars, until now reachable by pointer only, are walked in time with Up/Down (CHI5-5 asks for keys on every layer). Choosing a layer or a scar shows its label and reads it in the live region; the card stays for entries, as in CHI4. New browser tests «CHI5-1/4» and «CHI5-5» in `chi3d.spec.ts`.
+- 2026-12-27: main merged (#53, #54); CI green on ce4948a (run 52181305178): `test` and `visual` pass, fps strati median 59.0. CHI5-1…10 DONE; CHI5-11 waits for the author's look.

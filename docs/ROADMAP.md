@@ -434,16 +434,16 @@ Avvio dell'autore (2026-12-12): «prossima sezione del sito, leggi la spec e ini
 
 | # | Criterio | Stato | Evidenza |
 |---|---|---|---|
-| CHI5-1 | Stesso modello: uno strato per era, un corpo per voce confermata, stesso ordine della timeline di testo | NOT-VERIFIED | |
-| CHI5-2 | Spessore dello strato proporzionale alla durata dell'era; altezza del corpo proporzionale alla durata della voce | NOT-VERIFIED | |
-| CHI5-3 | Gli anni fra un'era e l'altra sono bande «lacuna», mai riempite da un'era vicina | NOT-VERIFIED | |
-| CHI5-4 | Solo le voci ancora in corso affiorano in superficie | NOT-VERIFIED | |
-| CHI5-5 | Ogni corpo e ogni strato si sceglie con mouse e tastiera e apre il pannello di CHI4 | NOT-VERIFIED | |
-| CHI5-6 | ≥ 45 fps sul runner (CPU ×6) | NOT-VERIFIED | Prova locale, non il sito: 56–58 fps con facce disegnate una volta e spostate con una matrice; 28–32 fps con la tecnica attuale |
-| CHI5-7 | Contorno del blocco ≥ 3:1 e etichette ≥ 4,5:1 nei 3 temi | NOT-VERIFIED | |
-| CHI5-8 | axe senza violazioni nei 3 temi; Movimento spento invariato | NOT-VERIFIED | |
-| CHI5-9 | JS di `/chi/` ≤ 40 KB gzip, nessuna richiesta a terzi | NOT-VERIFIED | |
-| CHI5-10 | Riferimenti visivi di Strati rigenerati sul runner | NOT-VERIFIED | |
+| CHI5-1 | Stesso modello: uno strato per era, un corpo per voce confermata, stesso ordine della timeline di testo | DONE | Test CHI3D-1, CHI5-1/4 verdi, run 52181305178 (ce4948a) |
+| CHI5-2 | Spessore dello strato proporzionale alla durata dell'era; altezza del corpo proporzionale alla durata della voce | DONE | Test unitario: rapporto uguale entro l'1% nell'angolo di riferimento, run 52181305178 (ce4948a) |
+| CHI5-3 | Gli anni fra un'era e l'altra sono bande «lacuna», mai riempite da un'era vicina | DONE | Test unitario su dati di prova con una lacuna (nei dati veri non ce ne sono più), run 52181305178 (ce4948a) |
+| CHI5-4 | Solo le voci ancora in corso affiorano in superficie | DONE | Test CHI5-1/4: affiorano solo le voci con fine «oggi», run 52181305178 (ce4948a) |
+| CHI5-5 | Ogni corpo e ogni strato si sceglie con mouse e tastiera e apre il pannello di CHI4 | DONE | Test CHI3D-6 e CHI5-5; le voci aprono la scheda, strati e cicatrici mostrano l'etichetta, run 52181305178 (ce4948a) |
+| CHI5-6 | ≥ 45 fps sul runner (CPU ×6) | DONE | Mediana 59,0 fps, run 52181305178 (ce4948a) |
+| CHI5-7 | Contorno del blocco ≥ 3:1 e etichette ≥ 4,5:1 nei 3 temi | DONE | `check-contrast`: contorno ≥ 3,74:1, etichette ≥ 14,28:1 |
+| CHI5-8 | axe senza violazioni nei 3 temi; Movimento spento invariato | DONE | Test CHI-9 e CHI3D-3 verdi, run 52181305178 (ce4948a) |
+| CHI5-9 | JS di `/chi/` ≤ 40 KB gzip, nessuna richiesta a terzi | DONE | `check-dist`: massimo 22,82 KB gzip, nessuna richiesta a terzi |
+| CHI5-10 | Riferimenti visivi di Strati rigenerati sul runner | DONE | Riferimenti 446373f; 274 test visivi passati, run 52181305178 (ce4948a) |
 | CHI5-11 | L'autore approva il risultato nei 3 temi | NOT-VERIFIED | |
 
 ### F3 · Interazione — `NON INIZIATA`
