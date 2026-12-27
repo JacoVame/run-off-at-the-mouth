@@ -21,3 +21,9 @@ Stato: VERIFICATO = fonte recuperata o codice eseguito in sessione; DA RIVERIFIC
 
 Elucubrazioni dichiarate come tali: l'interpretazione "query = fiume" e la domanda finale.
 Traduzioni dal greco/inglese: mie, dichiarate nell'articolo.
+
+## Reperti del 2026-12-27 (revisione testi, voci F1, F4, F5; aggiunti)
+
+- **F4.** `https://en.wikipedia.org/wiki/Cratylus` risponde 200 ed è la voce sul filosofo; riporta Aristotele: Cratilo «proclaimed that it cannot even be done once». Il vecchio `www.wikipedia.org/wiki/Cratylus` reindirizzava qui.
+- **F5.** Pagina ufficiale Oracle letta: [java.util.stream (Java SE 21 & JDK 21)](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/stream/package-summary.html). Contiene «Laziness-seeking», la sezione «Non-interference» e lo stream «consumed» dopo l'operazione terminale.
+- **F1, link aggiunti dopo verifica.** *C Sharp 3.0*: [en.wikipedia.org](https://en.wikipedia.org/wiki/C_Sharp_3.0), «released on 19 November 2007 as part of .NET Framework 3.5». *A History of Haskell*: [Microsoft Research](https://www.microsoft.com/en-us/research/publication/a-history-of-haskell-being-lazy-with-class/), pagina della pubblicazione. Non verificati, restano senza link: *Iterators (C#)* ed *Enumerable.All* (learn.microsoft.com non raggiungibile da questa sessione), Henderson e Morris, Friedman e Wise (dl.acm.org non raggiungibile).
