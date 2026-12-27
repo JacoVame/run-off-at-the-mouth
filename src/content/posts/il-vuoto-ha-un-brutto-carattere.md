@@ -30,11 +30,11 @@ tags: ["analisi", "matematica", "insiemi", "logica", "verità vacua"]
 <p>La frase era goliardica, ma io la ritrovavo lì a ogni esercitazione e sorridevo, perché diceva esattamente quello che provavamo tutti. Solo col tempo ho capito che, a modo suo, era anche una domanda seria. Epsilon non ha una misura: è piccolo quanto vuoi tu, e la dimostrazione deve reggere comunque. Chiedere «quanto è piccolo» era il modo più sincero di ammettere che non l'avevamo ancora capito del tutto.</p>
 <p>Molto tempo dopo ho scoperto, con una certa tenerezza, che il matematico Paul Erdős chiamava i bambini «epsilon». Piccoli, piccolissimi, ma mai zero. Mi è sembrata la risposta più gentile che quel muro potesse ricevere.</p>
 <h2>La collezione del niente</h2>
-<p>Se epsilon era il tormento di Analisi, l'insieme vuoto fu la nostra piccola ossessione quando arrivammo alla teoria degli insiemi. Con un collega, Emanuele, ci demmo un compito un po' folle: raccogliere e annotare tutte le volte che ∅ compariva, voluto o no, nelle teorie e nelle operazioni sugli insiemi numerici che stavamo studiando.</p>
+<p>Se epsilon era il tormento di Analisi, l'insieme vuoto fu la nostra piccola ossessione quando arrivammo alla teoria degli insiemi. Io e un collega, Emanuele, ci demmo un compito un po' folle: raccogliere e annotare tutte le volte che ∅ compariva, voluto o no, nelle teorie e nelle operazioni sugli insiemi numerici che stavamo studiando.</p>
 <p>Ne uscì un elenco che ci faceva ridere per quanto era invadente:</p>
 <ul>
 <li>unito a un insieme qualunque, lo lascia com'è;</li>
-<li>intersecato con un insieme qualunque, si prende tutto e restituisce sé stesso;</li>
+<li>intersecato con un insieme qualunque, cancella tutto e restituisce sé stesso;</li>
 <li>è sottoinsieme di ogni insieme, nessuno escluso;</li>
 <li>il prodotto cartesiano con lui è ancora lui;</li>
 <li>e il suo insieme delle parti non è vuoto: contiene lui.</li>
@@ -50,7 +50,7 @@ tags: ["analisi", "matematica", "insiemi", "logica", "verità vacua"]
 <p>Ho scoperto poi che in logica esiste una cosa chiamata <em>verità vacua</em>: ogni frase del tipo «tutti gli elementi dell'insieme vuoto sono così e così» è vera, perché non c'è nessun elemento in grado di smentirla. Quindi è vero che tutti gli elementi di ∅ sono arrabbiati. Ma è altrettanto vero che sono tutti sereni. Dimostrare il contrario si poteva, dunque, ma non serviva a niente: si dimostrava anche l'originale.</p>
 <p>E l'insieme in sé, il suo essere brutto o apatico? Lì, per quanto ne capisco, la teoria non ha nulla da dire: un insieme è fatto solo dei suoi elementi, e ∅ è definito soltanto da ciò che gli manca. Il carattere glielo avevamo dato noi. Forse la nostra provocazione non era un teorema ma uno specchio, e ognuno ci vedeva il vuoto che aveva dentro.</p>
 <h2>Il potere di un nome</h2>
-<p>Anni dopo, durante la laurea triennale in Informatica alla Facoltà di Scienze, sempre a Palermo, incontrai la teoria dell'informazione. Ma la storia che mi è rimasta più impressa l'ho letta solo di recente.</p>
+<p>Anni dopo, durante il corso di laurea triennale in Informatica alla Facoltà di Scienze, sempre a Palermo, incontrai la teoria dell'informazione. Ma la storia che mi è rimasta più impressa l'ho letta solo di recente.</p>
 <p>Si racconta che Claude Shannon, cercando un nome per la sua misura dell'informazione, pensasse a «incertezza». Ne parlò con John von Neumann, che gli suggerì invece <em>entropia</em>: la parola esisteva già in fisica e, soprattutto, nessuno sapeva bene cosa fosse, quindi in una discussione gli avrebbe dato sempre un vantaggio. Il racconto viene da Myron Tribus, che lo riferì su <em>Scientific American</em> nel 1971, ricordando un colloquio con Shannon di dieci anni prima. È una storia di seconda mano, e forse col tempo si è un po' arrotondata.</p>
 <p>Mi piace perché dice una cosa semplice: un nome non è mai neutro. Prendere in prestito una parola significa portarsi dietro tutta la sua storia.</p>
 <p>Non ho la pretesa di paragonare due studenti a von Neumann: il nostro era un gioco. Però, rileggendo quella storia, ho riconosciuto un gesto simile, in piccolo. Anche noi avevamo prestato a un oggetto astratto una parola umana, <em>arrabbiato</em>, solo per renderlo un po' più vicino.</p>
@@ -81,7 +81,7 @@ tags: ["analisi", "matematica", "insiemi", "logica", "verità vacua"]
 <figcaption>Fig. 3 — Dalla lettera di Weil al simbolo: Bourbaki, <em>Théorie des ensembles</em>, 1939.</figcaption></figure><p>La Norvegia, quindi, due volte: la lettera di Weil e la settimana di Knuth. È solo una coincidenza, e come tale la lascio.</p>
 <h2>Cosa resta</h2>
 <p>Non sono un matematico né un filosofo. Sono un informatico, uno che da tanti anni scrive software e sa, per esperienza di tutti i giorni, che una lista vuota e un riferimento nullo non sono la stessa cosa. La lista vuota è un contenitore che risponde «nessuno»; il nulla è l'assenza anche del contenitore. Confonderli costa notti intere.</p>
-<p>Forse è per questo che quell'insieme non mi ha mai lasciato. Senza saperlo, ho imparato presto che il niente può avere una forma, e che un vuoto ben definito è spesso il punto da cui parte tutto il resto: i numeri di von Neumann, quelli di Conway, le collezioni che inizializzo ogni giorno prima di riempirle. Si dimostra che partendo da ∅, prendendo l'insieme delle parti una volta per ogni numero naturale, riunendo il tutto e poi prendendolo ancora due volte, si ottiene un insieme più potente del continuo (con un numero finito di passi, invece, non si esce mai dagli insiemi finiti). Mi piace pensarlo.</p>
+<p>Forse è per questo che quell'insieme non mi ha mai lasciato. Senza saperlo, ho imparato presto che il niente può avere una forma, e che un vuoto ben definito è spesso il punto da cui parte tutto il resto: i numeri di von Neumann, quelli di Conway, le collezioni che inizializzo ogni giorno prima di riempirle. Partendo da ∅ e prendendo l'insieme delle parti, si resta tra gli insiemi finiti per quanti passi finiti si facciano. Ma se lo si fa una volta per ogni numero naturale, si riunisce tutto e si prende l'insieme delle parti altre due volte, si ottiene un insieme più potente del continuo. Mi piace pensarlo.</p>
 <p>Il muro del secondo piano e quel nostro pezzo facevano, credo, la stessa cosa: davano una faccia all'astratto per renderlo sopportabile. Epsilon diventava un bambino, il vuoto un tipo scorbutico. Non era matematica: era il modo in cui due studenti si facevano compagnia mentre provavano a impararla.</p>
 <p>Forse l'insieme vuoto non è brutto, né apatico, né arrabbiato. Ma dopo tutti questi anni, nessuno è ancora riuscito a dimostrarmi il contrario.</p>
 <hr />
@@ -96,7 +96,7 @@ tags: ["analisi", "matematica", "insiemi", "logica", "verità vacua"]
 </ul>
 <hr />
 <h2>Immagini</h2>
-<p><strong>Copertina — Viale delle Scienze, il vuoto e i suoi testimoni</strong> — Il campus al tramonto, il vuoto a forma di ∅ nel piazzale, lo studente che ci cade dentro e, sul bordo, piccole figure di spalle: Erdős con il suo «epsilon», von Neumann, Shannon, Weil con il foglio, Knuth, e i due studenti.</p>
+<p><strong>Copertina — viale delle Scienze, il vuoto e i suoi testimoni</strong> — Il campus al tramonto, il vuoto a forma di ∅ nel piazzale, lo studente che ci cade dentro e, sul bordo, piccole figure di spalle: Erdős con il suo «epsilon», von Neumann, Shannon, Weil con il foglio, Knuth, e i due studenti.</p>
 <p><strong>Fig. 1 — Il simbolo</strong> — ∅ luminoso tracciato su un muro caldo, con la scritta «ma quanto è piccolo questo epsilon?». Apre «Il muro del secondo piano».</p>
 <p><strong>Fig. 2 — La famiglia del niente</strong> — I numeri di von Neumann come scatole annidate, da 0 a 3.</p>
 <p><strong>Fig. 3 — Ø → ∅</strong> — La lettera norvegese accanto al simbolo moderno, «Bourbaki, <em>Théorie des ensembles</em>, 1939».</p>

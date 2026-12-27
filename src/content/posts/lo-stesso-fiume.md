@@ -64,7 +64,7 @@ Chiamare `Fiume()` non stampa niente: il corpo non è ancora iniziato. Ogni `for
 
 A questo punto, in ogni articolo sull'argomento, qualcuno cita Eraclito: *non si può entrare due volte nello stesso fiume*. Anche io stavo per farlo. Poi ho controllato, e la storia è più interessante della citazione.
 
-La frase nella forma che conosciamo è di Platone, nel *Cratilo* (402a): Socrate dice che Eraclito paragona le cose al flusso di un fiume e afferma che non potresti entrare due volte nello stesso. Quello che ci è arrivato di Eraclito stesso, il frammento che gli studiosi indicano come DK 22 B12, è diverso. In una mia traduzione libera: *su chi entra negli stessi fiumi scorrono acque sempre diverse*. Notate l'ordine delle cose: i fiumi sono **gli stessi**, e sono le acque a cambiare. Il frammento non nega che il fiume esista, dice che la sua identità è fatta di cambiamento. Aristotele, poi, racconta che il discepolo Cratilo andò oltre il maestro e sostenne che non si può entrare nemmeno una volta. Tra Eraclito e "tutto scorre" ci sono dunque due passaggi di mano e un po' di pensiero altrui.
+La frase nella forma che conosciamo è di Platone, nel *Cratilo* (402a): Socrate dice che Eraclito paragona le cose al flusso di un fiume e afferma che non potresti entrare due volte nello stesso. Quello che ci è arrivato di Eraclito stesso, il frammento che gli studiosi indicano come DK 22 B12, è diverso. In una mia traduzione libera: *su chi entra negli stessi fiumi scorrono acque sempre diverse*. Notate l'ordine delle cose: i fiumi sono **gli stessi**, e sono le acque a cambiare. Il frammento non nega che il fiume esista, dice che la sua identità è fatta di cambiamento. Aristotele, poi, racconta che il discepolo Cratilo andò oltre il maestro e sostenne che non si può entrare nemmeno una volta. Tra Eraclito e «tutto scorre» ci sono dunque due passaggi di mano e un po' di pensiero altrui.
 
 Ora riguardate la nostra query. `query` è il fiume: ha un'identità stabile, lo stesso nome, la stessa definizione. Ogni enumerazione è un'immersione, e le acque (i numeri che escono) dipendono da cosa scorre nella sorgente in quell'istante. Il codice C# non ha cambiato idea. Gli abbiamo fatto la stessa domanda due volte, nell'unico senso in cui una domanda può essere ripetuta: **la formulazione è la stessa, il momento no**.
 
@@ -72,11 +72,11 @@ Ora riguardate la nostra query. `query` è il fiume: ha un'identità stabile, lo
 
 LINQ è arrivato in C# 3.0 con il .NET Framework 3.5, il 19 novembre 2007, ma rimandare il calcolo fino al momento del bisogno è un'idea più antica, con una storia curiosa. La storia di Haskell, scritta da alcuni dei suoi autori, ricostruisce l'origine della valutazione pigra attraverso tre contributi indipendenti: Wadsworth la introduce per il calcolo lambda nel 1971, e per i linguaggi di programmazione la propongono nel 1976, senza conoscersi, Henderson e Morris con *A lazy evaluator* e Friedman e Wise con un articolo dal titolo che è già un programma: *CONS should not evaluate its arguments*. Non valutare gli argomenti prima del tempo: sembra una regola di buone maniere, ed è un modo diverso di pensare al calcolo.
 
-C'è una parola per la versione "furba" di questa idea, *call-by-need*: la valutazione ritardata che però non si ripete, perché il risultato, una volta calcolato, viene ricordato. Ed è qui che LINQ e i suoi cugini si dividono. Il LINQ che usiamo ogni giorno è pigro ma **smemorato**: a ogni enumerazione rifà il lavoro.
+C'è una parola per la versione «furba» di questa idea, *call-by-need*: la valutazione ritardata che però non si ripete, perché il risultato, una volta calcolato, viene ricordato. Ed è qui che LINQ e i suoi cugini si dividono. Il LINQ che usiamo ogni giorno è pigro ma **smemorato**: a ogni enumerazione rifà il lavoro.
 
 ## Il vuoto, di nuovo
 
-Un'ultima deviazione, perché c'entra con un altro pezzo di questo blog. Se `Where` su una sorgente vuota restituisce una sequenza vuota, cosa risponde `All`, la domanda "tutti gli elementi soddisfano questa condizione?", a una sequenza che non ne ha?
+Un'ultima deviazione, perché c'entra con un altro pezzo di questo blog. Se `Where` su una sorgente vuota restituisce una sequenza vuota, cosa risponde `All`, la domanda «tutti gli elementi soddisfano questa condizione?», a una sequenza che non ne ha?
 
 ```csharp
 Console.WriteLine(Enumerable.Empty<int>().All(n => false)); // True
@@ -85,11 +85,11 @@ Console.WriteLine(Enumerable.Empty<int>().Any(n => true));  // False
 
 La documentazione di `Enumerable.All` è esplicita: restituisce `true` se ogni elemento supera il test **o se la sequenza è vuota**. È la *verità vacua* di cui parlavo ne [Il vuoto ha un brutto carattere](/p/il-vuoto-ha-un-brutto-carattere/): tutti gli elementi dell'insieme vuoto sono arrabbiati, e sono anche tutti sereni, perché nessuno può smentirlo. La libreria standard di C# ha dato una risposta coerente con la logica, e un po' sorprendente per chi la incontra in produzione, alla stessa domanda a cui rispondono i matematici.
 
-Mi ha incuriosito vedere se fosse un'abitudine locale. Ho provato Java e Rust, e accordano: `Stream.empty().allMatch(n -> false)` dà `true`, e in Rust `Vec::<i32>::new().iter().all(|_| false)` dà `true`. Tre linguaggi con sintassi, filosofie e comunità diverse, e sul vuoto la pensano tutti allo stesso modo. Quando le decisioni sulla sintassi divergono, la logica no.
+Mi ha incuriosito vedere se fosse un'abitudine locale. Ho provato Java e Rust, e concordano: `Stream.empty().allMatch(n -> false)` dà `true`, e in Rust `Vec::<i32>::new().iter().all(|_| false)` dà `true`. Tre linguaggi con sintassi, filosofie e comunità diverse, e sul vuoto la pensano tutti allo stesso modo. Quando le decisioni sulla sintassi divergono, la logica no.
 
 ## Tre risposte alla stessa domanda
 
-Torniamo alla questione di prima. "Cosa succede se enumero due volte?" e "cosa succede se la sorgente cambia nel frattempo?" sono domande che ogni linguaggio con valutazione pigra deve affrontare. Le risposte sono tre, e ho voluto vederle girare davvero.
+Torniamo alla questione di prima. «Cosa succede se enumero due volte?» e «cosa succede se la sorgente cambia nel frattempo?» sono domande che ogni linguaggio con valutazione pigra deve affrontare. Le risposte sono tre, e ho voluto vederle girare davvero.
 
 **C#** lascia fare. `IEnumerable<T>` si può enumerare quante volte si vuole, e se la sorgente cambia prima dell'enumerazione, la query vede il cambiamento: abbiamo visto 2 e poi 3. La responsabilità è del programmatore.
 
@@ -143,7 +143,7 @@ error[E0502]: cannot borrow `v` as mutable because it is also borrowed as immuta
   |                    -- immutable borrow later used here
 ```
 
-Lo stesso programma che in C# produce "2 poi 3", in Rust **non esiste**. Il compilatore rifiuta di costruire una situazione in cui il fiume cambia mentre qualcuno lo sta guardando.
+Lo stesso programma che in C# produce «2 poi 3», in Rust **non esiste**. Il compilatore rifiuta di costruire una situazione in cui il fiume cambia mentre qualcuno lo sta guardando.
 
 |  | enumerare due volte | la sorgente cambia prima dell'esecuzione |
 |---|---|---|
@@ -151,7 +151,7 @@ Lo stesso programma che in C# produce "2 poi 3", in Rust **non esiste**. Il comp
 | **Java** (`Stream`) | `IllegalStateException` a runtime | consentito per sorgenti ben educate |
 | **Rust** (iteratore) | errore di compilazione (`E0382`) | errore di compilazione (`E0502`) |
 
-Due precisazioni, perché non voglio fare una gara. La prima: nessun linguaggio è più saggio degli altri. Sono tre patti diversi tra programmatore e macchina, su **chi si prende la responsabilità del tempo**: la domanda è la stessa, cambia chi ti ferma, e quando. C# la lascia a noi e ci dà libertà, Java la delega a un controllo a runtime, Rust la sposta nel compilatore e ci chiede in cambio di dichiarare chi possiede cosa. La seconda: con Java ho un rapporto da cugini, lo seguo con affetto e un certo fastidio per la verbosità, e con Rust ho un amore che uso poco e temo parecchio, quindi qui parlo da appassionato e non da esperto. Gli esempi mostrano quello che il compilatore e la libreria fanno davvero, non un'opinione sul mestiere.
+Due precisazioni, perché non voglio fare una gara. La prima: nessun linguaggio è più saggio degli altri. Sono tre patti diversi tra programmatore e macchina, su **chi si prende la responsabilità del tempo**: la domanda è la stessa, cambia chi ti ferma, e quando. C# la lascia a noi e ci dà libertà, Java la delega a un controllo a runtime, Rust la sposta nel compilatore e ci chiede in cambio di dichiarare chi possiede cosa. La seconda: con Java ho un rapporto da cugini, lo seguo con affetto e un certo fastidio per la verbosità, e Rust è un amore che frequento poco e temo parecchio, quindi qui parlo da appassionato e non da esperto. Gli esempi mostrano quello che il compilatore e la libreria fanno davvero, non un'opinione sul mestiere.
 
 ## Cosa ti porti a casa
 
@@ -170,13 +170,13 @@ Le illustrazioni di questo articolo sono generate con strumenti di intelligenza 
 ## Fonti
 
 - Microsoft, *Introduction to LINQ queries* e *LINQ in C#* (esecuzione differita, query riutilizzabile, risultati diversi a ogni enumerazione): [learn.microsoft.com](https://learn.microsoft.com/dotnet/csharp/fundamentals/statements/linq) e [learn.microsoft.com](https://learn.microsoft.com/en-gb/dotnet/csharp/linq/get-started/introduction-to-linq-queries)
-- Microsoft Learn, *Iterators (C#)* (il compilatore genera `Current`, `MoveNext`, `Dispose`; gli iteratori sono la base dell'esecuzione differita di LINQ). [URL da riverificare prima della pubblicazione]
-- Raymond Chen, *The implementation of iterators in C# and its consequences*, The Old New Thing, 12 agosto 2008: [devblogs.microsoft.com](https://devblogs.microsoft.com/oldnewthing/20080812-00) [URL da riverificare]
-- Microsoft Learn, *Enumerable.All* (true se la sequenza è vuota). [URL da riverificare]
-- Wikipedia, *C Sharp 3.0* (rilascio il 19 novembre 2007 con .NET Framework 3.5). [URL da riverificare]
-- Hudak, Hughes, Peyton Jones, Wadler, *A History of Haskell: Being Lazy With Class* (2007); Henderson, Morris, *A Lazy Evaluator*, POPL 1976; Friedman, Wise, *CONS should not Evaluate its Arguments*, 1976. [URL da riverificare]
-- Java SE, package `java.util.stream` (laziness, uso singolo, non-interferenza): [cs-214.epfl.ch](https://cs-214.epfl.ch/jdk-21.0.9-docs/api/java.base/java/util/stream/package-summary.html)
+- Microsoft Learn, *Iterators (C#)* (il compilatore genera `Current`, `MoveNext`, `Dispose`; gli iteratori sono la base dell'esecuzione differita di LINQ).
+- Raymond Chen, *The implementation of iterators in C# and its consequences*, The Old New Thing, 12 agosto 2008: [devblogs.microsoft.com](https://devblogs.microsoft.com/oldnewthing/20080812-00)
+- Microsoft Learn, *Enumerable.All* (true se la sequenza è vuota).
+- Wikipedia, *C Sharp 3.0* (rilascio il 19 novembre 2007 con .NET Framework 3.5): [en.wikipedia.org](https://en.wikipedia.org/wiki/C_Sharp_3.0)
+- Hudak, Hughes, Peyton Jones, Wadler, *A History of Haskell: Being Lazy With Class* (2007) ([Microsoft Research](https://www.microsoft.com/en-us/research/publication/a-history-of-haskell-being-lazy-with-class/)); Henderson, Morris, *A Lazy Evaluator*, POPL 1976; Friedman, Wise, *CONS should not Evaluate its Arguments*, 1976.
+- Java SE, package `java.util.stream` (laziness, uso singolo, non-interferenza): [docs.oracle.com](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/stream/package-summary.html)
 - The Rust Programming Language, cap. 13.2, *Processing a Series of Items with Iterators*: [doc.rust-lang.org](https://doc.rust-lang.org/book/ch13-02-iterators.html)
 - Internet Encyclopedia of Philosophy, *Heraclitus* (Cratilo 402a = DK 22 A6; frammento DK 22 B12): [iep.utm.edu](https://iep.utm.edu/page/heraclit)
 - Stanford Encyclopedia of Philosophy, *Heraclitus*: [plato.stanford.edu](https://plato.stanford.edu/entries/heraclitus/)
-- Wikipedia, *Cratylus* (Aristotele: Cratilo "nemmeno una volta"): [wikipedia.org](https://www.wikipedia.org/wiki/Cratylus)
+- Wikipedia, *Cratylus* (Aristotele: Cratilo «nemmeno una volta»): [en.wikipedia.org](https://en.wikipedia.org/wiki/Cratylus)

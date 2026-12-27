@@ -14,7 +14,7 @@ const credits = colophonVisible(import.meta.env.DEV, process.env.COLOPHON_PREVIE
       <button type="button" class="ctl ctl-ico" data-audio-prev aria-label="Brano precedente" title="Brano precedente">
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M6 5h2v14H6zM20 5v14L9.5 12z" /></svg>
       </button>
-      <button type="button" class="ctl ctl-ico" data-audio-play aria-pressed="false" aria-label="Audio: play" title="Audio: play">
+      <button type="button" class="ctl ctl-ico" data-audio-play aria-pressed="false" aria-label="Audio: riproduci" title="Audio: riproduci">
         <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M7 4.5v15L19.5 12z" /></svg>
         <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z" /></svg>
       </button>
@@ -76,7 +76,7 @@ const credits = colophonVisible(import.meta.env.DEV, process.env.COLOPHON_PREVIE
         function sync() {
           var playing = !!el && !el.paused;
           var at = el ? el.currentTime : saved;
-          var name = playing ? 'Audio: pausa' : at > 0 || idx > 0 ? 'Audio: riprendi' : 'Audio: play';
+          var name = playing ? 'Audio: pausa' : at > 0 || idx > 0 ? 'Audio: riprendi' : 'Audio: riproduci';
           playBtn.setAttribute('aria-pressed', String(playing));
           playBtn.setAttribute('aria-label', name);
           playBtn.title = name;

@@ -48,7 +48,7 @@ test('F4c-10/19/32 · the audio control is on every page; nothing plays before t
     await page.goto(path, { waitUntil: 'networkidle' });
     await expect(page.locator('.audio-ctl'), path).toHaveCount(1);
     await expect(playBtn(page), path).toBeVisible();
-    await expect(playBtn(page), path).toHaveAttribute('aria-label', 'Audio: play');
+    await expect(playBtn(page), path).toHaveAttribute('aria-label', 'Audio: riproduci');
     await page.waitForTimeout(300);
     expect(await plays(page), path).toBe(0);
   }

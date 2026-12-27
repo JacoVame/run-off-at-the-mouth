@@ -19,23 +19,23 @@ La DI fa due cose alla dipendenza. La dichiara, perché la scrivi nel costruttor
 
 Quando registri un servizio come singleton, scoped o transient, decidi chi potrà trattenerlo e per quanto. Le tre lifetime sono tre modi di stare nel tempo, e i legami tra loro seguono una legge che si scrive in una riga di teoria degli insiemi.
 
-## Il "folle" che rinunciò al controllo
+## Il «folle» che rinunciò al controllo
 
-Un inventore unico della DI non esiste. L'idea di farsi fornire ciò che serve, invece di procurarselo, arriva a pezzi da cinque autori tra il 1983 e il 2014.
+Un inventore unico della DI non esiste. L'idea di farsi fornire ciò che serve, invece di procurarselo, arriva a pezzi, in cinque tappe, tra il 1983 e il 2014.
 
 | Anno | Chi | Cosa |
 | --- | --- | --- |
 | 2014 | [Mark Seemann](https://blog.ploeh.dk/2014/06/02/captive-dependency/) | Battezza l'errore di lifetime più comune: Captive Dependency |
-| 2004 | [Martin Fowler](https://www.martinfowler.com/articles/injection.html) | Si chiede quale controllo venga invertito e conia "Dependency Injection" |
+| 2004 | [Martin Fowler](https://www.martinfowler.com/articles/injection.html) | Si chiede quale controllo venga invertito e conia «Dependency Injection» |
 | 1996 | [Robert C. Martin](https://cs.utexas.edu/~downing/papers/DIP-1996.pdf) | Dependency Inversion Principle: alto e basso livello dipendono entrambi da astrazioni |
-| 1988 | [Ralph Johnson e Brian Foote](https://www.laputan.org/drc/drc.html) | Secondo Fowler, prima comparsa del termine "inversion of control", in Designing Reusable Classes |
-| 1983 | [Richard Sweet](https://www.martinfowler.com/bliki/InversionOfControl.html) (Mesa) | Secondo Fowler, da qui sembra nascere l'"Hollywood Principle" |
+| 1988 | [Ralph Johnson e Brian Foote](https://www.laputan.org/drc/drc.html) | Secondo Fowler, prima comparsa del termine «inversion of control», in Designing Reusable Classes |
+| 1983 | [Richard Sweet](https://www.martinfowler.com/bliki/InversionOfControl.html) (Mesa) | Secondo Fowler, da qui sembra nascere l'«Hollywood Principle» |
 
-I cinque compiono lo stesso gesto mentale: rinunciano all'onnipotenza. Un oggetto che chiama `new` sulle proprie dipendenze crea il proprio mondo. Un oggetto che le riceve dal costruttore ammette di non sapere chi gliele fornirà, né come sono fatte dentro.
+Le cinque tappe compiono lo stesso gesto mentale: rinunciano all'onnipotenza. Un oggetto che chiama `new` sulle proprie dipendenze crea il proprio mondo. Un oggetto che le riceve dal costruttore ammette di non sapere chi gliele fornirà, né come sono fatte dentro.
 
 L'immagine è quella dei provini: l'attore lascia il numero e aspetta che il regista lo chiami. Nel software il framework fa il regista e il tuo componente fa l'interprete.
 
-Nel 2004 Fowler chiese ai container che vantavano l'inversion of control quale controllo invertissero, e rispose da sé: quello con cui cercano l'implementazione di un plugin. Dopo molte discussioni con i sostenitori del termine, scelsero il nome Dependency Injection, e Fowler indicò il principio da salvare, separare la configurazione dall'uso.
+Nel 2004 Fowler chiese ai container che vantavano l'inversion of control quale controllo invertissero, e rispose da sé: quello con cui cercano l'implementazione di un plugin. Dopo molte discussioni, lui e i sostenitori del termine scelsero il nome Dependency Injection, e Fowler indicò il principio da salvare, separare la configurazione dall'uso.
 
 Fowler racconta anche che Johnson e Foote credono di aver preso il termine da qualcun altro, senza ricordare da chi. Per un'idea che parla di fornitori sconosciuti, mi sembra un'origine coerente.
 
@@ -118,7 +118,7 @@ La tabella applica la legge alle nove combinazioni:
 
 | Chi consuma ↓ / cosa consuma → | Singleton | Scoped | Transient |
 | --- | --- | --- | --- |
-| Singleton | Lecito | Impossibile: prigioniero | Lecito ma ingannevole: il transient diventa singleton di fatto |
+| Singleton | Lecito | Vietato dalla validazione: prigioniero | Lecito ma ingannevole: il transient diventa singleton di fatto |
 | Scoped | Lecito | Lecito | Lecito: vive quanto lo scope |
 | Transient | Lecito | Lecito se risolto in uno scope, vietato dal provider radice | Lecito |
 
@@ -211,13 +211,13 @@ Leggo la legge del contenimento anche come una legge sul potere. Il singleton du
 
 Tra persone lo schema si ripete. Ti appoggi bene a qualcuno quando quella persona regge il tempo del tuo bisogno. Il legame si guasta quando chi ha più potere e più stabilità trattiene chi aveva un compito breve oltre quel compito. Lo scope factory descrive l'alternativa: chiedi, usi, restituisci.
 
-La DI dice qualcosa anche sulla debolezza. Quando scrivi una dipendenza nel costruttore, confessi che senza di essa la classe non funziona. Un Service Locator, o uno static nascosto, tiene segreta la stessa debolezza; Seemann osserva in [un'intervista](https://www.infoq.com/articles/di-mark-seemann) che il Service Locator nasconde la complessità.
+La DI dice qualcosa anche sulla debolezza. Quando scrivi una dipendenza nel costruttore, confessi che senza di essa la classe non funziona. Un Service Locator, o uno static nascosto, tiene segreta la stessa debolezza; Seemann osserva in [un'intervista](https://www.infoq.com/articles/DI-Mark-Seemann/) che il Service Locator nasconde la complessità.
 
 Preferisco il codice in cui vedo ogni dipendenza, perché nessuno può usarne una nascosta per sorprendermi. Un composition root ben fatto assomiglia al mondo che vorrei, dove ognuno dichiara le proprie debolezze e nessuno le usa per umiliarlo.
 
 Il composition root porta anche un rischio. Lì qualcuno decide chi parla con chi, e quel qualcuno detiene potere. Un sistema in cui ogni parte rinuncia al controllo regge finché chi compone lavora bene e altri possono verificarne il lavoro. ValidateOnBuild serve a questo: all'avvio sottopone chi compone a un controllo.
 
-Un singleton che tiene tutto vive nel continuo e confonde un momento con l'altro. Un sistema ben composto taglia il continuo in intervalli e li rispetta, e forse il motto "più potenti del continuo" chiede questo.
+Un singleton che tiene tutto vive nel continuo e confonde un momento con l'altro. Un sistema ben composto taglia il continuo in intervalli e li rispetta, e forse il motto «più potenti del continuo» chiede questo.
 
 ## Fonti
 

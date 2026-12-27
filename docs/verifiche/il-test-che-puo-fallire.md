@@ -17,3 +17,7 @@
 | 14 | Goodhart 1975; Strathern 1997 | Wikipedia; PMC JGME | VERIFICATO |
 | 15 | Suite 2/3 test: mutante vive/muore; max con >/>=: 0 differenze | Eseguito (Java) | VERIFICATO |
 | 16 | Parallelo con indecidibilità | Suggestione dichiarata | ELUCUBRAZIONE |
+
+## Reperti del 2026-12-27 (revisione testi, voce E5; aggiunti)
+
+- **E5.** `https://gwern.net/doc/cs/algorithm/1980-budd.pdf` risponde 200, `application/pdf`; la prima pagina è «Budd, Timothy Alan, Mutation Analysis of Program Test Data, Ph.D., Yale University». La forma `www.Gwern.net` non è stata provata (host non consentito); si usa quella senza `www`, in minuscolo.

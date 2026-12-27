@@ -22,7 +22,7 @@ concepts: []
 
 ## Sei
 
-Il sei non si festeggia. Gli manca la rotondità del dieci, e come prodotto dei primi due primi non banali, 2 × 3, ha l'aria di un numero di servizio.
+Il sei non si festeggia. Gli manca la rotondità del dieci, e come prodotto dei primi due numeri primi, 2 × 3, ha l'aria di un numero di servizio.
 
 I Greci lo guardavano con più rispetto. Sommando i suoi divisori propri, 1 + 2 + 3, ottenevano di nuovo 6, e per questo lo chiamavano perfetto: il primo della lista, prima del 28 e del 496.
 
@@ -46,17 +46,17 @@ Fino a ieri qualcuno gli diceva dove e quando era cominciato. Quel giorno se l'�
 
 ## Sotto la soglia dell'occhio
 
-Se Sylar uscisse sul balcone alle 07:28 di oggi, ritroverebbe il quadro intero: Orione basso a ovest, le stesse figure, le stesse distanze. A occhio nudo, in sei anni, il cielo non è cambiato.
+Se Sylar uscisse sul balcone alle 07:28 del suo sesto compleanno, ritroverebbe il quadro intero: Orione basso a ovest, le stesse figure, le stesse distanze. A occhio nudo, in sei anni, il cielo non è cambiato.
 
-L'occhio umano però ha una soglia precisa, circa un primo d'arco, un sessantesimo di grado. Sotto quella soglia il cielo si è mosso parecchio.
+L'occhio umano però ha una soglia, circa un primo d'arco, un sessantesimo di grado. Sotto quella soglia il cielo si è mosso parecchio.
 
 L'asse della Terra descrive un cono lento, come una trottola stanca, e chiude il giro in circa 25.800 anni. Gli astronomi chiamano questo moto precessione degli equinozi e lo misurano in 50 secondi d'arco l'anno. Nei sei anni di Sylar fa poco più di 5 primi, un sesto della Luna piena. Le stelle hanno tenuto le loro distanze reciproche. Si è spostata la griglia delle coordinate, come un foglio millimetrato che scivola sotto un disegno fermo.
 
 <figure>
-<img src="/img/posts/un-giro-completo/fig1-precessione.svg" alt="L’asse terrestre descrive un cono in circa 25.800 anni; nei sei anni di Sylar ne ha percorso lo 0,02%." width="640" height="380" loading="lazy" decoding="async">
+<img src="/img/posts/un-giro-completo/fig1-precessione.svg" alt="L'asse terrestre descrive un cono in circa 25.800 anni; nei sei anni di Sylar ne ha percorso lo 0,02%." width="640" height="380" loading="lazy" decoding="async">
 <figcaption>
 
-*L’asse terrestre descrive un cono in circa 25.800 anni; nei sei anni di Sylar ne ha percorso lo 0,02%.*
+*L'asse terrestre descrive un cono in circa 25.800 anni; nei sei anni di Sylar ne ha percorso lo 0,02%.*
 
 </figcaption>
 </figure>
@@ -65,15 +65,15 @@ Polaris, nel frattempo, si è avvicinata al polo celeste di un primo e mezzo. Ar
 
 Anche le stelle camminano. La più veloce si chiama stella di Barnard, sta nell'Ofiuco e percorre poco più di 10 secondi d'arco l'anno. In sei anni ha fatto un primo d'arco, la stessa misura della soglia dell'occhio. Il movimento più rapido del cielo stellato, nella vita di Sylar, è largo quanto il dettaglio più piccolo che lui riesca a distinguere. Considero questo numero la misura onesta di un bambino davanti al cosmo.
 
-Il quadro, intanto, ha perso il passo. Dal 3 dicembre 2020 a oggi sono passati 2191 giorni, con un 29 febbraio in mezzo, e alla stessa ora il cielo risulta ruotato di quasi mezzo grado. Per ritrovare la configurazione stampata, stamattina avrei dovuto guardare alle 07:30.
+Il quadro, intanto, ha perso il passo. Dal 3 dicembre 2020 al 3 dicembre 2026 sono passati 2191 giorni, con un 29 febbraio in mezzo, e alla stessa ora il cielo risulta ruotato di quasi mezzo grado. Per ritrovare la configurazione stampata, quella mattina avrei dovuto guardare alle 07:30.
 
 La Luna si allontana dalla Terra di 3,8 centimetri l'anno, spinta dalle maree. Dalla nascita di Sylar ha guadagnato 23 centimetri, quanto il suo avambraccio.
 
 <figure>
-<img src="/img/posts/un-giro-completo/fig2-soglia.svg" alt="Gli spostamenti di sei anni a confronto con la soglia dell’occhio umano, in scala logaritmica." width="640" height="360" loading="lazy" decoding="async">
+<img src="/img/posts/un-giro-completo/fig2-soglia.svg" alt="Gli spostamenti di sei anni a confronto con la soglia dell'occhio umano, in scala logaritmica." width="640" height="360" loading="lazy" decoding="async">
 <figcaption>
 
-*Gli spostamenti di sei anni a confronto con la soglia dell’occhio umano, in scala logaritmica.*
+*Gli spostamenti di sei anni a confronto con la soglia dell'occhio umano, in scala logaritmica.*
 
 </figcaption>
 </figure>
@@ -98,7 +98,7 @@ Il 9 dicembre 2024 Steve Howell e il suo gruppo hanno puntato il telescopio Gemi
 <img src="/img/posts/un-giro-completo/betelgeuse-siwarha-gemini.jpg" alt="Betelgeuse, in arancione, e la traccia di Siwarha, la macchia blu." width="800" height="800" loading="lazy" decoding="async">
 <figcaption>
 
-*Betelgeuse, in arancione, e la traccia di Siwarha, la macchia blu.* Credito: Data: NASA/JPL/NOIRlab. Visualization: NOIRLAB ([JPL](https://jpl.nasa.gov/news/nasa-scientist-finds-predicted-companion-star-to-betelgeuse/)). Immagine ridimensionata.
+*Betelgeuse, in arancione, e la traccia di Siwarha, la macchia blu.* Credito: dati NASA/JPL/NOIRLab, visualizzazione NOIRLab ([JPL](https://jpl.nasa.gov/news/nasa-scientist-finds-predicted-companion-star-to-betelgeuse/)). Immagine ridimensionata.
 
 </figcaption>
 </figure>
@@ -130,7 +130,7 @@ La mattina del 3 dicembre 2020 la Terra rifletteva la luce del Sole e la rimanda
 
 In sei anni quella luce ha percorso sei anni luce. Ha superato Proxima Centauri poco dopo il quarto compleanno di Sylar, poi Alpha Centauri. Secondo i miei calcoli, il 19 novembre 2026 ha raggiunto la stella di Barnard, a 5,96 anni luce.
 
-La stella che nel cielo di Sylar ha camminato di un primo d'arco ha appena ricevuto la luce del giorno della sua nascita. Un osservatore lassù, con un telescopio impossibile, vedrebbe in queste settimane la Terra di quella mattina.
+La stella che nel cielo di Sylar ha camminato di un primo d'arco aveva appena ricevuto la luce del giorno della sua nascita. Un osservatore lassù, con un telescopio impossibile, vedrebbe in quelle settimane la Terra di quella mattina.
 
 A luglio 2029 la stessa luce arriverà a Sirio, a 8,6 anni luce. Sylar avrà otto anni e mezzo.
 
@@ -183,10 +183,10 @@ Il quadro fissa un istante di un processo che continua. Mi piace pensarlo perfet
 
 
 <figure>
-<img src="/img/posts/un-giro-completo/mio-padre.jpg" alt="Una stella, un’orbita tratteggiata, due mani." width="1264" height="848" loading="lazy" decoding="async">
+<img src="/img/posts/un-giro-completo/mio-padre.jpg" alt="Una stella, un'orbita tratteggiata, due mani." width="1264" height="848" loading="lazy" decoding="async">
 <figcaption>
 
-*Una stella, un’orbita tratteggiata, due mani.* Illustrazione generata con AI.
+*Una stella, un'orbita tratteggiata, due mani.* Illustrazione generata con AI.
 
 </figcaption>
 </figure>
@@ -236,7 +236,7 @@ Precessione, moto proprio, sfasamento siderale, distanze percorse e date di arri
 ### Crediti delle immagini
 
 - Orione: ESO/N. Risinger (skysurvey.org), [eso2109g](https://eso.org/public/images/eso2109g), CC BY 4.0 ([condizioni ESO](https://eso.org/public/outreach/copyright/))
-- Betelgeuse e Siwarha: Data: NASA/JPL/NOIRlab. Visualization: NOIRLAB ([JPL](https://jpl.nasa.gov/news/nasa-scientist-finds-predicted-companion-star-to-betelgeuse/)); materiale NOIRLab sotto CC BY 4.0 ([condizioni NOIRLab](https://noirlab.edu/public/copyright/))
+- Betelgeuse e Siwarha: dati NASA/JPL/NOIRLab, visualizzazione NOIRLab ([JPL](https://jpl.nasa.gov/news/nasa-scientist-finds-predicted-companion-star-to-betelgeuse/)); materiale NOIRLab sotto CC BY 4.0 ([condizioni NOIRLab](https://noirlab.edu/public/copyright/))
 - Grande congiunzione: NASA/Bill Ingalls ([NASA](https://www.nasa.gov/image-article/saturn-jupiter-conjunction/); [linee guida NASA](https://www.nasa.gov/nasa-brand-center/images-and-media/))
-- Copertina e illustrazione della sezione «Mio padre»: generate con AI su indicazione dell’autore
-- Il quadro «Il cielo sopra Sylar» e i diagrammi: dell’autore
+- Copertina e illustrazione della sezione «Mio padre»: generate con AI su indicazione dell'autore
+- Il quadro «Il cielo sopra Sylar» e i diagrammi: dell'autore

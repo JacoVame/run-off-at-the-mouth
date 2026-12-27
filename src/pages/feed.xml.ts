@@ -7,7 +7,7 @@ export async function GET(context: APIContext) {
   const posts = await getPublishedPosts();
   return rss({
     title: 'Run off at the mouth',
-    description: 'Voli pindarici, con metodo. Matematica, filosofia, scienza e musica.',
+    description: 'Voli pindarici, con metodo. Scrivo di numeri, suoni e programmi, e di quello che hanno in comune quando li si guarda abbastanza da vicino.',
     site: context.site!,
     items: posts.map((p) => ({
       title: p.data.title,
