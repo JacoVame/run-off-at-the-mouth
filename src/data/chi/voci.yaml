@@ -54,9 +54,11 @@
 - id: ricerca-archeologia
   kind: ricerca
   title: "Ricostruzione 3D e mosaicatura subacquea per l'archeologia"
+  # author, 2026-12-27: the COMETA research of the CVs is this one
+  org: "COMETA / Università degli Studi di Palermo"
   place: "Palermo"                                 # author, 2026-12-12
   start: "2006"                                    # from the papers' dates (author: «le date sono negli articoli»)
-  end: "2007-01"
+  end: "2007-04"                                   # author's recap 2026-12-27 (COMETA until 2007-04, CVs of 2008 and 2010)
   source: autore-2026-12-12
   status: confermato                               # period confirmed by the author, 2026-12-12 («Si per la ricerca»)
 
@@ -99,15 +101,6 @@
   source: cv-2026-10
   status: confermato
 
-- id: ricerca-cometa
-  kind: ricerca
-  title: "Attività di ricerca presso COMETA"
-  org: "COMETA / Università degli Studi di Palermo"
-  start: "2006-11"
-  end: "2007-04"
-  source: autore-2026-12-27                       # author's recap of 2026-12-27, from the CVs of 2008 and 2010
-  status: da-verificare                            # author to confirm; relation to ricerca-archeologia not stated
-
 - id: italtel-master
   kind: studio
   title: "Master con stage di sei mesi"
@@ -122,8 +115,11 @@
   org: "Italtel"
   place: "Torino"
   title: "Java Senior Developer, Flex Developer"
-  start: "2008-05"                                 # sources disagree (2008-09 in the CV of March 2010): author to confirm
+  start: "2008-09"                                 # author, 2026-12-27 (CV of March 2010; earlier data said 2008-05)
   end: "2010-09"
+  roles:                                           # author, 2026-12-27: after the client project, cassa integrazione until leaving
+    - { title: "Java Senior Developer, Flex Developer", start: "2008-09", end: "2010-01" }
+    - { title: "Cassa integrazione", start: "2010-01", end: "2010-09" }
   summary: "Web service Java EE per la transcodifica di dati fra basi dati diverse; applicazioni RIA in Flex per proof of concept multimediali."
   source: cv-2026-10
   status: confermato
