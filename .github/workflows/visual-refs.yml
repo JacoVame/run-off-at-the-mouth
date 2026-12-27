@@ -35,7 +35,7 @@ jobs:
       - run: npx astro build
       # "all": rewrite every reference, not only those beyond the 2% tolerance (a fix smaller than the tolerance
       # would otherwise leave the old rendering in the references).
-      - run: npx playwright test --trace off --update-snapshots=all
+      - run: npx playwright test --trace off --update-snapshots=all --project=built --project=dev-fixture
       - name: Commit references
         run: |
           git config user.name "github-actions[bot]"

@@ -25,6 +25,19 @@ const infoOf = new Map(data.info.map((i) => [i.id, i]));
 const eraOf = new Map(data.eras.map((e) => [e.id, e]));
 const segOf = new Map(model.segments.map((s) => [s.id, s]));
 const order = model.segments.map((s) => s.id);
+/** CHI4: on /chi/ the stage is the page's first screen and a chosen entry opens a card tied to it (as in «Leggi»). */
+const onPage = app?.dataset.cx === 'page';
+const card = onPage ? app!.querySelector<HTMLElement>('.cx-card') : null;
+const cardBody = card?.querySelector<HTMLElement>('.cx-card-body') ?? null;
+const tether = onPage ? app!.querySelector<SVGSVGElement>('.cx-tether') : null;
+const tPath = tether?.querySelector('path') ?? null;
+/** The card's box in the root's pixels, read when it opens and on resize, never inside a frame (CHI3D-9). */
+let cardBox: { l: number; t: number; r: number; b: number } | null = null;
+const readCard = () => {
+  if (!card || card.hidden) { cardBox = null; return; }
+  const a = app!.getBoundingClientRect(), b = card.getBoundingClientRect();
+  cardBox = { l: b.left - a.left, t: b.top - a.top, r: b.right - a.left, b: b.bottom - a.top };
+};
 
 /** Stage layout: wide stages keep their right side for the label; narrow ones keep a band on top. */
 const WIDE = 600, BAND = 46, GAP = 22;
@@ -45,10 +58,27 @@ function figure(fig: HTMLElement) {
   // CHI3D-9: the stage size is cached (read on resize and when the view is shown), never measured inside a frame: a
   // getBoundingClientRect after the paths are rewritten forces a layout every frame.
   let box0 = { w: 1, h: 1 };
-  const measure = () => { const r = svg.getBoundingClientRect(); box0 = { w: Math.max(1, r.width), h: Math.max(1, r.height) }; };
+  // CHI4 (author 2026-12-26): on the page, Orbite starts beside the header's text, on its right. `freeL` is where
+  // that text ends, in stage pixels (read with the stage size, never inside a frame).
+  let freeL = 0;
+  const head = onPage ? document.querySelector<HTMLElement>('.chi-head') : null;
+  const measure = () => {
+    const r = svg.getBoundingClientRect(); box0 = { w: Math.max(1, r.width), h: Math.max(1, r.height) };
+    if (head) freeL = Math.max(0, ...[...head.children].map((c) => c.getBoundingClientRect().right)) - r.left;
+  };
+  /** Orbite on the page's first screen: the span right of the header (a fade's width kept free at the right edge). */
+  const besideText = () => onPage && form === 'elica' && box0.w >= WIDE && !(card && !card.hidden);
+  const span = () => { const { w } = box0, L = freeL + 24, R = w - Math.max(24, w * 0.07); return { L, R }; };
   const size = () => box0;
   /** Where the form's centre sits on the stage before panning. */
-  const home = () => { const { w, h } = size(); return w >= WIDE ? { x: w * 0.3, y: h / 2 } : { x: w / 2, y: (h + BAND) / 2 }; };
+  // CHI4: on the page's first screen the header lies top left and the wheel bottom left: the form stands right of
+  // centre, and moves left while the card (top right) is open.
+  const home = () => {
+    const { w, h } = size();
+    if (besideText()) { const { L, R } = span(); return { x: (L + R) / 2, y: h / 2 }; }
+    if (onPage && w >= WIDE) return { x: w * (card && !card.hidden ? 0.5 : 0.58), y: h / 2 };
+    return w >= WIDE ? { x: w * 0.3, y: h / 2 } : { x: w / 2, y: (h + BAND) / 2 };
+  };
   const view = () => { const { w, h } = size(); const c = home(); return { vw: w, vh: h, ox: c.x + v.panX, oy: c.y + v.panY }; };
 
   // ---- Hover and selection. The hovered thing wins over the selected one; with neither, no label at all.
@@ -67,7 +97,7 @@ function figure(fig: HTMLElement) {
   let sketch: (P: Project) => void = () => {};
   let wasFlying = false;
   const eng = createEngine(svg, {
-    moving, view, floor: false, sketchCubes: true, front: (P) => labels(P),
+    moving, view, floor: false, sketchCubes: true, front: (P) => { labels(P); tie(P); },
     overlay: (P, _d, flying) => {
       if (flying !== wasFlying) {
         if (flying) gFull.setAttribute('transform', 'translate(-100000 -100000)');
@@ -404,6 +434,7 @@ function figure(fig: HTMLElement) {
   }
   function select(l: Lit | null) {
     selected = l;
+    if (onPage) openCard(l?.kind === 'seg' ? l.id : null);
     if (l?.kind === 'seg') { const i = infoOf.get(l.id)!; live.textContent = `${i.label} · ${i.when} · era «${i.era}»${i.check ? ' · da verificare' : ''}`; }
     else if (l) { const e = eraOf.get(l.id)!; live.textContent = `Era «${e.title}» · ${e.when}`; }
     else live.textContent = '';
@@ -411,7 +442,7 @@ function figure(fig: HTMLElement) {
     const f = l ? focusOf(l) : null;
     focus = f ? f.p : null;
     if (f?.az !== undefined) { const target = f.az - 45; v.rot = target + 360 * Math.round((v.rot - target) / 360); }
-    v.zoom = baseZoom * (f ? 1.3 : 1); v.panX = 0; v.panY = 0;
+    v.zoom = baseZoom * (f ? (onPage ? 1.15 : 1.3) : 1); v.panX = 0; v.panY = 0;
     refresh();
     eng.fly(cam(), false);
   }
@@ -435,6 +466,37 @@ function figure(fig: HTMLElement) {
     select({ kind: 'seg', id: order[Math.min(order.length - 1, Math.max(0, i + dir))] });
   });
 
+  // ---- CHI4-4: the card of the chosen entry (page only), and the ring and tether that tie it to the scene.
+  function openCard(id: string | null) {
+    if (!card || !cardBody) return;
+    const tpl = id ? app!.querySelector<HTMLTemplateElement>(`template[data-card="${id}"]`) : null;
+    if (!tpl) { card.hidden = true; cardBody.replaceChildren(); svg.classList.remove('has-sel'); readCard(); return; }
+    cardBody.replaceChildren(tpl.content.cloneNode(true));
+    card.hidden = false;
+    card.dataset.id = id!;
+    svg.classList.add('has-sel');
+    readCard();
+  }
+  const ringBack = eng.mk('circle', { class: 'cx-ring-back', r: 13 }, eng.gFront) as SVGCircleElement;
+  const ring = eng.mk('circle', { class: 'cx-ring', r: 13 }, eng.gFront) as SVGCircleElement;
+  ring.style.display = ringBack.style.display = 'none';
+  function tie(P: Project) {
+    if (!onPage) return;
+    const a = selected?.kind === 'seg' ? anchorOf(P, selected) : null;
+    ring.style.display = ringBack.style.display = a ? '' : 'none';
+    if (!a) { tether!.classList.remove('on'); return; }
+    for (const c of [ring, ringBack]) { c.setAttribute('cx', f1(a[0])); c.setAttribute('cy', f1(a[1])); }
+    if (!cardBox) { tether!.classList.remove('on'); return; }
+    // A soft line from the ring to the nearest point of the card's edge (stage and root share their origin).
+    const { l, t, r, b } = cardBox;
+    const x1 = Math.max(l, Math.min(r, a[0])), y1 = Math.max(t, Math.min(b, a[1])), d = Math.hypot(x1 - a[0], y1 - a[1]);
+    if (d < 20) { tether!.classList.remove('on'); return; }
+    const k = 15 / d, x0 = a[0] + (x1 - a[0]) * k, y0 = a[1] + (y1 - a[1]) * k;
+    const mx = (x0 + x1) / 2, my = (y0 + y1) / 2 - Math.min(60, d * 0.15);
+    tPath!.setAttribute('d', `M${f1(x0)} ${f1(y0)}Q${f1(mx)} ${f1(my)} ${f1(x1)} ${f1(y1)}`);
+    tether!.classList.add('on');
+  }
+
   // ---- The label: beside the form (right, else left, else the top band), joined to its anchor by a leader line.
   const tip = eng.mk('g', { class: 'cx-tip' }, eng.gFront) as SVGGElement;
   const lead = eng.mk('path', { class: 'cx-lead' }, tip);
@@ -454,7 +516,7 @@ function figure(fig: HTMLElement) {
     return v;
   };
   function labels(P: Project) {
-    const lit = shown();
+    const lit = onPage && !hover && selected?.kind === 'seg' ? null : onPage && hover && same(hover, selected) && selected?.kind === 'seg' ? null : shown();
     const a = lit ? anchorOf(P, lit) : null;
     if (!lit || !a) { tip.style.display = 'none'; return; }
     tip.style.display = '';
@@ -498,8 +560,13 @@ function figure(fig: HTMLElement) {
   const radius = Math.max(...pts.map((p) => Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2])));
   const cam = (): Camera => { const f = focus ?? c; return { az: 45 + v.rot, tilt: ISO + v.tiltOff, zoom: fit * v.zoom, fx: f[0], fy: f[1], fz: f[2], focal: 4200 }; };
   let introUntil = 0; // while the entrance flies, a resize (the panel just shown) retargets the flight instead of cutting it
-  const fitNow = () => { measure(); const { w, h } = size(); fit = (w >= WIDE ? Math.min(w * 0.36, h * 0.46) : Math.min(w * 0.46, (h - BAND) * 0.46)) / radius; };
-  const refit = () => { fitNow(); if (performance.now() < introUntil) eng.fly(cam(), false); else eng.jump(cam()); };
+  const fitNow = () => {
+    measure(); const { w, h } = size();
+    let r = w >= WIDE ? Math.min(w * 0.36, h * 0.46) : Math.min(w * 0.46, (h - BAND) * 0.46);
+    if (besideText()) { const { L, R } = span(); r = Math.min(r, h * 0.44, Math.max(80, (R - L) / 2)); }
+    fit = r / radius;
+  };
+  const refit = () => { readCard(); fitNow(); if (performance.now() < introUntil) eng.fly(cam(), false); else eng.jump(cam()); };
   const input = attachViewInput({
     stage, svg, pad: fig.querySelector<HTMLElement>('.x3d-pad'), v, lim: { zmin: 0.5, zmax: 4, tmin: 15, tmax: 88 },
     centre: () => { const r = svg.getBoundingClientRect(), h0 = home(); return { x: r.left + h0.x, y: r.top + h0.y }; },
@@ -512,6 +579,7 @@ function figure(fig: HTMLElement) {
    *  On a lens change it does not: the lens's defocus is the transition, and a camera flight under it halved the frame
    *  rate on the runner (CHI3D-9, 2026-12-18). */
   return {
+    close() { if (selected) select(null); },
     intro(sweep = true) {
       fitNow();
       const end = cam();
@@ -534,7 +602,7 @@ if (app) lensView(app);
 function lensView(app: HTMLElement) {
 const always = app.dataset.cx === 'always';
 const figs = [...app.querySelectorAll<HTMLElement>('figure.cx-form')];
-let intros: Map<string, { intro(sweep?: boolean): void }> | null = null; // engines start the first time the view is shown
+let intros: Map<string, { intro(sweep?: boolean): void; close(): void }> | null = null; // engines start the first time the view is shown
 const lenses = [...app.querySelectorAll<HTMLButtonElement>('.cx-wheel [role="radio"]')];
 const rot = app.querySelector<HTMLElement>('.cx-wheel-rot')!;
 const lensN = app.querySelector('.cx-lens-n')!, lensName = app.querySelector('.cx-lens-name')!, lensLine = app.querySelector('.cx-lens-line')!, lensFrase = app.querySelector('.cx-lens-frase')!;
@@ -553,6 +621,9 @@ function focusIn(f: HTMLElement, id: string) {
   const run = ++focusRun, b = FOCUS[id];
   if (!b || !moving()) return;
   f.animate([{ transform: b.from, opacity: 0.2 }, { transform: 'none', opacity: 1 }], { duration: FOCUS_MS, easing: 'cubic-bezier(0.25, 0.8, 0.25, 1)' });
+  // CHI4-11 (author 2026-12-26, «Sì, togli la sfocatura»): on /chi/, where the scene fills the screen, the lens keeps
+  // its own entrance movement and fade but no blur: blurring the full-screen figure cost 6–10 fps on every lens.
+  if (!always) return;
   f.style.filter = 'url(#cx-blur)';
   const t0 = performance.now();
   const step = (now: number) => {
@@ -580,6 +651,7 @@ function choose(id: string, focusLens = false) {
     const on = f.dataset.form === id;
     if (on) { lensN.textContent = String(i + 1); lensName.textContent = f.dataset.name!; lensFrase.textContent = f.dataset.frase!; lensLine.textContent = f.dataset.line!; }
     if (on === !f.hidden) continue;
+    if (!on && intros) intros.get(f.dataset.form!)!.close();
     f.hidden = !on;
     if (on && intros) { focusIn(f, id); intros.get(id)!.intro(false); }
   }
@@ -616,6 +688,17 @@ function apply() {
   if (toggle) toggle.textContent = want ? 'Leggi come testo' : 'Vista a tre lenti';
   if (want) { if (intros) intros.get(current)!.intro(); else start(); }
 }
+// CHI4-4: the card's close button and Escape inside it clear the choice and give the focus back to the scene.
+const closeCard = () => {
+  if (!intros) return;
+  intros.get(current)!.close();
+  figs.find((f) => f.dataset.form === current)?.querySelector<SVGSVGElement>('.cx-svg')?.focus();
+};
+card?.querySelector('.cx-close')?.addEventListener('click', closeCard);
+card?.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { ev.preventDefault(); closeCard(); } });
+// The site header can wrap: the first screen is sized under its measured height (CHI4-1).
+const hdr = document.querySelector<HTMLElement>('header.site');
+if (onPage && hdr) new ResizeObserver(() => root.style.setProperty('--chi-hdr', `${hdr.offsetHeight}px`)).observe(hdr);
 toggle?.addEventListener('click', () => {
   store.set(VIEW_KEY, root.classList.contains('cx3d') ? 'testo' : 'lenti');
   apply();

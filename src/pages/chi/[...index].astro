@@ -9,7 +9,7 @@ import Base from '../../layouts/Base.astro';
 import { chiVisible, CHI_EXAMPLES } from '../../lib/chi';
 import { buildModel, published, views, type Entry, type Era, type Segment } from '../../lib/chi/timeline';
 import { whenLabel } from '../../lib/chi/format';
-import { APERTURA, COMPETENZE, CONTATTI, ERE, FIRMA, FOTO_ALT, FUORI, LINGUE, NOME } from '../../data/chi/testi';
+import { APERTURA, COMPETENZE, CONTATTI, ERE, FIRMA, FOTO_ALT, FUORI, LENTI_INTRO, LINGUE, NOME } from '../../data/chi/testi';
 import foto from '../../assets/chi/foto.webp';
 import ChiLenti from '../../components/ChiLenti.astro';
 
@@ -42,22 +42,42 @@ const bozza = (stato: string) => (stato === 'bozza' ? '' : undefined);
 ---
 
 <Base title="Chi sono" description="Chi scrive questo sito: percorso, lavoro, ricerca e formazione.">
-  <div class="measure chi">
-    {preview && <p class="chi-preview" role="note">Anteprima: i testi marcati «bozza» e le voci «da verificare» aspettano la revisione dell'autore. <a href={CHI_EXAMPLES}>Esempi 3D e foto</a>.</p>}
+  {/* CHI4: the wide 3D layout is chosen before the first paint (the same test as chiLenti.ts apply(), CHI3D-4), so the
+      page does not open as a column and then jump into the scene. The script keeps the classes in step afterwards. */}
+  <script is:inline data-cx-early>
+    (function () {
+      try {
+        var r = document.documentElement, mq = matchMedia('(min-width: 47.5rem) and (min-height: 32em)').matches;
+        var v = null; try { v = localStorage.getItem('chi-vista'); } catch (e) {}
+        if (mq) r.classList.add('cx-wide');
+        if (mq && v !== 'testo') r.classList.add('cx3d');
+        var h = document.querySelector('header.site');
+        if (h) r.style.setProperty('--chi-hdr', h.offsetHeight + 'px');
+      } catch (e) {}
+    })();
+  </script>
+  <div class="chi">
+    {preview && <p class="chi-preview measure" role="note">Anteprima: i testi marcati «bozza» e le voci «da verificare» aspettano la revisione dell'autore. <a href={CHI_EXAMPLES}>Esempi 3D e foto</a>.</p>}
 
+    {/* CHI4: in the wide 3D view this block is the first screen: the scene fills it, the header and the lens wheel lie
+        over it; the rest of «Apertura» and the lens intro follow below it. Elsewhere it reads in source order. */}
+    <div class="chi-top">
     <header class="chi-head">
       <img class="chi-foto" src={foto.src} width={foto.width} height={foto.height} alt={FOTO_ALT} />
-      <div>
-        <h1>{NOME}</h1>
-        {FIRMA.paragrafi.map((p) => <p class="lede" data-bozza={bozza(FIRMA.stato)}>{p}</p>)}
-      </div>
+      <h1>{NOME}</h1>
+      {FIRMA.paragrafi.map((p) => <p class="lede" data-bozza={bozza(FIRMA.stato)}>{p}</p>)}
+      <section class="chi-open chi-open-1" aria-label="Apertura" data-bozza={bozza(APERTURA.stato)}>
+        <p>{APERTURA.paragrafi[0]}</p>
+      </section>
     </header>
 
-    <section class="chi-open" aria-label="Apertura" data-bozza={bozza(APERTURA.stato)}>
-      {APERTURA.paragrafi.map((p) => <p>{p}</p>)}
-    </section>
+    <div class="chi-open chi-open-more" data-bozza={bozza(APERTURA.stato)}>
+      {APERTURA.paragrafi.slice(1).map((p) => <p>{p}</p>)}
+    </div>
+    {/* CHI4 (author 2026-12-26): the lens intro explains the scene just seen, so it follows the story; only in the 3D view. */}
+    <p class="chi-lenti-intro" data-bozza={bozza(LENTI_INTRO.stato)}>{LENTI_INTRO.paragrafi[0]}</p>
 
-    <section aria-labelledby="chi-tl">
+    <section class="chi-tl" aria-labelledby="chi-tl">
       <div class="chi-tl-head">
         <h2 id="chi-tl">Il percorso</h2>
         <button type="button" class="chi-toggle" data-cx-toggle>Leggi come testo</button>
@@ -93,16 +113,18 @@ const bozza = (stato: string) => (stato === 'bozza' ? '' : undefined);
       })}
       </div>
     </section>
+    </div>
 
+    <div class="chi-more">
     {sections.filter((x) => x.list.length).map((x) => (
-      <section aria-labelledby={`cv-${x.id}`}>
+      <section class="chi-cvlist" aria-labelledby={`cv-${x.id}`}>
         <h2 id={`cv-${x.id}`}>{x.title}</h2>
         <ul class="chi-cv">
           {x.list.map((e) => (
             <li data-status={e.status}>
               <strong>{e.org ?? e.title}</strong>{e.place && <> · {e.place}</>} · <time datetime={e.start}>{whenLabel(e.start)}</time>{e.end && <> – {e.end === 'oggi' ? 'oggi' : <time datetime={e.end}>{whenLabel(e.end)}</time>}</>}
               {e.roles ? <ul>{e.roles.map((ro) => <li>{ro.title} · <time datetime={ro.start}>{whenLabel(ro.start)}</time> {ro.end !== undefined && <> – {ro.end === 'oggi' ? 'oggi' : <time datetime={ro.end}>{whenLabel(ro.end)}</time>}</>}</li>)}</ul> : e.org && <div>{e.title}</div>}
-              {e.summary && <p>{e.summary}</p>}
+              {e.summary && <p class="chi-sum">{e.summary}</p>}
               {e.links?.map((l) => <p><a href={l}>{l.replace(/^https:\/\//, '')}</a></p>)}
               {e.status === 'da-verificare' && <em class="chi-check">da verificare</em>}
             </li>
@@ -117,12 +139,12 @@ const bozza = (stato: string) => (stato === 'bozza' ? '' : undefined);
     </section>
 
     {(v.certificazioni.length > 0) && (
-      <section aria-labelledby="cv-cert">
+      <section class="chi-certs" aria-labelledby="cv-cert">
         <h2 id="cv-cert">Certificazioni e corsi</h2>
         {v.certificazioni.map(({ entry, areas }) => (
           <div class="chi-cert" data-status={entry.status}>
             <h3>{entry.org ? `${entry.org} · ` : ''}{entry.title} <span class="chi-when"><time datetime={entry.start}>{whenLabel(entry.start)}</time>{entry.end && <> – {entry.end === 'oggi' ? 'oggi' : <time datetime={entry.end}>{whenLabel(entry.end)}</time>}</>}</span></h3>
-            {entry.summary && <p>{entry.summary}</p>}
+            {entry.summary && <p class="chi-sum">{entry.summary}</p>}
             {areas.map((a) => (
               <>
                 {a.area && <h4>{a.area}</h4>}
@@ -142,7 +164,7 @@ const bozza = (stato: string) => (stato === 'bozza' ? '' : undefined);
           {v.progetti.map((e) => (
             <li data-status={e.status}>
               <strong>{e.title}</strong> · <time datetime={e.start}>{whenLabel(e.start)}</time>{e.end && <> – {e.end === 'oggi' ? 'oggi' : <time datetime={e.end}>{whenLabel(e.end)}</time>}</>}
-              {e.summary && <p>{e.summary}</p>}
+              {e.summary && <p class="chi-sum">{e.summary}</p>}
               {e.links?.map((l) => <p><a href={l}>{l.replace(/^https:\/\//, '')}</a></p>)}
               {e.status === 'da-verificare' && <em class="chi-check">da verificare</em>}
             </li>
@@ -158,18 +180,22 @@ const bozza = (stato: string) => (stato === 'bozza' ? '' : undefined);
 
     <section aria-labelledby="cv-fuori" data-bozza={bozza(FUORI.stato)}>
       <h2 id="cv-fuori">Fuori dal lavoro</h2>
-      {FUORI.paragrafi.map((p) => <p>{p}</p>)}
+      {FUORI.paragrafi.map((p) => <p class="chi-sum">{p}</p>)}
     </section>
 
     <section aria-labelledby="cv-contatti">
       <h2 id="cv-contatti">Contatti</h2>
       <p>{CONTATTI.map((c, i) => <>{i > 0 && ' · '}<a href={c.href} rel="me">{c.label}</a></>)}</p>
     </section>
+    </div>
   </div>
 </Base>
 
 <style>
   .chi h2 { margin-top: 2.6rem; }
+  /* Outside the wide 3D view the page is the CHI reading column (CHI4-5: unchanged below the threshold and without JS). */
+  :global(html:not(.cx3d)) .chi { max-width: var(--measure); }
+  .chi-preview { margin-top: 0; }
   /* CHI3D-4: the switch between the lenses and the text exists only where the lenses can be shown (with JS, wide). */
   .chi-tl-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem 1rem; }
   .chi-toggle { display: none; font: 0.8rem var(--mono); color: var(--fg); background: var(--surface); border: 1px solid var(--rule); border-radius: 0.4rem; padding: 0.55rem 0.8rem; min-height: 2.75rem; box-sizing: border-box; cursor: pointer; }
@@ -178,10 +204,18 @@ const bozza = (stato: string) => (stato === 'bozza' ? '' : undefined);
   :global(html.cx-wide) .chi-toggle { display: inline-flex; align-items: center; }
   :global(html.cx3d) .chi-tl-text { display: none; }
   .chi h3 { font-size: 1rem; margin-top: 1.6rem; }
-  .chi-head { display: flex; gap: 1.25rem; align-items: center; margin-top: 1rem; }
+  /* CHI4-8: the photo is cut from the bottom to the shoulders (3:4, top-anchored) and the text flows beside it for its
+     height, then below it. */
+  .chi-head { display: flow-root; margin-top: 1rem; }
   .chi-head h1 { margin: 0 0 0.3rem; }
-  .chi-head .lede { margin: 0; }
-  .chi-foto { width: 6.5rem; height: auto; flex: none; } /* transparent cut-out, no frame: it rests on the page (author 2026-12-17) */
+  .chi-head .lede { margin: 0 0 0.6rem; }
+  .chi-foto { float: left; width: 6.5rem; height: auto; aspect-ratio: 3 / 4; object-fit: cover; object-position: 50% 0; margin: 0.2rem 1.1rem 0.4rem 0; } /* transparent cut-out, no frame (author 2026-12-17) */
+  @media (max-width: 24rem) { .chi-head h1 { font-size: 1.55rem; } } /* the name stays beside the photo at 320 px */
+  .chi-open-1 p:first-child { margin-top: 0; }
+  .chi-open-1 p:last-child { margin-bottom: 0; }
+  /* CHI4-9: long paragraphs only are justified, with automatic hyphenation (the page is lang="it"). */
+  .chi-open p, .chi-sum, .chi-lenti-intro { text-align: justify; hyphens: auto; }
+  .chi-lenti-intro { display: none; }
   .chi-when { font-weight: normal; color: var(--muted); }
   .chi-glyph { width: 0.95rem; height: 1.05rem; vertical-align: -0.1rem; margin-right: 0.35rem; }
   .chi-glyph .g1 { fill: var(--face1); } .chi-glyph .g2 { fill: var(--face2); } .chi-glyph .g3 { fill: var(--face3); }
@@ -201,5 +235,35 @@ const bozza = (stato: string) => (stato === 'bozza' ? '' : undefined);
     .chi-segs li { margin-left: calc(var(--lane) * 1.6rem); }
     .chi-segs li:not([style*='--lane:0']) { border-left: 2px solid var(--rule); padding-left: 0.6rem; }
   }
-  @media (max-width: 24rem) { .chi-head { flex-direction: column; align-items: flex-start; } }
+
+  /* ---- CHI4, the wide 3D view (html.cx3d: from 47.5rem × 32em with JS and the 3D view chosen). The first screen is
+     the scene, full bleed under the site header; the header lies over it top left, the lens wheel bottom left (styled
+     in ChiLenti.astro), the view pad bottom right. Then the rest of «Apertura» and the lens intro in a reading column,
+     then the other sections on the layout's full width. */
+  :global(html.cx3d) :global(main) { padding-top: 0; overflow-x: clip; }
+  :global(html.cx3d) .chi-top { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: calc(100svh - var(--chi-hdr, 4.4rem)) auto auto; }
+  :global(html.cx3d) .chi-tl { grid-area: 1 / 1; position: relative; width: 100vw; margin: 0 0 0 calc(50% - 50vw); }
+  :global(html.cx3d) .chi-head { grid-area: 1 / 1; align-self: start; position: relative; z-index: 3; max-width: 27rem; margin: 1.4rem 0 0; pointer-events: none; }
+  :global(html.cx3d) .chi-head :is(a, button) { pointer-events: auto; }
+  /* A soft veil of the page colour behind the header text, so the scene passing under it never cuts the lines. */
+  :global(html.cx3d) .chi-head::before { content: ''; position: absolute; z-index: -1; inset: -2.5rem -4rem -3rem -3rem; pointer-events: none;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--bg) 88%, transparent) 55%, transparent); }
+  :global(html.cx3d) .chi-head h1 { font-size: clamp(1.8rem, 3.2vw, 2.3rem); }
+  :global(html.cx3d) .chi-open-1 p { font-size: 0.95rem; line-height: 1.55; margin-bottom: 0; }
+  :global(html.cx3d) .chi-open-more { grid-area: 2 / 1; max-width: 35rem; margin-top: 2.2rem; }
+  :global(html.cx3d) .chi-lenti-intro { display: block; grid-area: 3 / 1; max-width: 35rem; margin: 0; }
+  /* The heading of the timeline stays for the outline; the switch joins the controls at the bottom left of the scene. */
+  :global(html.cx3d) .chi-tl-head { position: absolute; z-index: 4; left: max(1.25rem, calc(50vw - 32rem + 1.25rem)); bottom: 1rem; }
+  :global(html.cx3d) .chi-tl-head h2 { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  :global(html.cx3d) .chi-cvlist { display: none; }
+  :global(html.cx3d) .chi-more { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 0 2.5rem; align-items: start; }
+  :global(html.cx3d) .chi-more > section > h2 { margin-top: 2.6rem; }
+  @media (min-width: 60rem) {
+    :global(html.cx3d) .chi-more { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    :global(html.cx3d) .chi-certs { grid-column: span 2; }
+    :global(html.cx3d) .chi-certs .chi-cert { columns: 2; column-gap: 2.5rem; }
+    :global(html.cx3d) .chi-certs .chi-cert > :is(h3, p) { column-span: all; }
+    :global(html.cx3d) .chi-certs h4 { break-after: avoid; }
+    :global(html.cx3d) .chi-certs .chi-cv { break-inside: avoid; }
+  }
 </style>

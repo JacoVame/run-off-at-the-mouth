@@ -389,6 +389,26 @@ Avvio dell'autore (2026-12-12): «prossima sezione del sito, leggi la spec e ini
 | CHI3D-12 | Riferimenti visivi 3 lenti × 3 temi × 1280 px, generati sul runner | DONE | 2026-12-18: generati dal runner (commit b6c389f); run 50275826464 su 2f5b74e verde, `visual` 272 test passati |
 | CHI3D-13 | L'autore approva il risultato nei 3 temi | DONE | 2026-12-18: «approvo CHI3D-13», dopo schermate e video del disegno in movimento nei 3 temi |
 
+### CHI4 · «Chi sono», la scena come apertura — `DONE` (2026-12-27; 14/14 criteri, PR #51)
+**Obiettivo:** dagli schermi larghi `/chi/` si apre sulla timeline 3D, a tutto schermo e senza bordi, con foto, nome e inizio del racconto sopra la scena e ogni voce in un pannello legato alla scena, come in «Leggi»; il resto della pagina usa tutta la larghezza, i paragrafi lunghi sono giustificati, la foto è tagliata alle spalle, il nome diventa «Luca Gagliano». Spec: `docs/spec/CHI4-chi-layout.md`. Scelte dell'autore del 2026-12-26: variante A, pannelli per tutte le voci, elenchi di testo sotto soglia e senza JS, giustificazione solo per i paragrafi lunghi. Spec approvata dall'autore il 2026-12-26 («Approvo, frase dopo il racconto»). PR #51.
+
+| # | Criterio | Stato | Evidenza |
+|---|---|---|---|
+| CHI4-1 | La scena si vede senza scorrere, alta almeno il 70% dello schermo | DONE | 2026-12-26: `chi4.spec.ts` CHI4-1 verde (Test run 52014367207 su 0e90a91); in locale 1280×823 e 1440×823, 91,4% dell'altezza, sotto l'intestazione |
+| CHI4-2 | Nessun bordo: la scena sfuma verso i lati della pagina | DONE | 2026-12-26: `chi4.spec.ts` CHI4-2 verde (Test run 52014367207 su 0e90a91); colonne ai bordi uguali allo sfondo, differenza massima 0 nei 3 temi |
+| CHI4-3 | Il fuoco resta visibile sulla voce scelta, contrasto ≥ 3:1 | DONE | 2026-12-26: `chi4.spec.ts` CHI4-3 verde; riga «CHI4 anello voce scelta» di `check-contrast.mjs`: minimo 5,41:1 (Ambra) |
+| CHI4-4 | Ogni voce apre un pannello con i suoi soli dati, legato alla scena; Esc e × lo chiudono | DONE | 2026-12-26: `chi4.spec.ts` CHI4-4 verde, tutte le voci del modello confrontate con `voci.yaml` (Test run 52014367207 su 0e90a91) |
+| CHI4-5 | Nella vista 3D gli elenchi di testo sono nascosti; tornano con «Leggi come testo», sotto soglia e senza JS | DONE | 2026-12-26: `chi4.spec.ts` CHI4-5 e `chi3d.spec.ts` CHI3D-4/5 verdi (Test run 52014367207 su 0e90a91) |
+| CHI4-6 | Testata, ghiera, pannello e comandi non si sovrappongono (1280, 1440, 1600 px) | DONE | 2026-12-26: `chi4.spec.ts` CHI4-6 verde (Test run 52014367207 su 0e90a91) |
+| CHI4-7 | Sotto il primo schermo: resto del racconto, frase delle lenti, sezioni in colonne su 64 rem | DONE | 2026-12-26: `chi4.spec.ts` CHI4-7 verde; in locale a 1440: racconto 630 px, griglia 1107 px in 3 colonne |
+| CHI4-8 | Foto tagliata 3:4 dall'alto, testo accanto e poi sotto | DONE | 2026-12-26: `chi4.spec.ts` CHI4-8 verde a 320, 768 e 1280 px (Test run 52014367207 su 0e90a91) |
+| CHI4-9 | Paragrafi lunghi giustificati con sillabazione; elenchi e titoli a sinistra | DONE | 2026-12-26: `chi4.spec.ts` CHI4-9 verde (Test run 52014367207 su 0e90a91) |
+| CHI4-10 | Il titolo è «Luca Gagliano» | DONE | 2026-12-26: `chi4.spec.ts` CHI4-10 verde; «Luca Gagliano» in `dist/chi/index.html` |
+| CHI4-11 | I criteri CHI3D restano veri, compresi ≥ 45 fps per lente sul runner con la scena più grande | DONE | 2026-12-27: misura scelta dall'autore (mediana di 5 prove a CPU ×6, test di fluidità da soli dopo gli altri); su sua scelta niente sfocatura al cambio di lente su /chi/ (CHI3D-3 cambiato). Run 52018303841 su af952d9, due esecuzioni: Orbite 58,5 e 57,0, Strati 58,5 e 58,0, Cammino 56,0 e 53,6 fps. Prima della modifica Cammino era sceso a 43,0 (run 52015574115). CHI3D-2 cambiato dalla spec (ghiera sopra la scena) |
+| CHI4-12 | Nessuno sbordamento 320–1600 px, axe, Lighthouse ≥ 95 | DONE | 2026-12-26: `chi.spec.ts` CHI-8/CHI-9 verdi nei 3 temi (Test run 52014367207 su 0e90a91); Lighthouse 12.8.2 accessibilità 100 a 1280×900 (desktop, build locale) |
+| CHI4-13 | Riferimenti visivi rigenerati sul runner | DONE | 2026-12-26: commit 9707f47 generato dal runner; Test run 52014367207 su 0e90a91 verde, 271 + 11 test passati |
+| CHI4-14 | L'autore approva il risultato nei 3 temi | DONE | 2026-12-27: l'autore, sugli screenshot nei 3 temi: «Temi approvati, procedi» |
+
 ### DOC · Come è fatto — `NON INIZIATA`
 **Obiettivo:** una sezione pubblica del sito che spiega come funziona e perché, organizzata per domande, dalla mappa delle parti al flusso di pubblicazione degli articoli. Non ripete il colophon né il README. Viene prima di F3 (decisione dell'autore del 2026-12-08). Spec: `docs/spec/DOC-how-its-done.md`, decisioni e criteri approvati il 2026-12-08.
 
@@ -567,6 +587,7 @@ Niente blocchi del copia-incolla lato client (rompono l'accessibilità e si aggi
 - **2026-12-18** — CHI3D-9, sul runner le misure oscillavano fra 33 e 57 fps con lo stesso codice. Scelta dell'autore: «procedi con il disegno semplificato in movimento, mandami le schermate». Mentre la camera si muove ogni lente mostra uno schizzo a linee: Orbite i bordi della spirale e l'inizio di ogni era, Strati il contorno di ogni strato, Cammino il bordo del terreno e il sentiero, i cubi solo con la faccia superiore. Da ferma l'immagine è identica a prima (18 schermate confrontate). In locale tutti i casi di fluidità passano; decide il runner.
 - **2026-12-18** — PR #49 e #45 unite su `main` su richiesta dell'autore («unisci entrambe su main, così faccio prove live»); `/chi/` pubblicata con le tre lenti. Poi, sempre su sua richiesta, il sito è messo offline per revisionare alcuni testi («puoi mettere offline il sito in modo che possa revisionare alcuni testi?»): finché esiste il file `OFFLINE` nella radice del repository, la pubblicazione su GitHub Pages carica solo una pagina «Il sito è in revisione» (anche come 404 per ogni altro indirizzo). Per tornare online: cancellare `OFFLINE` su `main`.
 
+- **2026-12-26** — CHI4, spec approvata dall'autore («Approvo, frase dopo il racconto») e implementata sulla PR #51. Due conseguenze da sapere: la ghiera delle lenti ora sta sopra la scena, in basso a sinistra (CHI3D-2 diceva «fuori dalla scena»: il test ora verifica che non copra testata, comandi e scheda); per evitare che la pagina si apra come colonna e poi salti nella scena, un piccolo script in linea sceglie la disposizione prima del primo disegno, e il controllo CHI-7 lo ammette (uno solo). Fluidità in locale a CPU ×6: prima 55–58 fps, con la scena grande 40–47, poi 47,6–51,1 mettendo la sfumatura dei bordi su un proprio livello; decide la misura sul runner.
 ---
 
 ## 5. Strumento di processo: GSD (adottato 2026-11-29)
