@@ -658,6 +658,17 @@ function figure(fig: HTMLElement) {
     if (v === undefined) { v = t.getComputedTextLength(); widths.set(k, v); }
     return v;
   };
+  /** Words into at most n lines of about `w` characters (the last one takes the rest), padded with empty lines. */
+  const wrap = (t: string, w: number, n: number) => {
+    const out: string[] = [];
+    let cur = '';
+    for (const word of t.split(' ')) {
+      if (cur && cur.length + 1 + word.length > w && out.length < n - 1) { out.push(cur); cur = word; } else cur = cur ? cur + ' ' + word : word;
+    }
+    out.push(cur);
+    while (out.length < n) out.push('');
+    return out;
+  };
   function labels(P: Project) {
     const lit = onPage && !hover && selected?.kind === 'seg' ? null : onPage && hover && same(hover, selected) && selected?.kind === 'seg' ? null : shown();
     const a = lit ? anchorOf(P, lit) : null;
@@ -665,7 +676,7 @@ function figure(fig: HTMLElement) {
     tip.style.display = '';
     let head: string, details: string[];
     if (lit.kind === 'seg') { const i = infoOf.get(lit.id)!; head = i.label; details = [i.when, `era «${i.era}»`, i.check ? 'da verificare' : '']; }
-    else if (lit.kind === 'scar') { const c = data.scars?.[lit.id]; head = 'Cicatrice'; details = c ? [c.quando, c.righe[0], c.righe[1]] : ['', '', '']; }
+    else if (lit.kind === 'scar') { const c = data.scars?.[lit.id]; head = c ? `Cicatrice · ${c.quando}` : 'Cicatrice'; details = c ? wrap(c.righe.join(' '), 36, 3) : ['', '', '']; }
     else { const e = eraOf.get(lit.id)!; head = `Era · ${e.title}`; details = [e.when, '', '']; }
     let x0 = Infinity, x1 = -Infinity;
     for (const p of pts) { const q = P(p); x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); }
@@ -677,7 +688,10 @@ function figure(fig: HTMLElement) {
       lines.forEach((t, k) => { if (t.textContent !== all[k]) { t.textContent = all[k]; t.style.display = all[k] ? '' : 'none'; } });
       return Math.max(...lines.map((t) => textWidth(t)));
     };
-    const fits = (tw: number) => (x1 + GAP + tw + 8 <= w ? 'right' : x0 - GAP - tw - 8 >= 0 ? 'left' : null);
+    // CHI5: on the page the block's left side lies under the header's text, so Strati's label never goes there; if it
+    // fits on neither side it stays on the right, over the block, inside the stage.
+    const minX = onPage && form === 'strati' ? freeL : 0, inside = onPage && form === 'strati';
+    const fits = (tw: number) => (x1 + GAP + tw + 8 <= w ? 'right' : x0 - GAP - tw - 8 >= minX ? 'left' : inside ? 'right' : null);
     let tw = fill([head]), side = fits(tw);
     const cut = head.indexOf(' · ');
     if (!side && cut > 0) { tw = fill([head.slice(0, cut), head.slice(cut + 3)]); side = fits(tw); }
@@ -686,7 +700,7 @@ function figure(fig: HTMLElement) {
     const th = (shownLines.length - 1) * 16;
     const where = side ?? 'top';
     const ty = where === 'top' ? 18 : Math.min(h - 8 - th, Math.max(18, a[1] - th / 2));
-    const tx = where === 'right' ? x1 + GAP : where === 'left' ? x0 - GAP : Math.min(w - tw - 8, Math.max(8, a[0] - tw / 2));
+    const tx = where === 'right' ? Math.min(x1 + GAP, w * 0.9 - tw - 8) : where === 'left' ? x0 - GAP : Math.min(w - tw - 8, Math.max(8, a[0] - tw / 2));
     text.setAttribute('text-anchor', where === 'left' ? 'end' : 'start');
     shownLines.forEach((t, k) => { t.setAttribute('x', f1(tx)); t.setAttribute('y', f1(ty + k * 16)); });
     // The box behind the text from the cached widths (getBBox would force a layout every frame): the first baseline
