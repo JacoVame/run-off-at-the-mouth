@@ -205,8 +205,16 @@ h2 { font-size: 1.35rem; margin-top: 2.2rem; }
 .scene[data-view="article"] .cube[aria-pressed="true"] .top { background-color: var(--hi); }
 .scene[data-view="article"] .cube[aria-pressed="true"] .sl { background-color: var(--rb); }
 .scene[data-view="article"] .cube[aria-pressed="true"] .sr { background-color: var(--cube-side2); }
-.scene-legend { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.4rem 1rem; min-height: 2.75rem; margin: 0.25rem 0 0; font-size: 0.72rem; color: var(--muted); text-align: center; }
-.scene-legend [hidden] { display: none; }
+/* RV28A-13: the two legend texts share one grid cell and the reset button has its own, all kept in the layout when
+   hidden (visibility, which also takes them out of the Tab order and the accessibility tree): the row's height never
+   changes when a cube is chosen or the view is reset, so nothing below the scene moves. */
+.scene-legend { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-items: center; row-gap: 0.4rem; margin: 0.25rem 0 0; font-size: 0.72rem; color: var(--muted); text-align: center; }
+.scene-legend > [data-iso-text], .scene-legend > [data-art-text] { grid-area: 1 / 1; }
+.scene-legend > .scene-reset { grid-area: 2 / 1; }
+.scene-legend > [hidden] { display: block; visibility: hidden; }
+.scene-legend .lg-row { display: block; line-height: 1.6; }
+.scene-legend .lg-key { display: inline-flex; align-items: center; gap: 0.3rem; margin-left: 0.55rem; white-space: nowrap; }
+.scene-legend .lg-sw { display: inline-block; width: 0.7rem; height: 0.7rem; background: var(--c); border: 1px solid var(--rule); border-radius: 2px; }
 @media (min-width: 56rem) { .scene { height: 26rem; --k: 0.95; } }
 @media (max-width: 55.99rem) { .scene { height: 25rem; --k: 0.95; } }
 @media (max-width: 36rem) { .scene { height: 19rem; --k: 0.68; } }
