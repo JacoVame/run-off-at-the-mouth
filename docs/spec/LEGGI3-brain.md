@@ -9,6 +9,7 @@ On `/leggi/` the wireframe sphere becomes a real human brain in wireframe, divid
 - 2026-12-28, the author (whole-site review, «Pagina Leggi»): «La sfera non mi rappresenta, ho bisogno di una forma molto più vicina al mio modo di vedere le cose; pensavo ad un cervello in wireframe ma diviso in modo dettagliato nelle zone conosciute in biologia; non deve essere una figura simile, ma un vero cervello umano che in trasparenza fa vedere i cubi come sinapsi/neuroni all'interno, per ora distribuiti a caso in modo uniforme, in modo che non si affolli solo una zona» and «Legami con i pannelli, ruotazione, scena 3D devono rimanere come sono».
 - Trial (not the site): artifact «Leggi: prova del cervello», source `/mnt/project-files/cervello/prova-cervello.html`; phone stills `A-tre-temi.png`, `B-colore.png`, `C-densita.png`, `D-movimento.png` in the same folder.
 - 2026-12-28, the author on the stills: «B2, C2, D va bene» = lines coloured by lobe (B2), medium density (C2), light drawing while the view moves and full drawing at rest (D).
+- 2026-12-28, the author on D2–D7: «D2 si, D3 togli, D4 ok, D5 ok, D6 non metterla, D7 ok».
 
 ## Source and licence (read in session, 2026-12-28)
 - BodyParts3D 4.0, Database Center for Life Science (DBCLS), PART-OF tree, polygon mesh `partof_BP3D_4.0_obj_99.zip` (sha256 `1fba9424c85fafa28ccebf939fd4a6b36cce216f51ae5936f790b0419cccee11`), from https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html.
@@ -30,14 +31,14 @@ On `/leggi/` the wireframe sphere becomes a real human brain in wireframe, divid
 - While a tween, a drag or the wheel moves the view, only the coarse borders are drawn; at rest (160 ms after the last move) the full wire and borders (D). Precedent: CHI3D-9.
 - Cubes: interior points taken in a fixed order (oldest article first) with the minimum-distance rule of `ballPoints` (distance relaxes by 10% when nothing fits), so a new article never moves the others.
 
-## Decisions needed from the author (before any code)
-- D1 · Atlas: BodyParts3D (recommended, decision card of 2026-12-28) or Brain for Blender.
-- D2 · Region names on hover (trial feature, not asked): keep on the site (mouse only, decorative, hidden from assistive technologies) or drop.
-- D3 · The faint frosted-glass disc chosen for the sphere on 2026-12-07: drop it (proposed: a disc reads as a sphere) or keep it behind the brain.
-- D4 · Copy: the view button «Sfera» → «Cervello»; the stage label «Gli articoli come cubi dentro una sfera: scegline uno» → «Gli articoli come cubi dentro un cervello: scegline uno»; the view pad noun «la sfera» → «il cervello». Proposed texts, the author's call.
-- D5 · Attribution: a small line under the scene and an entry in the colophon credits (proposed), text: «Modello anatomico: BodyParts3D, © The Database Center for Life Science, CC BY 4.0, semplificato».
-- D6 · Lobe legend: none (proposed: lines are decorative) or a small legend.
-- D7 · Italian region names: translated by the agent from the FMA English names (standard anatomical terms); the author checks them if D2 keeps the names.
+## Decisions (the author, 2026-12-28)
+- D1 · Atlas: BodyParts3D (recommended) or Brain for Blender. OPEN (decision card of 2026-12-28).
+- D2 · Region names on hover: KEPT («D2 si»): mouse only, decorative, hidden from assistive technologies.
+- D3 · The frosted-glass disc of the sphere (2026-12-07): REMOVED («D3 togli»).
+- D4 · Copy: «Sfera» → «Cervello»; «Gli articoli come cubi dentro un cervello: scegline uno»; view pad noun «il cervello». APPROVED («D4 ok»).
+- D5 · Attribution: a small line under the scene and an entry in the colophon credits: «Modello anatomico: BodyParts3D, © The Database Center for Life Science, CC BY 4.0, semplificato». APPROVED («D5 ok»).
+- D6 · Lobe legend: NONE («D6 non metterla»).
+- D7 · Italian region names as translated by the agent from the FMA names (list in the trial): APPROVED («D7 ok»).
 
 ## Scope
 In: `src/scripts/leggi3d.ts`, `src/lib/sphere.ts` (or a new `brain.ts`), the Leggi page and its styles, a new binary asset and its build script, tests, references, the colophon credit line (D5).
