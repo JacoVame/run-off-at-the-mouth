@@ -231,3 +231,26 @@ test('RV28A-6 · no text selection on scenes and panels; essays and code still s
   expect(await css('.prose pre')).not.toBe('none');
   expect(await css('.prose p')).not.toBe('none');
 });
+
+test('RV28A-11 · a drag during a pan-step tween moves the picture 1:1 (review on PR 59)', async ({ page }) => {
+  await go(page, '/', { motion: 'on' });
+  await page.waitForTimeout(1500);
+  const stage = (await page.locator('.x3d-stage').boundingBox())!;
+  const sx = () => page.evaluate(() => new Promise<number>((res) => requestAnimationFrame(() => requestAnimationFrame(() => res(Number(document.querySelector<SVGGElement>('.x-cubes .x-cube')!.dataset.sx))))));
+  await page.evaluate(() => { const pad = document.querySelector('.x3d-pad')!; if (pad.classList.contains('closed')) pad.querySelector<HTMLElement>('.x3d-pad-toggle')!.click(); });
+  await page.waitForTimeout(300);
+  const x0 = stage.x + stage.width * 0.25, y0 = stage.y + stage.height * 0.85;
+  await page.mouse.move(x0, y0);
+  await page.mouse.down();
+  await page.mouse.move(x0 + 10, y0, { steps: 2 }); // past the drag threshold
+  await page.evaluate(() => document.querySelector<HTMLElement>('.x3d-pad [data-cam="right"]')!.click());
+  await page.waitForTimeout(250); // mid-tween
+  const a = await sx();
+  const b0 = await sx(); // the tween's own motion over the same two frames
+  await page.mouse.move(x0 + 50, y0);
+  const b = await sx();
+  await page.mouse.up();
+  const tweenStep = b0 - a;
+  expect(b - b0 - tweenStep).toBeGreaterThan(34);
+  expect(b - b0 - tweenStep).toBeLessThan(46);
+});

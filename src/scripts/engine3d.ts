@@ -91,18 +91,24 @@ export function createEngine(svg: SVGSVGElement, o: EngineOptions) {
   // RV28A-10: the pages keep their pan in the projection origin (`view().ox/oy`), not in the camera, so a pan step
   // used to be drawn in one frame while rotation, tilt and zoom tweened. The origin now rides the camera tween: `fly`
   // remembers the origin last drawn and each tween frame draws at the eased mix of it and the page's current origin.
-  let org: { ox: number; oy: number } | null = null, orgFrom: { ox: number; oy: number } | null = null, orgK = 1;
+  let org: { ox: number; oy: number } | null = null, orgFrom: { ox: number; oy: number } | null = null, orgTo: { ox: number; oy: number } | null = null, orgK = 1;
   const ease = (t: number) => 1 - Math.pow(1 - t, 3); // close to cubic-bezier(.25,.8,.25,1)
   function fly(target: Camera, heights = true) {
     camFrom = { ...cam }; camTo = target; camT0 = performance.now();
     orgFrom = org && o.moving() ? { ...org } : null;
-    if (orgFrom) orgK = 0;
+    if (orgFrom) { orgK = 0; const vt = o.view(); orgTo = { ox: vt.ox, oy: vt.oy }; }
     if (heights) { cubes.forEach((c) => { c.from = c.h; }); tiles.forEach((t) => { t.from = t.h; }); hT0 = camT0; }
     if (!o.moving()) { Object.assign(cam, camTo); cubes.forEach((c) => { c.h = c.to; }); tiles.forEach((t) => { t.h = t.to; }); }
     kick();
   }
   /** Continuous input (wheel, pinch): place the camera at once, no tween. */
-  function jump(target: Camera) { Object.assign(cam, target); camTo = { ...cam }; kick(); }
+  function jump(target: Camera) {
+    Object.assign(cam, target); camTo = { ...cam };
+    // A continuous input (drag, pinch, wheel) during an origin tween moves the picture 1:1: the same shift goes to the
+    // tween's start, so the mix moves by exactly that much and the rest of the tween carries on (review on PR 59).
+    if (orgFrom && orgTo) { const vt = o.view(); orgFrom.ox += vt.ox - orgTo.ox; orgFrom.oy += vt.oy - orgTo.oy; orgTo = { ox: vt.ox, oy: vt.oy }; }
+    kick();
+  }
   let raf = 0, flying = false, lastViewBox = '', sideless = false;
   function kick() { if (!raf) raf = requestAnimationFrame(frame); }
   function frame(now: number) {
@@ -124,6 +130,7 @@ export function createEngine(svg: SVGSVGElement, o: EngineOptions) {
 
   function draw() {
     const vt = o.view(), { vw, vh } = vt;
+    orgTo = { ox: vt.ox, oy: vt.oy };
     const ox = orgFrom && orgK < 1 ? orgFrom.ox + (vt.ox - orgFrom.ox) * orgK : vt.ox;
     const oy = orgFrom && orgK < 1 ? orgFrom.oy + (vt.oy - orgFrom.oy) * orgK : vt.oy;
     org = { ox, oy };
