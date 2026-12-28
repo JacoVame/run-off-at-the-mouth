@@ -86,7 +86,11 @@ if (/<content:encoded>/.test(feed)) fail('feed: contains <content:encoded> (full
 // 5. No client-side copy blocking (hurts accessibility; trivially bypassed).
 for (const f of files.filter((f) => /\.(css|js|html)$/.test(f))) {
   const src = readFileSync(f, 'utf8');
-  if (/user-select\s*:\s*none/i.test(src)) fail(`copy-block: ${f} uses user-select:none`);
+  // RV28A-6 (author 2026-12-28, option «solo scene e pannelli», superseding F4a-7 there only): user-select:none is
+  // allowed in the one [data-noselect] rule; the marker never sits on a page-level or text container.
+  const rest = src.replace(/\[data-noselect\]\s*\{[^{}]*\}/g, '');
+  if (/user-select\s*:\s*none/i.test(rest)) fail(`copy-block: ${f} uses user-select:none outside [data-noselect]`);
+  if (/<(html|body|main|article class="(?!cx-card)[^"]*"|section class="(?!x3d-)[^"]*"|div class="(wrap|prose|measure|essay|reader)[^"]*")[^>]*\sdata-noselect/.test(src)) fail(`copy-block: ${f} marks a text container [data-noselect]`);
   if (/oncopy=|oncontextmenu=|addEventListener\(\s*['"]copy['"]/.test(src)) fail(`copy-block: ${f} intercepts copy`);
   // F4f-1 (author 2026-12-11): the context menu may be held back only by the one guarded listener (scenes and zoom
   // modal marked [data-nomenu]); the marker never sits on a page-level or text container.

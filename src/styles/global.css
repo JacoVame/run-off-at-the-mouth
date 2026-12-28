@@ -74,6 +74,12 @@ a.brand { font-family: var(--display); }
 /* F4e-12/13 (author 2026-12-08): audio and motion as symbols. */
 .ctl-ico { display: inline-flex; align-items: center; justify-content: center; padding: 0.3rem 0.55rem; min-width: 2.2rem; }
 .ctl-ico svg { width: 1rem; height: 1rem; }
+/* RV28A-6 (author 2026-12-28, «leva la selezione dai testi dei pannelli e dai test sulle scene 3D», option «solo scene
+   e pannelli»): no text selection on the 3D scenes and the panels over them, where it fights the page gestures and the
+   scene controls. This is the only user-select:none of the site (check-dist, copy-block, which supersedes F4a-7 here
+   only); essays and every other text stay selectable, and so do code, fields and the knob's neighbours' inputs. */
+[data-noselect] { -webkit-user-select: none; user-select: none; }
+[data-noselect] :is(pre, code, input, textarea, select, [contenteditable]) { -webkit-user-select: text; user-select: text; }
 /* RV28A-8: volume knob. The arc runs from 7:30 to 4:30 (270°); the cap's notch turns with the level. */
 .vol-knob { display: inline-flex; align-items: center; justify-content: center; padding: 0.2rem 0.4rem; min-width: 2.2rem; cursor: ns-resize; touch-action: none; }
 .vol-knob[hidden] { display: none; }

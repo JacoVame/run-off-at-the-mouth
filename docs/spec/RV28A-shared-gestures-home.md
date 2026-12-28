@@ -1,6 +1,6 @@
 # Phase spec: RV28A · Shared gestures, header volume knob, Home legend
 
-Status: NOT STARTED (awaiting the author's approval)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-28
+Status: IN PROGRESS (spec approved by the author on 2026-12-28: «Selezione A / Ok il resto»)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-28
 
 ## Objective (one sentence)
 Make the wheel read a whole text page by page and section by section on every paged panel, make every camera move of
@@ -112,6 +112,12 @@ Delivery: two PRs. PR A = G1–G4 (shared code other phases build on), PR B = H1
 | RV28A-12 | Home legend in article view shows the approved wording with swatches whose colours equal the cubes' in the 3 themes; contrast of the text AA | screenshots in 3 themes; `node scripts/check-contrast.mjs` | NOT-VERIFIED | |
 | RV28A-13 | Selecting a cube and pressing «Vista d'insieme» move nothing below the scene: the card's top changes by 0 px at 390, 768, 1280, 1600 px | Playwright: `getBoundingClientRect().top` before/after | NOT-VERIFIED | |
 | RV28A-14 | Gates: `npm test`, `check-contrast`, `astro build`, `check-dist`, `test:visual` green in CI; screenshots in 3 themes; no mobile overflow | CI runs, screenshots | NOT-VERIFIED | |
+
+## Author decisions (2026-12-28, verbatim: «Selezione A», «Ok il resto»)
+- RV28A-D1: option (a), selection off only on the 3D scenes and the panels over them; essays stay selectable. F4a-7
+  is superseded there only; `check-dist` `copy-block` allows `user-select:none` in the one `[data-noselect]` rule.
+- RV28A-D2: legend A, as proposed (the drawn-cube variant B was shown and not chosen).
+- The rest of the spec approved as written.
 
 ## Decisions asked of the author
 | # | Question | Options | Recommendation |

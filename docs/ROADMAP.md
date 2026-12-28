@@ -468,8 +468,8 @@ Avvio dell'autore (2026-12-12): «prossima sezione del sito, leggi la spec e ini
 | LEGGI2-7 | La paginazione si ricalcola quando cambia la larghezza del pannello | DONE | `ResizeObserver` sul riquadro; passo letto a ogni impaginazione |
 | LEGGI2-8 | L'autore approva | DONE | Approvato dall'autore il 2026-12-28 («Approvo») |
 
-### RV28A · Gesti condivisi, manopola del volume, legenda della Home — `NON INIZIATA` (spec in attesa di approvazione)
-**Obiettivo:** con la sola rotella si legge un testo intero, pagina dopo pagina e sezione dopo sezione, su ogni pannello a pagine; ogni movimento di camera delle scene 3D è fluido, traslazione compresa; la selezione del testo sparisce dove l'autore decide (oggi la vieta F4a-7); nell'header c'è una manopola del volume; la legenda della Home è esplicita e il pulsante «Vista d'insieme» non sposta nulla. Parte della revisione dell'autore del 2026-12-28 (divisa in otto fasi parallele). Spec: `docs/spec/RV28A-shared-gestures-home.md`, 14 criteri, decisioni aperte D1 (selezione e F4a-7) e D2 (testo della legenda).
+### RV28A · Gesti condivisi, manopola del volume, legenda della Home — `IN CORSO` (spec approvata il 2026-12-28)
+**Obiettivo:** con la sola rotella si legge un testo intero, pagina dopo pagina e sezione dopo sezione, su ogni pannello a pagine; ogni movimento di camera delle scene 3D è fluido, traslazione compresa; la selezione del testo sparisce dove l'autore decide (oggi la vieta F4a-7); nell'header c'è una manopola del volume; la legenda della Home è esplicita e il pulsante «Vista d'insieme» non sposta nulla. Parte della revisione dell'autore del 2026-12-28 (divisa in otto fasi parallele). Spec: `docs/spec/RV28A-shared-gestures-home.md`, 14 criteri. Decisioni dell'autore del 2026-12-28: D1 «Selezione A» (niente selezione solo su scene 3D e pannelli; F4a-7 superata solo lì), D2 legenda A («Ok il resto»).
 
 ### F3 · Interazione — `NON INIZIATA`
 **Obiettivo:** reazioni e commenti pre-moderati funzionano, con restore del DB provato.

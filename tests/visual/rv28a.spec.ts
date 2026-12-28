@@ -197,3 +197,37 @@ test('RV28A · a drag released outside the scene does not swallow the next cube 
   await page.mouse.click(at.x, at.y);
   await expect(page.locator('[data-scene]')).toHaveAttribute('data-view', 'article');
 });
+
+test('RV28A-6 · no text selection on scenes and panels; essays and code still select (author: option «solo scene e pannelli»)', async ({ page }) => {
+  const dragSel = async (sel: string) => {
+    const b = (await page.locator(sel).first().boundingBox())!;
+    await page.evaluate(() => getSelection()!.removeAllRanges());
+    await page.mouse.move(b.x + b.width * 0.3, b.y + Math.min(40, b.height / 3));
+    await page.mouse.down();
+    await page.mouse.move(b.x + b.width * 0.7, b.y + Math.min(b.height - 10, 160), { steps: 8 });
+    await page.mouse.up();
+    return page.evaluate(() => getSelection()!.toString().trim().length);
+  };
+  const css = (sel: string) => page.locator(sel).first().evaluate((e) => getComputedStyle(e).userSelect);
+  await go(page, '/esplora/');
+  await page.waitForSelector('[data-x3d][data-ready]');
+  await page.locator('[data-act="sheet"]').click();
+  expect(await dragSel('.x3d-leaf')).toBe(0);
+  await go(page, '/colophon/');
+  await expect(page.locator('[data-c3d]')).toHaveAttribute('data-ready', 'true');
+  await page.locator('.c3d-layer').nth(2).click();
+  expect(await dragSel('#c3d-panel')).toBe(0);
+  expect(await css('.c3d-layers')).toBe('none');
+  await go(page, '/leggi/');
+  expect(await css('.l3d-stage')).toBe('none');
+  await go(page, '/chi/');
+  expect(await css('.cx-stage')).toBe('none');
+  expect(await css('.cx-card')).toBe('none');
+  await go(page, '/');
+  expect(await css('.x3d-stage')).toBe('none');
+  // Essays keep selection, code blocks too.
+  await go(page, '/p/il-test-che-puo-fallire/');
+  expect(await dragSel('.reader-flow .prose p')).toBeGreaterThan(0);
+  expect(await css('.prose pre')).not.toBe('none');
+  expect(await css('.prose p')).not.toBe('none');
+});

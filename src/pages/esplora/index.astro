@@ -291,7 +291,7 @@ const legend = [
   {nodes.length > 0 && (
     <div class="x3d-app" data-x3d>
       <h1 class="sr-only">Esplora</h1>
-      <section class="x3d-stagewrap" aria-label="Mappa delle relazioni">
+      <section class="x3d-stagewrap" aria-label="Mappa delle relazioni" data-noselect>
         <div class="x3d-tools">
           <button type="button" class="x3d-btn" data-act="rotl" aria-label="Ruota la vista a sinistra">⟲</button>
           <button type="button" class="x3d-btn" data-act="rotr" aria-label="Ruota la vista a destra">⟳</button>
@@ -325,7 +325,7 @@ const legend = [
           <li><a href={n.href}>{n.title}</a>{': '}{edges.filter((e) => e.a === n.id || e.b === n.id).map((e) => `${edgeLabel(e)} ${byId.get(e.a === n.id ? e.b : e.a)!.title}`).join('; ') || 'nessun legame'}</li>
         ))}
       </ul>
-      <section class="x3d-panels" id="x3d-panels" aria-label="Pannelli" hidden>
+      <section class="x3d-panels" id="x3d-panels" aria-label="Pannelli" data-noselect hidden>
         <button type="button" class="x3d-btn x3d-close" data-act="sheet-close" aria-label="Chiudi i pannelli">×</button>
         <div class="x3d-leaf" aria-live="polite">
           <div class="x3d-pane" data-title="Cubo"></div>
