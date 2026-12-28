@@ -454,6 +454,9 @@ Avvio dell'autore (2026-12-12): «prossima sezione del sito, leggi la spec e ini
 | CHI5-10 | Riferimenti visivi di Strati rigenerati sul runner | DONE | Riferimenti 446373f; 274 test visivi passati, run 52181305178 (ce4948a) |
 | CHI5-11 | L'autore approva il risultato nei 3 temi | DONE | Approvato dall'autore il 2026-12-28 («Sì, approvo e unisci») |
 
+### RV28A · Gesti condivisi, manopola del volume, legenda della Home — `NON INIZIATA` (spec in attesa di approvazione)
+**Obiettivo:** con la sola rotella si legge un testo intero, pagina dopo pagina e sezione dopo sezione, su ogni pannello a pagine; ogni movimento di camera delle scene 3D è fluido, traslazione compresa; la selezione del testo sparisce dove l'autore decide (oggi la vieta F4a-7); nell'header c'è una manopola del volume; la legenda della Home è esplicita e il pulsante «Vista d'insieme» non sposta nulla. Parte della revisione dell'autore del 2026-12-28 (divisa in otto fasi parallele). Spec: `docs/spec/RV28A-shared-gestures-home.md`, 14 criteri, decisioni aperte D1 (selezione e F4a-7) e D2 (testo della legenda).
+
 ### F3 · Interazione — `NON INIZIATA`
 **Obiettivo:** reazioni e commenti pre-moderati funzionano, con restore del DB provato.
 Stima: 7–11 gg. Prerequisiti: M1, ≥ 6 articoli. Contenuto: VPS + Cloudflare + SQLite/Litestream, spike passkey, Turnstile, privacy.

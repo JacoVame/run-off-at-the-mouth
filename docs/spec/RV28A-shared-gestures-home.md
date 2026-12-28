@@ -1,0 +1,136 @@
+# Phase spec: RV28A · Shared gestures, header volume knob, Home legend
+
+Status: NOT STARTED (awaiting the author's approval)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-28
+
+## Objective (one sentence)
+Make the wheel read a whole text page by page and section by section on every paged panel, make every camera move of
+every 3D scene smooth, take the decided text selection off panels and scenes, add a volume knob to the header, and
+make the Home legend explicit and still.
+
+## Author's request (verbatim, project chat, 2026-12-28; the part assigned to this phase)
+> Globali:
+> 1. Lo scroll su qualsiasi pannello deve cambiare prima pagina e poi sezione, in questo modo si può fare un intera lettura con il solo scroll
+> 2. leva la selezione dai testi dei pannelli e dai test sulle scene 3D, vanno in conflitto con i gesti per cambio pagina e i componenti delle scene
+> 3. Aggiungi nell'header una "manopola" per il volume dell'audio del lettore
+> 4. In tutte le scene 3D i movimenti di rotazione, tilt e zoom sono fluidi, mentre quelli di traslazione orizzontale e verticale sono a scatti: renderli tutti fluidi
+>
+> Pagina Home:
+> 1. la legenda "altezza = minuti · faccia alta = livello · faccia sinistra = rubrica" non è chiara, renderla più esplicita
+> 2. il pulsante "Vista di insieme" quando compare sposta gli elementi verso il basso e questo disturba l'occhio, fai in modo che non succeda
+>
+> Decidi tu come suddividere piani e fasi, parallellizza il più possibile e chiedi per ogni dubbio, non inventare.
+
+The same review is split into eight parallel phases. This one owns the shared code: the wheel/scroll gesture on
+panels, text selection, the camera input of the 3D scenes (`src/scripts/gestures3d.ts`, `src/scripts/engine3d.ts`)
+and the header. How essays are split into pages and sections belongs to the essay-pagination phase; this phase only
+owns the gesture that moves through them.
+
+## Diagnosis (measured in the code on 2026-12-28, main at 35f39cb)
+- **G1 · wheel.** Three paged panels exist:
+  - essay reader, `src/pages/p/[...slug].astro:464-487`: a horizontal wheel turns the page, a **vertical wheel jumps
+    to the next section** (`nextSec`), so a reader scrolling down skips every page after a section's first. Touch
+    swipes follow the same split (`:504-511`).
+  - Esplora panels, `src/scripts/explore3d.ts:345-430`: panes turn only by buttons and a sideways drag; the wheel
+    scrolls the pane's content (`leafEl`) and stops at its end.
+  - Colophon panel, `src/scripts/colophon3d.ts:283-397`: a layer's text is split into pages (buttons, sideways drag,
+    ←/→); layers (the sections) change only from the list or the slabs. The wheel does nothing.
+- **G2 · selection.** No `user-select` rule exists in `src/`. **F4a-7 (author: «Mantieni F4a-7», 2026-12-08) forbids
+  `user-select:none` anywhere in the output**, enforced by `scripts/check-dist.mjs` rule `copy-block`
+  (`user-select\s*:\s*none` fails the build). The request supersedes F4a-7 at least in part → decision RV28A-D1.
+  F4f-D1 (2026-12-11, «Solo scene 3D») is the precedent: the context menu is held back only on `[data-nomenu]`.
+- **G3 · volume.** `src/components/AudioControl.astro` has previous/play/next, the now-playing line and the credits
+  link; each track plays at its normalised volume (FA-7, `el.volume = list[idx].v`). There is no reader volume.
+  F4c-33: the header stays on one row from 320 to 1600 px; below 60rem the audio controls sit in «Opzioni».
+  iOS Safari ignores `HTMLMediaElement.volume` (code comment at `AudioControl.astro:61`; not re-verified this session).
+- **G4 · translation.** Every scene puts its pan in the projection origin (`view().ox/oy = centre + v.panX/panY`:
+  `home3d.ts:60`, `explore3d.ts:51`, `leggi3d.ts:93`, `chiLenti.ts:85`, `chiExamples.ts:17`), while the engine
+  tweens only the camera (`engine3d.ts:91-120`). A pan step of the view pad or of Shift+arrows (60 px,
+  `gestures3d.ts:58-60`) is therefore drawn in a single frame; rotation, tilt and zoom steps tween over 1200 ms.
+  Measured (Playwright, 1280x900, distinct positions of the first cube in the 90 frames after one pad press):
+  | Page | ▶ pan | ▲ pan | ⟳ rotate |
+  |---|---|---|---|
+  | `/` | 1 | 1 | 69 |
+  | `/esplora/` | 1 | 1 | 42 |
+  | `/leggi/` | 1 | 1 | 54 |
+  Drag, pinch and wheel already follow the pointer frame by frame (`follow` → `jump`). A secondary defect: `jump()`
+  during a running tween leaves `camFrom`/`camT0` in place, so the next frame interpolates from the old start towards
+  the new target (`engine3d.ts:98-111`).
+- **H1 · legend.** `HomeScene.astro:66`: «altezza = minuti · faccia alta = livello · faccia sinistra = rubrica», with
+  no key to the colours. What the code draws in article view: column height = reading minutes
+  (`columnHeight`, `scene.ts:54`); top face = level (`--face1` per chiunque, `--face2` tecnico, `--face3` per chi
+  vuole scavare; `home3d.ts:20`); left face = series (`--cube-side` for «Saggio», `--link` for «Il trucco sul
+  tavolo»; `HomeScene.astro:28`, `global.css:216`); the chosen cube in full colour, the others dimmed.
+- **H2 · reset button.** The legend row (`global.css:197`, flex-wrap, `min-height: 2.75rem`) gets the «↺ Vista
+  d'insieme» button with `hidden` toggled (`home3d.ts:119`): when it appears the row can wrap to two lines and
+  everything below moves down.
+
+## Design
+- **G1.** One shared module `src/scripts/panelWheel.ts` (the essay reader inlines its equivalent, as it does today):
+  one wheel gesture (events closer than 220 ms, inertia included) = one step; down/right = forward, up/left = back.
+  Content that scrolls inside the panel scrolls first; the step happens at its edge. Forward = next page; on the last
+  page of a section, the first page of the next section; backward symmetric (the previous section opens on its last
+  page). Applied to: essay reader (vertical **and** horizontal wheel = page; the flow is continuous, so page by page
+  crosses every section; ↑/↓ keys and the section buttons still jump by section; vertical swipes follow the wheel),
+  Colophon panel (pages, then the next layer), Esplora panels (panes in order, no wrap at the ends). Ctrl+wheel
+  (pinch) is never taken.
+- **G2.** As decided in RV28A-D1. Mechanism for the recommended option: a `[data-noselect]` marker on scene stages and
+  on the panels over them; one CSS rule `[data-noselect] { user-select: none }` with `pre, code, input, textarea`
+  kept selectable; `check-dist` `copy-block` changed from «no `user-select:none`» to «`user-select:none` only in
+  that one rule, and the marker never on a text container» (as F4f-1 did for the context menu).
+- **G3.** A rotary knob (`role="slider"`, 0–100 %, `aria-valuetext` «Volume 70 %») after «next» in the audio control:
+  drag up/down or around, wheel on the knob, ←/→/↑/↓ ±5 %, PageUp/PageDown ±20 %, Home/End. The playback volume is
+  `knob × track volume` (FA-7 unchanged at 100 %). Default 100 %; the value is kept in this browser only
+  (`localStorage`, as motion and theme). Where the browser ignores `volume` (detected: written 0.5 reads back 1) the
+  knob is hidden rather than shown doing nothing. Inside «Opzioni» below 60rem, as the other audio controls.
+- **G4.** The engine tweens the projection origin together with the camera: `fly()` records the origin last drawn and
+  each tween frame draws at the eased mix of it and the page's current `view()` origin; `jump()` ends any running
+  tween (camera and origin). Pages keep their `view()` as it is. Pan steps therefore move over the same 1200 ms curve
+  as rotation; drag and pinch stay frame-exact.
+- **H1.** Proposed wording (author to approve or rewrite), article view, with a colour swatch before each value:
+  «Altezza della colonna: minuti di lettura · In cima, il livello: ■ Per chiunque ■ Tecnico ■ Per chi vuole scavare ·
+  Lato sinistro, la rubrica: ■ Saggio ■ Il trucco sul tavolo». Swatches use the same CSS variables as the cubes, so
+  they hold in the three themes. Overview text unchanged.
+- **H2.** The button keeps its room at all times (`visibility`, not `display`), and the legend row has one fixed
+  height per breakpoint, measured to fit the longest of its two texts: selecting a cube or resetting the view moves
+  nothing below the scene.
+
+Delivery: two PRs. PR A = G1–G4 (shared code other phases build on), PR B = H1–H2.
+
+## Acceptance criteria (each binary, each with a verification command or measurement)
+
+| # | Criterion | How to verify (command / measure) | Result | Evidence |
+|---|---|---|---|---|
+| RV28A-1 | Essay reader: from page 1, N downward wheel gestures (N = page count − 1) reach the last page visiting every page in order; N upward gestures come back | Playwright on the longest published essay, wide viewport: page index after each gesture | NOT-VERIFIED | |
+| RV28A-2 | Colophon panel: downward wheel gestures turn the layer's pages, then open the next layer on its first page; upward the previous layer on its last page | Playwright: layer and page after each gesture | NOT-VERIFIED | |
+| RV28A-3 | Esplora panels: a wheel gesture over a pane scrolls its content first, then turns to the next/previous pane; no wrap at the ends | Playwright: scrollTop, then pane index | NOT-VERIFIED | |
+| RV28A-4 | One gesture = one step: a trackpad-like burst (30 events in 400 ms) turns exactly one page | Playwright | NOT-VERIFIED | |
+| RV28A-5 | Ctrl+wheel over a panel turns nothing | Playwright | NOT-VERIFIED | |
+| RV28A-6 | Selection as decided in RV28A-D1: a mouse drag across the marked elements selects no text; essays (or what D1 keeps) still select; `pre`/`code` still select | Playwright: `getSelection().toString()` after a drag, per element | NOT-VERIFIED | |
+| RV28A-7 | `check-dist` `copy-block` passes on the build and still fails on an injected `user-select:none` outside the allowed rule (negative test) | `node scripts/check-dist.mjs` before/after an injection | NOT-VERIFIED | |
+| RV28A-8 | The knob sets the playback volume to knob × track volume, keys and wheel move it in the stated steps, the value survives a reload | Playwright: `aria-valuenow` and the audio element's `volume` | NOT-VERIFIED | |
+| RV28A-9 | F4c-33 still holds with the knob: header on one row, no horizontal overflow, every 80 px from 320 to 1600 px, home and article | Playwright measurement | NOT-VERIFIED | |
+| RV28A-10 | Every pan step (pad ▲▼◀▶, Shift+arrows) is drawn over ≥ 30 distinct positions in 90 frames on `/`, `/esplora/`, `/leggi/`, `/chi/`; with Movimento off it lands in one frame | the measurement in the Diagnosis, repeated | NOT-VERIFIED | |
+| RV28A-11 | Drag, pinch and wheel zoom still follow the pointer frame by frame (no tween) | existing visual tests + a drag measurement | NOT-VERIFIED | |
+| RV28A-12 | Home legend in article view shows the approved wording with swatches whose colours equal the cubes' in the 3 themes; contrast of the text AA | screenshots in 3 themes; `node scripts/check-contrast.mjs` | NOT-VERIFIED | |
+| RV28A-13 | Selecting a cube and pressing «Vista d'insieme» move nothing below the scene: the card's top changes by 0 px at 390, 768, 1280, 1600 px | Playwright: `getBoundingClientRect().top` before/after | NOT-VERIFIED | |
+| RV28A-14 | Gates: `npm test`, `check-contrast`, `astro build`, `check-dist`, `test:visual` green in CI; screenshots in 3 themes; no mobile overflow | CI runs, screenshots | NOT-VERIFIED | |
+
+## Decisions asked of the author
+| # | Question | Options | Recommendation |
+|---|---|---|---|
+| RV28A-D1 | Where does text selection go away? F4a-7 («Mantieni F4a-7») forbids it today | (a) only on the 3D scenes and the panels over them (Esplora, Colophon, Leggi card, «Chi sono» card and labels); essays stay selectable · (b) also the essay pages in the paged reader, code blocks kept selectable · (c) nowhere, F4a-7 unchanged | (a): it removes every conflict the request names on scenes and panels; in the essay reader a mouse drag already starts only from the outer fifth of the page, and copying quotes, code and translating stay possible |
+| RV28A-D2 | Legend wording (H1) | as proposed, or the author's text | as proposed |
+
+## Constraints
+- Language: agent-facing files in English; human-facing text in Italian.
+- Never invent content, relations or data: stop and ask the author.
+- Technical claims anchored to files/lines or sources.
+- The OFFLINE file stays untouched.
+
+## Definition of Done gate
+All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.md. No silent downgrades.
+
+## Findings log (append-only, dated, never revisionist)
+- 2026-12-28: pan steps measured as single-frame jumps on the three scenes with cubes (table in the Diagnosis);
+  cause in the origin, not the camera. On `/chi/` the probe found no cube (`.x-cubes g` absent in its first lens):
+  to be measured on its own geometry for RV28A-10.
