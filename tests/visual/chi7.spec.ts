@@ -106,3 +106,48 @@ test('CHI7-5 · the signature reads «I testi sono firmati Jacob Vame», on one 
     expect(lines, `${w}`).toBe(1);
   }
 });
+
+test('CHI7-8 · Orbite is a solar system: one planet per entry, chosen with the mouse; Up and Down walk the orbits', async ({ page }) => {
+  await open(page, { lens: 'elica' });
+  const f = 'figure.cx-form[data-form="elica"]', info = page.locator(`${f} .cx-info`);
+  const model = await page.evaluate(() => JSON.parse(document.querySelector('.cx-data')!.textContent!).model as { segments: { id: string }[]; eras: { id: string; title: string }[] });
+  const planets = await page.locator(`${f} .cx-full .cx-or.pl`).evaluateAll((es) => es.map((e) => (e as SVGElement).dataset.id).filter(Boolean));
+  expect([...planets].sort()).toEqual(model.segments.map((s) => s.id).sort());
+  await expect(page.locator(`${f} .cx-or-tag`)).toHaveCount(model.eras.length);
+  await expect(page.locator(`${f} .cx-full .cx-or.sun`)).toHaveCount(1);
+  // The orbit numbers keep clear of the header and of the lens block in the opening view.
+  const texts = [await box(page, '.chi-head .chi-open-1'), await box(page, '.cx-lens-copy'), await box(page, '.cx-wheel')];
+  for (const t of await page.locator(`${f} .cx-or-tag`).all()) {
+    const b = (await t.boundingBox())!;
+    for (const o of texts) expect(b.x + b.width <= o.x || o.x + o.width <= b.x || b.y + b.height <= o.y || o.y + o.height <= b.y).toBe(true);
+  }
+  // A click near a planet that no text covers opens its card.
+  const spot = await page.evaluate((sel) => {
+    const svg = document.querySelector(`${sel} .cx-svg`)!;
+    for (const e of document.querySelectorAll<SVGElement>(`${sel} .cx-full .cx-or.pl`)) {
+      if (!e.dataset.id) continue;
+      const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+      if (svg.contains(document.elementFromPoint(x, y))) return { x, y };
+    }
+    return null;
+  }, f);
+  expect(spot).not.toBeNull();
+  await page.mouse.click(spot!.x + 3, spot!.y + 3);
+  await expect(page.locator('.cx-card')).toBeVisible();
+  await page.locator(`${f} .cx-svg`).focus();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.cx-card')).toBeHidden();
+  for (const [k, e] of model.eras.entries()) {
+    await page.keyboard.press('ArrowUp');
+    await expect(info).toContainText(`Era ${k + 1} «${e.title}»`);
+  }
+  // Whichever entry is chosen, its planet stands clear of the page's texts.
+  await page.keyboard.press('Escape');
+  for (const s of model.segments) {
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('.cx-card')).toHaveAttribute('data-id', s.id);
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    const b = await box(page, `${f} .cx-ring`);
+    for (const o of texts) expect(b.x + b.width <= o.x || o.x + o.width <= b.x || b.y + b.height <= o.y || o.y + o.height <= b.y, s.id).toBe(true);
+  }
+});

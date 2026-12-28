@@ -429,7 +429,7 @@ Avvio dell'autore (2026-12-12): «prossima sezione del sito, leggi la spec e ini
 | CHI7-5 | «I testi sono firmati Jacob Vame» su una riga | NOT-DONE | verificato in CI ([run 52366628917](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52366628917)), aspetta la revisione dell'autore |
 | CHI7-6 | I criteri CHI3D, CHI4 e CHI5 restano veri, ≥ 45 fps per lente | NOT-DONE | verificato in CI ([run 52366628917](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52366628917)), aspetta la revisione dell'autore |
 | CHI7-7 | Nessuno sbordamento, axe, riferimenti rigenerati sul runner | NOT-DONE | |
-| CHI7-8 | La lente scelta dall'autore sostituisce la spirale | NOT-DONE | scelta la 1 con orbite ellittiche e inclinate (2026-12-28); aspetta il sì dell'autore sulla prova |
+| CHI7-8 | La lente scelta dall'autore sostituisce la spirale | NOT-DONE | sistema solare costruito dopo il sì dell'autore (2026-12-28); aspettano la CI, i testi nuovi della lente e la revisione dell'autore |
 | CHI7-9 | L'autore approva il risultato nei 3 temi | NOT-DONE | |
 
 ### DOC · Come è fatto — `NON INIZIATA`

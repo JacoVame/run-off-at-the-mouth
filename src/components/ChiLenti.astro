@@ -79,7 +79,7 @@ const d = FORMS.findIndex((f) => f.id === DEFAULT);
       <figcaption id={`cx-${f.id}`} class="sr-only">Lente {f.nome}</figcaption>
       {how?.[f.id] && <p class="cx-how">{how[f.id]}</p>}
       <div class="cx-stage">
-        <svg class="cx-svg" tabindex="0" role="img" aria-label={`Lente ${f.nome}: disegno della linea del tempo. Frecce sinistra e destra per scorrere le voci${f.id === 'strati' ? ', su e giù per gli strati e le cicatrici' : ''}, Esc per tornare alla vista intera.`}></svg>
+        <svg class="cx-svg" tabindex="0" role="img" aria-label={`Lente ${f.nome}: disegno della linea del tempo. Frecce sinistra e destra per scorrere le voci${f.id === 'strati' ? ', su e giù per gli strati e le cicatrici' : f.id === 'elica' ? ', su e giù per le orbite' : ''}, Esc per tornare alla vista intera.`}></svg>
         <ViewPad noun="il disegno" zoom />
       </div>
       <p class="cx-info sr-only" aria-live="polite"></p>
@@ -192,29 +192,36 @@ const d = FORMS.findIndex((f) => f.id === DEFAULT);
   /* CHI3D-9: the sketch drawn during a camera tween instead of the full drawing (see chiLenti.ts). */
   :global(.cx-sk) { fill: none; stroke: var(--struct); stroke-width: 1.2; stroke-linejoin: round; stroke-linecap: round; pointer-events: none; }
   :global(.cx-sk.hi) { stroke: var(--hi); stroke-width: 2.4; }
-  :global(.cx-hx) { --c: var(--struct); fill: var(--c); stroke: var(--c); stroke-width: 0.6; stroke-linejoin: round; cursor: pointer; }
-  :global(.cx-hx.bare.ee) { --c: color-mix(in srgb, var(--struct) 34%, var(--bg)); }
-  :global(.cx-hx.bare.eo) { --c: color-mix(in srgb, var(--struct) 22%, var(--bg)); }
-  :global(.cx-hx.bare.gap) { --c: color-mix(in srgb, var(--struct) 10%, var(--bg)); cursor: default; }
-  :global(.cx-hx.bare.zone) { --c: color-mix(in srgb, var(--hi) 30%, var(--bg)); }
-  :global(.cx-hx.seg) { --k: var(--face2); --c: var(--k); stroke: var(--bg); }
-  :global(.cx-hx.seg.k-lavoro) { --k: var(--link); }
-  :global(.cx-hx.seg.k-studio), :global(.cx-hx.seg.k-ricerca) { --k: var(--face3); }
-  :global(.cx-hx.seg.k-progetto), :global(.cx-hx.seg.k-corso), :global(.cx-hx.seg.k-certificazione) { --k: var(--face1); }
-  /* While an entry is lit the others fade towards the background: in Ambra --hi and --link are both brown, so colour
-     alone could not single it out (author 2026-12-13). */
-  :global(.cx-hx.seg.dim) { --c: color-mix(in srgb, var(--k) 30%, var(--bg)); }
-  :global(.cx-hx.l0) { fill: color-mix(in srgb, var(--c) 62%, #000); }
-  :global(.cx-hx.bare.l0) { stroke: color-mix(in srgb, var(--c) 62%, #000); }
-  :global(.cx-hx.l1) { fill: color-mix(in srgb, var(--c) 78%, #000); }
-  :global(.cx-hx.bare.l1) { stroke: color-mix(in srgb, var(--c) 78%, #000); }
-  :global(.cx-hx.l2) { fill: color-mix(in srgb, var(--c) 90%, #000); }
-  :global(.cx-hx.bare.l2) { stroke: color-mix(in srgb, var(--c) 90%, #000); }
-  :global(.cx-hx.seg.hot) { fill: var(--hi); stroke: var(--fg); stroke-width: 1.6; }
-  /* Body and detail: the walls under the edges are the surface's own colour in shadow; year grooves are hairlines. */
-  :global(.cx-hx.rim) { fill: color-mix(in srgb, var(--c) 45%, #000); stroke: color-mix(in srgb, var(--c) 45%, #000); }
-  :global(.cx-hx.rim.hot) { fill: color-mix(in srgb, var(--hi) 60%, #000); }
-  :global(.cx-hx.yr) { fill: none; stroke: var(--bg); stroke-width: 0.9; opacity: 0.55; pointer-events: none; }
+  /* CHI7-8 · Orbite, the solar system: orbits, trails and planets in the kinds' colours; s1–s6 = strength towards the
+     page's background (farther, older in the trail, or stepping back while another entry is lit). */
+  :global(.cx-or) { pointer-events: none; }
+  :global(.cx-or-sk) { fill: none; stroke: color-mix(in srgb, var(--c) 60%, var(--bg)); stroke-width: 2.6; stroke-linejoin: round; pointer-events: none; }
+  :global(.cx-or-sk.hi) { stroke: var(--hi); stroke-width: 4; }
+  :global(:is(.cx-or, .cx-or-sk).k-lavoro) { --c: var(--st-k-lavoro); }
+  :global(:is(.cx-or, .cx-or-sk).k-studio) { --c: var(--st-k-studio); }
+  :global(:is(.cx-or, .cx-or-sk).k-ricerca) { --c: var(--st-k-ricerca); }
+  :global(:is(.cx-or, .cx-or-sk).k-progetto) { --c: var(--st-k-progetto); }
+  :global(:is(.cx-or, .cx-or-sk).k-certificazione) { --c: var(--st-k-certificazione); }
+  :global(:is(.cx-or, .cx-or-sk).k-corso) { --c: var(--st-k-corso); }
+  :global(:is(.cx-or, .cx-or-sk).k-comunita) { --c: var(--st-k-comunita); }
+  :global(.cx-or.hi) { --c: var(--hi); }
+  :global(.cx-or.ring) { --c: var(--struct); fill: none; stroke: var(--m); stroke-width: 1.3; }
+  :global(.cx-or.ring.minor) { stroke-width: 0.8; }
+  :global(.cx-or.ring.zone) { --c: var(--hi); }
+  :global(.cx-or.tr) { fill: var(--m); }
+  :global(.cx-or.s1) { --m: color-mix(in srgb, var(--c) 24%, var(--bg)); }
+  :global(.cx-or.s2) { --m: color-mix(in srgb, var(--c) 38%, var(--bg)); }
+  :global(.cx-or.s3) { --m: color-mix(in srgb, var(--c) 52%, var(--bg)); }
+  :global(.cx-or.s4) { --m: color-mix(in srgb, var(--c) 66%, var(--bg)); }
+  :global(.cx-or.s5) { --m: color-mix(in srgb, var(--c) 82%, var(--bg)); }
+  :global(.cx-or.s6) { --m: color-mix(in srgb, var(--c) 96%, var(--bg)); }
+  :global(.cx-or.sun) { fill: url(#or-sun); }
+  :global(.cx-or-halo) { pointer-events: none; }
+  :global(.cx-or-tag) { pointer-events: none; }
+  :global(.cx-or-tag circle) { fill: var(--bg); stroke: var(--struct); stroke-width: 1.3; }
+  :global(.cx-or-tag text) { font: 700 0.85rem var(--serif); fill: var(--fg); }
+  :global(.cx-or-tag.zone circle) { stroke: var(--hi); }
+  :global(.cx-or-tag.zone text) { fill: var(--hi); }
   /* B · soft layers with no edge: they fade out in three steps; when lit, the underside and the struts show the
      thickness in the highlight colour. */
   /* CHI5 · B as a cut geological block: textured rock bands, veins by entry kind, scars (faults and a fold). Colours
