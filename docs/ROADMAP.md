@@ -422,14 +422,14 @@ Avvio dell'autore (2026-12-12): «prossima sezione del sito, leggi la spec e ini
 
 | # | Criterio | Stato | Evidenza |
 |---|---|---|---|
-| CHI7-1 | Racconto fino alle stelle, il resto in un pannello da puntini e foto; altrove racconto intero | NOT-DONE | |
-| CHI7-2 | I due comandi in un menu a parte accanto a quello del movimento | NOT-DONE | |
-| CHI7-3 | «Strati» sfumato solo per pochi pixel lungo il contorno | NOT-DONE | |
-| CHI7-4 | Blocco lenti in basso a destra, ghiera a destra del testo giustificato | NOT-DONE | |
-| CHI7-5 | «I testi sono firmati Jacob Vame» su una riga | NOT-DONE | |
-| CHI7-6 | I criteri CHI3D, CHI4 e CHI5 restano veri, ≥ 45 fps per lente | NOT-DONE | |
+| CHI7-1 | Racconto fino alle stelle, il resto in un pannello da puntini e foto; altrove racconto intero | NOT-DONE | verificato in CI ([run 52366628917](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52366628917)), aspetta la revisione dell'autore |
+| CHI7-2 | I due comandi in un menu a parte accanto a quello del movimento | NOT-DONE | verificato in CI ([run 52366628917](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52366628917)), aspetta la revisione dell'autore |
+| CHI7-3 | «Strati» sfumato solo per pochi pixel lungo il contorno | NOT-DONE | verificato in CI ([run 52366628917](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52366628917)), aspetta la revisione dell'autore |
+| CHI7-4 | Blocco lenti in basso a destra, ghiera a destra del testo giustificato | NOT-DONE | verificato in CI ([run 52366628917](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52366628917)), aspetta la revisione dell'autore |
+| CHI7-5 | «I testi sono firmati Jacob Vame» su una riga | NOT-DONE | verificato in CI ([run 52366628917](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52366628917)), aspetta la revisione dell'autore |
+| CHI7-6 | I criteri CHI3D, CHI4 e CHI5 restano veri, ≥ 45 fps per lente | NOT-DONE | verificato in CI ([run 52366628917](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52366628917)), aspetta la revisione dell'autore |
 | CHI7-7 | Nessuno sbordamento, axe, riferimenti rigenerati sul runner | NOT-DONE | |
-| CHI7-8 | La lente scelta dall'autore sostituisce la spirale | NOT-DONE | aspetta la scelta dell'autore |
+| CHI7-8 | La lente scelta dall'autore sostituisce la spirale | NOT-DONE | scelta la 1 con orbite ellittiche e inclinate (2026-12-28); aspetta il sì dell'autore sulla prova |
 | CHI7-9 | L'autore approva il risultato nei 3 temi | NOT-DONE | |
 
 ### DOC · Come è fatto — `NON INIZIATA`
