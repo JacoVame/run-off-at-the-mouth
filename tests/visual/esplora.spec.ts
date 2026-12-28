@@ -88,7 +88,8 @@ for (const theme of THEMES) {
     // Borderless: the mesh fades to (almost) nothing at its edge, opaque in the middle.
     expect(Math.min(...m.lines)).toBeLessThan(0.05);
     expect(Math.max(...m.lines)).toBeGreaterThan(0.4);
-    expect(m.quads).toBeGreaterThan(81);
+    // The shading covers more than the lattice (the margin fades out). EX-F1: the 13 x 13 floor is shaded in 2 x 2 blocks.
+    expect(m.quads * 4).toBeGreaterThan(13 * 13);
     expect(m.floorPaths).toBeLessThanOrEqual(60); // F4c-41: one path per opacity step, not one per piece
     expect(m.curved).toBe(true);
     const authored = d.edges.filter((e) => !e.derived).length, tags = d.edges.length - authored;
