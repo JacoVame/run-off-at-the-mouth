@@ -1,6 +1,6 @@
 # Phase spec: CHI5 · «Strati» as a cut geological block
 
-Status: APPROVED by the author on 2026-12-27 («Approvato»); implementation in progress   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-26
+Status: APPROVED by the author on 2026-12-27 («Approvato»); DONE 2026-12-28   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-26
 
 ## Objective (one sentence)
 The «Strati» lens on `/chi/` becomes a geological block diagram cut on its sides, with one textured rock layer per era and one intrusive body per entry, drawn from the same model as today and at least as fluid.
@@ -54,7 +54,7 @@ Out: the other two lenses; the model and the data (`voci.yaml`, `ere.yaml`); Web
 | CHI5-8 | axe without violations in the 3 themes; Movimento off / reduced motion unchanged | `chi.spec.ts`, `chi3d.spec.ts` CHI3D-3 | DONE | `chi.spec` CHI-9 (3 themes), `chi3d.spec` CHI3D-3, run 52181305178 (ce4948a) |
 | CHI5-9 | JS budget of `/chi/` still ≤ 40 KB gzip; no third-party request | `check-dist` | DONE | `check-dist`: max 22.82 KB gzip, no third-party request (CHI-7 rule) |
 | CHI5-10 | References for Strati, 3 themes × 1280 px, regenerated on the runner | CI `visual` green | DONE | references 446373f (run 52145114881); `visual` 274 passed, run 52181305178 (ce4948a) |
-| CHI5-11 | The author approves the result in the 3 themes | dated finding | NOT-VERIFIED | |
+| CHI5-11 | The author approves the result in the 3 themes | dated finding | DONE | author, 2026-12-28, decision card: «Sì, approvo e unisci» |
 
 ## Constraints
 - Language: agent-facing files in English; human-facing text in Italian.
@@ -86,3 +86,4 @@ All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.m
 - 2026-12-27: Runner, run 52145106116 (f5e08d8): fps «chi · strati» median 57.5 (min 57.5, max 58.0) at CPU ×6; `visual` failed only on the six expected screenshots of /chi/ (page and Strati, 3 themes). References regenerated on the runner (446373f, run 52145114881).
 - 2026-12-27: Two corrections after looking at the labels: they wrap and never lie under the header's text; layers and scars, until now reachable by pointer only, are walked in time with Up/Down (CHI5-5 asks for keys on every layer). Choosing a layer or a scar shows its label and reads it in the live region; the card stays for entries, as in CHI4. New browser tests «CHI5-1/4» and «CHI5-5» in `chi3d.spec.ts`.
 - 2026-12-27: main merged (#53, #54); CI green on ce4948a (run 52181305178): `test` and `visual` pass, fps strati median 59.0. CHI5-1…10 DONE; CHI5-11 waits for the author's look.
+- 2026-12-28: The author approved the result in the 3 themes and asked for the merge of PR #52 (decision card). CHI5-11 DONE. The site stays offline (`OFFLINE`).
