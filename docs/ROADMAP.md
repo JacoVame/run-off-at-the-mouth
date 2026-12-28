@@ -454,6 +454,20 @@ Avvio dell'autore (2026-12-12): «prossima sezione del sito, leggi la spec e ini
 | CHI5-10 | Riferimenti visivi di Strati rigenerati sul runner | DONE | Riferimenti 446373f; 274 test visivi passati, run 52181305178 (ce4948a) |
 | CHI5-11 | L'autore approva il risultato nei 3 temi | DONE | Approvato dall'autore il 2026-12-28 («Sì, approvo e unisci») |
 
+### LEGGI2 · Tutte le sezioni di ogni saggio raggiungibili — `DONE` (2026-12-28; 8/8 criteri, PR #63)
+**Obiettivo:** nel lettore a pagine ogni sezione di ogni saggio si raggiunge, in ordine, con ↑/↓ e con l'indice, e l'indice porta sempre alla pagina che contiene il titolo della sezione, su desktop, tablet e telefono. Richiesta dell'autore del 2026-12-28 (revisione del sito, «Pagina Leggi», punto 3). Spec: `docs/spec/LEGGI2-essay-sections.md`. Testi dei saggi invariati.
+
+| # | Criterio | Stato | Evidenza |
+|---|---|---|---|
+| LEGGI2-1 | ↓ e ↑ visitano tutte le sezioni in ordine, 11 saggi × 6 dimensioni | DONE | Test `leggi2.spec.ts` verde, [CI 52366179491](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52366179491) |
+| LEGGI2-2 | Il titolo della sezione corrente è nella pagina mostrata; ogni titolo del sorgente è nell'indice | DONE | [CI 52366179491](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52366179491) |
+| LEGGI2-3 | Ogni voce dell'indice rende corrente la sua sezione, anche su una pagina condivisa | DONE | [CI 52366179491](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52366179491) |
+| LEGGI2-4 | F4e-4, F4e-3, F4c-6…9 restano verdi | DONE | [CI 52366179491](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52366179491); riferimenti visivi invariati |
+| LEGGI2-5 | L'indice arriva alla pagina del titolo: 11 saggi × 9 larghezze | DONE | 0 errori (su main: 49 combinazioni con errori) |
+| LEGGI2-6 | Screenshot nei 3 temi, desktop e telefono, nessuno sbordamento | DONE | `leggi2-*.png` nei file del progetto |
+| LEGGI2-7 | La paginazione si ricalcola quando cambia la larghezza del pannello | DONE | `ResizeObserver` sul riquadro; passo letto a ogni impaginazione |
+| LEGGI2-8 | L'autore approva | DONE | Approvato dall'autore il 2026-12-28 («Approvo») |
+
 ### F3 · Interazione — `NON INIZIATA`
 **Obiettivo:** reazioni e commenti pre-moderati funzionano, con restore del DB provato.
 Stima: 7–11 gg. Prerequisiti: M1, ≥ 6 articoli. Contenuto: VPS + Cloudflare + SQLite/Litestream, spike passkey, Turnstile, privacy.

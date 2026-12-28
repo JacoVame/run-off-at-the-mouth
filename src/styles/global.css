@@ -397,6 +397,8 @@ ul.related, section.related ul { padding-left: 1.2rem; }
   .js .reader-flow .prose h2 { margin-top: 1.6em; }
   .js .reader-flow .prose > :first-child { margin-top: 0; }
   .js .reader-flow :is(h2, h3) { break-after: avoid; }
+  /* LEGGI2 (2026-12-28): several sections on the page shown; ↓/↑ move among them without turning: mark the current one. */
+  .js .reader-flow .prose h2[data-cur] { text-decoration: underline 0.12em var(--link); text-underline-offset: 0.22em; }
   .js .reader-end { break-before: column; }
   .js .reader-end > :first-child { margin-top: 0; }
   /* Figures, tables and code never split across pages (F4c-8); taller than a page, they scroll inside. */
