@@ -52,10 +52,10 @@ content clipped by the page box and no block overlapping another (checked per pa
 
 | # | Criterion | How to verify | Result | Evidence |
 |---|---|---|---|---|
-| LEGGI2-1 | Every published essay, at 1920×1080, 1440×900, 1280×720, 820×1180, 390×844, 360×740: ↓ from the start visits sections 1…N in order and ↑ from the end N…1 | `tests/visual/leggi2.spec.ts` | PASS (local) | 3 tests passed locally 2026-12-28; CI pending |
-| LEGGI2-2 | The current section's heading is on the page shown after each ↓, and every source `h2` is in the index | same test | PASS (local) | as above |
-| LEGGI2-3 | Each index entry makes that section current (status «Sezione i/N»), also on a shared page | same test | PASS (local) | as above |
-| LEGGI2-4 | F4e-4 (menu in sync with the page) still holds with the shared-page rule; F4e-3, F4c-6…9 unchanged | `f4e.spec.ts`, `reader.spec.ts` | PASS (local) | 40 tests passed locally |
+| LEGGI2-1 | Every published essay, at 1920×1080, 1440×900, 1280×720, 820×1180, 390×844, 360×740: ↓ from the start visits sections 1…N in order and ↑ from the end N…1 | `tests/visual/leggi2.spec.ts` | PASS | `test` and `visual` green on 024a331, [CI 52366179491](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52366179491) |
+| LEGGI2-2 | The current section's heading is on the page shown after each ↓, and every source `h2` is in the index | same test | PASS | [CI 52366179491](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52366179491) |
+| LEGGI2-3 | Each index entry makes that section current (status «Sezione i/N»), also on a shared page | same test | PASS | [CI 52366179491](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52366179491) |
+| LEGGI2-4 | F4e-4 (menu in sync with the page) still holds with the shared-page rule; F4e-3, F4c-6…9 unchanged | `f4e.spec.ts`, `reader.spec.ts` | PASS | [CI 52366179491](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52366179491); visual references unchanged |
 | LEGGI2-5 | Index lands on the heading's page for all 11 essays at 9 sizes (1920, 1536, 1440, 1366, 1280, 820, 412, 390, 360 wide) | audit script (finding 2026-12-28) | PASS | 0 misses (main: 49 essay × size combinations with misses) |
 | LEGGI2-6 | Screenshots in the 3 themes, desktop and phone, no horizontal overflow | Playwright screenshots | PASS | `leggi2-*.png` in the project files; overflow 0 |
 | LEGGI2-7 | Pagination recomputes when the panel width changes | `ResizeObserver` on the page box (unchanged), plus audit at 9 widths | PASS | `relayout()` on resize; the step is read at every layout |
@@ -78,3 +78,4 @@ All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.m
   0 clipped or overlapping blocks at all 9 sizes.
 - 2026-12-28: the F4e-4 test encoded the old rule (the menu shows the *last* section that starts on the page); it now
   accepts any section whose heading is on the page shown, and otherwise the last one started before it.
+- 2026-12-28: CI on 024a331 green (`test`, `visual`, all screenshot comparisons included): [CI 52366179491](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52366179491). The 24 local screenshot diffs were local font rendering only; no reference refresh needed.
