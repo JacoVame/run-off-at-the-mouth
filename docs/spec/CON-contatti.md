@@ -1,0 +1,68 @@
+# Phase spec: CON · «Contatti», a contact page with a form not yet connected
+
+Status: NOT STARTED (draft, awaiting the author's approval)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-28
+
+## Objective (one sentence)
+Replace the «Contatti» section of `/chi/` with a page of its own, in the site's style, holding a contact form (name and surname, email, notes) that sends nothing today and has exactly one place where real sending will be plugged in later.
+
+## Background (author, 2026-12-28, verbatim)
+Whole-site review, «Chi sono», item 9: «I "Contatti" vanno tolti e va inserita una pagina - che rispetti lo stile del blog/sito - con una form di "contact me" con nome/cognome/email e note; al momento senza logica, ma prevista per invio reale di contatti e note».
+Closing line: «Decidi tu come suddividere piani e fasi, parallellizza il più possibile e chiedi per ogni dubbio, non inventare.»
+
+Measured before the change (main at 35f39cb):
+- The only contact on the site is `CONTATTI` in `src/data/chi/testi.ts:64`: one link, GitHub profile `https://github.com/JacoVame`, with `rel="me"`, rendered by the «Contatti» section of `src/pages/chi/[...index].astro:186-189`. Decision CHI-D4 (2026-12-12): «GitHub only, no email, no LinkedIn».
+- No other page links the GitHub profile. `REPO_URL` (`src/lib/doc.ts:12`) points to this site's repository, not to the profile.
+- Removing the section from `/chi/` therefore leaves the GitHub profile nowhere on the site (question CON-D1).
+
+## Scope
+In:
+- New page `/contatti/` (Italian copy, `Base` layout, reading column `.measure`, existing tokens only, 3 themes).
+- A form with three fields: name and surname, email, notes (CON-D2 decides one or two name fields). Native labels, `autocomplete` tokens, `required` and native validation; no custom widgets.
+- **No data leaves the browser and nothing is stored.** The form uses `method="dialog"`: per the HTML standard a dialog-method form with no `<dialog>` ancestor does nothing on submit, so no request is made even without JavaScript. No `action`, no `fetch`, no `localStorage`/`sessionStorage`/cookies for the fields.
+- **One plug-in point.** `src/lib/contact/send.ts` exports a `ContactMessage` type and a `ContactSender` interface, plus the only implementation today, `notConnected`, which returns `{ ok: false, reason: 'not-connected' }` without side effects. The page script (`src/scripts/contact.ts`) validates, calls `sender.send(message)` and shows the result. Going live = writing a real `ContactSender` and switching one import; the page and the script do not change.
+- On submit today the page says, in a live region, that the form is not active yet and nothing was sent (CON-D3 wording). It never says the message was sent.
+- `/chi/`: the «Contatti» section is removed; one link to `/contatti/` takes its place (CON-D4). `CONTATTI` in `testi.ts` follows CON-D1.
+- Tests (`tests/visual/contatti.spec.ts`, unit test for `send.ts`), visual references on the runner, ROADMAP phase and findings.
+
+Out (explicitly):
+- Choosing, signing up for or configuring any sending service, server, worker or mailbox.
+- Privacy notice text (informativa). It will be needed when sending goes live (the form collects personal data: name, email); the legal text is the author's (CON-D5). This phase does not write it.
+- Anti-spam measures (they depend on the future service).
+- Header navigation: not touched (another thread is changing the header). Footer: CON-D4.
+- The `OFFLINE` file.
+
+## Decisions for the author (open)
+| # | Question | Agent's proposal (not applied until approved) |
+|---|---|---|
+| CON-D1 | The GitHub profile link would disappear from the site. Keep it on `/contatti/`, under the form? | Keep it, with `rel="me"`, one line under the form |
+| CON-D2 | «nome/cognome»: one field «Nome e cognome» or two fields «Nome» and «Cognome»? | Two fields, both required |
+| CON-D3 | Copy: page title, one intro sentence, field labels, button, the «not active» message | Title «Contatti»; intro «Per scrivermi una nota, un'idea o una correzione.»; labels «Nome», «Cognome», «Email», «Note»; button «Invia»; message «Il modulo non è ancora attivo: il messaggio non è stato inviato e nessun dato è uscito dal browser.» |
+| CON-D4 | Where the page is linked | On `/chi/`, where «Contatti» was; plus one footer link «Contatti» after «Chi sono» |
+| CON-D5 | Privacy notice when sending goes live | Raised now; written by the author (or their adviser) in the phase that connects sending, before it goes live |
+
+## Acceptance criteria (each binary, each with a verification command or measurement)
+
+| # | Criterion | How to verify (command / measure) | Result | Evidence |
+|---|---|---|---|---|
+| CON-1 | `/contatti/` is built, with the form's fields, each with a visible `<label>` and the right `autocomplete` | `npx astro build`; `contatti.spec.ts` CON-1 | NOT-VERIFIED | |
+| CON-2 | Submitting a valid form makes no network request, with and without JS, and writes nothing to storage or cookies | `contatti.spec.ts` CON-2: request log empty after submit; `localStorage`, `sessionStorage`, `document.cookie` unchanged | NOT-VERIFIED | |
+| CON-3 | After submit the page says it was not sent (live region); the word «inviato» never appears without «non» | `contatti.spec.ts` CON-3 | NOT-VERIFIED | |
+| CON-4 | Empty or malformed fields are refused by native validation and the sender is not called | `contatti.spec.ts` CON-4 | NOT-VERIFIED | |
+| CON-5 | Real sending plugs in at one place: the page script imports a `ContactSender` only from `src/lib/contact/send.ts`; `notConnected` has no side effects | `npm test` (unit test on `send.ts`); `grep -rn "contact/send" src` = 1 importer | NOT-VERIFIED | |
+| CON-6 | `/chi/` has no «Contatti» section and links `/contatti/`; CHI-11 still holds | `chi.spec.ts` updated; `node scripts/check-dist.mjs` | NOT-VERIFIED | |
+| CON-7 | No horizontal overflow 320–1600 px in 3 themes; axe 0 violations; contrast as the rest of the site | `contatti.spec.ts` CON-7; `node scripts/check-contrast.mjs` | NOT-VERIFIED | |
+| CON-8 | No third-party request, no new dependency | `check-dist` OK; `git diff origin/main -- package.json` adds no dependency | NOT-VERIFIED | |
+| CON-9 | Visual references for `/contatti/` (3 themes × 390 and 1280 px) generated on the runner | workflow *Update visual references*; job `visual` green | NOT-VERIFIED | |
+| CON-10 | The author approves the page in the 3 themes | Author's message | NOT-VERIFIED | |
+
+## Constraints
+- Language: agent-facing files in English; human-facing text in Italian.
+- Never invent content, relations or data: stop and ask the author. Copy in CON-D3 is a proposal until approved.
+- Technical claims anchored to files/lines or sources.
+
+## Definition of Done gate
+All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.md. No silent downgrades.
+
+## Findings log (append-only, dated, never revisionist)
+- 2026-12-28: spec drafted from the author's review item 9. The GitHub profile is linked only from `/chi/` (CON-D1). Awaiting approval before coding (rule 1).
+- 2026-12-28: `method="dialog"` checked in the session's Chromium (Playwright, local HTTP server logging every request): a valid submit made no request, with JS on and off, and the URL did not change.

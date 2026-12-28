@@ -454,6 +454,9 @@ Avvio dell'autore (2026-12-12): «prossima sezione del sito, leggi la spec e ini
 | CHI5-10 | Riferimenti visivi di Strati rigenerati sul runner | DONE | Riferimenti 446373f; 274 test visivi passati, run 52181305178 (ce4948a) |
 | CHI5-11 | L'autore approva il risultato nei 3 temi | DONE | Approvato dall'autore il 2026-12-28 («Sì, approvo e unisci») |
 
+### CON · Contatti — `NON INIZIATA` (spec in attesa di approvazione, 2026-12-28)
+**Obiettivo:** togliere la sezione «Contatti» da `/chi/` e creare `/contatti/`, nello stile del sito, con un modulo (nome, cognome, email, note) che per ora non invia nulla ma ha un solo punto in cui collegare l'invio reale. Spec: `docs/spec/CON-contatti.md`. Richiesta dell'autore del 2026-12-28 (revisione del sito, «Chi sono», punto 9). Decisioni aperte CON-D1…D5 nella spec.
+
 ### F3 · Interazione — `NON INIZIATA`
 **Obiettivo:** reazioni e commenti pre-moderati funzionano, con restore del DB provato.
 Stima: 7–11 gg. Prerequisiti: M1, ≥ 6 articoli. Contenuto: VPS + Cloudflare + SQLite/Litestream, spike passkey, Turnstile, privacy.
