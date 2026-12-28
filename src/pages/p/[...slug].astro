@@ -147,17 +147,32 @@ const hasCode = /^```/m.test(post.body ?? '');
       var idxBtn = reader.querySelector('[data-index-toggle]');
       var btn = {};
       bar.querySelectorAll('[data-go]').forEach(function (b) { btn[b.getAttribute('data-go')] = b; });
-      var on = false, step = 1, pages = 1, page = 0, secs = [], turning = false, setting = false;
+      var on = false, step = 1, pages = 1, page = 0, secs = [], cur = 0, turning = false, setting = false;
 
-      function pageAt(x) { return Math.max(0, Math.floor((x - flow.getBoundingClientRect().left + 2) / step)); }
+      // LEGGI2 (2026-12-28): the page step is the column's exact width plus the gap. clientWidth rounds the width to a
+      // whole pixel, and the error adds up page after page (0.2 px × 11 pages put «Fonti» of «Lo stesso fiume» on the
+      // page before its own at 1920 px). Positions are read with half a gap of slack: text never starts inside a gap.
+      function stepOf() { var g = parseFloat(getComputedStyle(flow).columnGap || '0'); return { step: flow.getBoundingClientRect().width + g, slack: g / 2 }; }
+      var slack = 2;
+      function pageAt(x) { return Math.max(0, Math.floor((x - flow.getBoundingClientRect().left + slack) / step)); }
       function pageOf(el) { var r = el.getClientRects(); return r.length ? pageAt(r[0].left) : page; }
       function label(el) { return el.textContent.replace(/^\s*\d+\.\s*/, '').replace(/\s+/g, ' ').trim(); }
 
+      // Sections (reading review 2026-12-28, LEGGI2): with the continuous flow (F4e-3) several sections can start on one
+      // page. Each section is still one step of the vertical gesture: `cur` is the current section, kept apart from the
+      // page, so ↓/↑ visit every section in order, also those that share a page (their heading is marked, see mark()).
+      // `top`: the heading opens its page (nothing of the previous section on it), so that section's last page is the one before.
+      function opensPage(el) {
+        var r = el.getClientRects()[0];
+        return !!r && r.top - flow.getBoundingClientRect().top < 4;
+      }
       function build() {
+        var id = secs[cur] && secs[cur].el;
         var heads = Array.prototype.filter.call(prose.querySelectorAll('h2'), function (h) { return label(h); });
-        secs = heads.map(function (h) { return { label: label(h), page: pageOf(h), id: h.id }; });
-        if (!secs.length || secs[0].page > 0) secs.unshift({ label: 'Inizio', page: 0, id: '' });
-        if (endEl && endEl.textContent.trim()) secs.push({ label: 'Altre letture', page: pageOf(endEl), id: '' });
+        secs = heads.map(function (h) { return { label: label(h), page: pageOf(h), id: h.id, el: h }; });
+        if (!secs.length || secs[0].page > 0 || !opensPage(secs[0].el)) secs.unshift({ label: 'Inizio', page: 0, id: '', el: null });
+        if (endEl && endEl.textContent.trim()) secs.push({ label: 'Altre letture', page: pageOf(endEl), id: '', el: endEl });
+        secs.forEach(function (s) { s.top = !s.el || opensPage(s.el); });
         var last = flow;
         while (last.lastElementChild) last = last.lastElementChild;
         var rs = last.getClientRects();
@@ -168,33 +183,55 @@ const hasCode = /^```/m.test(post.body ?? '');
             var li = document.createElement('li'), a = document.createElement('a');
             a.href = s.id ? '#' + s.id : '#';
             a.textContent = s.label;
-            a.addEventListener('click', function (e) { e.preventDefault(); closeIndex(); go(s.page, i > secIndex() ? 'secnext' : 'secprev'); });
+            a.addEventListener('click', function (e) { e.preventDefault(); closeIndex(); goSec(i, i > cur ? 'secnext' : 'secprev'); });
             li.append(a); ol.append(li);
           });
         });
+        // Keep the current section across a rebuild (resize, image load) when it is still on the page shown.
+        var k = -1;
+        secs.forEach(function (s, i) { if (id && s.el === id) k = i; });
+        cur = k >= 0 ? k : 0;
       }
+      // The section a page belongs to when the reader turns to it: the first one that starts on it, else the one that runs through it.
       function secIndex(p) {
         if (p === undefined) p = page;
         var k = 0;
-        for (var i = 0; i < secs.length; i++) if (secs[i].page <= p) k = i;
+        for (var i = 0; i < secs.length; i++) {
+          if (secs[i].page === p) return i;
+          if (secs[i].page < p) k = i;
+        }
         return k;
       }
+      function lastPage(k) {
+        if (k + 1 >= secs.length) return pages - 1;
+        var n = secs[k + 1];
+        return Math.max(secs[k].page, n.top ? n.page - 1 : n.page);
+      }
+      // Several sections start on the page shown: mark the current one's heading, since ↓/↑ then move without turning.
+      function mark() {
+        prose.querySelectorAll('h2[data-cur]').forEach(function (h) { h.removeAttribute('data-cur'); });
+        var s = secs[cur], shared = secs.filter(function (x) { return x.page === page; }).length > 1;
+        if (s && s.el && s.el.tagName === 'H2' && s.page === page && shared) s.el.setAttribute('data-cur', '');
+      }
       function ui() {
-        var k = secIndex(), s = secs[k], nextStart = k + 1 < secs.length ? secs[k + 1].page : pages;
-        var sp = (k + 1) + '/' + secs.length, pp = (page - s.page + 1) + '/' + Math.max(1, nextStart - s.page);
+        var k = cur, s = secs[k], n = lastPage(k) - s.page + 1;
+        var sp = (k + 1) + '/' + secs.length, pp = Math.min(n, Math.max(1, page - s.page + 1)) + '/' + n;
         status.innerHTML = '<span class="st-long">Sezione ' + sp + ' · pagina ' + pp + '</span><span class="st-short" aria-hidden="true"><span>§ ' + sp + '</span> <span>p. ' + pp + '</span></span>';
         btn['page-prev'].disabled = page === 0;
         btn['page-next'].disabled = page >= pages - 1;
-        btn['sec-prev'].disabled = page === 0;
+        btn['sec-prev'].disabled = page === 0 && k === 0;
         btn['sec-next'].disabled = k >= secs.length - 1;
+        mark();
         [rail, idx].forEach(function (box) {
           box.querySelectorAll('a').forEach(function (a, i) {
             if (i === k) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current');
           });
         });
       }
-      function set(n) {
+      // k: the section to make current (a section step); without it the page decides.
+      function set(n, k) {
         page = Math.max(0, Math.min(pages - 1, n));
+        cur = k !== undefined && k >= 0 && k < secs.length ? k : secIndex(page);
         setting = true;
         view.scrollLeft = page * step;
         setting = false;
@@ -203,15 +240,16 @@ const hasCode = /^```/m.test(post.body ?? '');
       // A turn. Page turns (next/prev) curl the page (F4c-26); section changes slide with a View Transition.
       // Instant with motion off, reduced motion or no View Transitions API.
       function moving() { return root.dataset.motion !== 'off' && !rm.matches; }
-      function go(n, kind) {
+      function go(n, kind, k) {
         n = Math.max(0, Math.min(pages - 1, n));
-        if (!on || n === page || turning || curl) return;
-        if (!moving()) return set(n);
+        if (!on || turning || curl) return;
+        if (n === page) { if (k !== undefined && k !== cur) set(n, k); return; } // a section on the page shown
+        if (!moving()) return set(n, k);
         if (kind === 'next' || kind === 'prev') { curlRun(curlTo(n), 1); return; }
-        if (!document.startViewTransition) return set(n);
+        if (!document.startViewTransition) return set(n, k);
         turning = true;
         root.dataset.turn = kind;
-        var t = document.startViewTransition(function () { set(n); });
+        var t = document.startViewTransition(function () { set(n, k); });
         t.finished.finally(function () { delete root.dataset.turn; turning = false; });
       }
 
@@ -286,12 +324,12 @@ const hasCode = /^```/m.test(post.body ?? '');
 
       function nextPage() { go(page + 1, 'next'); }
       function prevPage() { go(page - 1, 'prev'); }
-      function nextSec() { var k = secIndex(); if (k + 1 < secs.length) go(secs[k + 1].page, 'secnext'); }
+      function goSec(k, kind) { if (secs[k]) go(secs[k].page, kind, k); }
+      // ↓ = the next section, ↑ = back to the start of the current one, else the previous one; one section per step.
+      function nextSec() { if (cur + 1 < secs.length) goSec(cur + 1, 'secnext'); }
       function prevSec() {
-        var k = secIndex();
-        // With the continuous flow (F4e-3) several sections can start on one page: go to the previous page that starts one.
-        if (page > secs[k].page) return go(secs[k].page, 'secprev');
-        for (var i = k - 1; i >= 0; i--) if (secs[i].page < page) return go(secs[i].page, 'secprev');
+        if (page > secs[cur].page) return goSec(cur, 'secprev');
+        if (cur > 0) goSec(cur - 1, 'secprev');
       }
 
       // A figure taller than a page cannot avoid a break (F4c-8): shrink its plots until it fits.
@@ -336,11 +374,11 @@ const hasCode = /^```/m.test(post.body ?? '');
           e.style.maxHeight = ''; e.removeAttribute('data-pk');
         });
         if (!ph) return;
-        var st = flow.clientWidth + parseFloat(getComputedStyle(flow).columnGap || '0');
+        var sg = stepOf(), st = sg.step;
         var blocks = flow.querySelectorAll('.prose figure, .prose p.fz-fig, .prose .fz-wrap, .prose p:has(> img:only-child)');
         Array.prototype.forEach.call(blocks, function (b) {
           var fr = flow.getBoundingClientRect();
-          var colOf = function (x) { return Math.floor((x - fr.left + 2) / st); };
+          var colOf = function (x) { return Math.floor((x - fr.left + sg.slack) / st); };
           var br = b.getClientRects()[0];
           if (!br) return;
           // What sits before the block on the previous page: skip headings, they travel with the block.
@@ -377,14 +415,19 @@ const hasCode = /^```/m.test(post.body ?? '');
         bar.hidden = !on;
         rail.hidden = !on;
         if (!on) { view.scrollLeft = 0; closeIndex(); fit(0); pack(0); pinZoom(flow); return; }
-        step = flow.clientWidth + parseFloat(getComputedStyle(flow).columnGap || '0');
+        var sg = stepOf();
+        step = sg.step; slack = sg.slack;
         view.style.setProperty('--ph', flow.clientHeight + 'px');
         fit(flow.clientHeight);
         pack(flow.clientHeight);
         pinZoom(flow);
         build();
         var target = !was && location.hash ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
-        set(target && flow.contains(target) ? pageOf(target) : Math.round(frac * (pages - 1)));
+        var tk = -1;
+        secs.forEach(function (s, i) { if (target && s.el === target) tk = i; });
+        if (target && flow.contains(target)) set(pageOf(target), tk >= 0 ? tk : undefined);
+        else if (was && secs[cur] && secs[cur].el && secs[cur].page === Math.round(frac * (pages - 1))) set(secs[cur].page, cur);
+        else set(Math.round(frac * (pages - 1)));
       }
       var timer;
       function relayout() { clearTimeout(timer); timer = setTimeout(layout, 120); }
@@ -417,8 +460,10 @@ const hasCode = /^```/m.test(post.body ?? '');
           fit(flow.clientHeight);
           pack(flow.clientHeight);
           pinZoom(flow);
+          var kp = secs[cur] && secs[cur].page === page;
           build();
-          set(a ? pageOfRange(a) : page);
+          var n = a ? pageOfRange(a) : page;
+          set(n, kp && secs[cur] && secs[cur].page === n ? cur : undefined);
         }, 80);
       }
       // In the paged reader the pages sit side by side in one scroll box, so lazy loading only defers the layout shift:
@@ -518,8 +563,9 @@ const hasCode = /^```/m.test(post.body ?? '');
         if (n !== page || Math.abs(view.scrollLeft - n * step) > 1) set(n);
       });
       addEventListener('hashchange', function () {
-        var el = document.getElementById(decodeURIComponent(location.hash.slice(1)));
-        if (on && el && flow.contains(el)) set(pageOf(el));
+        var el = document.getElementById(decodeURIComponent(location.hash.slice(1))), tk = -1;
+        secs.forEach(function (s, i) { if (el && s.el === el) tk = i; });
+        if (on && el && flow.contains(el)) set(pageOf(el), tk >= 0 ? tk : undefined);
       });
 
       if (mq.addEventListener) mq.addEventListener('change', relayout);
