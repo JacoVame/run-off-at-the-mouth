@@ -71,3 +71,8 @@ All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.m
   shading blocks (61) and straight lines: flight 46.5 / 52.5 / 56.5, twist 55.0 / 60.0 / 55.0 over 3 runs, in line with
   `main`. This container is slower than the CI runner (the untouched home flight measured 35.7 fps here, ~58 on CI), so
   EX-6 is decided on CI.
+- 2026-12-28 · EX-F2: on CI (run 52367870925, 390 px) a click on the empty scene after a drag did not hide the panels;
+  it did not reproduce locally (6 of 6 passes). The shared gesture flag (`gestures3d.ts`) is cleared only when every
+  pointer it tracks is released on the SVG, so a release elsewhere can leave it set. The hide-on-click no longer depends
+  on that flag: it measures its own press-to-click distance (< 6 px) and ignores multi-pointer gestures. The shared
+  module is left unchanged (it belongs to the shared-scene phase).

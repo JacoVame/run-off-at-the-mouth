@@ -475,8 +475,17 @@ function init(app: HTMLElement, data: Data) {
   document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && !panels.hidden) { sheet(false); backToMap(); } });
   // A click on the empty scene hides the panels (author 2026-12-28). A drag that moves, turns or zooms the map is not a
   // click (gestures3d marks it), and a click on a cube selects it instead.
+  // The tap is measured here, from the press on the scene to the click, and not only by the shared gesture flag: that
+  // flag stays set if a drag's release lands outside the SVG, and a click on the scene would then never hide the panels
+  // (seen once on CI at 390 px, EX-1; finding EX-F2). Two pointers down at once = a pinch or a twist, never a tap.
+  let tap: { x: number; y: number; multi: boolean } | null = null, down = 0;
+  svg.addEventListener('pointerdown', (ev) => { if (down++ === 0) tap = { x: ev.clientX, y: ev.clientY, multi: false }; else if (tap) tap.multi = true; });
+  const up = () => { down = Math.max(0, down - 1); };
+  document.addEventListener('pointerup', up, true); document.addEventListener('pointercancel', up, true);
   svg.addEventListener('click', (ev) => {
-    if (input.gestured() || panels.hidden || (ev.target as Element).closest('.x-cube')) return;
+    const t = tap; tap = null;
+    if (!t || t.multi || Math.hypot(ev.clientX - t.x, ev.clientY - t.y) >= 6) return; // a drag, not a click
+    if (panels.hidden || (ev.target as Element).closest('.x-cube')) return;
     sheet(false);
   });
 
