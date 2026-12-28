@@ -52,7 +52,7 @@ Out (explicitly):
 | CON-6 | `/chi/` has no «Contatti» section and links `/contatti/`; CHI-11 still holds | `chi.spec.ts` updated; `node scripts/check-dist.mjs` | PASS | 2026-12-28: `contatti.spec.ts` CON-6 and `chi.spec.ts` 7/7 green locally; `check-dist` OK (CHI-11 rules included) |
 | CON-7 | No horizontal overflow 320–1600 px in 3 themes; axe 0 violations; contrast as the rest of the site | `contatti.spec.ts` CON-7; `node scripts/check-contrast.mjs` | PASS | 2026-12-28: `contatti.spec.ts` CON-7 green locally (overflow ≤ 0 at 320–1600 px, axe 0 violations, 3 themes); `check-contrast.mjs` 0 errors, rows «CON …» minimum 3.74:1 (Ambra border) |
 | CON-8 | No third-party request, no new dependency | `check-dist` OK; `git diff origin/main -- package.json` adds no dependency | PASS | 2026-12-28: `check-dist` OK (no third-party resource); `package.json` changes only the `test` script |
-| CON-9 | Visual references for `/contatti/` (3 themes × 390 and 1280 px) generated on the runner | workflow *Update visual references*; job `visual` green | NOT-VERIFIED | |
+| CON-9 | Visual references for `/contatti/` (3 themes × 390 and 1280 px) generated on the runner | workflow *Update visual references*; job `visual` green | PASS | 2026-12-28: references from the runner (e3ecbc8); Test run 52364569051 on 9fd780b green, jobs `visual` included |
 | CON-10 | The author approves the page in the 3 themes | Author's message | NOT-VERIFIED | |
 
 ## Constraints
