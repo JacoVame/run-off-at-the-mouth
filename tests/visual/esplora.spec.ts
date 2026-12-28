@@ -141,7 +141,15 @@ test('F4c-16/44 · below 6 nodes: no metric encoding; heights at rest follow the
 
 test('F4c-24 · persistence and steps change the heights as spreading activation does', async ({ page }) => {
   await open(page);
-  const d = await mapData(page), adj = adjOf(d), src = 'p:il-test-che-puo-fallire';
+  const d = await mapData(page), adj = adjOf(d);
+  await settle(page);
+  // Any connected cube with a visible point will do: which one is covered depends on the published posts (F1e-F3, as F1d-F9).
+  const src = (await page.evaluate((ids) => ids.find((id) => {
+    const g = document.querySelector(`.x-cube[data-id="${id}"]`)!, r = g.getBoundingClientRect();
+    for (let fy = 0.15; fy < 1; fy += 0.1) for (let fx = 0.15; fx < 1; fx += 0.1)
+      if (document.elementFromPoint(r.left + r.width * fx, r.top + r.height * fy)?.closest('.x-cube') === g) return true;
+    return false;
+  }), d.nodes.map((n) => n.id).filter((id) => adj.get(id)!.length > 0)))!;
   await clickCube(page, src);
   const before = await heights(page);
   for (const [decay, steps] of [[0.9, 5], [0.2, 1]] as const) {
