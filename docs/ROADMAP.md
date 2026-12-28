@@ -83,13 +83,13 @@ Decisioni aperte rimaste dal bundle, da non risolvere senza l'autore:
 - «Lo stesso fiume», «Il bottone dell'ascensore», «Il test che deve poter fallire»: gli esempi C# non sono stati eseguiti.
 - «Un giro completo»: condizioni della filigrana Lumina e didascalie delle immagini generate con AI.
 
-**F1e · Due saggi (Syndrome, Migliore di chi?) — `IN CORSO`** (2026-12-28). Spec: `docs/spec/F1e-import-two-essays.md`. Fonti: `docs/verifiche/2026-12-26-revisione-fonti.md`. Punteggi: `docs/verifiche/2026-12-26-stop-slop.md`.
+**F1e · Due saggi (Syndrome, Migliore di chi?) — `DONE`** (2026-12-28, PR #55, merge a11bc9c). Spec: `docs/spec/F1e-import-two-essays.md`. Fonti: `docs/verifiche/2026-12-26-revisione-fonti.md`. Punteggi: `docs/verifiche/2026-12-26-stop-slop.md`.
 
 | # | Criterio | Stato |
 |---|---|---|
 | F1e-1, 2, 3, 4 | Build, immagini, 3 temi a 1280 e 390 px, controlli | DONE (evidenze nella spec) |
 | F1e-5 | Test visivi verdi in CI | DONE: su 3a50825 `test` e `visual` verdi (run 52245674745); riferimenti rigenerati in CI (8fa02c8) |
-| F1e-6 | I link al repository `hunter-and-prey` e alle sue pagine rispondono | NOT-DONE: il repository va ancora pubblicato. Da chiudere prima di togliere `OFFLINE` |
+| F1e-6 | I link al repository `hunter-and-prey` e alle sue pagine rispondono | DONE: repository pubblico e tre pagine a 200, cacce avviate nel browser (reperto F1e-F15) |
 
 **F4c · Revamp UI/UX, direzione C «Tassellazione viva» — `DONE` (2026-12-07, tutte le righe con evidenza CI).** Spec: `docs/spec/F4c-ui-revamp.md`, 24 criteri approvati dall'autore il 2026-12-06. Sotto-fasi:
 - F4c-a, fondamenta: font, comando Movimento, comando Audio, token 3D, screenshot di riferimento in CI;
@@ -636,3 +636,4 @@ Adottato come ciclo di esecuzione. Installazione, verifiche fatte, limiti dell'a
 - **2026-12-08** — F4d approvata dall'autore («Ok, procedi con le modifiche e dopo fai la PR su mail.»): F4d-14 DONE, fase chiusa. PR #38 unita in `main` su richiesta dell'autore («mail» inteso come «main»).
 - **2026-12-28** — F1e: importati «Il telecomando di Syndrome» (data 23 dicembre) e «Migliore di chi?» (data 26 dicembre), con quattro legami motivati nel testo, su richiesta dell'autore (reperto F1e-F4). Le cacce interattive di «Migliore di chi?» staranno sulle pagine GitHub di `hunter-and-prey`: gli articoli del sito non portano script propri, quindi nel post ci sono figure fisse con il link. Il test F4c-24 ora clicca il primo cubo collegato e visibile, con l'approvazione dell'autore del 26 dicembre (reperto F1e-F3). `OFFLINE` resta: lo toglie l'autore.
 - **2026-12-28** — F1e: l'autore approva i quattro legami, il tag «Cantor» su «P = NP», l'unione della PR #55 con il sito ancora offline e la creazione di `hunter-and-prey` («Approvo tutto, prosegui»).
+- **2026-12-28** — F1e chiusa: PR #55 unita in `main` (a11bc9c), repository `hunter-and-prey` pubblicato con le sue pagine interattive. `OFFLINE` resta: lo toglie l'autore.

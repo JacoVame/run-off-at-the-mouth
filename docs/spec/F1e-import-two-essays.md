@@ -1,6 +1,6 @@
 # Phase spec: F1e · Import of two essays
 
-Status: IN PROGRESS   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-26
+Status: DONE 2026-12-28 (PR #55, merge a11bc9c)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-26
 
 ## Objective (one sentence)
 Publish `il-telecomando-di-syndrome` and `migliore-di-chi` with their images, readable in three themes and at 390 px.
@@ -26,7 +26,7 @@ The authoring session measured the "Authoring" column on a scratch copy of 1aabe
 | F1e-3 | No horizontal overflow, no broken image, no console error, 3 themes × 1280 and 390 px | headless Chrome, `scrollWidth == clientWidth` | PASS 2026-12-28: 12 of 12; every figure also fully visible in the paged reader (3 theme/width pairs) | 12 of 12 |
 | F1e-4 | Gate commands green | `npm test`, `check-contrast`, `check-dist` | PASS 2026-12-28: 99 pass, 0 fail; all pairs; OK, 11 published posts | 98 pass; all pairs; OK, 11 published posts |
 | F1e-5 | CI `test` and `visual` green, references regenerated | workflow *Update visual references*, then CI | PASS 2026-12-28 on 3a50825: `test` and `visual` success, run 52245674745 | 228 passed locally. Failures: snapshots and OG images without a fresh reference, and the fps tests (no GPU here). One functional failure, F4c-24: see F1e-F3 |
-| F1e-6 | The links to `github.com/JacoVame/hunter-and-prey` and `jacovame.github.io/hunter-and-prey/{,griglia.html,prato.html}` answer 200 | `curl -sI` | NOT-VERIFIED | not possible before publication |
+| F1e-6 | The links to `github.com/JacoVame/hunter-and-prey` and `jacovame.github.io/hunter-and-prey/{,griglia.html,prato.html}` answer 200 | `curl -sI` | PASS 2026-12-28: the repository and the three pages answer 200 (finding F1e-F15) | not possible before publication |
 
 ## Constraints
 - Language: agent-facing files in English; human-facing text in Italian.
@@ -68,3 +68,4 @@ All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.m
 - 2026-12-28 (F1e-F12): references regenerated on CI (8fa02c8): home, leggi, Esplora, 404 and two new OG images. This commit exists to run CI on them (the bot's commit does not trigger it).
 - 2026-12-28 (F1e-F13): tag «Cantor» added to `p-uguale-np` on the author's approval; the Esplora references are regenerated again because the tag adds edges to the map.
 - 2026-12-28 (F1e-F14): references regenerated after the tag (e62216b). `home-neon-corallo-1280` changed only in the scale of the 3D scene. The scale of that capture already varied on main: at 888b90d the cubes were 167 px wide in neon-viola and 184 px in neon-corallo, same page and viewport; now 197 px in both. 16 local loads all give the same width. So the capture on the runner is not fully deterministic, and stays within the 2% tolerance. Not caused by this phase, not investigated further.
+- 2026-12-28 (F1e-F15): `hunter-and-prey` published (public, MIT detected, `ci` success, run 52253635705). The first `pages` run failed because Pages was not enabled; the author enabled it and run 52255856671 succeeded. The repository, `/`, `/griglia.html` and `/prato.html` answer 200; the three pages are byte-identical to the repository files. In headless Chrome both viewers start and move, no console error. cdnjs is not reachable from this environment, so three.js r128 was served from the npm package `three@0.128.0`: loading it from the CDN is the one step not observed here.
