@@ -40,7 +40,7 @@ const THICK = 0.085, GAP = 0.15, N = 7;
  *  wave; the wave's height is AMP × the slab side, the same for every layer (no shape or height encodes a quantity).
  *  With AMP < GAP / 2 two neighbouring meshes never touch. Choosing a layer flattens its mesh into the plane that
  *  becomes the panel; closing lets the plane land and wave again. */
-export const AMP = 0.05, G = 10;
+export const AMP = 0.03, G = 10;
 /** The fraction of MOVE_MS the mesh takes to flatten (at the start of the move) or to wave again (at its end). */
 export const WAVE_PART = 0.3;
 /** Wave shapes in [-1, 1]² → about [-1, 1], one per layer from the bottom: decoration only, all different. */
