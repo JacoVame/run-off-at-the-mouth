@@ -25,7 +25,7 @@ The authoring session measured the "Authoring" column on a scratch copy of 1aabe
 | F1e-2 | Images present, `relates` and `concepts` empty, `draft` explicit | `node scripts/check-post-assets.mjs il-telecomando-di-syndrome migliore-di-chi` | PASS 2026-12-28 on the imported files (2 × OK). `relates` empty is superseded by the author's request: with the relations the script reports only «relates not empty» | 2 × OK |
 | F1e-3 | No horizontal overflow, no broken image, no console error, 3 themes × 1280 and 390 px | headless Chrome, `scrollWidth == clientWidth` | PASS 2026-12-28: 12 of 12; every figure also fully visible in the paged reader (3 theme/width pairs) | 12 of 12 |
 | F1e-4 | Gate commands green | `npm test`, `check-contrast`, `check-dist` | PASS 2026-12-28: 99 pass, 0 fail; all pairs; OK, 11 published posts | 98 pass; all pairs; OK, 11 published posts |
-| F1e-5 | CI `test` and `visual` green, references regenerated | workflow *Update visual references*, then CI | NOT-VERIFIED | 228 passed locally. Failures: snapshots and OG images without a fresh reference, and the fps tests (no GPU here). One functional failure, F4c-24: see F1e-F3 |
+| F1e-5 | CI `test` and `visual` green, references regenerated | workflow *Update visual references*, then CI | PASS 2026-12-28 on 3a50825: `test` and `visual` success, run 52245674745 | 228 passed locally. Failures: snapshots and OG images without a fresh reference, and the fps tests (no GPU here). One functional failure, F4c-24: see F1e-F3 |
 | F1e-6 | The links to `github.com/JacoVame/hunter-and-prey` and `jacovame.github.io/hunter-and-prey/{,griglia.html,prato.html}` answer 200 | `curl -sI` | NOT-VERIFIED | not possible before publication |
 
 ## Constraints
