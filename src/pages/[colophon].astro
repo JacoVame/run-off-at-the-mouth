@@ -164,13 +164,15 @@ const albums = [...new Set(PLAYLIST.map((t) => `${t.artist}\u0000${t.album}`))].
   html.c3d .c3d-app { display: block; position: relative; flex: 1; min-height: 0; margin-top: 0.6rem; }
 
   .c3d-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; }
+  /* CLW: each layer is a wavy mesh; quads shaded by slope (--d towards black, --w towards white), thin mesh lines,
+     the outline and the front sides in the slab's edge colour. */
+  .c3d-slab { --top: var(--cube-side2); --side: var(--cube-side); --side2: color-mix(in srgb, var(--cube-side) 70%, var(--bg)); }
+  .c3d-slab.on, .c3d-slab:hover { --top: var(--face1); --side: var(--face2); --side2: var(--face3); }
   .c3d-slab path { stroke: var(--struct); stroke-width: 1; stroke-linejoin: round; cursor: pointer; }
-  .c3d-slab .t { fill: var(--cube-side2); }
-  .c3d-slab .l { fill: var(--cube-side); }
-  .c3d-slab .r { fill: color-mix(in srgb, var(--cube-side) 70%, var(--bg)); }
-  .c3d-slab.on .t, .c3d-slab:hover .t { fill: var(--face1); }
-  .c3d-slab.on .l, .c3d-slab:hover .l { fill: var(--face2); }
-  .c3d-slab.on .r, .c3d-slab:hover .r { fill: var(--face3); }
+  .c3d-slab .q { fill: color-mix(in srgb, color-mix(in srgb, var(--top), #000 var(--d, 0%)), #fff var(--w, 0%)); stroke-width: 0.5; stroke-opacity: 0.45; }
+  .c3d-slab .t { fill: none; pointer-events: none; }
+  .c3d-slab .l { fill: var(--side); }
+  .c3d-slab .r { fill: var(--side2); }
   .c3d-slot .face { fill: color-mix(in srgb, var(--hi) 7%, transparent); stroke: var(--hi); stroke-width: 1; stroke-dasharray: 4 3; stroke-opacity: 0.75; cursor: pointer; }
   .c3d-lead { fill: none; stroke: var(--muted); stroke-width: 0.8; opacity: 0.7; }
   .c3d-lead.on { stroke: var(--hi); opacity: 1; }

@@ -1,0 +1,50 @@
+# Phase spec: CLW · Colophon, wavy layers («piani ondulati»)
+
+Status: IN PROGRESS (criteria proposed, awaiting the author's approval)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-28
+
+## Objective (one sentence)
+The seven layers of the colophon's 3D view (F4d) become wavy meshes, each with its own shape, stacked as now; choosing one flattens its mesh into the plane that becomes the reading panel, as now, and closing lets it wave again.
+
+## Context
+- Author's request, whole-site review of 2026-12-28 (project chat), verbatim: «Pagina Colophon: Le sezioni/piani devono diventare delle mesh ondulate diverse tra loro, impilate come adesso; al click la mesh si trasforma in piano come adesso con il testo relativo». Closing line: «Decidi tu come suddividere piani e fasi, parallellizza il più possibile e chiedi per ogni dubbio, non inventare.»
+- Reading taken (stated to the author in the thread): every mesh is clearly different from the others; closing or choosing another section turns the plane back into its wave; the texts do not change.
+- Builds on F4d (`docs/spec/F4d-colophon-3d.md`) and F4f-9 (one continuous move of about a second). Code: `src/scripts/colophon3d.ts`, styles in `src/pages/[colophon].astro`.
+- Shared code (panel scroll, text selection, header) belongs to another thread of the same review and is not touched here.
+
+## Agent's choices, to be reviewed by the author (not author decisions)
+| # | Choice | Why |
+|---|---|---|
+| A1 | Seven shapes, one per layer from the bottom: long swell, ripples, diagonal folds, concentric rings, crossed waves, saddle, dune | Decoration only: no shape stands for a section's content |
+| A2 | Same wave height for all (5% of the slab side), same footprint as before | F4d's scope: no size encodes a quantity. With 5% < half the 15% gap, two meshes never touch |
+| A3 | A 10 × 10 mesh, quads shaded by slope, thin mesh lines, front sides following the wave | Reads as a mesh in the 3 themes; about 700 SVG paths, frames ≤ 16.8 ms locally |
+| A4 | The mesh flattens during the first 30% of the 1050 ms move while the plane rises out of it; coming back, it waves again during the last 30% | Keeps F4d-3 (≤ 1.2 s) and F4f-9 (one continuous move) unchanged. Alternative asked to the author: flatten first in place, then move (≈ 1.35 s, F4d-3 would need relaxing) |
+| A5 | Static waves: nothing moves while nothing is chosen | Not asked; keeps the page still and cheap |
+
+## Scope
+In: the look of the layers in the 3D view, the flatten / wave-again transition, tests, visual references.
+Out: the colophon's text, versions and credits; the text view; panel paging and scroll; other pages; new dependencies or WebGL.
+
+## Acceptance criteria (each binary, each with a verification command or measurement)
+
+| # | Criterion | How to verify (command / measure) | Result | Evidence |
+|---|---|---|---|---|
+| CLW-1 | Seven wavy meshes (10 × 10 quads), pairwise different shapes, in the 3 themes | Playwright `CLW-1`: height profiles differ by > 3 px between every pair | NOT-DONE | |
+| CLW-2 | Choosing a layer flattens its mesh while it moves (amplitude only falls, flat before mid-move); closing or choosing another lets it land and wave again | Playwright `CLW-2` | NOT-DONE | |
+| CLW-3 | Movimento off and reduced motion: flat and waved again at once, no animation, no change over time | Playwright `CLW-3` | NOT-DONE | |
+| CLW-4 | With nothing chosen the scene is still | Playwright `CLW-4`: SVG unchanged over 800 ms | NOT-DONE | |
+| CLW-5 | F4d-1…15 and F4f-9 stay green (F4d-2's height check becomes «same width, same wave amplitude», since heights now follow each shape; F4d-3 clicks inside the left face) | `npx playwright test colophon3d f4f colophon` | NOT-DONE | |
+| CLW-6 | Gates green: `npm test`, `check-contrast`, build, `check-dist`, `test:visual` on CI with the F4d-13 references regenerated on the runner | CI run | NOT-DONE | |
+| CLW-7 | The author approves the look in the 3 themes; approval recorded as a dated finding with the author's words | finding in this spec | NOT-DONE | |
+
+## Constraints
+- Language: agent-facing files in English; human-facing text in Italian.
+- Never invent content: no new copy.
+- No merge without the author's explicit request.
+
+## Definition of Done gate
+All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.md. No silent downgrades.
+
+## Findings log (append-only, dated, never revisionist)
+- 2026-12-28: Spec opened from the author's request. A first version was built as a trial of the look, before the spec's approval, because the author asked to see the shapes early (screenshots in the 3 themes sent in the project thread, files in the project folder `colophon-onde/`). Two questions put to the author: the shapes' intensity, and whether the mesh should flatten in place before the move (A4).
+- 2026-12-28: Local measurements (not CI evidence): `CLW-1…4` green; `colophon3d.spec` and `f4f.spec` green except the F4d-13 references, which change by design. Mutation check: with one shape for every layer and no flattening, 5 of the 6 CLW tests fail. Frames during the move at 1280 × 800, headless, three moves: longest 33.3 ms on the first open (2 frames over 20 ms, panel pagination), then 16.8 ms.
+- 2026-12-28: F4d-2 adapted: the boxes' heights now differ by shape, which the author asked for; width and amplitude stay equal. F4d-3's click moved inside the left face's left end: the face now follows the wave and its box centre can fall on the mesh below.

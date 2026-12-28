@@ -50,7 +50,10 @@ test('F4d-2 · seven equal layers, one per section, in the order S1, labelled wi
   await expect(page.locator('.c3d-layer')).toHaveText([...ORDER].reverse());
   const boxes = await page.locator('.c3d-slab').evaluateAll((els) => els.map((e) => { const b = (e as SVGGraphicsElement).getBBox(); return [b.width, b.height]; }));
   expect(boxes).toHaveLength(7);
-  for (const b of boxes) { expect(Math.abs(b[0] - boxes[0][0])).toBeLessThan(0.5); expect(Math.abs(b[1] - boxes[0][1])).toBeLessThan(0.5); }
+  // CLW (author 2026-12-28): the layers are wavy meshes of different shapes, so their heights differ by shape; the
+  // footprint (width) and the wave's amplitude stay the same for every layer: no size encodes a quantity.
+  for (const b of boxes) expect(Math.abs(b[0] - boxes[0][0])).toBeLessThan(0.5);
+  expect(await page.locator('.c3d-slab').evaluateAll((els) => els.map((e) => (e as SVGElement).dataset.amp))).toEqual(Array(7).fill('1.000'));
 });
 
 test('F4d-3 · mouse and keyboard choose a layer; the move lasts at most 1.2 s', async ({ page }) => {
@@ -61,7 +64,14 @@ test('F4d-3 · mouse and keyboard choose a layer; the move lasts at most 1.2 s',
   await expect(panel).toBeHidden();
   // Mouse, on the slab itself.
   // The left face: the part of a slab that the slabs above never cover.
-  await page.locator('.c3d-slab[data-layer="3"] .l').click();
+  // CLW: the left face follows the wave, so its box centre can fall on the mesh below; click inside its left end,
+  // halfway between the mesh's left corner (first point) and the same corner one thickness lower (last point).
+  const at = await page.locator('.c3d-slab[data-layer="3"] .l').evaluate((e) => {
+    const pth = e as SVGPathElement, n = pth.getAttribute('d')!.match(/-?[\d.]+/g)!.map(Number), m = pth.getScreenCTM()!;
+    const x = (n[0] + n[n.length - 2]) / 2 + 6, y = (n[1] + n[n.length - 1]) / 2 + 3, r = pth.getBoundingClientRect();
+    return { x: m.a * x + m.e - r.left, y: m.d * y + m.f - r.top };
+  });
+  await page.locator('.c3d-slab[data-layer="3"] .l').click({ position: at });
   const ends = await page.evaluate(() => document.getAnimations().map((a) => { const t = a.effect!.getComputedTiming(); return Number(t.endTime); }));
   expect(ends.length).toBeGreaterThan(0);
   expect(Math.max(...ends)).toBeLessThanOrEqual(1200);

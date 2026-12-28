@@ -454,6 +454,19 @@ Avvio dell'autore (2026-12-12): «prossima sezione del sito, leggi la spec e ini
 | CHI5-10 | Riferimenti visivi di Strati rigenerati sul runner | DONE | Riferimenti 446373f; 274 test visivi passati, run 52181305178 (ce4948a) |
 | CHI5-11 | L'autore approva il risultato nei 3 temi | DONE | Approvato dall'autore il 2026-12-28 («Sì, approvo e unisci») |
 
+### CLW · Colophon, piani ondulati — `IN CORSO` (2026-12-28)
+**Obiettivo:** i sette piani della vista 3D del Colophon diventano mesh ondulate, ognuna con una forma diversa, impilate come adesso; al clic la mesh si appiattisce e diventa il pannello con il testo, come adesso, e chiudendo torna a ondularsi. Richiesta dell'autore nella revisione del 2026-12-28. Spec: `docs/spec/CLW-colophon-onde.md` (criteri proposti, in attesa di approvazione).
+
+| # | Criterio | Stato | Evidenza |
+|---|---|---|---|
+| CLW-1 | Sette mesh ondulate, tutte diverse, nei 3 temi | NOT-DONE | |
+| CLW-2 | Alla scelta la mesh si appiattisce mentre si muove; chiudendo torna a ondularsi | NOT-DONE | |
+| CLW-3 | Movimento spento e movimento ridotto: cambio istantaneo, niente animazioni | NOT-DONE | |
+| CLW-4 | Senza scelta la scena è ferma | NOT-DONE | |
+| CLW-5 | F4d-1…15 e F4f-9 restano verdi | NOT-DONE | |
+| CLW-6 | Controlli verdi sulla CI, riferimenti rigenerati sul runner | NOT-DONE | |
+| CLW-7 | L'autore approva l'aspetto nei 3 temi | NOT-DONE | |
+
 ### F3 · Interazione — `NON INIZIATA`
 **Obiettivo:** reazioni e commenti pre-moderati funzionano, con restore del DB provato.
 Stima: 7–11 gg. Prerequisiti: M1, ≥ 6 articoli. Contenuto: VPS + Cloudflare + SQLite/Litestream, spike passkey, Turnstile, privacy.
