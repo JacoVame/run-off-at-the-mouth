@@ -79,6 +79,9 @@ const credits = colophonVisible(import.meta.env.DEV, process.env.COLOPHON_PREVIE
           if (el) el.volume = list[idx].v * vol;
           showVol();
           if (keep !== false) try { localStorage.setItem('audio-vol', String(vol)); } catch (e) {}
+          // Other sounds of the site (e.g. the tones of /chi/oltre/) follow the knob: the level is the `audio-vol` key
+          // (0–1, absent = 1) and this event on every change, live while dragging.
+          dispatchEvent(new CustomEvent('site-volume', { detail: vol }));
         }
         var known = false; // F4f-7: the reader has pressed a control at some point (a position is saved)
         try { localStorage.removeItem('audio-muted'); } catch (e) {} // F4e-12: the mute button is gone
