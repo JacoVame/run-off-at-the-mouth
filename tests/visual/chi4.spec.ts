@@ -18,6 +18,9 @@ async function open(page: Page, { w = 1280, h = 900, theme = 'neon-viola', lens 
   await page.evaluate(() => document.fonts.ready);
 }
 const fig = (id: string) => `figure.cx-form[data-form="${id}"]`;
+// CHI7: on /chi/ the chronological list and the switch to the text open from the scene's menu.
+const openList = async (page: Page) => { await page.locator('.cx-menu-toggle').click(); await page.locator('[data-cx-listopen]').click(); };
+const toText = async (page: Page) => { await page.locator('.cx-menu-toggle').click(); await page.locator('[data-cx-totext]').click(); };
 type Box = { x: number; y: number; width: number; height: number };
 const box = async (page: Page, sel: string) => (await page.locator(sel).first().boundingBox())!;
 const overlaps = (a: Box, b: Box) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
@@ -134,7 +137,7 @@ test('CHI4-5 · in the 3D view the four text lists are hidden; they come back wi
   const lists = ['.chi-tl-text', 'section[aria-labelledby="cv-esperienza"]', 'section[aria-labelledby="cv-formazione"]', 'section[aria-labelledby="cv-ricerca"]'];
   await open(page);
   for (const l of lists) await expect(page.locator(l), l).toBeHidden();
-  await page.locator('[data-cx-toggle]').click();
+  await toText(page);
   for (const l of lists) await expect(page.locator(l), `switch ${l}`).toBeVisible();
   for (const ctx of [await browser.newContext({ viewport: { width: 700, height: 900 } }), await browser.newContext({ viewport: { width: 1280, height: 900 }, javaScriptEnabled: false })]) {
     const p = await ctx.newPage();
@@ -144,7 +147,7 @@ test('CHI4-5 · in the 3D view the four text lists are hidden; they come back wi
   }
 });
 
-test('CHI4-6 · header, wheel, switch, list, card and pad do not overlap (1280, 1440, 1600)', async ({ page }) => {
+test('CHI4-6 (changed by CHI7) · header, lens block, menu, card and pad do not overlap (1280, 1440, 1600)', async ({ page }) => {
   for (const [w, h] of [[1280, 900], [1440, 900], [1600, 1000]]) {
     await open(page, { w, h });
     const f = fig('strati');
@@ -154,8 +157,8 @@ test('CHI4-6 · header, wheel, switch, list, card and pad do not overlap (1280, 
     // The header's text: its children (the ::before veil is decoration and takes no pointer).
     const head = await page.locator('.chi-head').evaluate((el) => { const r = [...el.children].map((c) => c.getBoundingClientRect()); const x = Math.min(...r.map((b) => b.left)), y = Math.min(...r.map((b) => b.top)); return { x, y, width: Math.max(...r.map((b) => b.right)) - x, height: Math.max(...r.map((b) => b.bottom)) - y }; });
     const parts: Record<string, Box> = {
-      header: head, wheel: await box(page, '.cx-lenses'), switch: await box(page, '[data-cx-toggle]'),
-      list: await box(page, `${f} .cx-list-wrap summary`), card: await box(page, '.cx-card'), pad: await box(page, `${f} .x3d-pad`),
+      header: head, lenses: await box(page, '.cx-lenses'), menu: await box(page, '.cx-menu-toggle'),
+      card: await box(page, '.cx-card'), pad: await box(page, `${f} .x3d-pad`),
     };
     const st = await box(page, `${f} .cx-stage`);
     const names = Object.keys(parts);
@@ -167,20 +170,18 @@ test('CHI4-6 · header, wheel, switch, list, card and pad do not overlap (1280, 
   }
 });
 
-test('CHI4-7 · below the first screen: the rest of «Apertura» (≤ 36rem), the lens intro, then sections in ≤ 3 columns within 64rem', async ({ page }) => {
+test('CHI4-7 (changed by CHI7) · below the first screen: the sections in ≤ 3 columns within 64rem; the lens intro opens the lens block', async ({ page }) => {
   await open(page, { w: 1440 });
-  const st = await box(page, `${fig('strati')} .cx-stage`), more = await box(page, '.chi-open-more'), intro = await box(page, '.chi-lenti-intro'), grid = await box(page, '.chi-more');
-  expect(more.y).toBeGreaterThanOrEqual(st.y + st.height);
-  expect(more.width).toBeLessThanOrEqual(36 * REM + 0.5);
-  expect(intro.y).toBeGreaterThan(more.y + more.height - 1);
-  expect(intro.width).toBeLessThanOrEqual(36 * REM + 0.5);
+  const st = await box(page, `${fig('strati')} .cx-stage`), intro = await box(page, '.chi-lenti-intro'), lenses = await box(page, '.cx-lenses'), grid = await box(page, '.chi-more');
+  // CHI7 (author 2026-12-28, card «B»): the lens intro is the first line of the lens block, inside the first screen.
+  expect(intro.y).toBeGreaterThanOrEqual(lenses.y - 1);
+  expect(intro.y + intro.height).toBeLessThanOrEqual(st.y + st.height);
   await expect(page.locator('.chi-lenti-intro')).toHaveText(readFileSync('src/data/chi/testi.ts', 'utf8').match(/LENTI_INTRO[\s\S]*?paragrafi: \['([^']+)'/)![1]);
-  expect(grid.y).toBeGreaterThan(intro.y + intro.height - 1);
+  expect(grid.y).toBeGreaterThanOrEqual(st.y + st.height - 1);
   expect(grid.width).toBeLessThanOrEqual(64 * REM - 2 * 1.25 * REM + 0.5);
   const xs = await page.locator('.chi-more > section:visible').evaluateAll((ss) => [...new Set(ss.map((s) => Math.round(s.getBoundingClientRect().left)))]);
   expect(xs.length).toBeGreaterThan(1);
   expect(xs.length).toBeLessThanOrEqual(3);
-  console.log(`CHI4-7: rest of Apertura ${more.width.toFixed(0)} px wide at y ${more.y.toFixed(0)} (stage ends ${(st.y + st.height).toFixed(0)}), intro at ${intro.y.toFixed(0)}, grid ${grid.width.toFixed(0)} px, ${xs.length} columns`);
 });
 
 test('CHI4-8 · the photo: 3:4 from the top, 6.5rem wide, text beside and below it, at every width', async ({ page }) => {
@@ -213,8 +214,8 @@ test('CHI4-9 · long paragraphs justified with automatic hyphenation; lists and 
   const r = await page.evaluate(() => {
     const st = (sel: string) => [...document.querySelectorAll(sel)].map((e) => { const s = getComputedStyle(e); return `${s.textAlign}/${s.hyphens}`; });
     return {
-      justified: [...st('.chi-open p'), ...st('.chi-sum'), ...st('.chi-lenti-intro'), ...st('.cx-card-sum')],
-      left: [...st('.chi-more li'), ...st('.chi h2'), ...st('.chi h1'), ...st('.cx-lens-text p')],
+      justified: [...st('.chi-open p'), ...st('.chi-sum'), ...st('.chi-lenti-intro'), ...st('.cx-lens-frase'), ...st('.cx-lens-line'), ...st('.cx-card-sum')],
+      left: [...st('.chi-more li'), ...st('.chi h2'), ...st('.chi h1'), ...st('.cx-lens-count'), ...st('.cx-lens-name')],
       lang: document.documentElement.lang,
     };
   });
@@ -237,7 +238,7 @@ test('CHI4-4 · a course entry lists its courses in the panel as on the page (au
   const pageAreas = (await cert.locator('h4').allTextContents()).map((a) => a.trim());
   const pageLines = (await cert.locator('li').allTextContents()).map((t) => t.replace(/\s+/g, ' ').trim());
   expect(pageLines).toHaveLength(17);
-  await page.locator(`${f} summary`).click();
+  await openList(page);
   await page.locator(`${f} .cx-list button`).filter({ hasText: 'Claude Academy' }).first().click();
   const card = page.locator('.cx-card');
   await expect(card).toBeVisible();

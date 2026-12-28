@@ -417,6 +417,21 @@ Avvio dell'autore (2026-12-12): «prossima sezione del sito, leggi la spec e ini
 | CHI4-13 | Riferimenti visivi rigenerati sul runner | DONE | 2026-12-26: commit 9707f47 generato dal runner; Test run 52014367207 su 0e90a91 verde, 271 + 11 test passati |
 | CHI4-14 | L'autore approva il risultato nei 3 temi | DONE | 2026-12-27: l'autore, sugli screenshot nei 3 temi: «Temi approvati, procedi» |
 
+### CHI7 · «Chi sono», la revisione dell'autore del 28 dicembre (punti 1–7) — `IN CORSO` (2026-12-28)
+**Obiettivo:** nella vista 3D di `/chi/` una testata breve con il racconto in un pannello (foto o tre puntini), il blocco delle lenti in basso a destra con la ghiera a destra del testo giustificato, «Leggi come testo» e «Voci in ordine di tempo» in un menu a parte, il blocco di «Strati» sfumato solo per pochi pixel, la firma su una riga e, dopo la scelta dell'autore, una nuova lente al posto della spirale di Orbite. Spec: `docs/spec/CHI7-chi-review.md`. Scelta dell'autore del 2026-12-28: la frase delle lenti nel blocco in basso a destra (B). Prova delle alternative alla spirale: artifact «Orbite: tre alternative alla spirale».
+
+| # | Criterio | Stato | Evidenza |
+|---|---|---|---|
+| CHI7-1 | Racconto fino alle stelle, il resto in un pannello da puntini e foto; altrove racconto intero | NOT-DONE | |
+| CHI7-2 | I due comandi in un menu a parte accanto a quello del movimento | NOT-DONE | |
+| CHI7-3 | «Strati» sfumato solo per pochi pixel lungo il contorno | NOT-DONE | |
+| CHI7-4 | Blocco lenti in basso a destra, ghiera a destra del testo giustificato | NOT-DONE | |
+| CHI7-5 | «I testi sono firmati Jacob Vame» su una riga | NOT-DONE | |
+| CHI7-6 | I criteri CHI3D, CHI4 e CHI5 restano veri, ≥ 45 fps per lente | NOT-DONE | |
+| CHI7-7 | Nessuno sbordamento, axe, riferimenti rigenerati sul runner | NOT-DONE | |
+| CHI7-8 | La lente scelta dall'autore sostituisce la spirale | NOT-DONE | aspetta la scelta dell'autore |
+| CHI7-9 | L'autore approva il risultato nei 3 temi | NOT-DONE | |
+
 ### DOC · Come è fatto — `NON INIZIATA`
 **Obiettivo:** una sezione pubblica del sito che spiega come funziona e perché, organizzata per domande, dalla mappa delle parti al flusso di pubblicazione degli articoli. Non ripete il colophon né il README. Viene prima di F3 (decisione dell'autore del 2026-12-08). Spec: `docs/spec/DOC-how-its-done.md`, decisioni e criteri approvati il 2026-12-08.
 

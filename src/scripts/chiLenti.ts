@@ -74,12 +74,13 @@ function figure(fig: HTMLElement) {
   const span = () => { const { w } = box0, L = freeL + 24, R = w - Math.max(24, w * 0.07); return { L, R }; };
   const size = () => box0;
   /** Where the form's centre sits on the stage before panning. */
-  // CHI4: on the page's first screen the header lies top left and the wheel bottom left: the form stands right of
-  // centre, and moves left while the card (top right) is open.
+  // CHI4/CHI7: on the page's first screen the form stands in the middle, between the header (top left) and the lens
+  // block (bottom right); the entry's card opens top right.
   const home = () => {
     const { w, h } = size();
     if (besideText()) { const { L, R } = span(); return { x: (L + R) / 2, y: h / 2 }; }
-    if (onPage && w >= WIDE) return { x: w * (card && !card.hidden ? 0.5 : 0.58), y: h / 2 };
+    // CHI7: the header lies top left and the lens block bottom right, so the form stands in the middle.
+    if (onPage && w >= WIDE) return card && !card.hidden ? { x: w * 0.4, y: h * 0.6 } : { x: w * 0.5, y: h / 2 };
     return w >= WIDE ? { x: w * 0.3, y: h / 2 } : { x: w / 2, y: (h + BAND) / 2 };
   };
   const view = () => { const { w, h } = size(); const c = home(); return { vw: w, vh: h, ox: c.x + v.panX, oy: c.y + v.panY }; };
@@ -311,10 +312,10 @@ function figure(fig: HTMLElement) {
     const topPats = [pattern('st-top', 'grass', '--st-top'), ...[...new Set(veins.filter((v) => v.open).map((v) => v.kind))].map((k) => pattern(`st-vt-${k}`, 'vein', `--st-k-${k}`))];
 
     // ---- The block. D2 (author 2026-12-27, «Bordi sfumati»): it fades out towards its border. Not a mask (measured,
-    // CHI3D-9: a mask over the block cost about a quarter of the frames at CPU ×6): a veil of the page's background is
-    // drawn over the block's box, clear in the middle and opaque at its edge, as the mask of the mockup was.
-    const fg = eng.mk('radialGradient', { id: 'st-fadeg', cx: 0.5, cy: 0.5, r: 0.5 }, eng.defs);
-    for (const [o, a] of [[0, 0], [0.55, 0], [0.97, 1]] as const) eng.mk('stop', { offset: o, style: `stop-color:var(--bg);stop-opacity:${a}` }, fg);
+    // CHI3D-9: a mask over the block cost about a quarter of the frames at CPU ×6). CHI7 (author 2026-12-28, «il blur
+    // della scena è troppo coprente, limitarlo a pochi pixel»): the radial veil over the block's box (clear only up to
+    // 55% of it, so it hid the corners) gives way to a feather of a few pixels along the block's silhouette: three
+    // strokes of the page's background, centred on the outline, so only its outermost pixels fade.
     const gScene = eng.mk('g', { class: 'cx-block' }, gFull);
     type Face = { n: [number, number]; o: [number, number]; e: [number, number]; len: number; y?: number };
     const FACES: Face[] = [
@@ -351,7 +352,10 @@ function figure(fig: HTMLElement) {
     // ---- The top surface (today): fill, relief shading in four buckets, fault scarps; static world points.
     const gTop = eng.mk('g', { class: 'cx-topsurf' }, gScene);
     const ringW: P3[] = [];
-    for (const F of FACES) for (const u of usOf(F).slice(0, -1)) { const [x, y] = at(F, u); ringW.push([x, y, Z(1, x, y)]); }
+    const ringAt: number[] = []; // index in ringW where each face's run of the top edge starts (CHI7 feather)
+    for (const F of FACES) { ringAt.push(ringW.length); for (const u of usOf(F).slice(0, -1)) { const [x, y] = at(F, u); ringW.push([x, y, Z(1, x, y)]); } }
+    // The bottom edge of each face (CHI7 feather): world points at the oldest time.
+    const baseW: P3[][] = FACES.map((F) => usOf(F).map((u) => { const [x, y] = at(F, u); return [x, y, Z(0, x, y)] as P3; }));
     const NX = 24, NY = 16;
     const grid: P3[] = [];
     for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) { const x = (W * i) / NX, y = (D * j) / NY; grid.push([x, y, Z(1, x, y)]); }
@@ -390,7 +394,7 @@ function figure(fig: HTMLElement) {
     }));
     const topFaults = scarps.map((q) => [eng.mk('path', { class: 'cx-scar fault' }, gOver), eng.mk('path', { class: 'cx-scar-hit', 'data-scar': q.s.key }, gOver)]);
     const edgeEl = eng.mk('path', { class: 'cx-edge' }, gScene);
-    const veil = eng.mk('rect', { class: 'cx-veil', fill: 'url(#st-fadeg)' }, gFull);
+    const feather = [0, 1, 2].map((k) => eng.mk('path', { class: `cx-feather f${k}` }, gFull));
     // Era labels at the leftmost vertical edge, with a short leader (outside the mask: they do not fade). Examples page
     // only: on /chi/ the header and the lens texts take that side, and an era is named when hovered or chosen.
     const gLab = eng.mk('g', { class: 'cx-elabs' }, gFull);
@@ -427,11 +431,16 @@ function figure(fig: HTMLElement) {
       for (const pair of sideFaults) yFaces.forEach((fi, k) => { for (const e of pair[k]) { show(e, vis[fi]); if (vis[fi]) e.setAttribute('transform', tr[fi]); } });
       // Top: the ring, the shading, the plane's matrix for its patterns.
       const G = grid.map((p) => pt(P(p)));
-      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-      const pr = (p: P3) => { const q = P(p); if (q[0] < x0) x0 = q[0]; if (q[0] > x1) x1 = q[0]; if (q[1] < y0) y0 = q[1]; if (q[1] > y1) y1 = q[1]; return pt(q); };
-      const ringS = 'M' + ringW.map(pr).join('L') + 'Z';
-      for (const [x, y] of [[0, 0], [W, 0], [W, D], [0, D]]) pr([x, y, 0]);
-      veil.setAttribute('x', f1(x0 - 2)); veil.setAttribute('y', f1(y0 - 2)); veil.setAttribute('width', f1(x1 - x0 + 4)); veil.setAttribute('height', f1(y1 - y0 + 4));
+      const ringS = 'M' + ringW.map((p) => pt(P(p))).join('L') + 'Z';
+      // CHI7 feather: the silhouette is the top edge over the hidden faces, the vertical edges between a shown and a
+      // hidden face, and the bottom edge of the shown faces.
+      let sil = '';
+      FACES.forEach((F, fi) => {
+        if (!vis[fi]) { const a = ringAt[fi], b = fi + 1 < FACES.length ? ringAt[fi + 1] : ringW.length; sil += 'M' + [...ringW.slice(a, b), ringW[b % ringW.length]].map((p) => pt(P(p))).join('L'); }
+        else sil += 'M' + baseW[fi].map((p) => pt(P(p))).join('L');
+        if (vis[fi] !== vis[(fi + 1) % FACES.length]) { const [x, y] = at(F, F.len); sil += 'M' + pt(P([x, y, Z(0, x, y)])) + 'L' + pt(P([x, y, Z(1, x, y)])); }
+      });
+      for (const e of feather) e.setAttribute('d', sil);
       topFill.setAttribute('d', ringS);
       const ptr = affine(P, [0, 0, H], [100, 0, H], [0, 100, H]);
       for (const p of topPats) p.setAttribute('patternTransform', ptr);
@@ -871,6 +880,63 @@ toggle?.addEventListener('click', () => {
   store.set(VIEW_KEY, root.classList.contains('cx3d') ? 'testo' : 'lenti');
   apply();
 });
+
+// ---- CHI7 (author 2026-12-28). «Leggi come testo» and «Voci in ordine di tempo» in a menu of their own, as the view
+// pad: a round button shows the two choices; Escape or a click elsewhere closes it.
+const menu = onPage ? app.querySelector<HTMLElement>('.cx-menu') : null;
+const menuBtn = menu?.querySelector<HTMLButtonElement>('.cx-menu-toggle') ?? null;
+const listBtn = menu?.querySelector<HTMLButtonElement>('[data-cx-listopen]') ?? null;
+const setMenu = (open: boolean, focusBack = false) => {
+  if (!menu || !menuBtn) return;
+  menu.dataset.open = String(open);
+  menuBtn.setAttribute('aria-expanded', String(open));
+  if (open) menu.querySelector<HTMLButtonElement>('.cx-menu-item')!.focus();
+  else if (focusBack) menuBtn.focus();
+};
+const listOf = () => figs.find((f) => f.dataset.form === current)?.querySelector<HTMLDetailsElement>('.cx-list-wrap') ?? null;
+const setList = (open: boolean, focusIt = false) => {
+  for (const f of figs) { const d = f.querySelector<HTMLDetailsElement>('.cx-list-wrap'); if (d && (f.dataset.form !== current || !open)) d.open = false; }
+  const d = listOf();
+  if (d) d.open = open;
+  listBtn?.setAttribute('aria-expanded', String(open));
+  if (open && focusIt) d?.querySelector<HTMLButtonElement>('.cx-list button')?.focus();
+};
+menuBtn?.addEventListener('click', () => setMenu(menu!.dataset.open !== 'true'));
+menu?.querySelector('[data-cx-totext]')?.addEventListener('click', () => {
+  setMenu(false); setList(false);
+  store.set(VIEW_KEY, 'testo');
+  apply();
+  toggle?.focus();
+});
+listBtn?.addEventListener('click', () => { const open = !(listOf()?.open); setMenu(false); setList(open, true); if (!open) menuBtn?.focus(); });
+for (const f of figs) f.querySelector('.cx-list-wrap')?.addEventListener('keydown', (ev) => { if ((ev as KeyboardEvent).key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); setList(false); menuBtn?.focus(); } });
+document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && menu?.dataset.open === 'true') setMenu(false, true); });
+document.addEventListener('click', (ev) => {
+  const t = ev.target as Node;
+  if (menu?.dataset.open === 'true' && !menu.contains(t)) setMenu(false);
+  const d = listOf();
+  if (d?.open && !d.contains(t) && !menu?.contains(t)) setList(false);
+});
+
+// CHI7 (author 2026-12-28): in the 3D view the story stops at the stars; the photo and the three dots after it open the
+// rest in a panel under the header; × and Escape close it and give the focus back to the dots.
+const storia = onPage ? document.getElementById('chi-storia') : null;
+const dots = document.querySelector<HTMLButtonElement>('.chi-dots');
+const setStoria = (open: boolean, focusBack = false) => {
+  if (!storia) return;
+  storia.classList.toggle('open', open);
+  dots?.setAttribute('aria-expanded', String(open));
+  if (open) storia.focus({ preventScroll: true });
+  else if (focusBack) dots?.focus();
+};
+for (const el of document.querySelectorAll<HTMLElement>('[data-chi-storia]')) el.addEventListener('click', () => { if (root.classList.contains('cx3d')) setStoria(!storia?.classList.contains('open')); });
+storia?.querySelector('.chi-storia-close')?.addEventListener('click', () => setStoria(false, true));
+storia?.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { ev.preventDefault(); setStoria(false, true); } });
+// The panel opens under the header, and the entry's card stays above the lens block: both read their sizes here.
+const chiHead = onPage ? document.querySelector<HTMLElement>('.chi-head') : null;
+if (chiHead) new ResizeObserver(() => root.style.setProperty('--chi-head-h', `${chiHead.offsetHeight}px`)).observe(chiHead);
+const lensBlock = onPage ? app.querySelector<HTMLElement>('.cx-lenses') : null;
+if (lensBlock) new ResizeObserver(() => { app.style.setProperty('--cx-lens-h', `${lensBlock.offsetHeight}px`); readCard(); }).observe(lensBlock);
 mq.addEventListener('change', apply);
 apply();
 }

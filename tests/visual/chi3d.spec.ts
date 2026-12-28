@@ -17,6 +17,8 @@ async function open(page: Page, { w = 1280, h = 900, motion = 'off', store = {} 
 }
 const isLens = (page: Page) => page.evaluate(() => document.documentElement.classList.contains('cx3d'));
 const fig = (id: string) => `figure.cx-form[data-form="${id}"]`;
+// CHI7: on /chi/ the chronological list and the switch to the text open from the scene's menu.
+const openList = async (page: Page) => { await page.locator('.cx-menu-toggle').click(); await page.locator('[data-cx-listopen]').click(); };
 
 test('CHI3D-1 · every lens draws the confirmed entries of the text timeline, in time order', async ({ page }) => {
   await open(page);
@@ -94,8 +96,11 @@ test('CHI3D-4/5 · lenses by default from 47.5rem × 32em with JS; the switch is
   await open(page);
   expect(await isLens(page)).toBe(true);
   await expect(page.locator('.chi-tl-text')).toBeHidden();
-  await expect(page.locator('[data-cx-toggle]')).toHaveText('Leggi come testo');
-  await page.locator('[data-cx-toggle]').click();
+  // CHI7: in the 3D view the switch is an item of the scene's menu; in the text view the page's button comes back.
+  await expect(page.locator('[data-cx-toggle]')).toBeHidden();
+  await page.locator('.cx-menu-toggle').click();
+  await expect(page.locator('[data-cx-totext]')).toHaveText('Leggi come testo');
+  await page.locator('[data-cx-totext]').click();
   expect(await isLens(page)).toBe(false);
   await expect(page.locator('.chi-tl-text')).toBeVisible();
   await expect(page.locator('[data-cx-toggle]')).toHaveText('Vista a tre lenti');
@@ -132,7 +137,7 @@ test('CHI3D-6 · on the stage, arrows step through the entries in time; the list
   await expect(page.locator(`${f} .cx-list button`).nth(1)).toHaveAttribute('aria-pressed', 'true');
   await page.keyboard.press('Escape');
   await expect(page.locator(`${f} .cx-info`)).toHaveText('');
-  await page.locator(`${f} summary`).click();
+  await openList(page);
   const last = page.locator(`${f} .cx-list button`).last();
   await last.focus();
   await page.keyboard.press('Enter');
@@ -197,7 +202,7 @@ test('CHI5-5 · entries, layers and scars are chosen with the mouse and with the
   expect(new Set(seen).size).toBe(total);
   expect(seen.filter((t) => t.startsWith('Cicatrice'))).toHaveLength(3);
   // Enter and Space on the list choose an entry too.
-  await page.locator(`${f} summary`).click();
+  await openList(page);
   for (const [k, key] of ['Enter', 'Space'].entries()) {
     const b = page.locator(`${f} .cx-list button`).nth(k);
     await b.focus();
