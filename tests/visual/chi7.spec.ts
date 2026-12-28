@@ -84,13 +84,14 @@ test('CHI7-3 · Strati: the block fades over a few pixels of its silhouette, no 
   for (const f of r.feather) { expect(f.w).toBeLessThanOrEqual(8); expect(f.d).toBeGreaterThan(10); }
 });
 
-test('CHI7-4 · the lens block lies bottom right, the wheel right of its justified text', async ({ page }) => {
+test('CHI7-4 · the lens block lies bottom right, the wheel above its justified text, aligned to the right', async ({ page }) => {
   for (const [w, h] of [[1280, 800], [1440, 900], [1600, 1000]]) {
     await open(page, { w, h });
     const st = await box(page, 'figure.cx-form[data-form="strati"] .cx-stage'), l = await box(page, '.cx-lenses'), wh = await box(page, '.cx-wheel'), tx = await box(page, '.cx-lens-copy'), hd = await box(page, '.chi-head');
     expect(l.x + l.width / 2, `${w}`).toBeGreaterThan(st.x + st.width / 2);
     expect(l.y + l.height / 2, `${w}`).toBeGreaterThan(st.y + st.height / 2);
-    expect(wh.x, `${w}`).toBeGreaterThanOrEqual(tx.x + tx.width - 1);
+    expect(wh.y + wh.height, `${w}`).toBeLessThanOrEqual(tx.y);
+    expect(Math.abs(wh.x + wh.width - (tx.x + tx.width)), `${w}`).toBeLessThanOrEqual(2);
     expect(l.x > hd.x + hd.width || l.y > hd.y + hd.height, `${w} clear of the header`).toBe(true);
     const al = await page.locator('.cx-lens-frase').evaluate((e) => getComputedStyle(e).textAlign);
     expect(al).toBe('justify');

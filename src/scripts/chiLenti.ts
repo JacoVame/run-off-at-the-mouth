@@ -81,9 +81,9 @@ function figure(fig: HTMLElement) {
   const home = () => {
     const { w, h } = size();
     // CHI7-8: the solar system lies lower left, so that its sun and inner orbits stay clear of both texts.
-    if (onPage && form === 'elica' && w >= WIDE) return { x: w * 0.4, y: h * 0.58 };
-    // CHI7: the header lies top left and the lens block bottom right, so the form stands in the middle.
-    if (onPage && w >= WIDE) return card && !card.hidden ? { x: w * 0.4, y: h * 0.6 } : { x: w * 0.5, y: h / 2 };
+    if (onPage && form === 'elica' && w >= WIDE) return { x: w * 0.43, y: h * 0.58 };
+    // CHI7: the header lies top left and the lens block bottom right, so the form stands between them, left of the middle (the wheel above the texts).
+    if (onPage && w >= WIDE) return card && !card.hidden ? { x: w * 0.4, y: h * 0.6 } : { x: w * 0.44, y: h * 0.52 };
     return w >= WIDE ? { x: w * 0.3, y: h / 2 } : { x: w / 2, y: (h + BAND) / 2 };
   };
   const view = () => { const { w, h } = size(); const c = home(); return { vw: w, vh: h, ox: c.x + v.panX, oy: c.y + v.panY }; };
@@ -342,7 +342,7 @@ function figure(fig: HTMLElement) {
       const lean = (a: number) => [0, 1, 2].map((k) => sy.sun[k] + (w[k] - sy.sun[k]) * a) as P3;
       for (const a of [0.35, 0.5, 0.65, 0.8]) {
         const f = lean(a), q = projector({ az: 45 + v.rot, tilt: ISO + v.tiltOff, zoom: fit * baseZoom * PICKED, fx: f[0], fy: f[1], fz: f[2], focal: 4200 })(w[0], w[1], w[2]);
-        if (!texts.some((b) => x + q[0] > b.l - M && x + q[0] < b.r + M && y + q[1] > b.t - M && y + q[1] < b.b + M)) return { p: f };
+        if (![...texts, ...(cardBox ? [cardBox] : [])].some((b) => x + q[0] > b.l - M && x + q[0] < b.r + M && y + q[1] > b.t - M && y + q[1] < b.b + M)) return { p: f };
       }
       return { p: lean(1) };
     };

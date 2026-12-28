@@ -62,7 +62,7 @@ const d = FORMS.findIndex((f) => f.id === DEFAULT);
       </div>
     </div>
     <div class="cx-lens-copy">
-      {/* CHI7 (author 2026-12-28): on /chi/ the lens intro opens the lens block, justified, the wheel to its right. */}
+      {/* CHI7 (author 2026-12-28): on /chi/ the lens intro opens the lens block, justified, under the wheel. */}
       {mode === 'page' && <p class="chi-lenti-intro">{LENTI_INTRO.paragrafi[0]}</p>}
       <div class="cx-lens-text" aria-live="polite">
         <p class="cx-lens-count">Lente <span class="cx-lens-n">{d + 1}</span> di {FORMS.length}</p>
@@ -307,13 +307,16 @@ const d = FORMS.findIndex((f) => f.id === DEFAULT);
   :global(.cx-ring) { fill: none; stroke: var(--hi); stroke-width: 2.5; pointer-events: none; }
   :global(.cx-ring-back) { fill: none; stroke: var(--bg); stroke-width: 6; opacity: 0.85; pointer-events: none; }
   /* The left edge of the layout (64rem, centred), so the overlays line up with the page's text. */
-  /* CHI7 (author 2026-12-28): the lens block lies bottom right, opposite the header: the intro and the lens texts
-     justified, the wheel to their right. The right edge of the layout (64rem, centred), so it lines up with the page. */
-  :global(html.cx3d) [data-cx='page'] .cx-lenses { position: absolute; z-index: 3; right: max(1.25rem, calc(50vw - 32rem + 1.25rem)); bottom: 4.6rem; margin: 0; width: min(31rem, 40vw); flex-direction: row-reverse; flex-wrap: nowrap; align-items: flex-end; gap: 1.1rem; }
+  /* CHI7 (author 2026-12-28): the lens block lies bottom right, opposite the header: the wheel above the intro and
+     the lens texts, justified (second round, same day: «la ghiera sposta troppo il testo verso il centro»). The right edge of the layout (64rem, centred), so it lines up with the page. */
+  :global(html.cx3d) [data-cx='page'] .cx-lenses { position: absolute; z-index: 3; right: max(1.25rem, calc(50vw - 32rem + 1.25rem)); bottom: 4.6rem; margin: 0; width: min(24rem, 33vw); flex-direction: column; flex-wrap: nowrap; align-items: flex-end; gap: 0.9rem; pointer-events: none; }
+  :global(html.cx3d) [data-cx='page'] :is(.cx-wheel, .cx-lens-copy) { pointer-events: auto; }
   /* A soft veil of the page colour behind the texts, as behind the header. */
-  :global(html.cx3d) [data-cx='page'] .cx-lenses::before { content: ''; position: absolute; z-index: -1; inset: -0.4rem -0.6rem; pointer-events: none; border-radius: 2rem;
+  :global(html.cx3d) [data-cx='page'] .cx-lens-copy::before { content: ''; position: absolute; z-index: -1; inset: -0.4rem -0.6rem; pointer-events: none; border-radius: 2rem;
     background: color-mix(in srgb, var(--bg) 86%, transparent); box-shadow: 0 0 2.4rem 1.6rem color-mix(in srgb, var(--bg) 86%, transparent); }
-  :global(html.cx3d) [data-cx='page'] .cx-lens-copy { flex: 1 1 auto; }
+  :global(html.cx3d) [data-cx='page'] .cx-lens-copy { position: relative; flex: none; width: 100%; }
+  /* On short screens the open card needs the height: the general intro steps aside until it closes. */
+  @media (max-height: 54rem) { :global(html.cx3d) [data-cx='page']:has(.cx-card:not([hidden])) .chi-lenti-intro { display: none; } }
   :global(html.cx3d) [data-cx='page'] :is(.chi-lenti-intro, .cx-lens-frase, .cx-lens-line) { text-align: justify; hyphens: auto; }
   :global(html.cx3d) [data-cx='page'] .chi-lenti-intro { font-size: 0.85rem; line-height: 1.45; margin: 0 0 0.7rem; }
   :global(html.cx3d) [data-cx='page'] .cx-lens-name { font-size: 1.5rem; }
