@@ -88,7 +88,7 @@ Decisioni aperte rimaste dal bundle, da non risolvere senza l'autore:
 | # | Criterio | Stato |
 |---|---|---|
 | F1e-1, 2, 3, 4 | Build, immagini, 3 temi a 1280 e 390 px, controlli | DONE (evidenze nella spec) |
-| F1e-5 | Test visivi verdi in CI | NOT-DONE: riferimenti da rigenerare |
+| F1e-5 | Test visivi verdi in CI | NOT-DONE: riferimenti rigenerati in CI (8fa02c8), in attesa della CI verde |
 | F1e-6 | I link al repository `hunter-and-prey` e alle sue pagine rispondono | NOT-DONE: il repository va ancora pubblicato. Da chiudere prima di togliere `OFFLINE` |
 
 **F4c · Revamp UI/UX, direzione C «Tassellazione viva» — `DONE` (2026-12-07, tutte le righe con evidenza CI).** Spec: `docs/spec/F4c-ui-revamp.md`, 24 criteri approvati dall'autore il 2026-12-06. Sotto-fasi:
