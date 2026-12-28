@@ -44,14 +44,14 @@ Out (explicitly):
 
 | # | Criterion | How to verify (command / measure) | Result | Evidence |
 |---|---|---|---|---|
-| CON-1 | `/contatti/` is built, with the form's fields, each with a visible `<label>` and the right `autocomplete` | `npx astro build`; `contatti.spec.ts` CON-1 | NOT-VERIFIED | |
-| CON-2 | Submitting a valid form makes no network request, with and without JS, and writes nothing to storage or cookies | `contatti.spec.ts` CON-2: request log empty after submit; `localStorage`, `sessionStorage`, `document.cookie` unchanged | NOT-VERIFIED | |
-| CON-3 | After submit the page says it was not sent (live region); the word «inviato» never appears without «non» | `contatti.spec.ts` CON-3 | NOT-VERIFIED | |
-| CON-4 | Empty or malformed fields are refused by native validation and the sender is not called | `contatti.spec.ts` CON-4 | NOT-VERIFIED | |
-| CON-5 | Real sending plugs in at one place: the page script imports a `ContactSender` only from `src/lib/contact/send.ts`; `notConnected` has no side effects | `npm test` (unit test on `send.ts`); `grep -rn "contact/send" src` = 1 importer | NOT-VERIFIED | |
-| CON-6 | `/chi/` has no «Contatti» section and links `/contatti/`; CHI-11 still holds | `chi.spec.ts` updated; `node scripts/check-dist.mjs` | NOT-VERIFIED | |
-| CON-7 | No horizontal overflow 320–1600 px in 3 themes; axe 0 violations; contrast as the rest of the site | `contatti.spec.ts` CON-7; `node scripts/check-contrast.mjs` | NOT-VERIFIED | |
-| CON-8 | No third-party request, no new dependency | `check-dist` OK; `git diff origin/main -- package.json` adds no dependency | NOT-VERIFIED | |
+| CON-1 | `/contatti/` is built, with the form's fields, each with a visible `<label>` and the right `autocomplete` | `npx astro build`; `contatti.spec.ts` CON-1 | PASS | 2026-12-28: `contatti.spec.ts` CON-1 green locally; `dist/contatti/index.html` built |
+| CON-2 | Submitting a valid form makes no network request, with and without JS, and writes nothing to storage or cookies | `contatti.spec.ts` CON-2: request log empty after submit; `localStorage`, `sessionStorage`, `document.cookie` unchanged | PASS | 2026-12-28: `contatti.spec.ts` CON-2/CON-3 green locally, JS on and off: 0 requests after submit, URL unchanged, storage and cookies unchanged |
+| CON-3 | After submit the page says it was not sent (live region); the word «inviato» never appears without «non» | `contatti.spec.ts` CON-3 | PASS | 2026-12-28: `contatti.spec.ts` CON-2/CON-3 green locally: the live region says the approved CON-D3 message |
+| CON-4 | Empty or malformed fields are refused by native validation and the sender is not called | `contatti.spec.ts` CON-4 | PASS | 2026-12-28: `contatti.spec.ts` CON-4 green locally (valueMissing, typeMismatch, notes of spaces refused); `tests/contact.test.ts` CON-4 |
+| CON-5 | Real sending plugs in at one place: the page script imports a `ContactSender` only from `src/lib/contact/send.ts`; `notConnected` has no side effects | `npm test` (unit test on `send.ts`); `grep -rn "contact/send" src` = 1 importer | PASS | 2026-12-28: `npm test` 103/103; `tests/contact.test.ts` CON-5: `sender === notConnected`, no fetch or storage touched, only `src/scripts/contact.ts` imports it |
+| CON-6 | `/chi/` has no «Contatti» section and links `/contatti/`; CHI-11 still holds | `chi.spec.ts` updated; `node scripts/check-dist.mjs` | PASS | 2026-12-28: `contatti.spec.ts` CON-6 and `chi.spec.ts` 7/7 green locally; `check-dist` OK (CHI-11 rules included) |
+| CON-7 | No horizontal overflow 320–1600 px in 3 themes; axe 0 violations; contrast as the rest of the site | `contatti.spec.ts` CON-7; `node scripts/check-contrast.mjs` | PASS | 2026-12-28: `contatti.spec.ts` CON-7 green locally (overflow ≤ 0 at 320–1600 px, axe 0 violations, 3 themes); `check-contrast.mjs` 0 errors, rows «CON …» minimum 3.74:1 (Ambra border) |
+| CON-8 | No third-party request, no new dependency | `check-dist` OK; `git diff origin/main -- package.json` adds no dependency | PASS | 2026-12-28: `check-dist` OK (no third-party resource); `package.json` changes only the `test` script |
 | CON-9 | Visual references for `/contatti/` (3 themes × 390 and 1280 px) generated on the runner | workflow *Update visual references*; job `visual` green | NOT-VERIFIED | |
 | CON-10 | The author approves the page in the 3 themes | Author's message | NOT-VERIFIED | |
 
@@ -68,3 +68,4 @@ All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.m
 - 2026-12-28: `method="dialog"` checked in the session's Chromium (Playwright, local HTTP server logging every request): a valid submit made no request, with JS on and off, and the URL did not change.
 - 2026-12-28: the author approved the spec and every proposal CON-D1…D5 in the project thread: «ok». Coding started.
 - 2026-12-28: on /chi/ the link to the new page reads «Contatti» (the approved page title), so no new copy was written there. The footer link is added on every page, after «Chi sono»; that changes every page's footer, so the visual references are regenerated on the runner.
+- 2026-12-28: visual references regenerated on the runner (commit e3ecbc8, workflow *Update visual references* run 52363084376): 6 new `contatti-*` and 43 others whose footer gained «Contatti». Before them the job `visual` failed only on the 6 missing `contatti-*` references (run 52363080010, 282 passed).
