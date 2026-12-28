@@ -37,12 +37,18 @@ test('F4e-11 · theme labels are the colour names only; the saved id still appli
 });
 
 // F4e-3 and F4e-4: continuous flow, and the sections menu follows the page shown whatever moves it.
+// LEGGI2 (2026-12-28): several sections can start on one page; the current one is then any of them (↓/↑ step through
+// them), so «in sync» means: the current section's heading is on the page shown, or, if no heading is on it, the
+// current section is the last one that started before it.
 const SECTION = (page: Page) => page.evaluate(() => {
   const v = document.querySelector('[data-reader-view]')!.getBoundingClientRect();
-  const before = [...document.querySelectorAll('.prose h2')].filter((h) => h.textContent!.trim() && h.getBoundingClientRect().left < v.right);
-  const exp = before.length ? before[before.length - 1].textContent!.replace(/^\s*\d+\.\s*/, '').replace(/\s+/g, ' ').trim() : 'Inizio';
+  const lab = (h: Element) => h.textContent!.replace(/^\s*\d+\.\s*/, '').replace(/\s+/g, ' ').trim();
+  const hs = [...document.querySelectorAll('.prose h2')].filter((h) => lab(h) && h.getClientRects().length);
+  const on = hs.filter((h) => { const r = h.getClientRects()[0]; return r.left >= v.left - 2 && r.right <= v.right + 2; }).map(lab);
+  const before = hs.filter((h) => h.getClientRects()[0].right <= v.left + 2);
+  const exp = before.length ? lab(before[before.length - 1]) : 'Inizio';
   const rail = document.querySelector('.reader-rail a[aria-current]')?.textContent ?? '';
-  return { exp, rail };
+  return { exp: on.includes(rail) || (rail === 'Inizio' && !before.length) ? rail : on.length ? on.join(' | ') : exp, rail };
 });
 for (const slug of ['un-giro-completo', 'legami-che-non-possono-esistere', 'p-uguale-np']) {
   test(`F4e-4 · the sections menu stays in sync with the page (buttons, keys, wheel, index) · ${slug}`, async ({ page }) => {
