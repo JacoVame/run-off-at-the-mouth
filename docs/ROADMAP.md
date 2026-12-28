@@ -455,7 +455,7 @@ Avvio dell'autore (2026-12-12): «prossima sezione del sito, leggi la spec e ini
 | CHI5-11 | L'autore approva il risultato nei 3 temi | DONE | Approvato dall'autore il 2026-12-28 («Sì, approvo e unisci») |
 
 ### EX · Esplora più semplice — `IN CORSO` (2026-12-28)
-**Obiettivo:** Esplora perde i comandi doppi e il pulsante «Pannelli», apre e nasconde i pannelli dalla scena, permette di allargarli e distribuisce i cubi su una griglia 13×13. Fonte: la revisione dell'autore del 2026-12-28, punti 1, 3, 4, 5 di Esplora (il punto 2, lo scorrimento dei pannelli, è nella parte condivisa). Spec: `docs/spec/EX-esplora-simpler.md`, **in attesa di approvazione** con le scelte D1–D8 elencate lì.
+**Obiettivo:** Esplora perde i comandi doppi e il pulsante «Pannelli», apre e nasconde i pannelli dalla scena, permette di allargarli e distribuisce i cubi su una griglia 13×13. Fonte: la revisione dell'autore del 2026-12-28, punti 1, 3, 4, 5 di Esplora (il punto 2, lo scorrimento dei pannelli, è nella parte condivisa). Spec: `docs/spec/EX-esplora-simpler.md`, approvata dall'autore il 2026-12-28 («Approvata così») con le scelte D1–D8 elencate lì.
 
 | # | Criterio | Stato | Evidenza |
 |---|---|---|---|

@@ -1,6 +1,6 @@
 # Phase spec: EX · Esplora, simpler
 
-Status: IN PROGRESS (awaiting the author's approval)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-28
+Status: IN PROGRESS (approved by the author on 2026-12-28, «Approvata così», choices D1–D8 as written)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-28
 
 Source: the author's whole-site review of 2026-12-28 (project chat), Esplora items 1, 3, 4, 5, quoted:
 1. «togli Il pulsante "pannelli", al click su un cubo si apre il pannello, al click sulla scena il pannello si nasconde»
