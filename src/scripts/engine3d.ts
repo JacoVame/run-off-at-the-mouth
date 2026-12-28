@@ -88,9 +88,15 @@ export function createEngine(svg: SVGSVGElement, o: EngineOptions) {
   // Camera and heights: `fly` sets new targets; the frame loop eases towards them (both are skipped with motion off).
   const cam: Camera = { az: 45, tilt: ISO, zoom: 1, fx: SPAN / 2, fy: SPAN / 2, fz: 0, focal: 4200 };
   let camFrom = { ...cam }, camTo = { ...cam }, camT0 = 0, hT0 = 0;
+  // RV28A-10: the pages keep their pan in the projection origin (`view().ox/oy`), not in the camera, so a pan step
+  // used to be drawn in one frame while rotation, tilt and zoom tweened. The origin now rides the camera tween: `fly`
+  // remembers the origin last drawn and each tween frame draws at the eased mix of it and the page's current origin.
+  let org: { ox: number; oy: number } | null = null, orgFrom: { ox: number; oy: number } | null = null, orgK = 1;
   const ease = (t: number) => 1 - Math.pow(1 - t, 3); // close to cubic-bezier(.25,.8,.25,1)
   function fly(target: Camera, heights = true) {
     camFrom = { ...cam }; camTo = target; camT0 = performance.now();
+    orgFrom = org && o.moving() ? { ...org } : null;
+    if (orgFrom) orgK = 0;
     if (heights) { cubes.forEach((c) => { c.from = c.h; }); tiles.forEach((t) => { t.from = t.h; }); hT0 = camT0; }
     if (!o.moving()) { Object.assign(cam, camTo); cubes.forEach((c) => { c.h = c.to; }); tiles.forEach((t) => { t.h = t.to; }); }
     kick();
@@ -104,8 +110,8 @@ export function createEngine(svg: SVGSVGElement, o: EngineOptions) {
     let busy = false;
     const mv = o.moving(); // once per frame, not once per cube (F4c-51 profile)
     const tc = Math.min(1, (now - camT0) / CAM_MS), th = Math.min(1, (now - hT0) / H_MS);
-    if (tc < 1 && mv) { busy = true; const k = ease(tc); for (const key of Object.keys(cam) as (keyof Camera)[]) cam[key] = camFrom[key] + (camTo[key] - camFrom[key]) * k; }
-    else Object.assign(cam, camTo);
+    if (tc < 1 && mv) { busy = true; const k = ease(tc); orgK = k; for (const key of Object.keys(cam) as (keyof Camera)[]) cam[key] = camFrom[key] + (camTo[key] - camFrom[key]) * k; }
+    else { Object.assign(cam, camTo); orgK = 1; orgFrom = null; }
     const eh = th < 1 && mv ? ease(th) : 1;
     for (const c of cubes) c.h = eh < 1 ? c.from + (c.to - c.from) * eh : c.to;
     for (const t of tiles) t.h = eh < 1 ? t.from + (t.to - t.from) * eh : t.to;
@@ -117,7 +123,10 @@ export function createEngine(svg: SVGSVGElement, o: EngineOptions) {
   }
 
   function draw() {
-    const { vw, vh, ox, oy } = o.view();
+    const vt = o.view(), { vw, vh } = vt;
+    const ox = orgFrom && orgK < 1 ? orgFrom.ox + (vt.ox - orgFrom.ox) * orgK : vt.ox;
+    const oy = orgFrom && orgK < 1 ? orgFrom.oy + (vt.oy - orgFrom.oy) * orgK : vt.oy;
+    org = { ox, oy };
     // Written only when it changes: even an identical value invalidates the whole SVG's layout (CHI3D-9).
     const vb = `0 0 ${f1(vw)} ${f1(vh)}`;
     if (vb !== lastViewBox) { svg.setAttribute('viewBox', vb); lastViewBox = vb; }

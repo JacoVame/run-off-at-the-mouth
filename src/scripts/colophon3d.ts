@@ -7,6 +7,7 @@
 // pages that turn with the reader's curl (curl.ts); no paragraph, list item or heading is split across pages.
 // The panel holds copies of the section (ids and test hooks removed); the original sections stay in the DOM.
 import { curlEndNow, curlOpen, curlRun, dragFollow, dragRelease, type Curl, type CurlDrag, type Dir } from './curl';
+import { attachPanelWheel } from './panelWheel';
 
 const SVGNS = 'http://www.w3.org/2000/svg';
 const KEY = 'colophon-view';
@@ -369,6 +370,22 @@ function init(app: HTMLElement, toggle: HTMLButtonElement) {
   }
   prevBtn.addEventListener('click', () => turn(-1));
   nextBtn.addEventListener('click', () => turn(1));
+  // RV28A-2: the wheel reads the panel through: its pages, then the next layer in the list (top to bottom) on its
+  // first page; back, the previous layer on its last page.
+  attachPanelWheel({
+    el: panel,
+    active: () => !!sel && !curl && !drag?.d,
+    next: () => {
+      if (page < pages.length - 1) return turn(1);
+      const i = layers.indexOf(sel!);
+      if (i > 0) select(layers[i - 1]);
+    },
+    prev: () => {
+      if (page > 0) return turn(-1);
+      const i = layers.indexOf(sel!);
+      if (i < N - 1) { select(layers[i + 1]); render(pages.length - 1); }
+    },
+  });
   let drag: { x: number; y: number; id: number; lead: number; d: CurlDrag | null; dead?: boolean } | null = null;
   const noTake = (t: EventTarget | null) => !!(t as Element).closest?.('a, button');
   leafEl.addEventListener('pointerdown', (ev) => {

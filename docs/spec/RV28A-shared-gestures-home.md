@@ -52,9 +52,7 @@ owns the gesture that moves through them.
   | `/` | 1 | 1 | 69 |
   | `/esplora/` | 1 | 1 | 42 |
   | `/leggi/` | 1 | 1 | 54 |
-  Drag, pinch and wheel already follow the pointer frame by frame (`follow` → `jump`). A secondary defect: `jump()`
-  during a running tween leaves `camFrom`/`camT0` in place, so the next frame interpolates from the old start towards
-  the new target (`engine3d.ts:98-111`).
+  Drag, pinch and wheel already follow the pointer frame by frame (`follow` → `jump`).
 - **H1 · legend.** `HomeScene.astro:66`: «altezza = minuti · faccia alta = livello · faccia sinistra = rubrica», with
   no key to the colours. What the code draws in article view: column height = reading minutes
   (`columnHeight`, `scene.ts:54`); top face = level (`--face1` per chiunque, `--face2` tecnico, `--face3` per chi
@@ -83,8 +81,8 @@ owns the gesture that moves through them.
   (`localStorage`, as motion and theme). Where the browser ignores `volume` (detected: written 0.5 reads back 1) the
   knob is hidden rather than shown doing nothing. Inside «Opzioni» below 60rem, as the other audio controls.
 - **G4.** The engine tweens the projection origin together with the camera: `fly()` records the origin last drawn and
-  each tween frame draws at the eased mix of it and the page's current `view()` origin; `jump()` ends any running
-  tween (camera and origin). Pages keep their `view()` as it is. Pan steps therefore move over the same 1200 ms curve
+  each tween frame draws at the eased mix of it and the page's current `view()` origin; `jump()` keeps retargeting a
+  running tween, as it does for the camera. Pages keep their `view()` as it is. Pan steps therefore move over the same 1200 ms curve
   as rotation; drag and pinch stay frame-exact.
 - **H1.** Proposed wording (author to approve or rewrite), article view, with a colour swatch before each value:
   «Altezza della colonna: minuti di lettura · In cima, il livello: ■ Per chiunque ■ Tecnico ■ Per chi vuole scavare ·
@@ -134,3 +132,13 @@ All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.m
 - 2026-12-28: pan steps measured as single-frame jumps on the three scenes with cubes (table in the Diagnosis);
   cause in the origin, not the camera. On `/chi/` the probe found no cube (`.x-cubes g` absent in its first lens):
   to be measured on its own geometry for RV28A-10.
+- 2026-12-28: correction of the first diagnosis: `jump()` during a running tween is not a defect. The frame mixes
+  `camFrom` with the new `camTo` at the same progress, so it retargets the flight smoothly; the origin tween keeps the
+  same behaviour. On `/chi/` (hashing the whole SVG) before the change: ▶ 1, ▲ 1, ⟳ 72, + 73 distinct frames in 90;
+  after: ▶ 73, ▲ 74, ⟳ 72, + 72.
+- 2026-12-28: Home legend at 1280 px in its first layout (button beside the text) wrapped into five short lines in the
+  hero's scene column; moved the button to its own row under the text. Card top unchanged by choosing a cube and by
+  «Vista d'insieme» at 390, 768, 1280, 1600 px (826/882/709/709 px before and after).
+- 2026-12-28: in Neon corallo the series swatch «Il trucco sul tavolo» (`--link`) and the level «Per chi vuole
+  scavare» (`--face3`) are close in hue: an existing property of the cubes' colours, reported to the author, not
+  changed here.

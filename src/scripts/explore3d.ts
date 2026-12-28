@@ -8,6 +8,7 @@ import { dijkstra, pathTo, spreadActivation, type Adj } from '../lib/graph/algo'
 import { CELL, SPAN, linkCurve, relief, snapToLattice, displayActivation, type Camera } from '../lib/graph/stage';
 import { createEngine, ISO } from './engine3d';
 import { attachViewInput, type ViewState } from './gestures3d';
+import { attachPanelWheel } from './panelWheel';
 import { curlEndNow, curlOpen, curlRun, dragFollow, dragRelease, type Curl, type CurlDrag, type Dir } from './curl';
 
 interface N { id: string; kind: 'post' | 'concept'; href: string; title: string; label: string; minutes: number | null; readOrder: number | null; publishedAt: number | null; postCount: number; pagerank: number; betweenness: number; community: number; x: number; y: number }
@@ -444,6 +445,13 @@ function init(app: HTMLElement, data: Data) {
   document.addEventListener('pointercancel', release);
   leafEl.addEventListener('pointermove', (ev) => { if (ev.pointerType === 'mouse' && !drag) leafEl.classList.toggle('grab', moving() && edge(ev.clientX) && !noTake(ev.target)); });
   const panels = $('.x3d-panels');
+  // RV28A-3: the wheel reads the panels in order: the pane's content scrolls first, then the next pane; no wrap.
+  attachPanelWheel({
+    el: panels,
+    active: () => !panels.hidden && !curl && !drag?.d,
+    next: () => { if (pane < panes.length - 1) showPanel(pane + 1, false, 1); },
+    prev: () => { if (pane > 0) showPanel(pane - 1, false, -1); },
+  });
   // F4f-3 (author 2026-12-11, «Tutti chiusi all'avvio»): at every width the panels start closed and open on request
   // («Pannelli», or choosing a cube); on wide screens they open as a side column, below 980 px as a sheet.
   function sheet(open: boolean) {

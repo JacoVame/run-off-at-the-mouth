@@ -74,6 +74,17 @@ a.brand { font-family: var(--display); }
 /* F4e-12/13 (author 2026-12-08): audio and motion as symbols. */
 .ctl-ico { display: inline-flex; align-items: center; justify-content: center; padding: 0.3rem 0.55rem; min-width: 2.2rem; }
 .ctl-ico svg { width: 1rem; height: 1rem; }
+/* RV28A-8: volume knob. The arc runs from 7:30 to 4:30 (270°); the cap's notch turns with the level. */
+.vol-knob { display: inline-flex; align-items: center; justify-content: center; padding: 0.2rem 0.4rem; min-width: 2.2rem; cursor: ns-resize; touch-action: none; }
+.vol-knob[hidden] { display: none; }
+.vol-knob svg { width: 1.45rem; height: 1.45rem; overflow: visible; }
+.vol-knob .k-track, .vol-knob .k-level { fill: none; stroke-width: 2.2; stroke-linecap: round; }
+.vol-knob .k-track { stroke: var(--rule); }
+.vol-knob .k-level { stroke: var(--link); stroke-dasharray: calc(var(--v) * 100) 100; }
+.vol-knob .k-cap { transform-origin: 12px 12px; transform: rotate(calc(var(--v) * 270deg - 135deg)); }
+.vol-knob .k-cap circle { fill: none; stroke: currentColor; stroke-width: 1.4; }
+.vol-knob .k-cap path { stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.vol-knob:hover, .vol-knob.turning { color: var(--fg); }
 [data-audio-play] .i-pause, [data-audio-play][aria-pressed="true"] .i-play { display: none; }
 [data-audio-play][aria-pressed="true"] .i-pause { display: block; }
 .motion-switch { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.3rem 0.5rem 0.3rem 0.6rem; }

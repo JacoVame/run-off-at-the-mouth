@@ -461,13 +461,22 @@ const hasCode = /^```/m.test(post.body ?? '');
         if (done) e.preventDefault();
       });
 
-      // Wheel / trackpad: one gesture = one turn. A gesture ends after 220 ms without wheel events (inertia included).
-      var wheelLock = false, wheelTimer;
-      function scrollsInside(el, horizontal) {
+      // Wheel / trackpad (RV28A-1, author 2026-12-28: «prima pagina e poi sezione [...] un intera lettura con il solo
+      // scroll»): one gesture = one page, forward with down or right, back with up or left. The flow is continuous,
+      // so page by page crosses every section; ↑/↓ and the section buttons still jump by section. Content that
+      // scrolls inside a page (a tall figure, a wide table) scrolls first; a gesture that scrolled never turns, so the
+      // turn waits for a fresh gesture at the edge. A gesture ends after 220 ms without wheel events (inertia
+      // included). Same rules as src/scripts/panelWheel.ts, inlined like the rest of the reader.
+      var wheelOn = false, wheelScrolled = false, wheelTurned = false, wheelTimer;
+      function scrollsInside(el, horizontal, d) {
         for (; el && el !== view; el = el.parentElement) {
           var cs = getComputedStyle(el);
           if (horizontal ? el.scrollWidth > el.clientWidth + 1 && /auto|scroll/.test(cs.overflowX)
-                         : el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(cs.overflowY)) return true;
+                         : el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(cs.overflowY)) {
+            var pos = horizontal ? el.scrollLeft : el.scrollTop;
+            var max = horizontal ? el.scrollWidth - el.clientWidth : el.scrollHeight - el.clientHeight;
+            if (d > 0 ? pos < max - 1 : pos > 1) return true;
+          }
         }
         return false;
       }
@@ -476,15 +485,16 @@ const hasCode = /^```/m.test(post.body ?? '');
         if (e.target.closest && e.target.closest('[data-index], .opts, .post-head')) return;
         var dx = e.deltaX, dy = e.deltaY;
         if (e.shiftKey && !dx) { dx = dy; dy = 0; }
-        var horizontal = Math.abs(dx) > Math.abs(dy);
-        if (view.contains(e.target) && scrollsInside(e.target, horizontal)) return;
-        e.preventDefault();
+        var horizontal = Math.abs(dx) > Math.abs(dy), d = horizontal ? dx : dy;
+        if (!wheelOn) { wheelOn = true; wheelScrolled = false; wheelTurned = false; }
         clearTimeout(wheelTimer);
-        wheelTimer = setTimeout(function () { wheelLock = false; }, 220);
-        if (wheelLock || Math.max(Math.abs(dx), Math.abs(dy)) < 4) return;
-        wheelLock = true;
-        if (horizontal) { if (dx > 0) nextPage(); else prevPage(); }
-        else if (dy > 0) nextSec(); else prevSec();
+        wheelTimer = setTimeout(function () { wheelOn = false; }, 220);
+        if (wheelTurned) { e.preventDefault(); return; }
+        if (view.contains(e.target) && scrollsInside(e.target, horizontal, d)) { wheelScrolled = true; return; }
+        e.preventDefault();
+        if (wheelScrolled || Math.abs(d) < 4) return;
+        wheelTurned = true;
+        if (d > 0) nextPage(); else prevPage();
       }, { passive: false });
 
       // Touch: swipes on the page; those starting within 24 px of a screen edge belong to the browser (back/forward).
@@ -506,8 +516,9 @@ const hasCode = /^```/m.test(post.body ?? '');
         var p = e.changedTouches[0], dx = p.clientX - t0.x, dy = p.clientY - t0.y;
         t0 = null;
         if (Math.max(Math.abs(dx), Math.abs(dy)) < 40) return;
+        // RV28A-1: a vertical swipe scrolls the reading like the wheel, page by page (it jumped by section before).
         if (Math.abs(dx) > Math.abs(dy)) { if (dx < 0) nextPage(); else prevPage(); }
-        else if (dy < 0) nextSec(); else prevSec();
+        else if (dy < 0) nextPage(); else prevPage();
       }, { passive: true });
 
       // Focus, find-in-page and anchors may scroll the page box: snap to the page that holds what was revealed.
