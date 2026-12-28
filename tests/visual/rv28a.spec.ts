@@ -182,3 +182,18 @@ for (const w of [390, 768, 1280, 1600]) {
     expect(await page.locator('[data-scene-reset]').evaluate((b) => getComputedStyle(b).visibility)).toBe('hidden');
   });
 }
+
+test('RV28A · a drag released outside the scene does not swallow the next cube click (finding EX-F2)', async ({ page }) => {
+  await go(page, '/');
+  const stage = (await page.locator('.x3d-stage').boundingBox())!;
+  const legend = (await page.locator('[data-scene-legend]').boundingBox())!;
+  await page.mouse.move(stage.x + stage.width * 0.2, stage.y + stage.height * 0.8);
+  await page.mouse.down();
+  await page.mouse.move(stage.x + stage.width * 0.3, stage.y + stage.height * 0.85, { steps: 4 });
+  await page.mouse.move(legend.x + legend.width / 2, legend.y + legend.height / 2, { steps: 6 }); // out of the SVG
+  await page.mouse.up();
+  await page.waitForTimeout(100);
+  const at = await page.evaluate(() => { const g = document.querySelector<SVGGElement>('.x-cubes .x-cube')!; const r = document.querySelector('.x3d-stage')!.getBoundingClientRect(); return { x: r.left + Number(g.dataset.sx), y: r.top + Number(g.dataset.sy), n: g.dataset.n }; });
+  await page.mouse.click(at.x, at.y);
+  await expect(page.locator('[data-scene]')).toHaveAttribute('data-view', 'article');
+});

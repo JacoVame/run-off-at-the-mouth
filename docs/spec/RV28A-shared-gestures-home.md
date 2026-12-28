@@ -142,3 +142,7 @@ All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.m
 - 2026-12-28: in Neon corallo the series swatch «Il trucco sul tavolo» (`--link`) and the level «Per chi vuole
   scavare» (`--face3`) are close in hue: an existing property of the cubes' colours, reported to the author, not
   changed here.
+- 2026-12-28: finding EX-F2 (Esplora phase, PR 62) confirmed in `gestures3d.ts`: pointerup/pointercancel were heard
+  only on the SVG, so a drag released outside it left `gestured` true and the next cube click was ignored (Home and
+  Esplora). Release now heard on the window (capture) and on blur. New test: drag from the Home stage released over
+  the legend, then a click on a cube; it fails on the code before the fix («data-view» stays «iso») and passes after.
