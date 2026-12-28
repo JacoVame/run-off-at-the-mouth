@@ -2,11 +2,13 @@
 // /contatti/ (spec docs/spec/CON-contatti.md). A contact form that sends nothing yet: method="dialog" makes no
 // request (CON-2); the only place where real sending plugs in is src/lib/contact/send.ts (CON-5).
 import Base from '../layouts/Base.astro';
+import CircuitBg from '../components/CircuitBg.astro';
 import { BOTTONE, CAMPI, INTRO, NON_ATTIVO, PROFILI, TITOLO } from '../data/contatti/testi';
 ---
 
 <Base title={TITOLO} description={INTRO}>
-  <div class="measure con">
+  <CircuitBg />
+  <div class="con-card">
     <h1>{TITOLO}</h1>
     <p class="lede">{INTRO}</p>
 
@@ -38,6 +40,13 @@ import { BOTTONE, CAMPI, INTRO, NON_ATTIVO, PROFILI, TITOLO } from '../data/cont
 </Base>
 
 <style>
+  /* CON-11 (author 2026-12-28): the page is a card resting on the page, raised over the circuit watermark. */
+  .con-card { max-width: calc(var(--measure) + 4.4rem); margin: 2.2rem 0 3rem; padding: 1.4rem 2.2rem 1.8rem; background: var(--surface);
+    border: 1px solid var(--rule); border-radius: 1rem;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.35), 0 10px 24px -6px rgb(0 0 0 / 0.45), 0 28px 60px -18px rgb(0 0 0 / 0.55); }
+  :global(html[data-theme='ambra']) .con-card { box-shadow: 0 1px 2px rgb(80 50 0 / 0.12), 0 10px 24px -6px rgb(80 50 0 / 0.18), 0 28px 60px -18px rgb(80 50 0 / 0.22); }
+  @media (max-width: 30rem) { .con-card { padding: 1rem 1.1rem 1.3rem; margin-top: 1.2rem; } }
+  .con-card h1 { margin-top: 0.4rem; }
   .con-form { margin-top: 1.6rem; }
   .con-row { display: flex; flex-wrap: wrap; gap: 0 1rem; }
   .con-row .con-field { flex: 1 1 12rem; min-width: 0; }
@@ -45,17 +54,18 @@ import { BOTTONE, CAMPI, INTRO, NON_ATTIVO, PROFILI, TITOLO } from '../data/cont
   .con-field label { font: 0.8rem var(--mono); letter-spacing: 0.02em; color: var(--fg); }
   /* Field boundaries in --struct: >= 3:1 against the background in every theme (WCAG 1.4.11, CON-7). */
   .con-field input, .con-field textarea { font: inherit; font-size: 1rem; width: 100%; padding: 0.55rem 0.75rem; min-height: 2.75rem;
-    color: var(--fg); background: var(--surface); border: 1px solid var(--struct); border-radius: 0.5rem; }
+    color: var(--fg); background: var(--bg); border: 1px solid var(--struct); border-radius: 0.5rem; }
   .con-field textarea { resize: vertical; line-height: 1.5; }
   .con-field input:focus-visible, .con-field textarea:focus-visible { outline: 2px solid var(--hi); outline-offset: 1px; }
   .con-actions { margin: 0.4rem 0 0; }
-  .con-send { font: 0.85rem var(--mono); letter-spacing: 0.02em; color: var(--fg); background: var(--surface); border: 1px solid var(--struct);
+  .con-send { font: 0.85rem var(--mono); letter-spacing: 0.02em; color: var(--fg); background: var(--bg); border: 1px solid var(--struct);
     border-radius: 999px; padding: 0.55rem 1.4rem; min-height: 2.75rem; cursor: pointer; }
   .con-send:hover { border-color: var(--link); }
   .con-status { color: var(--muted); margin: 0.9rem 0 0; min-height: 1.65em; }
-  .con-profili { margin-top: 2.4rem; }
+  .con-profili { margin: 2rem 0 0; }
 </style>
 
 <script>
   import '../scripts/contact';
+  import '../scripts/circuitPulse';
 </script>
