@@ -5,7 +5,7 @@
 // src/scripts/chiLenti.ts. Without JS the whole block stays hidden (CHI3D-5).
 import ViewPad from './ViewPad.astro';
 import '../styles/scene3d.css';
-import { LENTI, LENTI_INTRO } from '../data/chi/testi';
+import { CICATRICI, LENTI, LENTI_INTRO } from '../data/chi/testi';
 import { whenLabel } from '../lib/chi/format';
 import { KIND_LABEL } from '../data/chi/testi';
 import { views, type Entry, type TimelineModel } from '../lib/chi/timeline';
@@ -32,7 +32,7 @@ const info = model.segments.map((s) => ({
   check: byId.get(s.entry)!.status === 'da-verificare',
 }));
 const erasInfo = model.eras.map((e) => ({ id: e.id, title: e.title, when: `${whenLabel(e.start)} – ${whenLabel(e.end)}` }));
-const json = JSON.stringify({ model, info, eras: erasInfo }).replace(/</g, '\\u003c');
+const json = JSON.stringify({ model, info, eras: erasInfo, scars: CICATRICI.voci }).replace(/</g, '\\u003c');
 const IDS = ['elica', 'strati', 'sentiero'] as const;
 const FORMS = IDS.map((id) => ({ id, ...LENTI.lenti[id] }));
 const DEFAULT = 'strati';
@@ -75,7 +75,7 @@ const d = FORMS.findIndex((f) => f.id === DEFAULT);
       <figcaption id={`cx-${f.id}`} class="sr-only">Lente {f.nome}</figcaption>
       {how?.[f.id] && <p class="cx-how">{how[f.id]}</p>}
       <div class="cx-stage">
-        <svg class="cx-svg" tabindex="0" role="img" aria-label={`Lente ${f.nome}: disegno della linea del tempo. Frecce sinistra e destra per scorrere le voci, Esc per tornare alla vista intera.`}></svg>
+        <svg class="cx-svg" tabindex="0" role="img" aria-label={`Lente ${f.nome}: disegno della linea del tempo. Frecce sinistra e destra per scorrere le voci${f.id === 'strati' ? ', su e giù per gli strati e le cicatrici' : ''}, Esc per tornare alla vista intera.`}></svg>
         <ViewPad noun="il disegno" zoom />
       </div>
       <p class="cx-info sr-only" aria-live="polite"></p>
@@ -204,23 +204,46 @@ const d = FORMS.findIndex((f) => f.id === DEFAULT);
   :global(.cx-hx.yr) { fill: none; stroke: var(--bg); stroke-width: 0.9; opacity: 0.55; pointer-events: none; }
   /* B · soft layers with no edge: they fade out in three steps; when lit, the underside and the struts show the
      thickness in the highlight colour. */
-  :global(.cx-layer) { cursor: pointer; }
-  :global(.cx-top) { stroke: none; fill: var(--struct); }
-  :global(.cx-layer.even .cx-top.f0) { fill-opacity: 0.26; }
-  :global(.cx-layer.even .cx-top.f1) { fill-opacity: 0.15; }
-  :global(.cx-layer.even .cx-top.f2) { fill-opacity: 0.06; }
-  :global(.cx-layer.odd .cx-top.f0) { fill-opacity: 0.15; }
-  :global(.cx-layer.odd .cx-top.f1) { fill-opacity: 0.09; }
-  :global(.cx-layer.odd .cx-top.f2) { fill-opacity: 0.035; }
-  :global(.cx-mesh), :global(.cx-under), :global(.cx-struts) { fill: none; stroke: var(--struct); stroke-width: 0.6; }
-  :global(.cx-mesh.f0) { stroke-opacity: 0.55; }
-  :global(.cx-mesh.f1) { stroke-opacity: 0.3; }
-  :global(.cx-mesh.f2) { stroke-opacity: 0.12; }
-  :global(.cx-layer.zone .cx-top) { fill: var(--hi); }
-  :global(.cx-layer.zone :is(.cx-mesh, .cx-under, .cx-struts)) { stroke: var(--hi); }
-  :global(.cx-under.f0), :global(.cx-struts) { stroke-opacity: 0.6; }
-  :global(.cx-under.f1) { stroke-opacity: 0.32; }
-  :global(.cx-under.f2) { stroke-opacity: 0.12; }
+  /* CHI5 · B as a cut geological block: textured rock bands, veins by entry kind, scars (faults and a fold). Colours
+     come from the theme (--st-*, src/styles/tokens.ts). Strokes inside the faces keep their width on screen whatever
+     the face's matrix (vector-effect). */
+  :global(.cx-band) { cursor: pointer; }
+  :global(.cx-band.gap) { cursor: default; }
+  :global(.cx-lam) { fill: none; stroke: rgba(0, 0, 0, 0.35); stroke-width: 0.8; stroke-linecap: round; vector-effect: non-scaling-stroke; pointer-events: none; }
+  :global(.cx-shade) { fill: #000; pointer-events: none; }
+  :global(.cx-band-hi) { fill: var(--hi); opacity: 0; pointer-events: none; }
+  :global(.cx-band-hi.zone) { opacity: 0.22; }
+  :global(.cx-top-fill) { stroke: none; }
+  :global(.cx-top-shade) { pointer-events: none; }
+  :global(.cx-top-shade.s0), :global(.cx-top-shade.s1) { fill: #000; }
+  :global(.cx-top-shade.s2), :global(.cx-top-shade.s3) { fill: #fff; }
+  :global(.cx-top-shade.s0) { opacity: 0.16; }
+  :global(.cx-top-shade.s1) { opacity: 0.08; }
+  :global(.cx-top-shade.s2) { opacity: 0.06; }
+  :global(.cx-top-shade.s3) { opacity: 0.12; }
+  :global(.cx-scarp) { fill: color-mix(in srgb, var(--st-gap) 70%, var(--st-top)); stroke: rgba(0, 0, 0, 0.5); stroke-width: 0.8; pointer-events: none; }
+  :global(.cx-block .x-cube path) { stroke: color-mix(in srgb, var(--k) 45%, #000); stroke-width: 0.9; vector-effect: non-scaling-stroke; }
+  :global(.cx-block .x-cube) { --k: var(--st-k-lavoro); }
+  :global(.cx-block .x-cube.k-studio) { --k: var(--st-k-studio); }
+  :global(.cx-block .x-cube.k-ricerca) { --k: var(--st-k-ricerca); }
+  :global(.cx-block .x-cube.k-corso) { --k: var(--st-k-corso); }
+  :global(.cx-block .x-cube.k-progetto) { --k: var(--st-k-progetto); }
+  :global(.cx-block .x-cube.k-certificazione) { --k: var(--st-k-certificazione); }
+  :global(.cx-block .x-cube.k-comunita) { --k: var(--st-k-comunita); }
+  :global(.cx-block .x-cube.hot path) { stroke: var(--hi); stroke-width: 2.6; }
+  :global(.cx-scar) { fill: none; stroke: rgba(15, 10, 8, 0.85); stroke-width: 2.2; stroke-dasharray: 7 3; vector-effect: non-scaling-stroke; pointer-events: none; }
+  :global(.cx-scar.fold) { stroke-width: 1.4; stroke-dasharray: 2 4; stroke-linecap: round; pointer-events: stroke; cursor: help; }
+  :global(.cx-scar-hit) { fill: none; stroke: transparent; stroke-width: 12; vector-effect: non-scaling-stroke; pointer-events: stroke; cursor: help; }
+  :global(.cx-edge) { fill: none; stroke: var(--struct); stroke-width: 1.1; stroke-linejoin: round; pointer-events: none; }
+  :global(.cx-veil), :global(.cx-elabs) { pointer-events: none; }
+  :global(.cx-elab) { font: 0.75rem var(--mono); fill: var(--fg); paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; }
+  :global(.cx-elab.gap) { fill: var(--muted); }
+  :global(.cx-elab.zone) { fill: var(--hi); }
+  /* CHI3D-9: during a camera flight, flat colours instead of textures. */
+  :global(.cx-flat .cx-band) { fill: var(--flat); }
+  :global(.cx-flat .cx-block .x-cube path) { fill: var(--k); }
+  :global(.cx-flat .cx-top-fill) { fill: var(--st-top); }
+  :global(.cx-elead) { fill: none; stroke: var(--muted); stroke-width: 0.8; opacity: 0.7; }
   /* C · the larger floor (fading towards its border) and the era zones along the trail. */
   :global(.cx-floor) { fill: none; stroke: var(--struct); stroke-width: 0.8; }
   :global(.cx-floor.f0) { stroke-opacity: 0.5; }

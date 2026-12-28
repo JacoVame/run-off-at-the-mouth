@@ -429,6 +429,23 @@ Avvio dell'autore (2026-12-12): «prossima sezione del sito, leggi la spec e ini
 | DOC-13 | L'autore ha rivisto e approvato i testi di ogni pagina | NOT-DONE | |
 | DOC-14 | La pagina 3 riporta parola per parola la dichiarazione dell'autore sull'uso dell'AI; verificato con fonti se agli articoli si applicano obblighi di trasparenza; nessuna menzione di LinkedIn, nomi di sessioni o branch, GSD | NOT-DONE | |
 
+### CHI5 · «Strati» come blocco geologico — `DONE` (2026-12-28)
+**Obiettivo:** la lente «Strati» di `/chi/` diventa un blocco geologico tagliato sui lati, con uno strato di roccia testurizzato per era e un corpo intrusivo per voce, dagli stessi dati di oggi e almeno altrettanto fluida. Richiesta dell'autore del 2026-12-26, con un'immagine di riferimento usata solo come modello di stile (non ricalcata). Spec: `docs/spec/CHI5-strati-blocco.md`. Prova interattiva sui dati veri: artifact «Strati: prova del blocco geologico». Parte dopo CHI4, sulla sua scena. D1 decisa dall'autore il 2026-12-26: ondulazione comune leggera. Il 2026-12-27 l'autore ha deciso D2 (bordi sfumati) e D3 (colori del tema) e ha chiesto all'agente di proporre la frase della lente (D6). Decisioni aperte D2–D6 nella spec (blocco chiuso al posto degli strati senza bordi del 13 dicembre, colori, corpi delle voci, proiezione ortogonale, frase della lente).
+
+| # | Criterio | Stato | Evidenza |
+|---|---|---|---|
+| CHI5-1 | Stesso modello: uno strato per era, un corpo per voce confermata, stesso ordine della timeline di testo | DONE | Test CHI3D-1, CHI5-1/4 verdi, run 52181305178 (ce4948a) |
+| CHI5-2 | Spessore dello strato proporzionale alla durata dell'era; altezza del corpo proporzionale alla durata della voce | DONE | Test unitario: rapporto uguale entro l'1% nell'angolo di riferimento, run 52181305178 (ce4948a) |
+| CHI5-3 | Gli anni fra un'era e l'altra sono bande «lacuna», mai riempite da un'era vicina | DONE | Test unitario su dati di prova con una lacuna (nei dati veri non ce ne sono più), run 52181305178 (ce4948a) |
+| CHI5-4 | Solo le voci ancora in corso affiorano in superficie | DONE | Test CHI5-1/4: affiorano solo le voci con fine «oggi», run 52181305178 (ce4948a) |
+| CHI5-5 | Ogni corpo e ogni strato si sceglie con mouse e tastiera e apre il pannello di CHI4 | DONE | Test CHI3D-6 e CHI5-5; le voci aprono la scheda, strati e cicatrici mostrano l'etichetta, run 52181305178 (ce4948a) |
+| CHI5-6 | ≥ 45 fps sul runner (CPU ×6) | DONE | Mediana 59,0 fps, run 52181305178 (ce4948a) |
+| CHI5-7 | Contorno del blocco ≥ 3:1 e etichette ≥ 4,5:1 nei 3 temi | DONE | `check-contrast`: contorno ≥ 3,74:1, etichette ≥ 14,28:1 |
+| CHI5-8 | axe senza violazioni nei 3 temi; Movimento spento invariato | DONE | Test CHI-9 e CHI3D-3 verdi, run 52181305178 (ce4948a) |
+| CHI5-9 | JS di `/chi/` ≤ 40 KB gzip, nessuna richiesta a terzi | DONE | `check-dist`: massimo 22,82 KB gzip, nessuna richiesta a terzi |
+| CHI5-10 | Riferimenti visivi di Strati rigenerati sul runner | DONE | Riferimenti 446373f; 274 test visivi passati, run 52181305178 (ce4948a) |
+| CHI5-11 | L'autore approva il risultato nei 3 temi | DONE | Approvato dall'autore il 2026-12-28 («Sì, approvo e unisci») |
+
 ### F3 · Interazione — `NON INIZIATA`
 **Obiettivo:** reazioni e commenti pre-moderati funzionano, con restore del DB provato.
 Stima: 7–11 gg. Prerequisiti: M1, ≥ 6 articoli. Contenuto: VPS + Cloudflare + SQLite/Litestream, spike passkey, Turnstile, privacy.

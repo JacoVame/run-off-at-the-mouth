@@ -83,7 +83,7 @@ export const LENTI: { stato: Stato; lenti: Record<'elica' | 'strati' | 'sentiero
     },
     strati: {
       nome: 'Strati',
-      frase: 'Un geologo legge il tempo in una parete di roccia: dal basso verso l’alto, strato dopo strato, fra pieghe, faglie e a volte un fossile. La stratigrafia è una misura del tempo.',
+      frase: 'Un geologo legge il tempo in un blocco di roccia: dal basso verso l’alto, strato dopo strato. Dentro corrono filoni di materiali diversi e, dove la vita ha spinto o strappato, restano pieghe e faglie.',
       riga: 'Si scava nel tempo: ogni era è uno strato spesso quanto è durata, la più antica sul fondo, oggi in superficie.',
     },
     sentiero: {
@@ -91,5 +91,16 @@ export const LENTI: { stato: Stato; lenti: Record<'elica' | 'strati' | 'sentiero
       frase: 'Lungo le strade antiche le pietre miliari segnavano la strada già fatta. Qui il cielo è sopra e la roccia sotto: in mezzo, la strada su cui cammino.',
       riga: 'Il tempo è la strada percorsa: ogni voce è una pietra posata dove comincia, alta quanto è durata.',
     },
+  },
+};
+
+/** CHI5 · the scars of the «Strati» block: placed by date only (src/lib/chi/blocco.ts); texts written for the author
+ *  and approved by the author on 2026-12-27 («Ok così»): they hint, they do not tell what happened. */
+export const CICATRICI: { stato: Stato; voci: Record<'laurea' | 'cassa' | 'firstel', { quando: string; righe: [string, string] }> } = {
+  stato: 'approvato',
+  voci: {
+    laurea: { quando: 'fine 2003', righe: ['Qui la roccia si è spezzata.', 'Per un tempo che nessuno ha misurato non si è depositato nulla.'] },
+    cassa: { quando: 'dal gennaio 2010', righe: ['Una spinta lunga mesi, senza rottura:', 'gli strati non si sono spezzati, si sono piegati.'] },
+    firstel: { quando: 'giugno 2011', righe: ['Uno strappo deciso:', 'oltre questa linea il terreno scorre in un’altra direzione.'] },
   },
 };
