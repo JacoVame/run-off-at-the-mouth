@@ -468,6 +468,24 @@ Avvio dell'autore (2026-12-12): «prossima sezione del sito, leggi la spec e ini
 | LEGGI2-7 | La paginazione si ricalcola quando cambia la larghezza del pannello | DONE | `ResizeObserver` sul riquadro; passo letto a ogni impaginazione |
 | LEGGI2-8 | L'autore approva | DONE | Approvato dall'autore il 2026-12-28 («Approvo») |
 
+### LEGGI3 · La sfera di Leggi diventa un cervello — `NON INIZIATA` (spec in attesa di approvazione)
+**Obiettivo:** su `/leggi/` la sfera reticolata diventa un vero cervello umano in wireframe, diviso nelle sue regioni anatomiche, con dentro un cubo per articolo distribuito a caso in modo uniforme; pannelli, rotazione e scena 3D restano come sono. Richiesta dell'autore del 2026-12-28 (revisione del sito, «Pagina Leggi», punti 1 e 2). Spec: `docs/spec/LEGGI3-brain.md`. Modello: BodyParts3D (DBCLS), CC BY 4.0, letto sul sito ufficiale. Prova: `/mnt/project-files/cervello/`. Scelte dell'autore del 2026-12-28 sulle tavole: «B2, C2, D va bene» (linee colorate per lobo, rete media, disegno leggero durante il movimento). Decisioni aperte D1–D7 nella spec.
+
+| # | Criterio | Stato | Evidenza |
+|---|---|---|---|
+| LEGGI3-1 | La mesh si rigenera identica dallo zip ufficiale; ogni regione ha un nome di BodyParts3D | NOT-DONE | |
+| LEGGI3-2 | Attribuzione CC BY 4.0 su Leggi e nel colophon | NOT-DONE | |
+| LEGGI3-3 | Un cubo per articolo, intero dentro il cervello, posizioni fisse | NOT-DONE | |
+| LEGGI3-4 | Distribuzione uniforme (rapporto di Clark-Evans ≥ 1 con 60 cubi di prova) | NOT-DONE | |
+| LEGGI3-5 | Linee per lobo nei 3 temi, bordi vicini ≥ 3:1 | NOT-DONE | |
+| LEGGI3-6 | Pannelli, rotazione e scena invariati: i test di Leggi restano verdi | NOT-DONE | |
+| LEGGI3-7 | Disegno leggero in movimento, completo da fermo | NOT-DONE | |
+| LEGGI3-8 | ≥ 45 fps a CPU ×6 sul runner, mediana di 5 | NOT-DONE | |
+| LEGGI3-9 | Budget JS invariato, mesh ≤ 100 KB gzip, nessuna richiesta esterna | NOT-DONE | |
+| LEGGI3-10 | axe pulito; Movimento spento senza animazioni | NOT-DONE | |
+| LEGGI3-11 | Screenshot 3 temi a 1280 e 390 px, riferimenti rigenerati in CI | NOT-DONE | |
+| LEGGI3-12 | L'autore approva | NOT-DONE | |
+
 ### F3 · Interazione — `NON INIZIATA`
 **Obiettivo:** reazioni e commenti pre-moderati funzionano, con restore del DB provato.
 Stima: 7–11 gg. Prerequisiti: M1, ≥ 6 articoli. Contenuto: VPS + Cloudflare + SQLite/Litestream, spike passkey, Turnstile, privacy.
