@@ -27,8 +27,8 @@ const SCENES: { name: string; path: string; before?: (p: Page) => Promise<void>;
   { name: 'esplora · camera flies to a cube', path: '/esplora/', during: (p) => p.locator('.x-key').first().press('Enter') },
   { name: 'esplora · at rest', path: '/esplora/' },
   { name: 'reading · title cube tumbles', path: '/p/riemann-e-le-macchine/' },
-  // F4c-54e: the Leggi sphere (frosted glass included) while a selection pans the scene.
-  { name: 'leggi · selection pans the sphere', path: '/leggi/', during: (p) => p.locator('.l-cube').first().press('Enter') },
+  // F4c-54e: the Leggi scene (a sphere until LEGGI3, the brain since) while a selection pans it.
+  { name: 'leggi · selection pans the brain', path: '/leggi/', during: (p) => p.locator('.l-cube').first().press('Enter') },
 ];
 
 for (const s of SCENES) {
@@ -122,6 +122,50 @@ test.describe('CHI3D-9 · lenses', () => {
       }
       const m = median(all);
       console.log(`CHI3D-9 ${lens}: median ${m.toFixed(1)} fps (min ${Math.min(...all).toFixed(1)}, max ${Math.max(...all).toFixed(1)})`);
+      expect(m).toBeGreaterThanOrEqual(MIN_FPS);
+    });
+  }
+});
+
+// LEGGI3-8 (spec LEGGI3, the brain): the CHI3D-9 rule, median of 5 fresh pages at CPU ×6 on a desktop viewport, for
+// a selection that pans and turns the brain, and for 2 s of continuous mouse drag (the view moves on every event, so
+// the coarse drawing of «D» is what is measured).
+test.describe('LEGGI3-8 · brain', () => {
+  test.use({ viewport: { width: 1280, height: 900 }, isMobile: false, hasTouch: false, deviceScaleFactor: 1 });
+  const CASES: { name: string; run: (p: Page) => Promise<void> }[] = [
+    { name: 'selection pans and turns the brain', run: async (p) => { await p.locator('.l-cube').first().press('Enter'); await p.waitForTimeout(1500); } },
+    { name: '2 s mouse drag', run: async (p) => {
+      const b = (await p.locator('.l3d-stage').boundingBox())!, cx = b.x + b.width * 0.3, cy = b.y + b.height * 0.5;
+      await p.mouse.move(cx, cy); await p.mouse.down();
+      const t0 = Date.now();
+      while (Date.now() - t0 < 2000) { const k = (Date.now() - t0) / 2000; await p.mouse.move(cx + 120 * Math.sin(k * Math.PI * 2), cy + 60 * Math.sin(k * Math.PI * 4)); await new Promise((r) => setTimeout(r, 16)); }
+      await p.mouse.up();
+    } },
+  ];
+  for (const c of CASES) {
+    test(`LEGGI3-8 · median of ${CHI_RUNS} ≥ ${MIN_FPS} fps at CPU ×${RATE} · leggi · ${c.name}`, async ({ browser }) => {
+      test.setTimeout(180_000);
+      const all: number[] = [];
+      for (let k = 0; k < CHI_RUNS; k++) {
+        const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 });
+        const page = await context.newPage();
+        await page.addInitScript(() => { try { localStorage.setItem('theme', 'neon-viola'); localStorage.setItem('motion', 'on'); } catch {} });
+        await page.goto('/leggi/', { waitUntil: 'networkidle' });
+        await page.evaluate(() => document.fonts.ready);
+        await page.waitForFunction(() => Number(document.querySelector<HTMLElement>('.l3d-stage')?.dataset.brain) > 0);
+        await page.waitForTimeout(500);
+        const cdp = await context.newCDPSession(page);
+        await cdp.send('Emulation.setCPUThrottlingRate', { rate: RATE });
+        const run = frames(page);
+        await c.run(page);
+        const r = stats(await run);
+        await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+        all.push(r.fps);
+        console.log(`LEGGI3-8 ${c.name} run ${k + 1}: ${r.fps.toFixed(1)} fps, p95 ${r.p95.toFixed(1)} ms, worst ${r.worst.toFixed(1)} ms`);
+        await context.close();
+      }
+      const m = median(all);
+      console.log(`LEGGI3-8 ${c.name}: median ${m.toFixed(1)} fps (min ${Math.min(...all).toFixed(1)}, max ${Math.max(...all).toFixed(1)})`);
       expect(m).toBeGreaterThanOrEqual(MIN_FPS);
     });
   }

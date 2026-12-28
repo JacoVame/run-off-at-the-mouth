@@ -1,6 +1,6 @@
 # Phase spec: LEGGI3 · The Leggi sphere becomes a human brain
 
-Status: DRAFT, awaiting the author's approval   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-28
+Status: APPROVED by the author on 2026-12-28 (decision card: «Approvo, con BodyParts3D»); IN PROGRESS   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-28
 
 ## Objective (one sentence)
 On `/leggi/` the wireframe sphere becomes a real human brain in wireframe, divided into its anatomical regions, with one cube per article inside it, spread uniformly at random, while panels, rotation and the 3D scene stay as they are.
@@ -32,7 +32,7 @@ On `/leggi/` the wireframe sphere becomes a real human brain in wireframe, divid
 - Cubes: interior points taken in a fixed order (oldest article first) with the minimum-distance rule of `ballPoints` (distance relaxes by 10% when nothing fits), so a new article never moves the others.
 
 ## Decisions (the author, 2026-12-28)
-- D1 · Atlas: BodyParts3D (recommended) or Brain for Blender. OPEN (decision card of 2026-12-28).
+- D1 · Atlas: BodyParts3D (decision card, 2026-12-28: «Approvo, con BodyParts3D»).
 - D2 · Region names on hover: KEPT («D2 si»): mouse only, decorative, hidden from assistive technologies.
 - D3 · The frosted-glass disc of the sphere (2026-12-07): REMOVED («D3 togli»).
 - D4 · Copy: «Sfera» → «Cervello»; «Gli articoli come cubi dentro un cervello: scegline uno»; view pad noun «il cervello». APPROVED («D4 ok»).
@@ -48,13 +48,13 @@ Out: the card, tether, search, list view, gestures and view pad behaviour (uncha
 | # | Criterion | How to verify (command / measure) | Result | Evidence |
 |---|---|---|---|---|
 | LEGGI3-1 | The asset is rebuilt from the official zip (sha256 above) by the committed script, byte-identical; every region name is a BodyParts3D element name of FMA50801 | script run twice + `cmp`; unit test against the committed name list | NOT-VERIFIED | |
-| LEGGI3-2 | Attribution with title, author, source and licence links and «semplificato» on `/leggi/` and in the colophon (per D5) | `check-dist` rule | NOT-VERIFIED | |
+| LEGGI3-2 | Attribution with title, author, source and licence links and «semplificato» on `/leggi/` and in the colophon (per D5) | `check-dist` rule 14 (colophon checked when built) | NOT-VERIFIED | |
 | LEGGI3-3 | One cube per published article; each cube whole inside the brain (8 corners, winding > 0.5); positions deterministic; adding an article leaves the others in place | unit test on the asset and the picker | NOT-VERIFIED | |
 | LEGGI3-4 | Uniform spread: with 60 test cubes the Clark-Evans ratio of nearest-neighbour distances is ≥ 1 (not clustered) | unit test | NOT-VERIFIED | |
 | LEGGI3-5 | Lines coloured by lobe in the 3 themes; near border lines ≥ 3:1 against the background | `check-contrast` rows | NOT-VERIFIED | |
 | LEGGI3-6 | Panels, rotation, scene unchanged: the existing Leggi tests (F4c-54, F4e-5, F4e-6, F4f-2/5/6/10, F4-S) stay green, adapted only from «sphere» to the brain's bounding sphere | `leggi.spec.ts`, `f4f*.spec.ts`, CI | NOT-VERIFIED | |
 | LEGGI3-7 | Coarse drawing while the view moves, full at rest | visual spec on `data-detail` during a drag and 300 ms after | NOT-VERIFIED | |
-| LEGGI3-8 | ≥ 45 fps at CPU ×6 on the runner, median of 5 runs: selection pan (existing case) and a 2 s drag rotation (new case) | `fps.spec.ts`, CI | NOT-VERIFIED | |
+| LEGGI3-8 | ≥ 45 fps at CPU ×6 on the runner, median of 5 runs: a selection that pans and turns the brain, and 2 s of continuous mouse drag (one-pointer drag pans this scene, as before) | `fps.spec.ts`, CI | NOT-VERIFIED | |
 | LEGGI3-9 | `/leggi/` JS still ≤ 40 KB gzip; brain asset ≤ 100 KB gzip; no third-party request | `check-dist` | NOT-VERIFIED | |
 | LEGGI3-10 | axe clean in the 3 themes; Movimento off and reduced motion: no animation, scene still drawn | `leggi.spec.ts` | NOT-VERIFIED | |
 | LEGGI3-11 | Screenshots in the 3 themes at 1280 and 390 px, no overflow; references regenerated on the runner | CI `visual` green; files in the project | NOT-VERIFIED | |

@@ -1,0 +1,6 @@
+# Offline pipeline for the Leggi brain (spec LEGGI3). Not needed to build the site: its output is committed.
+numpy==2.5.3
+scipy==1.18.1
+trimesh==5.2.6
+fast-simplification==0.2.0
+rtree==1.4.1
