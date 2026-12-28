@@ -9,7 +9,7 @@ import Base from '../../../layouts/Base.astro';
 import { chiVisible, CHI_BASE } from '../../../lib/chi';
 import { published, views, type Entry } from '../../../lib/chi/timeline';
 import { whenLabel } from '../../../lib/chi/format';
-import { buildStaff, LINES } from '../../../lib/chi/pentagramma';
+import { buildStaff, GEO, LINES } from '../../../lib/chi/pentagramma';
 import { COMPETENZE, FUORI, LINGUE, OLTRE, OLTRE_GUIDA } from '../../../data/chi/testi';
 
 export function getStaticPaths() {
@@ -38,16 +38,16 @@ const label = (n: (typeof staff.notes)[number]) => [LINES[n.line].title, n.group
       <figcaption id="pg-cap" class="pg-cap">Il rigo delle voci <button type="button" class="pg-play js-only" data-pg-play aria-pressed="false">▶ Suona</button></figcaption>
       <div class="pg-scroll" tabindex="0" aria-label="Rigo, scorre di lato">
         <svg class="pg-staff" viewBox={`0 0 ${staff.width} ${H}`} style={`--w:${staff.width}`} role="group" aria-label="Pentagramma delle voci">
-          <rect class="pg-key" x={160} y={y(0) - 22} width={staff.keyEnd - 164} height={4 * DY + 44} rx="4" />
-          <text class="pg-yr" x={162} y={y(0) - 30}>armatura · senza data</text>
+          <rect class="pg-key" x={GEO.lab + 10} y={y(0) - 22} width={staff.keyEnd - GEO.lab - 14} height={4 * DY + 44} rx="4" />
+          <text class="pg-yr" x={GEO.lab + 12} y={y(0) - 30}>armatura · senza data</text>
           {LINES.map((l, i) => (
             <>
-              <line class="pg-line" x1={150} x2={staff.width - 4} y1={y(i)} y2={y(i)} />
-              <text class="pg-lab" x={138} y={y(i) + 4} text-anchor="end">{l.title}</text>
+              <line class="pg-line" x1={GEO.lab} x2={staff.width - 4} y1={y(i)} y2={y(i)} />
+              <text class="pg-lab" x={GEO.lab - 12} y={y(i) + 4} text-anchor="end">{l.title}</text>
             </>
           ))}
-          <line class="pg-bar" x1={150} x2={150} y1={y(0)} y2={y(4)} />
-          <line class="pg-bar pg-thick" x1={155} x2={155} y1={y(0)} y2={y(4)} />
+          <line class="pg-bar" x1={GEO.lab} x2={GEO.lab} y1={y(0)} y2={y(4)} />
+          <line class="pg-bar pg-thick" x1={GEO.lab + 5} x2={GEO.lab + 5} y1={y(0)} y2={y(4)} />
           {staff.bars.map((b) => (
             <>
               <line class="pg-bar" x1={b.x0} x2={b.x0} y1={y(0)} y2={y(4)} />

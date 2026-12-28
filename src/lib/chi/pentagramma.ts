@@ -50,7 +50,7 @@ export function splitInteressi(sentence: string): string[] {
 const span = (a: string, b?: string) => (b && b !== a ? `${whenLabel(a)} – ${whenLabel(b)}` : whenLabel(a));
 const dayT = (d: string) => { const [y, m, dd] = d.split('-').map(Number); return y * 12 + (m - 1) + (dd - 1) / 31; };
 
-export const GEO = { lab: 150, keyStep: 22, keyGap: 12, keyPad: 26, step: 26, barPad: 20, minBar: 70, end: 26 };
+export const GEO = { lab: 190, keyStep: 22, keyGap: 12, keyPad: 26, step: 26, barPad: 20, minBar: 70, end: 26 };
 
 export function buildStaff(input: { competenze: string[]; lingue: string[]; fuori: string; views: Pick<Views, 'certificazioni' | 'progetti'> }, today?: Date): Staff {
   const notes: Note[] = [];
