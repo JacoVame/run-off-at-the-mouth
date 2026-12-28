@@ -1,0 +1,63 @@
+# Phase spec: CHI6 · The second «Chi sono» page
+
+Status: DRAFT, D1 decided (concept A); awaiting the author's approval of the spec and D2–D5   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-28
+
+## Objective (one sentence)
+«Competenze», «Certificazioni e corsi», «Progetti», «Lingue» and «Fuori dal lavoro» leave `/chi/` for a second page, linked from it, shown with one visualization that is neither a classic CV form nor one of the site's existing scenes, built only from data already in the repository and fully readable as text.
+
+## Background
+- 2026-12-28, the author's whole-site review, item 8 on «Chi sono»: «"Competenze", "Certificazioni e corsi", "Progetti", "Lingue" e "Fuori da lavoro" vanno in una seconda pagina di "Chi sono" con una visualizzazione diversa e alternativa alle classiche e all'attuale, da creare e decidere». Closing line: «chiedi per ogni dubbio, non inventare».
+- Ideas excluded because the site already uses them or other threads are building them: isometric cubes (Home), the concept graph (Esplora), the anatomical brain (Leggi), undulating meshes (Colophon), cosmos and spiral scenes (Orbite), the geological block (Strati), the road with milestones (Cammino). Classic forms excluded: lists, cards grid, skill bars, timelines, tag clouds.
+- Trial (not the site): artifact «Seconda pagina «Chi sono»: tre prove», source `/mnt/project-files/chi-seconda/prova-concetti.html`. Three concepts on the real data, the three themes, and one shared text version.
+
+## The data (nothing else is shown)
+| Section | Source | Content on main 35f39cb |
+|---|---|---|
+| Competenze | `src/data/chi/testi.ts` `COMPETENZE` | 6 lines «group: items» |
+| Certificazioni e corsi | `voci.yaml`, kinds `corso`, `certificazione` | `corsi-visione` (2003–2007), `mcps` (2011-09), `claude-academy` (2026-10 → 2026-11, 17 items each with area, completion date, verification link) |
+| Progetti | `voci.yaml`, kind `progetto` | `noeucompression` (2025 → 2026-08), `gagliano-dev` (2026-11 → oggi) |
+| Lingue | `testi.ts` `LINGUE` | 2 entries |
+| Fuori dal lavoro | `testi.ts` `FUORI` | 1 sentence |
+
+No skill level, no relation between entries, no date that the data does not hold. The page reads the same model as `/chi/` (`views()` in `src/lib/chi/timeline.ts`), so a new entry appears on both pages without a second copy.
+
+## Concepts (D1 · decided by the author on 2026-12-28: A · Pentagramma)
+- **A · Pentagramma (chosen).** Five sections = the five lines of a staff (top to bottom: Competenze, Certificazioni e corsi, Progetti, Lingue, Fuori dal lavoro). Dated entries are notes in time order, one bar per year that has entries (empty years are skipped and the bar is labelled with its year). Undated entries sit in the key signature at the start, «carried through the whole piece». Entries that last are tied notes (open notehead = the end); the Academy courses completed on the same day share a beam. Each line has its own pitch, the real lines of the treble clef (E4 G4 B4 D5 F5, bottom to top): a note sounds only on a click or key press, «Suona» plays the piece; pitch encodes the section, never a level. Why recommended: it is the only concept that uses the dates the data has, it draws on an interest the author wrote (music), and nothing on the site resembles it.
+- B · Schedario (not chosen). A library card catalogue: one drawer per section, one card per entry (the drawer label says how many), cards leafed through with tabs or arrows; the front card reads in full.
+- C · Cassa tipografica (not chosen). A printer's typecase: one compartment per competence group and per certification entry, sized by its number of entries; one lead sort per entry with its mirrored initial; a sort chosen is set in the composing stick below as a readable line.
+
+## Decisions needed from the author
+- D1 · Concept: **A · Pentagramma**, chosen by the author on the thread's card, 2026-12-28.
+- D2 · Address and title. Proposal: `/chi/oltre/`, title «Oltre il percorso». Open.
+- D3 · Link text from `/chi/`. Proposal: «Competenze, corsi, progetti e altro: [Oltre il percorso](/chi/oltre/)», placed where the five sections were; and a link back «← Chi sono» on the new page. Open.
+- D4 · Splitting. The trial splits each «Competenze» line at «:» and «,» (one note, card or sort per item) and the «Fuori dal lavoro» sentence into six interests (Musica, Matematica, Fisica, Astronomia, Varianti degli scacchi, Game design); «PowerShell, più di dieci anni» stays one entry. Proposal: keep the split in the drawing and the author's original lines, unchanged, in the text version. Open.
+- D5 · Sound (concept A only): tones only on the reader's action, never on load, through the site's audio volume (`AudioControl`, owned by the thread «Sistemare scroll, audio e Home»). Open.
+
+## Scope
+In: the new page and its visualization; removing the five sections from `/chi/` and adding the link (minimal edits: `/chi/` items 1–7 belong to the thread «Riorganizzare la pagina «Chi sono»», the contacts to «Creare la pagina Contatti»); tests; ROADMAP row.
+Out (explicitly): any change to the data or to the author's texts; the shared panel scroll, text selection, translation and header code (taken from `main`); the three lenses of `/chi/`; the OFFLINE file.
+
+## Acceptance criteria (each binary, each with a verification command or measurement)
+
+| # | Criterion | How to verify (command / measure) | Result | Evidence |
+|---|---|---|---|---|
+| CHI6-1 | The five sections are gone from `/chi/` and `/chi/` links the new page | Playwright: no heading «Competenze», «Certificazioni e corsi», «Progetti», «Lingue», «Fuori dal lavoro» on `/chi/`; the link of D3 resolves to 200 | NOT-VERIFIED | |
+| CHI6-2 | The new page shows every entry of the five sections and nothing else | Unit test: the entries drawn equal those of `views()` and `testi.ts` (count and titles); no field outside the data | NOT-VERIFIED | |
+| CHI6-3 | The content is readable as text without JS and to screen readers | Playwright with JS off: every entry, date and link present as text; axe: no violations | NOT-VERIFIED | |
+| CHI6-4 | Every element of the drawing is reachable with mouse and keyboard and names its entry | Playwright: Tab reaches each mark; Enter/Space and click show the entry's title, date and link | NOT-VERIFIED | |
+| CHI6-5 | The staff encodes only section (line), time order (x) and duration (ties) | Unit test on the layout: x order = date order, one bar per year with entries, undated entries only in the key signature, a tie only for entries with an end | NOT-VERIFIED | |
+| CHI6-6 | Three themes, contrast and no horizontal overflow at 320, 390, 1280 px | `node scripts/check-contrast.mjs`; Playwright `scrollWidth <= clientWidth`; screenshots in the 3 themes | NOT-VERIFIED | |
+| CHI6-7 | Reduced motion and «Movimento» off: no animation; no sound without a reader's action | Playwright with `prefers-reduced-motion` and `data-motion="off"`; no AudioContext started on load | NOT-VERIFIED | |
+| CHI6-8 | Build, `check-dist` and the visual tests are green in CI | `npm test`, `npx astro build`, `node scripts/check-dist.mjs`, CI `test` and `visual` | NOT-VERIFIED | |
+| CHI6-9 | The author approves the result | The author's words in the thread | NOT-VERIFIED | |
+
+## Constraints
+- Language: agent-facing files in English; human-facing text in Italian.
+- Never invent content, relations or data: stop and ask the author.
+- Shared code from `main` only; `/chi/` edits limited to removing the five sections and adding the link; rebase on `main` before finishing.
+
+## Definition of Done gate
+All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.md. No silent downgrades.
+
+## Findings log (append-only, dated, never revisionist)
+- 2026-12-28: trial of three concepts published as a private artifact; the author chose D1 = A (Pentagramma) on a card in the thread. D2–D5 are proposals, open.

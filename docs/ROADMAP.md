@@ -454,6 +454,21 @@ Avvio dell'autore (2026-12-12): «prossima sezione del sito, leggi la spec e ini
 | CHI5-10 | Riferimenti visivi di Strati rigenerati sul runner | DONE | Riferimenti 446373f; 274 test visivi passati, run 52181305178 (ce4948a) |
 | CHI5-11 | L'autore approva il risultato nei 3 temi | DONE | Approvato dall'autore il 2026-12-28 («Sì, approvo e unisci») |
 
+### CHI6 · La seconda pagina «Chi sono» — `IN CORSO` (2026-12-28)
+**Obiettivo:** «Competenze», «Certificazioni e corsi», «Progetti», «Lingue» e «Fuori dal lavoro» lasciano `/chi/` per una seconda pagina, collegata da `/chi/`, con una visualizzazione che non è né una forma classica da CV né una scena già presente nel sito, fatta solo con i dati che il sito ha già e leggibile per intero come testo. Revisione dell'autore del 2026-12-28, punto 8 di «Chi sono». Spec: `docs/spec/CHI6-seconda-pagina.md`. Prova interattiva dei tre concetti sui dati veri: artifact «Seconda pagina «Chi sono»: tre prove». Il 2026-12-28 l'autore ha scelto il concetto A, «Pentagramma». Aperte: indirizzo e titolo, testo del collegamento, divisione delle competenze e degli interessi in singole voci, suono (D2–D5); la spec aspetta l'approvazione dell'autore.
+
+| # | Criterio | Stato | Evidenza |
+|---|---|---|---|
+| CHI6-1 | Le cinque sezioni non sono più su `/chi/`, che collega la nuova pagina | NON VERIFICATO | |
+| CHI6-2 | La nuova pagina mostra tutte le voci delle cinque sezioni e nient'altro | NON VERIFICATO | |
+| CHI6-3 | Il contenuto si legge come testo senza JS e con gli screen reader | NON VERIFICATO | |
+| CHI6-4 | Ogni nota si raggiunge con mouse e tastiera e nomina la sua voce | NON VERIFICATO | |
+| CHI6-5 | Il rigo codifica solo sezione, ordine nel tempo e durata | NON VERIFICATO | |
+| CHI6-6 | Tre temi, contrasto, nessuno sbordamento a 320, 390 e 1280 px | NON VERIFICATO | |
+| CHI6-7 | Movimento ridotto rispettato; nessun suono senza un gesto del lettore | NON VERIFICATO | |
+| CHI6-8 | Build, `check-dist` e test visivi verdi in CI | NON VERIFICATO | |
+| CHI6-9 | L'autore approva il risultato | NON VERIFICATO | |
+
 ### F3 · Interazione — `NON INIZIATA`
 **Obiettivo:** reazioni e commenti pre-moderati funzionano, con restore del DB provato.
 Stima: 7–11 gg. Prerequisiti: M1, ≥ 6 articoli. Contenuto: VPS + Cloudflare + SQLite/Litestream, spike passkey, Turnstile, privacy.
