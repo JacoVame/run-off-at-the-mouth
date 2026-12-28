@@ -268,7 +268,7 @@ const legend = [
           <li><strong>PageRank</strong> (Brin e Page, 1998) sul grafo pesato con forza = 1 ÷ distanza: un articolo conta se lo raggiungono articoli che contano.</li>
           <li><strong>Intermediazione</strong> (Brandes, 2001) sulle distanze: quanti cammini minimi passano da un articolo; alta = fa da ponte.</li>
           <li><strong>Gruppi</strong>: modularità di Louvain (Blondel et al., 2008), con generatore casuale a seme fisso.</li>
-          <li><strong>Disposizione</strong>: ForceAtlas2 (Jacomy et al., 2014), 300 iterazioni a seme fisso. Le posizioni non hanno unità: contano le vicinanze, non le coordinate. Nella vista 3D ogni posizione è agganciata alla casella libera più vicina di un reticolo 9×9; il rilievo del pavimento è solo decorativo e non misura nulla.</li>
+          <li><strong>Disposizione</strong>: ForceAtlas2 (Jacomy et al., 2014), 300 iterazioni a seme fisso. Le posizioni non hanno unità: contano le vicinanze, non le coordinate. Nella vista 3D ogni posizione è agganciata alla casella libera più vicina di un reticolo 13×13; il rilievo del pavimento è solo decorativo e non misura nulla.</li>
           <li><strong>Cammino più breve</strong>: Dijkstra (1959) sulle distanze.</li>
           <li>
             <strong>Propagazione dell'attenzione</strong>: attivazione a diffusione (Collins e Loftus, 1975) con «effetto fan»:
@@ -293,18 +293,15 @@ const legend = [
       <h1 class="sr-only">Esplora</h1>
       <section class="x3d-stagewrap" aria-label="Mappa delle relazioni">
         <div class="x3d-tools">
-          <button type="button" class="x3d-btn" data-act="rotl" aria-label="Ruota la vista a sinistra">⟲</button>
-          <button type="button" class="x3d-btn" data-act="rotr" aria-label="Ruota la vista a destra">⟳</button>
-          <button type="button" class="x3d-btn" data-act="zout" aria-label="Allontana">−</button>
-          <button type="button" class="x3d-btn" data-act="zin" aria-label="Avvicina">+</button>
+          {/* Author 2026-12-28: rotation and zoom live in the view pad only (no duplicates); no «Pannelli» button: a cube
+              opens the panels, a click on the empty scene hides them. */}
           <button type="button" class="x3d-btn" data-act="path" aria-pressed="false">Cammino: no</button>
           <button type="button" class="x3d-btn" data-act="reset" aria-label="Vista d'insieme" hidden>↺<span class="x3d-wide" aria-hidden="true"> Vista d'insieme</span></button>
-          <button type="button" class="x3d-btn x3d-sheet-btn" data-act="sheet" aria-expanded="false" aria-controls="x3d-panels">Pannelli</button>
           <span class="x3d-hint" aria-live="polite"></span>
         </div>
         <div class="x3d-stage" data-nomenu>
           <svg class="x3d-svg" role="group" aria-label="Mappa 3D: ogni cubo è un articolo. L'elenco equivalente è nei pannelli «Da dove cominciare» e «Relazioni». Tasti: Maiuscole più frecce spostano la mappa, Q ed E ruotano, R e F inclinano, più e meno avvicinano e allontanano." aria-keyshortcuts="Shift+ArrowLeft Shift+ArrowRight Shift+ArrowUp Shift+ArrowDown Q E R F + -"></svg>
-          <ViewPad noun="la mappa" />
+          <ViewPad noun="la mappa" zoom />
           <div class="x3d-levers closed" role="group" aria-labelledby="x3d-lt">
             <div class="x3d-lhead">
               <button type="button" class="x3d-grip" aria-label="Sposta il pannello: un tocco lo porta all'angolo successivo, oppure frecce della tastiera" title="Trascina, o tocca per cambiare angolo">⠿</button>
@@ -326,7 +323,10 @@ const legend = [
         ))}
       </ul>
       <section class="x3d-panels" id="x3d-panels" aria-label="Pannelli" hidden>
-        <button type="button" class="x3d-btn x3d-close" data-act="sheet-close" aria-label="Chiudi i pannelli">×</button>
+        <div class="x3d-phead">
+          <button type="button" class="x3d-btn x3d-widen" data-act="wide" aria-pressed="false" aria-label="Pannello largo" title="Pannello largo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4" /></svg></button>
+          <button type="button" class="x3d-btn x3d-close" data-act="sheet-close" aria-label="Chiudi i pannelli">×</button>
+        </div>
         <div class="x3d-leaf" aria-live="polite">
           <div class="x3d-pane" data-title="Cubo"></div>
           <div class="x3d-pane" data-title="Da dove cominciare" data-pane-src="order" hidden></div>
@@ -411,6 +411,10 @@ const legend = [
   .x3d-btn[hidden] { display: none; }
   /* F4f-3: panels start closed at every width; on wide screens the open panels take a 24rem side column. */
   html.x3d .x3d-app:has(.x3d-panels:not([hidden])) { grid-template-columns: minmax(0, 1fr) 24rem; }
+  /* «Wide» (author 2026-12-28): the open panels widen to read text and tables; the map keeps the rest. */
+  html.x3d .x3d-app.wide:has(.x3d-panels:not([hidden])) { grid-template-columns: minmax(0, 1fr) min(46rem, 55%); }
+  .x3d-phead { display: flex; justify-content: flex-end; gap: 0.4rem; }
+  .x3d-widen svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; }
   .x3d-panels[hidden] { display: none; }
   .x3d-hint { font: 0.75rem var(--mono); color: var(--muted); margin-left: 0.3rem; }
   .x3d-stage { position: relative; flex: 1; min-height: 0; overflow: hidden; border-radius: 0.8rem; }
@@ -463,7 +467,6 @@ const legend = [
   .x3d-legend { transition: opacity 0.4s; }
   .x3d-legend.away { opacity: 0; }
   .x3d-panels { min-height: 0; display: flex; flex-direction: column; gap: 0.5rem; }
-  .x3d-close { align-self: flex-end; }
   .x3d-leaf { flex: 1; min-height: 0; overflow: auto; padding: 1.2rem 1.3rem; background: var(--surface); border: 1px solid var(--rule);
     border-radius: 0.3rem 0.8rem 0.8rem 0.3rem; box-shadow: inset 0.6rem 0 1rem -0.8rem rgba(0, 0, 0, 0.45); overscroll-behavior: contain; touch-action: pan-y; }
   .x3d-leaf.grab { cursor: grab; }
@@ -485,6 +488,8 @@ const legend = [
     .x3d-panels { position: absolute; left: 0; right: 0; bottom: 0; height: var(--sheet-h, 50%); z-index: 4; padding: 0.6rem 0 0.4rem;
       background: var(--bg); border-top: 1px solid var(--rule); box-shadow: 0 -0.6rem 1.4rem rgba(0, 0, 0, 0.3); }
     .x3d-close { display: inline-block; position: absolute; right: 0; top: -3.1rem; }
+    .x3d-widen { display: none; } /* the sheet already spans the whole width */
+    .x3d-phead { display: contents; }
     .x3d-legend { display: none; }
     .x3d-wide { display: none; }
   }

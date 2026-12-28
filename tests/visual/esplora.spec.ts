@@ -18,10 +18,18 @@ async function open(page: Page, opts: { theme?: string; motion?: 'on' | 'off'; w
   // a wide screen with the levers and the panels open, so on a wide screen the reader opens both first.
   if ((opts.w ?? 1280) >= 980 && !opts.closed) {
     await page.locator('[data-act="levers"]').click();
-    await page.locator('[data-act="sheet"]').click();
-    await page.locator('.x3d-panels').waitFor({ state: 'visible' });
-    await settle(page);
+    await openPanels(page);
   }
+}
+// Author 2026-12-28: no «Pannelli» button. A cube opens the panels; «Vista d'insieme» then returns to the overview with
+// the panels still open (the reader's way to see them with nothing chosen).
+async function openPanels(page: Page) {
+  await page.locator('.x-key').first().focus();
+  await page.keyboard.press('Enter');
+  await page.locator('.x3d-panels').waitFor({ state: 'visible' });
+  await page.locator('[data-act="reset"]').click();
+  await expect(page.locator('.x-key[aria-pressed="true"]')).toHaveCount(0);
+  await settle(page);
 }
 // Wait until the drawing is still: fonts and layout changes resize the stage and redraw the scene.
 async function settle(page: Page) {
@@ -273,27 +281,32 @@ test('F4c-18 · equivalent list in the DOM; arrow keys move to neighbours; no ax
   expect(axe.violations.map((v) => v.id)).toEqual([]);
 });
 
-test('F4c-28/48 · buttons rotate by 90°; a left drag pans, never rotates; zoom by buttons and wheel, clamped', async ({ page }) => {
+// Author 2026-12-28: rotation and zoom are no longer in the toolbar (they were duplicates); the view pad has both.
+test('F4c-28/48 · the view pad rotates and zooms, the toolbar does not; a left drag pans, never rotates; wheel zoom, clamped', async ({ page }) => {
   await open(page);
   const stage = page.locator('.x3d-stage');
   const az = async () => Number(await stage.getAttribute('data-az'));
   const zoom = async () => Number(await stage.getAttribute('data-zoom'));
+  await expect(page.locator('.x3d-tools [data-act="rotl"], .x3d-tools [data-act="rotr"], .x3d-tools [data-act="zin"], .x3d-tools [data-act="zout"]')).toHaveCount(0);
   const a0 = await az();
-  await page.click('[data-act="rotr"]');
-  expect(await az()).toBe(a0 + 90);
-  await page.click('[data-act="rotl"]');
-  await page.click('[data-act="rotl"]');
-  expect(await az()).toBe(a0 - 90);
+  await page.click('.x3d-pad-toggle');
+  const pad = page.locator('.x3d-pad');
+  await pad.locator('[data-cam="rot+"]').click();
+  expect(await az()).toBe(a0 + 15);
+  await pad.locator('[data-cam="rot-"]').click();
+  await pad.locator('[data-cam="rot-"]').click();
+  expect(await az()).toBe(a0 - 15);
   // Dragging on the stage pans, it does not rotate (F4c-48).
   const r = (await stage.boundingBox())!;
   await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
   await page.mouse.down(); await page.mouse.move(r.x + r.width / 2 + 200, r.y + r.height / 2, { steps: 5 }); await page.mouse.up();
-  expect(await az()).toBe(a0 - 90);
+  expect(await az()).toBe(a0 - 15);
   const z0 = await zoom();
-  await page.click('[data-act="zin"]');
+  await pad.locator('[data-cam="zin"]').click();
   expect(await zoom()).toBeCloseTo(z0 * 1.25, 3);
-  await page.click('[data-act="zout"]');
+  await pad.locator('[data-cam="zout"]').click();
   expect(await zoom()).toBeCloseTo(z0, 3);
+  await pad.locator('[data-act="pad"]').last().click();
   // Wheel over the floor, below the levers panel (the wheel is ignored over it; with the «Parte da» line, F4c-44, the
   // panel reaches 40% of the stage height on the runner).
   await page.mouse.move(r.x + r.width * 0.55, r.y + r.height * 0.75);
@@ -350,7 +363,7 @@ for (const [w, h] of [[390, 844], [820, 1180]]) {
     expect(s.sh).toBe(s.ih);
     expect(s.sw).toBe(s.iw);
     await expect(page.locator('.x3d-panels')).toBeHidden();
-    await page.click('[data-act="sheet"]');
+    await openPanels(page);
     await expect(page.locator('.x3d-panels')).toBeVisible();
     // Every panel: its text is inside the viewport (the leaf scrolls inside, the page does not).
     for (let i = 0; i < 4; i++) {
@@ -437,8 +450,7 @@ test('F4c-37 · the levers panel position is remembered across visits and stays 
   // F4f-3: panels start closed after a reload; the reader opens them again, as before the drag.
   const reopen = async () => {
     await page.locator('[data-act="levers"]').click();
-    await page.locator('[data-act="sheet"]').click();
-    await settle(page);
+    await openPanels(page);
   };
   await page.reload({ waitUntil: 'networkidle' });
   await page.waitForSelector('[data-x3d][data-ready]');
@@ -792,8 +804,8 @@ test('F4c-55 · Tab order of the cubes is fixed after a rotation; the focus ring
   const posts = d.nodes.filter((n: { publishedAt: number | null }) => n.publishedAt != null).sort((a: { publishedAt: number }, b: { publishedAt: number }) => b.publishedAt - a.publishedAt).map((n: { id: string }) => n.id);
   expect(before.slice(0, posts.length)).toEqual(posts);
   const paint0 = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.x-cubes .x-cube')].map((g) => g.dataset.id).join());
-  await page.locator('[data-act="rotr"]').click();
-  await page.locator('[data-act="rotr"]').click();
+  await page.locator('.x-key').first().focus();
+  for (let i = 0; i < 12; i++) await page.keyboard.press('e'); // 12 x 15° = 180° (the toolbar's ±90° buttons are gone)
   await settle(page);
   const paint1 = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.x-cubes .x-cube')].map((g) => g.dataset.id).join());
   console.log(`F4c-55 paint order ${paint0} → ${paint1}; Tab order ${before.join()}`);
@@ -801,4 +813,106 @@ test('F4c-55 · Tab order of the cubes is fixed after a rotation; the focus ring
   expect(await tabRun()).toEqual(before);
   expect(await page.locator('.x-cube[tabindex], .x-cube[role]').count()).toBe(0);
   expect(await page.locator('.x-cube').evaluateAll((els) => els.every((e) => e.getAttribute('aria-hidden') === 'true'))).toBe(true);
+});
+
+// ---- Author's review of 2026-12-28 (spec docs/spec/EX-esplora-simpler.md): EX-1…EX-5.
+test('EX-1 · no «Pannelli» button: a cube opens the panels, a click on the empty scene hides them, a drag does not; Esc and × close and give the focus back to the cube', async ({ page }) => {
+  for (const w of [1280, 390]) {
+    await open(page, { w, h: 844, closed: true });
+    await expect(page.locator('[data-act="sheet"]'), `${w}`).toHaveCount(0);
+    await expect(page.locator('.x3d-panels'), `${w}`).toBeHidden();
+    const id = (await page.locator('.x-cube').first().getAttribute('data-id'))!;
+    await clickCube(page, id);
+    await expect(page.locator('.x3d-panels'), `${w}`).toBeVisible();
+    // A second click on the same cube keeps it chosen and the panels open.
+    await clickCube(page, id);
+    await expect(page.locator('.x3d-panels'), `${w}`).toBeVisible();
+    await expect(page.locator(`.x-key[data-id="${id}"]`), `${w}`).toHaveAttribute('aria-pressed', 'true');
+    // A drag on the empty scene moves the map and leaves the panels open.
+    const st = (await page.locator('.x3d-stage').boundingBox())!;
+    const empty = await page.evaluate(([x0, y0, w0, h0]) => {
+      for (let y = y0 + 8; y < y0 + h0 * 0.45; y += 6) for (let x = x0 + w0 - 8; x > x0 + w0 * 0.5; x -= 6) {
+        const e = document.elementFromPoint(x, y);
+        if (e && e.closest('.x3d-svg') && !e.closest('.x-cube')) return [x, y];
+      }
+      return null;
+    }, [st.x, st.y, st.width, st.height]);
+    expect(empty, `${w}: an empty point of the scene`).not.toBeNull();
+    const [ex, ey] = empty!;
+    const pan0 = await page.locator('.x3d-stage').getAttribute('data-pan');
+    await page.mouse.move(ex, ey); await page.mouse.down(); await page.mouse.move(ex - 60, ey + 20, { steps: 6 }); await page.mouse.up();
+    expect(await page.locator('.x3d-stage').getAttribute('data-pan'), `${w}`).not.toBe(pan0);
+    await expect(page.locator('.x3d-panels'), `${w}: a drag is not a click`).toBeVisible();
+    // A click on the empty scene hides them; the selection stays.
+    const again = await page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return !!e && !!e.closest('.x3d-svg') && !e.closest('.x-cube'); }, [ex - 60, ey + 20]);
+    expect(again, `${w}`).toBe(true);
+    await page.mouse.click(ex - 60, ey + 20);
+    await expect(page.locator('.x3d-panels'), `${w}`).toBeHidden();
+    await expect(page.locator(`.x-key[data-id="${id}"]`), `${w}`).toHaveAttribute('aria-pressed', 'true');
+    // Keyboard: Enter on a cube opens, Esc closes and returns the focus to that cube; × does the same.
+    await page.locator(`.x-key[data-id="${id}"]`).focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.x3d-panels'), `${w}`).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.x3d-panels'), `${w}`).toBeHidden();
+    await expect(page.locator(`.x-key[data-id="${id}"]`), `${w}`).toBeFocused();
+    await page.keyboard.press('Enter');
+    await page.locator('.x3d-close').click();
+    await expect(page.locator('.x3d-panels'), `${w}`).toBeHidden();
+    await expect(page.locator(`.x-key[data-id="${id}"]`), `${w}`).toBeFocused();
+  }
+});
+
+test('EX-2 · the toolbar has no rotation or zoom buttons; the view pad has zoom − and +', async ({ page }) => {
+  await open(page, { closed: true });
+  await expect(page.locator('.x3d-tools button:visible')).toHaveCount(1); // «Cammino» («Vista d'insieme» only after a choice)
+  await page.click('.x3d-pad-toggle');
+  for (const k of ['zout', 'zin']) await expect(page.locator(`.x3d-pad [data-cam="${k}"]`)).toBeVisible();
+  const z = async () => Number(await page.locator('.x3d-stage').getAttribute('data-zoom'));
+  const z0 = await z();
+  await page.locator('.x3d-pad [data-cam="zin"]').click();
+  expect(await z()).toBeCloseTo(z0 * 1.25, 3);
+  const axe = await new AxeBuilder({ page }).include('[data-x3d]').analyze();
+  expect(axe.violations.map((v) => v.id)).toEqual([]);
+});
+
+for (const [w, h] of [[1280, 800], [1600, 1000]] as const) {
+  test(`EX-3 · «wide» widens the open panels and the map still fits; pressing again restores them · ${w}`, async ({ page }, info) => {
+    await open(page, { w, h });
+    const pw = async () => (await page.locator('.x3d-panels').boundingBox())!.width;
+    const w0 = await pw();
+    const btn = page.locator('[data-act="wide"]');
+    await expect(btn).toHaveAttribute('aria-pressed', 'false');
+    await btn.click();
+    await expect(btn).toHaveAttribute('aria-pressed', 'true');
+    await settle(page);
+    const w1 = await pw();
+    console.log(`EX-3 ${w}: panels ${Math.round(w0)} → ${Math.round(w1)} px`);
+    expect(w1).toBeGreaterThan(w0 * 1.4);
+    const fits = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth - innerWidth, sh: document.documentElement.scrollHeight - innerHeight }));
+    expect(fits).toEqual({ sw: 0, sh: 0 });
+    await page.screenshot({ path: info.outputPath(`wide-${w}.png`) });
+    await btn.click();
+    await settle(page);
+    expect(Math.abs((await pw()) - w0)).toBeLessThan(1);
+  });
+}
+
+test('EX-3 · below 980 px the sheet is already full width: no «wide» button', async ({ page }) => {
+  await open(page, { w: 390, h: 844 });
+  await clickCube(page, (await page.locator('.x-cube').first().getAttribute('data-id'))!);
+  await expect(page.locator('[data-act="wide"]')).toBeHidden();
+});
+
+test('EX-4 · the cubes stand on a 13 × 13 lattice', async ({ page }) => {
+  await open(page, { closed: true });
+  const d = await page.evaluate(() => JSON.parse(document.getElementById('map-data')!.textContent!));
+  const { snapToLattice, XGRID } = await import('../../src/lib/graph/stage.ts');
+  expect(XGRID).toBe(13);
+  const cells = snapToLattice(d.nodes, d.view, XGRID);
+  const xs = [...cells.values()].map((c) => c[0]), ys = [...cells.values()].map((c) => c[1]);
+  console.log(`EX-4: ${cells.size} cubes on cells x ${Math.min(...xs)}–${Math.max(...xs)}, y ${Math.min(...ys)}–${Math.max(...ys)}`);
+  expect(Math.max(...xs, ...ys)).toBeLessThanOrEqual(12);
+  expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(8); // the layout spreads over the larger lattice
+  await expect(page.locator('.x-cube')).toHaveCount(d.nodes.length); // no filler cubes
 });
