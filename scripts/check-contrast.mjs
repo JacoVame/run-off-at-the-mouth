@@ -43,6 +43,10 @@ for (const [id, t] of Object.entries(THEMES)) {
   row(id, 'secondario su superficie', t.muted, t.surface, 4.5);
   row(id, 'evidenziazione su superfic.', t.hi, t.surface, 4.5);
   row(id, 'struttura su superficie', t.struct, t.surface, 3);
+  // CON-7, /contatti/: field and button borders (struct) against the page and the field, focus ring (hi) on the page.
+  row(id, 'CON bordo campo su sfondo', t.struct, t.bg, 3);
+  row(id, 'CON bordo campo su superf.', t.struct, t.surface, 3);
+  row(id, 'CON anello fuoco campo', t.hi, t.bg, 3);
   // F4d-10, colophon layers: labels on the background, panel text on the surface, slab edges (struct) and the empty
   // slot's edge, the link and the panel's border (all hi) against the background.
   row(id, 'F4d etichetta strato', t.fg, t.bg, 4.5);

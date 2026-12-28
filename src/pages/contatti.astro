@@ -1,0 +1,61 @@
+---
+// /contatti/ (spec docs/spec/CON-contatti.md). A contact form that sends nothing yet: method="dialog" makes no
+// request (CON-2); the only place where real sending plugs in is src/lib/contact/send.ts (CON-5).
+import Base from '../layouts/Base.astro';
+import { BOTTONE, CAMPI, INTRO, NON_ATTIVO, PROFILI, TITOLO } from '../data/contatti/testi';
+---
+
+<Base title={TITOLO} description={INTRO}>
+  <div class="measure con">
+    <h1>{TITOLO}</h1>
+    <p class="lede">{INTRO}</p>
+
+    <form class="con-form" method="dialog" data-contact>
+      <div class="con-row">
+        <p class="con-field">
+          <label for="con-nome">{CAMPI.nome}</label>
+          <input id="con-nome" name="nome" type="text" autocomplete="given-name" required maxlength="100" />
+        </p>
+        <p class="con-field">
+          <label for="con-cognome">{CAMPI.cognome}</label>
+          <input id="con-cognome" name="cognome" type="text" autocomplete="family-name" required maxlength="100" />
+        </p>
+      </div>
+      <p class="con-field">
+        <label for="con-email">{CAMPI.email}</label>
+        <input id="con-email" name="email" type="email" autocomplete="email" required maxlength="254" spellcheck="false" />
+      </p>
+      <p class="con-field">
+        <label for="con-note">{CAMPI.note}</label>
+        <textarea id="con-note" name="note" rows="7" required maxlength="5000"></textarea>
+      </p>
+      <p class="con-actions"><button type="submit" class="con-send">{BOTTONE}</button></p>
+      <p class="con-status" role="status" aria-live="polite" data-contact-status data-not-active={NON_ATTIVO}></p>
+    </form>
+
+    <p class="con-profili">{PROFILI.map((c, i) => <>{i > 0 && ' · '}<a href={c.href} rel="me">{c.label}</a></>)}</p>
+  </div>
+</Base>
+
+<style>
+  .con-form { margin-top: 1.6rem; }
+  .con-row { display: flex; flex-wrap: wrap; gap: 0 1rem; }
+  .con-row .con-field { flex: 1 1 12rem; min-width: 0; }
+  .con-field { margin: 0 0 1.1rem; display: flex; flex-direction: column; gap: 0.3rem; }
+  .con-field label { font: 0.8rem var(--mono); letter-spacing: 0.02em; color: var(--fg); }
+  /* Field boundaries in --struct: >= 3:1 against the background in every theme (WCAG 1.4.11, CON-7). */
+  .con-field input, .con-field textarea { font: inherit; font-size: 1rem; width: 100%; padding: 0.55rem 0.75rem; min-height: 2.75rem;
+    color: var(--fg); background: var(--surface); border: 1px solid var(--struct); border-radius: 0.5rem; }
+  .con-field textarea { resize: vertical; line-height: 1.5; }
+  .con-field input:focus-visible, .con-field textarea:focus-visible { outline: 2px solid var(--hi); outline-offset: 1px; }
+  .con-actions { margin: 0.4rem 0 0; }
+  .con-send { font: 0.85rem var(--mono); letter-spacing: 0.02em; color: var(--fg); background: var(--surface); border: 1px solid var(--struct);
+    border-radius: 999px; padding: 0.55rem 1.4rem; min-height: 2.75rem; cursor: pointer; }
+  .con-send:hover { border-color: var(--link); }
+  .con-status { color: var(--muted); margin: 0.9rem 0 0; min-height: 1.65em; }
+  .con-profili { margin-top: 2.4rem; }
+</style>
+
+<script>
+  import '../scripts/contact';
+</script>

@@ -7,7 +7,7 @@ import { test, expect, type Page } from '@playwright/test';
 // The above-the-fold references (CHI-13) are in visual.spec.ts with the other pages.
 const PATH = '/chi/';
 const THEMES = ['neon-viola', 'neon-corallo', 'ambra'] as const;
-const SECTIONS = ['Il percorso', 'Esperienza', 'Formazione', 'Ricerca e pubblicazioni', 'Competenze', 'Certificazioni e corsi', 'Progetti', 'Lingue', 'Fuori dal lavoro', 'Contatti'];
+const SECTIONS = ['Il percorso', 'Esperienza', 'Formazione', 'Ricerca e pubblicazioni', 'Competenze', 'Certificazioni e corsi', 'Progetti', 'Lingue', 'Fuori dal lavoro']; // «Contatti» moved to /contatti/ (CON-6)
 
 async function open(page: Page, theme: string, w: number, h = 900) {
   await page.setViewportSize({ width: w, height: h });

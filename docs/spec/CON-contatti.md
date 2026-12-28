@@ -1,6 +1,6 @@
 # Phase spec: CON · «Contatti», a contact page with a form not yet connected
 
-Status: NOT STARTED (draft, awaiting the author's approval)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-28
+Status: IN PROGRESS (spec approved by the author on 2026-12-28)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-28
 
 ## Objective (one sentence)
 Replace the «Contatti» section of `/chi/` with a page of its own, in the site's style, holding a contact form (name and surname, email, notes) that sends nothing today and has exactly one place where real sending will be plugged in later.
@@ -31,8 +31,8 @@ Out (explicitly):
 - Header navigation: not touched (another thread is changing the header). Footer: CON-D4.
 - The `OFFLINE` file.
 
-## Decisions for the author (open)
-| # | Question | Agent's proposal (not applied until approved) |
+## Decisions of the author (2026-12-28: «ok» to every proposal below)
+| # | Question | Decision (proposed by the agent, approved by the author) |
 |---|---|---|
 | CON-D1 | The GitHub profile link would disappear from the site. Keep it on `/contatti/`, under the form? | Keep it, with `rel="me"`, one line under the form |
 | CON-D2 | «nome/cognome»: one field «Nome e cognome» or two fields «Nome» and «Cognome»? | Two fields, both required |
@@ -66,3 +66,5 @@ All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.m
 ## Findings log (append-only, dated, never revisionist)
 - 2026-12-28: spec drafted from the author's review item 9. The GitHub profile is linked only from `/chi/` (CON-D1). Awaiting approval before coding (rule 1).
 - 2026-12-28: `method="dialog"` checked in the session's Chromium (Playwright, local HTTP server logging every request): a valid submit made no request, with JS on and off, and the URL did not change.
+- 2026-12-28: the author approved the spec and every proposal CON-D1…D5 in the project thread: «ok». Coding started.
+- 2026-12-28: on /chi/ the link to the new page reads «Contatti» (the approved page title), so no new copy was written there. The footer link is added on every page, after «Chi sono»; that changes every page's footer, so the visual references are regenerated on the runner.

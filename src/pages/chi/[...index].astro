@@ -9,7 +9,7 @@ import Base from '../../layouts/Base.astro';
 import { chiVisible, CHI_EXAMPLES } from '../../lib/chi';
 import { buildModel, published, views, type Entry, type Era, type Segment } from '../../lib/chi/timeline';
 import { whenLabel } from '../../lib/chi/format';
-import { APERTURA, COMPETENZE, CONTATTI, ERE, FIRMA, FOTO_ALT, FUORI, LENTI_INTRO, LINGUE, NOME } from '../../data/chi/testi';
+import { APERTURA, COMPETENZE, ERE, FIRMA, FOTO_ALT, FUORI, LENTI_INTRO, LINGUE, NOME } from '../../data/chi/testi';
 import foto from '../../assets/chi/foto.webp';
 import ChiLenti from '../../components/ChiLenti.astro';
 
@@ -183,10 +183,8 @@ const bozza = (stato: string) => (stato === 'bozza' ? '' : undefined);
       {FUORI.paragrafi.map((p) => <p class="chi-sum">{p}</p>)}
     </section>
 
-    <section aria-labelledby="cv-contatti">
-      <h2 id="cv-contatti">Contatti</h2>
-      <p>{CONTATTI.map((c, i) => <>{i > 0 && ' · '}<a href={c.href} rel="me">{c.label}</a></>)}</p>
-    </section>
+    {/* CON-6 (author 2026-12-28): the contacts moved to /contatti/ (spec docs/spec/CON-contatti.md). */}
+    <p class="chi-contatti"><a href="/contatti/">Contatti</a></p>
     </div>
   </div>
 </Base>
