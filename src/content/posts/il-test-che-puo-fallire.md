@@ -2,7 +2,7 @@
 title: "Il test che deve poter fallire"
 description: "Cento per cento di copertura e nessuna certezza: il mutation testing da Lipton a Stryker, con Popper, i mutanti equivalenti e un confine che nessuno aveva testato."
 publishedAt: 2026-11-30
-updatedAt: 2026-12-08
+updatedAt: 2026-12-28
 draft: false
 level: tecnico
 tags: ["il trucco sul tavolo", "mutation testing", "test", "falsificabilità", "Popper", "code coverage", "C#", "Java", "Rust"]
