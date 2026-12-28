@@ -1,6 +1,6 @@
 # Phase spec: EX · Esplora, simpler
 
-Status: IN PROGRESS (approved by the author on 2026-12-28, «Approvata così», choices D1–D8 as written)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-28
+Status: DONE (approved by the author on 2026-12-28, «Approvata così», choices D1–D8 as written)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-28
 
 Source: the author's whole-site review of 2026-12-28 (project chat), Esplora items 1, 3, 4, 5, quoted:
 1. «togli Il pulsante "pannelli", al click su un cubo si apre il pannello, al click sulla scena il pannello si nasconde»
@@ -46,14 +46,14 @@ had an optional zoom row, `zoom` prop, CHI3D-7).
 
 | # | Criterion | How to verify (command / measure) | Result | Evidence |
 |---|---|---|---|---|
-| EX-1 | No «Pannelli» button; a cube opens the panels at 1280 and 390 px; a click on the empty scene hides them; a drag does not; Esc and × close and return the focus to the cube | `tests/visual/esplora.spec.ts` EX-1 | PASS (local) | CI pending |
-| EX-2 | No rotation or zoom buttons in the toolbar; the view pad has zoom − and +, ×1.25 a step; axe clean | EX-2, F4c-28/48 rewritten | PASS (local) | CI pending |
-| EX-3 | «Wide» widens the open panels by at least 1.4×, nothing scrolls or overflows, a second press restores them; absent below 980 px | EX-3 (1280, 1600, 390) | PASS (local): 432 → 609 px | CI pending |
-| EX-4 | Cubes on a 13 × 13 lattice, spread over it (x span > 8 cells), one cube per node, no filler | EX-4, `tests/stage.test.ts` XGRID | PASS (local): 11 cubes, cells 0–12 on both axes | CI pending |
-| EX-5 | The 9 × 9 floor of the other scenes is unchanged | `tests/stage.test.ts`: `buildFloor()` = `buildFloor(3, GRID)`, `snapToLattice` default = 9 | PASS (local) | CI pending |
-| EX-6 | F4c-41/50 still hold (≥ 45 fps at CPU ×6, Pixel 7) on Esplora | `fps` project on CI | NOT-VERIFIED (local runner too noisy, see EX-F1) | CI pending |
-| EX-7 | Gate: `npm test`, contrast, build, `check-dist`, `test:visual` green on CI; Esplora references refreshed on the runner | CI | NOT-VERIFIED | CI pending |
-| EX-8 | Screenshots in the 3 themes, 1280 and 390 px, no overflow | headless Chrome | PASS (local) | PR |
+| EX-1 | No «Pannelli» button; a cube opens the panels at 1280 and 390 px; a click on the empty scene hides them; a drag does not; Esc and × close and return the focus to the cube | `tests/visual/esplora.spec.ts` EX-1 | PASS | [CI a5c990b, run 52370614987](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52370614987) |
+| EX-2 | No rotation or zoom buttons in the toolbar; the view pad has zoom − and +, ×1.25 a step; axe clean | EX-2, F4c-28/48 rewritten | PASS | [CI a5c990b, run 52370614987](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52370614987) |
+| EX-3 | «Wide» widens the open panels by at least 1.4×, nothing scrolls or overflows, a second press restores them; absent below 980 px | EX-3 (1280, 1600, 390) | PASS: 432 → 609 px | [CI a5c990b, run 52370614987](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52370614987) |
+| EX-4 | Cubes on a 13 × 13 lattice, spread over it (x span > 8 cells), one cube per node, no filler | EX-4, `tests/stage.test.ts` XGRID | PASS: 11 cubes, cells 0–12 on both axes | [CI a5c990b, run 52370614987](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52370614987) |
+| EX-5 | The 9 × 9 floor of the other scenes is unchanged | `tests/stage.test.ts`: `buildFloor()` = `buildFloor(3, GRID)`, `snapToLattice` default = 9 | PASS | [CI a5c990b, run 52370614987](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52370614987) |
+| EX-6 | F4c-41/50 still hold (≥ 45 fps at CPU ×6, Pixel 7) on Esplora | `fps` project on CI | PASS: flight 57.5 fps, at rest 60.0, one-finger pan 60.0, twist 59.5 (home flight 51.1) | [CI a5c990b, run 52370614987](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52370614987) |
+| EX-7 | Gate: `npm test`, contrast, build, `check-dist`, `test:visual` green on CI; Esplora references refreshed on the runner | CI | PASS: `test` and `visual` green, 284 + 11 passed; Esplora references regenerated on the runner (9395d0b), the other references left as on `main` | [CI a5c990b, run 52370614987](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52370614987) |
+| EX-8 | Screenshots in the 3 themes, 1280 and 390 px, no overflow | headless Chrome | PASS | screenshots in the PR thread; no overflow 320–1600 px |
 
 ## Constraints
 - Language: agent-facing files in English; human-facing text in Italian.
