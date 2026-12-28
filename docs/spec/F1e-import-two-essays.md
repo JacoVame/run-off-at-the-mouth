@@ -40,6 +40,7 @@ The authoring session measured the "Authoring" column on a scratch copy of 1aabe
 
 ## Author decisions (2026-12-28, verbatim)
 - «Fai una verifica controlla immagini e tags, individua relazioni e poi inserisci nel sito. Deve ancora restare offline.» This supersedes «relates: author only» for these two posts. `OFFLINE` is untouched.
+- «Approvo tutto, prosegui»: approves the four relations (F1e-F4), the tag «Cantor» on `p-uguale-np` (F1e-F5), the merge of PR #55 with the site still offline, and the creation of `hunter-and-prey`.
 
 ## Definition of Done gate
 All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.md. No silent downgrades.
@@ -65,3 +66,4 @@ All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.m
 - 2026-12-28 (F1e-F10): local Playwright run of the F4c/F4e tests with the two essays: 119 passed, 2 skipped, 1 failed; F4c-24 and F4c-44 pass. The failure, F4e-12 (audio, dev-fixture project, which does not load these posts), is intermittent here: 2 of 3 repeats pass. The button says «riproduci» instead of «riprendi» when the pause comes right after the play. Not changed; it needs its own look if CI shows it too.
 - 2026-12-28 (F1e-F11): the companion code was built and run here (.NET SDK 10.0.116, Linux x64): 0 warnings, all checks pass, and the 20 result files are byte-identical to the ones in the bundle.
 - 2026-12-28 (F1e-F12): references regenerated on CI (8fa02c8): home, leggi, Esplora, 404 and two new OG images. This commit exists to run CI on them (the bot's commit does not trigger it).
+- 2026-12-28 (F1e-F13): tag «Cantor» added to `p-uguale-np` on the author's approval; the Esplora references are regenerated again because the tag adds edges to the map.
