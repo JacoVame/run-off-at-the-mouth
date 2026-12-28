@@ -1,0 +1,178 @@
+---
+// /chi/oltre/ (spec docs/spec/CHI6-seconda-pagina.md): the second «Chi sono» page. «Competenze», «Certificazioni e
+// corsi», «Progetti», «Lingue» and «Fuori dal lavoro» as a staff (concept A, author 2026-12-28), then the same entries
+// as text. The staff is plain SVG rendered here, readable without JS through its <title>s and the text below; the
+// script (src/scripts/pentagramma.ts) only makes the notes focusable, shows the chosen one and plays its line's tone.
+// Built when /chi/ is (CHI-6).
+import { getCollection } from 'astro:content';
+import Base from '../../../layouts/Base.astro';
+import { chiVisible, CHI_BASE } from '../../../lib/chi';
+import { published, views, type Entry } from '../../../lib/chi/timeline';
+import { whenLabel } from '../../../lib/chi/format';
+import { buildStaff, LINES } from '../../../lib/chi/pentagramma';
+import { COMPETENZE, FUORI, LINGUE, OLTRE, OLTRE_GUIDA } from '../../../data/chi/testi';
+
+export function getStaticPaths() {
+  return chiVisible(import.meta.env.DEV, process.env.CHI_PREVIEW) ? [{ params: { index: undefined } }] : [];
+}
+
+const preview = import.meta.env.DEV || process.env.CHI_PREVIEW === '1';
+const all: Entry[] = (await getCollection('timeline')).map((e) => ({ ...(e.data as Entry), id: e.id }));
+const v = views(published(all, preview));
+const staff = buildStaff({ competenze: COMPETENZE.voci, lingue: LINGUE.voci, fuori: FUORI.paragrafi.join(' '), views: v });
+const bozza = (stato: string) => (stato === 'bozza' ? '' : undefined);
+
+const Y0 = 62, DY = 34, H = Y0 + 4 * DY + 52;
+const y = (line: number) => Y0 + line * DY;
+const STEM = 30;
+const label = (n: (typeof staff.notes)[number]) => [LINES[n.line].title, n.group, n.title, n.whenText].filter(Boolean).join(' · ');
+---
+
+<Base title={OLTRE.titolo} description="Competenze, certificazioni e corsi, progetti, lingue e interessi di chi scrive questo sito, su un rigo musicale.">
+  <div class="pg">
+    <p class="pg-back"><a href={CHI_BASE}>← Chi sono</a></p>
+    <h1>{OLTRE.titolo}</h1>
+    <div class="pg-guide" data-bozza={bozza(OLTRE_GUIDA.stato)}>{OLTRE_GUIDA.paragrafi.map((p) => <p>{p}</p>)}</div>
+
+    <figure class="pg-fig" aria-labelledby="pg-cap">
+      <figcaption id="pg-cap" class="pg-cap">Il rigo delle voci <button type="button" class="pg-play js-only" data-pg-play aria-pressed="false">▶ Suona</button></figcaption>
+      <div class="pg-scroll" tabindex="0" aria-label="Rigo, scorre di lato">
+        <svg class="pg-staff" viewBox={`0 0 ${staff.width} ${H}`} style={`--w:${staff.width}`} role="group" aria-label="Pentagramma delle voci">
+          <rect class="pg-key" x={160} y={y(0) - 22} width={staff.keyEnd - 164} height={4 * DY + 44} rx="4" />
+          <text class="pg-yr" x={162} y={y(0) - 30}>armatura · senza data</text>
+          {LINES.map((l, i) => (
+            <>
+              <line class="pg-line" x1={150} x2={staff.width - 4} y1={y(i)} y2={y(i)} />
+              <text class="pg-lab" x={138} y={y(i) + 4} text-anchor="end">{l.title}</text>
+            </>
+          ))}
+          <line class="pg-bar" x1={150} x2={150} y1={y(0)} y2={y(4)} />
+          <line class="pg-bar pg-thick" x1={155} x2={155} y1={y(0)} y2={y(4)} />
+          {staff.bars.map((b) => (
+            <>
+              <line class="pg-bar" x1={b.x0} x2={b.x0} y1={y(0)} y2={y(4)} />
+              <text class="pg-yr" x={(b.x0 + b.x1) / 2} y={y(0) - 30} text-anchor="middle">{b.label}</text>
+            </>
+          ))}
+          <line class="pg-bar" x1={staff.width - 9} x2={staff.width - 9} y1={y(0)} y2={y(4)} />
+          <line class="pg-bar pg-thick" x1={staff.width - 4} x2={staff.width - 4} y1={y(0)} y2={y(4)} />
+          {staff.ties.map((t) => <path class="pg-tie" d={t.open ? `M${t.x0 + 4} ${y(t.line) + 8} Q ${t.x0 + 20} ${y(t.line) + 20} ${t.x1 - 2} ${y(t.line) + 12}` : `M${t.x0 + 4} ${y(t.line) + 8} Q ${(t.x0 + t.x1) / 2} ${y(t.line) + 26} ${t.x1 - 4} ${y(t.line) + 8}`} />)}
+          {staff.beams.map((b) => <line class="pg-beam" x1={b.x0 + 6.8} x2={b.x1 + 6.8} y1={y(1) - STEM - 2} y2={y(1) - STEM - 2} />)}
+          {staff.notes.sort((a, b) => a.x - b.x || a.line - b.line).map((n) => (
+            <g class={`pg-note pg-${n.role}`} data-pg-note data-line={n.line} data-hz={LINES[n.line].hz} data-sec={LINES[n.line].title} data-title={n.title} data-group={n.group} data-when={n.whenText} data-sum={n.summary} data-link={n.link} data-label={label(n)}>
+              <title>{label(n)}</title>
+              <circle class="pg-hit" cx={n.x} cy={y(n.line)} r="12" />
+              <ellipse cx={n.x} cy={y(n.line)} rx="7.5" ry="5.6" transform={`rotate(-20 ${n.x} ${y(n.line)})`} />
+              {n.role !== 'end' && <line class="pg-stem" x1={n.x + 6.8} x2={n.x + 6.8} y1={y(n.line) - 2} y2={y(n.line) - (n.role === 'undated' ? STEM - 4 : STEM + 2)} />}
+            </g>
+          ))}
+        </svg>
+      </div>
+      <div class="pg-panel js-only" data-pg-panel aria-live="polite"><p class="pg-hint">Scegli una nota: clic, oppure Tab e Invio.</p></div>
+    </figure>
+
+    <div class="pg-text">
+      <section aria-labelledby="cv-comp">
+        <h2 id="cv-comp">Competenze</h2>
+        <ul class="pg-cv">{COMPETENZE.voci.map((c) => <li>{c}</li>)}</ul>
+      </section>
+
+      {v.certificazioni.length > 0 && (
+        <section class="pg-certs" aria-labelledby="cv-cert">
+          <h2 id="cv-cert">Certificazioni e corsi</h2>
+          {v.certificazioni.map(({ entry, areas }) => (
+            <div class="chi-cert" data-status={entry.status}>
+              <h3>{entry.org ? `${entry.org} · ` : ''}{entry.title} <span class="pg-when"><time datetime={entry.start}>{whenLabel(entry.start)}</time>{entry.end && <> – {entry.end === 'oggi' ? 'oggi' : <time datetime={entry.end}>{whenLabel(entry.end)}</time>}</>}</span></h3>
+              {entry.summary && <p class="pg-sum">{entry.summary}</p>}
+              {areas.map((a) => (
+                <>
+                  {a.area && <h4>{a.area}</h4>}
+                  <ul class="pg-cv">{a.items.map((i) => <li>{i.link ? <a href={i.link}>{i.title}</a> : i.title} · <time datetime={i.completed}>{whenLabel(i.completed)}</time></li>)}</ul>
+                </>
+              ))}
+              {entry.status === 'da-verificare' && <em class="pg-check">da verificare</em>}
+            </div>
+          ))}
+        </section>
+      )}
+
+      {v.progetti.length > 0 && (
+        <section aria-labelledby="cv-prog">
+          <h2 id="cv-prog">Progetti</h2>
+          <ul class="pg-cv">
+            {v.progetti.map((e) => (
+              <li data-status={e.status}>
+                <strong>{e.title}</strong> · <time datetime={e.start}>{whenLabel(e.start)}</time>{e.end && <> – {e.end === 'oggi' ? 'oggi' : <time datetime={e.end}>{whenLabel(e.end)}</time>}</>}
+                {e.summary && <p class="pg-sum">{e.summary}</p>}
+                {e.links?.map((l) => <p><a href={l}>{l.replace(/^https:\/\//, '')}</a></p>)}
+                {e.status === 'da-verificare' && <em class="pg-check">da verificare</em>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section aria-labelledby="cv-lingue">
+        <h2 id="cv-lingue">Lingue</h2>
+        <ul class="pg-cv">{LINGUE.voci.map((l) => <li>{l}</li>)}</ul>
+      </section>
+
+      <section aria-labelledby="cv-fuori">
+        <h2 id="cv-fuori">Fuori dal lavoro</h2>
+        {FUORI.paragrafi.map((p) => <p class="pg-sum">{p}</p>)}
+      </section>
+    </div>
+  </div>
+</Base>
+
+<script>
+  import '../../../scripts/pentagramma';
+</script>
+
+<style>
+  .pg h1 { margin: 0.2rem 0 0.8rem; }
+  .pg-back { margin: 1rem 0 0; font: 0.85rem var(--mono); }
+  .pg-guide { max-width: var(--measure); }
+  .pg-guide p { text-align: justify; hyphens: auto; }
+  .pg-fig { margin: 1.6rem 0 0; }
+  .pg-cap { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; font: 0.85rem var(--mono); color: var(--muted); }
+  .pg-play { font: 0.8rem var(--mono); color: var(--fg); background: var(--surface); border: 1px solid var(--rule); border-radius: 0.4rem; padding: 0.55rem 0.8rem; min-height: 2.75rem; box-sizing: border-box; cursor: pointer; }
+  .pg-play:hover { border-color: var(--link); }
+  .pg-play:focus-visible, .pg-scroll:focus-visible { outline: 2px solid var(--hi); outline-offset: 2px; }
+  /* The staff keeps a readable size and scrolls sideways inside its own box on narrow screens (CHI6-6: the page does not). */
+  .pg-scroll { overflow-x: auto; overscroll-behavior-x: contain; margin-top: 0.4rem; }
+  .pg-staff { display: block; width: 100%; min-width: calc(var(--w) * 0.9px); height: auto; overflow: visible; }
+  @media (min-width: 48rem) { .pg-staff { min-width: calc(var(--w) * 0.7px); } }
+  .pg-line { stroke: var(--muted); stroke-width: 1.2; }
+  .pg-bar { stroke: var(--muted); stroke-width: 1.4; }
+  .pg-thick { stroke-width: 3.5; }
+  .pg-key { fill: color-mix(in srgb, var(--struct) 12%, transparent); }
+  .pg-lab { fill: var(--fg); font: 15px var(--serif); }
+  .pg-yr { fill: var(--muted); font: 12.5px var(--mono); }
+  .pg-tie { fill: none; stroke: var(--muted); stroke-width: 1.4; }
+  .pg-beam { stroke: var(--fg); stroke-width: 4; }
+  .pg-note ellipse { fill: var(--fg); }
+  .pg-note.pg-end ellipse { fill: var(--bg); stroke: var(--fg); stroke-width: 1.6; }
+  .pg-stem { stroke: var(--fg); stroke-width: 1.4; }
+  .pg-hit { fill: transparent; }
+  :global(.js) .pg-note { cursor: pointer; }
+  .pg-note:focus { outline: none; }
+  .pg-note:focus-visible .pg-hit { stroke: var(--hi); stroke-width: 2; }
+  .pg-note[aria-pressed='true'] ellipse, :global(.js) .pg-note:hover ellipse { fill: var(--hi); }
+  .pg-note.pg-end[aria-pressed='true'] ellipse { stroke: var(--hi); }
+  .pg-panel { display: none; }
+  :global(.js) .pg-panel { display: block; min-height: 6.5rem; max-width: 46rem; border: 1px solid var(--rule); background: var(--surface); border-radius: 0.5rem; padding: 0.8rem 1rem; margin-top: 1rem; }
+  .pg-panel :global(.pg-k) { font: 0.75rem var(--mono); color: var(--muted); margin: 0; }
+  .pg-panel :global(.pg-t) { font-weight: 600; margin: 0.15rem 0; }
+  .pg-panel :global(p) { margin: 0.2rem 0; }
+  .pg-hint { color: var(--muted); margin: 0; }
+  .pg-text { max-width: var(--measure); margin-top: 1rem; }
+  .pg h2 { margin-top: 2.6rem; }
+  .pg h3 { font-size: 1rem; margin-top: 1.6rem; }
+  .pg-when, .pg-check { font-weight: normal; color: var(--muted); }
+  .pg-sum { text-align: justify; hyphens: auto; }
+  .pg-cv { padding-left: 1.2rem; }
+  .pg-cv li + li { margin-top: 0.6rem; }
+  .pg-cv p { margin: 0.2rem 0 0; }
+  .pg a { overflow-wrap: anywhere; }
+</style>

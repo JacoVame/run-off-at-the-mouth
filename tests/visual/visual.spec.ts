@@ -9,6 +9,7 @@ const PAGES = [
   ['trucco', '/p/lo-stesso-fiume/'],
   ['404', '/404.html'],
   ['chi', '/chi/'], // CHI-13
+  ['chi-oltre', '/chi/oltre/'], // CHI6-6
 ] as const;
 const THEMES = ['neon-viola', 'neon-corallo', 'ambra'] as const;
 const WIDTHS = [390, 1280] as const;

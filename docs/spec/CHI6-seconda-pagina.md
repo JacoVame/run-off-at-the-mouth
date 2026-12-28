@@ -1,6 +1,6 @@
 # Phase spec: CHI6 · The second «Chi sono» page
 
-Status: DRAFT, D1 decided (concept A); awaiting the author's approval of the spec and D2–D5   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-28
+Status: APPROVED by the author on 2026-12-28 («Approvo»), with D1 = A and the proposals D2–D5 as written; IN PROGRESS   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-28
 
 ## Objective (one sentence)
 «Competenze», «Certificazioni e corsi», «Progetti», «Lingue» and «Fuori dal lavoro» leave `/chi/` for a second page, linked from it, shown with one visualization that is neither a classic CV form nor one of the site's existing scenes, built only from data already in the repository and fully readable as text.
@@ -61,3 +61,11 @@ All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.m
 
 ## Findings log (append-only, dated, never revisionist)
 - 2026-12-28: trial of three concepts published as a private artifact; the author chose D1 = A (Pentagramma) on a card in the thread. D2–D5 are proposals, open.
+- 2026-12-28 (20:11 Rome): the author approved the spec as written («Approvo»), so D2 (`/chi/oltre/`, «Oltre il percorso»), D3 (link line), D4 (splitting) and D5 (sound only on action) stand as proposed.
+- 2026-12-28: implemented. Layout in `src/lib/chi/pentagramma.ts` (pure, `tests/pentagramma.test.ts`), page `src/pages/chi/oltre/[...index].astro`, script `src/scripts/pentagramma.ts`, behaviour tests `tests/visual/chi6.spec.ts`; `/chi/` lost the five sections and got the «Oltre il percorso» section with the link. The CHI-16 and CHI4-4 tests now read the course list on `/chi/oltre/`, where it moved. `visual.spec.ts` gains the `chi-oltre` page; its references and the changed `/chi/` ones are regenerated on CI.
+- 2026-12-28: D4 split rule as coded: a competence line splits at «: » and «, »; an item starting with «più di » stays with the item before it («PowerShell, più di dieci anni»). The interests sentence splits at «; », «, », « e », each capitalised. The text version keeps the author's lines unchanged.
+- 2026-12-28: an entry still going («oggi», the site) has no end note: its tie runs open to the final barline. A course programme with items (Claude Academy) gives one note per completed item at its own day; the programme itself has no note.
+- 2026-12-28: D5 «through the site's audio volume»: there is no volume level on `main` yet (the knob belongs to RV28A, PR #59). Tones play at a fixed gain of 0.16 for now; the RV28A thread was asked how its level will be exposed. Until then this part of D5 is open.
+- 2026-12-28: the reading key above the staff (`OLTRE_GUIDA` in `testi.ts`) is the agent's text, adapted from the trial: it is marked BOZZA until the author approves it. `check-dist`'s BOZZA rule covers only `chi/index.html`, so it does not block the build.
+- 2026-12-28: on screens from 48rem the staff is drawn at 0.7 of its unit width, so at 1280 px it fits the column; below 48rem it keeps 0.9 and scrolls sideways inside its own box (the page itself does not overflow, CHI6-6).
+- 2026-12-28: the RV28A thread answered: its knob keeps the level in localStorage `audio-vol` (0–1, absent = 1) and fires a `site-volume` CustomEvent on window. The tones now read the key and follow the event (gain 0.16 × level, silent at 0). Until PR #59 merges the key is absent and the tones play at 0.16.

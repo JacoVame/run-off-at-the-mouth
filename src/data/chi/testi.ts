@@ -104,3 +104,15 @@ export const CICATRICI: { stato: Stato; voci: Record<'laurea' | 'cassa' | 'first
     firstel: { quando: 'giugno 2011', righe: ['Uno strappo deciso:', 'oltre questa linea il terreno scorre in un’altra direzione.'] },
   },
 };
+
+/** CHI6 · the second page (spec docs/spec/CHI6-seconda-pagina.md). Address, title and link line: D2 and D3, proposed by
+ *  the agent and approved by the author with the spec on 2026-12-28 («Approvo»). The reading key is the agent's text,
+ *  from the trial the author saw: BOZZA until the author approves it. */
+export const OLTRE = { path: '/chi/oltre/', titolo: 'Oltre il percorso', link: 'Competenze, corsi, progetti e altro:' };
+export const OLTRE_GUIDA: Testo = {
+  stato: 'bozza',
+  paragrafi: [
+    'Cinque sezioni, cinque linee di un rigo. Le voci con una data sono note in ordine di tempo, una battuta per ogni anno che ne ha; ciò che non ha data sta in armatura, all’inizio, perché lo si porta per tutto il brano. Le voci che durano sono note legate e la nota vuota ne segna la fine; i corsi completati lo stesso giorno sono uniti da una trave.',
+    'Ogni linea ha la sua nota, una delle linee della chiave di violino: Mi, Sol, Si, Re, Fa. L’altezza dice soltanto la sezione, non un livello. Un clic su una nota la fa suonare, «Suona» fa ascoltare il brano intero. Sotto il rigo, le stesse voci come testo.',
+  ],
+};
