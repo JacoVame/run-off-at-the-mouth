@@ -454,7 +454,7 @@ Avvio dell'autore (2026-12-12): «prossima sezione del sito, leggi la spec e ini
 | CHI5-10 | Riferimenti visivi di Strati rigenerati sul runner | DONE | Riferimenti 446373f; 274 test visivi passati, run 52181305178 (ce4948a) |
 | CHI5-11 | L'autore approva il risultato nei 3 temi | DONE | Approvato dall'autore il 2026-12-28 («Sì, approvo e unisci») |
 
-### LEGGI2 · Tutte le sezioni di ogni saggio raggiungibili — `IN CORSO` (2026-12-28)
+### LEGGI2 · Tutte le sezioni di ogni saggio raggiungibili — `DONE` (2026-12-28; 8/8 criteri, PR #63)
 **Obiettivo:** nel lettore a pagine ogni sezione di ogni saggio si raggiunge, in ordine, con ↑/↓ e con l'indice, e l'indice porta sempre alla pagina che contiene il titolo della sezione, su desktop, tablet e telefono. Richiesta dell'autore del 2026-12-28 (revisione del sito, «Pagina Leggi», punto 3). Spec: `docs/spec/LEGGI2-essay-sections.md`. Testi dei saggi invariati.
 
 | # | Criterio | Stato | Evidenza |
@@ -466,7 +466,7 @@ Avvio dell'autore (2026-12-12): «prossima sezione del sito, leggi la spec e ini
 | LEGGI2-5 | L'indice arriva alla pagina del titolo: 11 saggi × 9 larghezze | DONE | 0 errori (su main: 49 combinazioni con errori) |
 | LEGGI2-6 | Screenshot nei 3 temi, desktop e telefono, nessuno sbordamento | DONE | `leggi2-*.png` nei file del progetto |
 | LEGGI2-7 | La paginazione si ricalcola quando cambia la larghezza del pannello | DONE | `ResizeObserver` sul riquadro; passo letto a ogni impaginazione |
-| LEGGI2-8 | L'autore approva | NOT-DONE | In attesa |
+| LEGGI2-8 | L'autore approva | DONE | Approvato dall'autore il 2026-12-28 («Approvo») |
 
 ### F3 · Interazione — `NON INIZIATA`
 **Obiettivo:** reazioni e commenti pre-moderati funzionano, con restore del DB provato.

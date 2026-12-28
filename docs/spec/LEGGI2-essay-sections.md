@@ -1,6 +1,6 @@
 # Phase spec: LEGGI2 · Every section of every essay reachable
 
-Status: IN PROGRESS (awaiting the author's review)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-28
+Status: DONE (2026-12-28)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-28
 
 ## Objective (one sentence)
 
@@ -59,7 +59,7 @@ content clipped by the page box and no block overlapping another (checked per pa
 | LEGGI2-5 | Index lands on the heading's page for all 11 essays at 9 sizes (1920, 1536, 1440, 1366, 1280, 820, 412, 390, 360 wide) | audit script (finding 2026-12-28) | PASS | 0 misses (main: 49 essay × size combinations with misses) |
 | LEGGI2-6 | Screenshots in the 3 themes, desktop and phone, no horizontal overflow | Playwright screenshots | PASS | `leggi2-*.png` in the project files; overflow 0 |
 | LEGGI2-7 | Pagination recomputes when the panel width changes | `ResizeObserver` on the page box (unchanged), plus audit at 9 widths | PASS | `relayout()` on resize; the step is read at every layout |
-| LEGGI2-8 | The author approves | author's review | NOT-VERIFIED | |
+| LEGGI2-8 | The author approves | author's review | PASS | Approved by the author on 2026-12-28 («Approvo»), in the project thread |
 
 ## Constraints
 - Language: agent-facing files in English; human-facing text in Italian.
