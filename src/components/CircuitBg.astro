@@ -8,7 +8,7 @@ interface Props {
   traces?: number;
   class?: string;
 }
-const { seed = 28, traces = 46, class: cls } = Astro.props;
+const { seed = 28, traces = 90, class: cls } = Astro.props;
 
 function mulberry32(a: number) {
   return () => {
@@ -20,9 +20,9 @@ function mulberry32(a: number) {
   };
 }
 const rand = mulberry32(seed);
-const G = 24; // grid step, viewBox units
-const COLS = 60;
-const ROWS = 40;
+const G = 20; // grid step, viewBox units (denser circuit: author 2026-12-28)
+const COLS = 72;
+const ROWS = 48;
 const used = new Set<string>();
 const key = (x: number, y: number) => `${x},${y}`;
 // Directions clockwise from east: even = orthogonal, odd = diagonal.
@@ -71,10 +71,10 @@ const H = ROWS * G;
     {out.map((t) => <path d={t.d} />)}
   </g>
   <g class="cb-pads">
-    {out.map((t) => <><circle cx={t.a[0]} cy={t.a[1]} r="4" /><circle cx={t.b[0]} cy={t.b[1]} r="4" /></>)}
+    {out.map((t) => <><circle cx={t.a[0]} cy={t.a[1]} r="3.5" /><circle cx={t.b[0]} cy={t.b[1]} r="3.5" /></>)}
   </g>
   <g class="cb-pulses">
-    {out.map((t) => <path d={t.d} pathLength="100" />)}
+    {out.map((t) => <g><path class="halo" d={t.d} pathLength="100" /><path class="core" d={t.d} pathLength="100" /></g>)}
   </g>
 </svg>
 
@@ -85,13 +85,24 @@ const H = ROWS * G;
     mask-image: radial-gradient(120% 90% at 50% 40%, rgb(0 0 0 / 0.9), rgb(0 0 0 / 0.35)); }
   .cb-traces path { fill: none; stroke: var(--struct); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; opacity: 0.16; }
   .cb-pads circle { fill: var(--bg); stroke: var(--struct); stroke-width: 2; opacity: 0.22; }
-  /* A pulse is a short bright dash that runs the trace from its first pad to its last (pathLength = 100). */
-  .cb-pulses path { fill: none; stroke: var(--hi); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 14 120; stroke-dashoffset: 14; opacity: 0; }
-  .cb-pulses path.on { animation: cb-run var(--cb-dur, 1.8s) linear forwards; filter: drop-shadow(0 0 3px var(--hi)); }
+  /* A pulse is a short bright dash with a glow that runs the trace from its first pad to its last (pathLength = 100):
+     a wide blurred halo under a thin core (author 2026-12-28: «più veloce e con un bagliore nel movimento»). */
+  .cb-pulses path { fill: none; stroke: var(--hi); stroke-linecap: round; stroke-dasharray: 12 120; stroke-dashoffset: 12; opacity: 0; }
+  .cb-pulses .halo { stroke-width: 9; }
+  .cb-pulses .core { stroke-width: 2.6; }
+  .cb-pulses .on { animation: cb-run var(--cb-dur, 0.9s) cubic-bezier(0.35, 0, 0.65, 1) forwards; }
+  .cb-pulses .core.on { filter: drop-shadow(0 0 2px var(--hi)) drop-shadow(0 0 6px var(--hi)); }
+  .cb-pulses .halo.on { animation-name: cb-halo; filter: blur(4px); }
   @keyframes cb-run {
-    0% { stroke-dashoffset: 14; opacity: 0; }
-    8% { opacity: 0.9; }
-    88% { opacity: 0.9; }
+    0% { stroke-dashoffset: 12; opacity: 0; }
+    10% { opacity: 1; }
+    85% { opacity: 1; }
+    100% { stroke-dashoffset: -100; opacity: 0; }
+  }
+  @keyframes cb-halo {
+    0% { stroke-dashoffset: 12; opacity: 0; }
+    10% { opacity: 0.45; }
+    85% { opacity: 0.45; }
     100% { stroke-dashoffset: -100; opacity: 0; }
   }
   :global(html[data-motion='off']) .cb-pulses path { animation: none; opacity: 0; }

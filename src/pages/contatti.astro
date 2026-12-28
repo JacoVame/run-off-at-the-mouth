@@ -40,11 +40,29 @@ import { BOTTONE, CAMPI, INTRO, NON_ATTIVO, PROFILI, TITOLO } from '../data/cont
 </Base>
 
 <style>
-  /* CON-11 (author 2026-12-28): the page is a card resting on the page, raised over the circuit watermark. */
-  .con-card { max-width: calc(var(--measure) + 4.4rem); margin: 2.2rem 0 3rem; padding: 1.4rem 2.2rem 1.8rem; background: var(--surface);
-    border: 1px solid var(--rule); border-radius: 1rem;
-    box-shadow: 0 1px 2px rgb(0 0 0 / 0.35), 0 10px 24px -6px rgb(0 0 0 / 0.45), 0 28px 60px -18px rgb(0 0 0 / 0.55); }
-  :global(html[data-theme='ambra']) .con-card { box-shadow: 0 1px 2px rgb(80 50 0 / 0.12), 0 10px 24px -6px rgb(80 50 0 / 0.18), 0 28px 60px -18px rgb(80 50 0 / 0.22); }
+  /* CON-11 (author 2026-12-28): a card resting on the page, almost 3D, of frosted glass that lets the circuit show
+     through. The glass keeps 82% of the surface colour, so text contrast holds over the watermark (check-contrast,
+     rows «CON vetro …»). Without backdrop-filter support the card falls back to the opaque surface. */
+  .con-card { position: relative; max-width: calc(var(--measure) + 4.4rem); margin: 2.4rem 0 3.2rem; padding: 1.4rem 2.2rem 1.8rem;
+    background: var(--surface); border: 1px solid color-mix(in srgb, var(--struct) 28%, transparent); border-radius: 1.1rem;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.14), inset 0 -1px 0 rgb(0 0 0 / 0.3),
+      0 5px 0 -1px color-mix(in srgb, var(--struct) 22%, var(--bg)), 0 6px 0 -1px color-mix(in srgb, var(--struct) 35%, transparent),
+      0 1px 2px rgb(0 0 0 / 0.35), 0 12px 28px -8px rgb(0 0 0 / 0.5), 0 36px 70px -24px rgb(0 0 0 / 0.6); }
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .con-card { background: color-mix(in srgb, var(--surface) 82%, transparent);
+      -webkit-backdrop-filter: blur(3px) saturate(1.5); backdrop-filter: blur(3px) saturate(1.5); }
+  }
+  /* A sheen on the glass: light from the top left, fading out. */
+  .con-card::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    background: linear-gradient(135deg, rgb(255 255 255 / 0.09), rgb(255 255 255 / 0) 42%); }
+  .con-card > * { position: relative; }
+  :global(html[data-theme='ambra']) .con-card { border-color: color-mix(in srgb, var(--struct) 35%, transparent);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.7), 0 5px 0 -1px color-mix(in srgb, var(--struct) 30%, var(--bg)),
+      0 6px 0 -1px color-mix(in srgb, var(--struct) 45%, transparent), 0 1px 2px rgb(80 50 0 / 0.12), 0 12px 28px -8px rgb(80 50 0 / 0.2), 0 36px 70px -24px rgb(80 50 0 / 0.28); }
+  :global(html[data-theme='ambra']) .con-card::before { background: linear-gradient(135deg, rgb(255 255 255 / 0.5), rgb(255 255 255 / 0) 45%); }
+  /* Almost 3D without turning the text (a tilt in perspective blurred it, 2026-12-28): the slab shows its thickness, a
+     lit top edge and a darker bottom edge, and stands off the page on layered shadows. */
   @media (max-width: 30rem) { .con-card { padding: 1rem 1.1rem 1.3rem; margin-top: 1.2rem; } }
   .con-card h1 { margin-top: 0.4rem; }
   .con-form { margin-top: 1.6rem; }

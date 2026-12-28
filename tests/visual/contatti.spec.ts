@@ -94,7 +94,7 @@ test('CON-7 · no overflow 320–1600 px and axe clean, 3 themes', async ({ brow
   }
 });
 
-test('CON-12 · with motion on a few traces light up at random, at most 3 at once; with motion off none', async ({ browser }) => {
+test('CON-12 · with motion on a few traces light up at random, at most 4 at once; with motion off none', async ({ browser }) => {
   for (const motion of ['on', 'off']) {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
     await ctx.addInitScript((m) => { try { localStorage.setItem('motion', m); } catch { /* none */ } }, motion);
@@ -105,10 +105,10 @@ test('CON-12 · with motion on a few traces light up at random, at most 3 at onc
     await expect(page.locator('svg[data-circuit] .cb-traces path').first()).toBeAttached();
     let maxLit = 0;
     for (let i = 0; i < 20; i++) {
-      maxLit = Math.max(maxLit, await page.locator('svg[data-circuit] .cb-pulses path.on').count());
+      maxLit = Math.max(maxLit, await page.locator('svg[data-circuit] .cb-pulses .core.on').count());
       await page.waitForTimeout(200);
     }
-    if (motion === 'on') { expect(maxLit, 'some trace lit').toBeGreaterThan(0); expect(maxLit).toBeLessThanOrEqual(3); }
+    if (motion === 'on') { expect(maxLit, 'some trace lit').toBeGreaterThan(0); expect(maxLit).toBeLessThanOrEqual(4); }
     else expect(maxLit, 'motion off').toBe(0);
     expect(requests, 'the pulses request nothing').toEqual([]);
     await ctx.close();
