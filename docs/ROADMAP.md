@@ -454,6 +454,11 @@ Avvio dell'autore (2026-12-12): «prossima sezione del sito, leggi la spec e ini
 | CHI5-10 | Riferimenti visivi di Strati rigenerati sul runner | DONE | Riferimenti 446373f; 274 test visivi passati, run 52181305178 (ce4948a) |
 | CHI5-11 | L'autore approva il risultato nei 3 temi | DONE | Approvato dall'autore il 2026-12-28 («Sì, approvo e unisci») |
 
+### CON · Contatti — `DONE` (2026-12-29; 13/13 criteri, PR #58)
+**Obiettivo:** togliere la sezione «Contatti» da `/chi/` e creare `/contatti/`, nello stile del sito, con un modulo (nome, cognome, email, note) che per ora non invia nulla ma ha un solo punto in cui collegare l'invio reale. Spec: `docs/spec/CON-contatti.md`. Richiesta dell'autore del 2026-12-28 (revisione del sito, «Chi sono», punto 9). Decisioni CON-D1…D5 approvate dall'autore il 2026-12-28 («ok»): il link GitHub passa su `/contatti/`, due campi Nome e Cognome, i testi proposti, link da `/chi/` e dal piè di pagina; l'informativa privacy la scrive l'autore quando si collegherà l'invio.
+
+Richieste successive dell'autore (2026-12-28): scheda «sospesa» in vetro smerigliato sopra una filigrana di circuiti digitali, con impulsi luminosi casuali da un contatto all'altro (solo con il movimento attivo), poi impulsi più veloci e circuito più fitto. Approvazione finale il 2026-12-29 («Vai col merge»). Criteri ed evidenze in `docs/spec/CON-contatti.md` (CON-1…13, tutti PASS). Fuori da questa fase: servizio di invio, anti-spam, informativa privacy (da scrivere a cura dell'autore prima di collegare l'invio).
+
 ### EX · Esplora più semplice — `DONE` (2026-12-28; 8/8 criteri)
 **Obiettivo:** Esplora perde i comandi doppi e il pulsante «Pannelli», apre e nasconde i pannelli dalla scena, permette di allargarli e distribuisce i cubi su una griglia 13×13. Fonte: la revisione dell'autore del 2026-12-28, punti 1, 3, 4, 5 di Esplora (il punto 2, lo scorrimento dei pannelli, è nella parte condivisa). Spec: `docs/spec/EX-esplora-simpler.md`, approvata dall'autore il 2026-12-28 («Approvata così») con le scelte D1–D8 elencate lì.
 

@@ -1,0 +1,89 @@
+---
+// /contatti/ (spec docs/spec/CON-contatti.md). A contact form that sends nothing yet: method="dialog" makes no
+// request (CON-2); the only place where real sending plugs in is src/lib/contact/send.ts (CON-5).
+import Base from '../layouts/Base.astro';
+import CircuitBg from '../components/CircuitBg.astro';
+import { BOTTONE, CAMPI, INTRO, NON_ATTIVO, PROFILI, TITOLO } from '../data/contatti/testi';
+---
+
+<Base title={TITOLO} description={INTRO}>
+  <CircuitBg />
+  <div class="con-card">
+    <h1>{TITOLO}</h1>
+    <p class="lede">{INTRO}</p>
+
+    <form class="con-form" method="dialog" data-contact>
+      <div class="con-row">
+        <p class="con-field">
+          <label for="con-nome">{CAMPI.nome}</label>
+          <input id="con-nome" name="nome" type="text" autocomplete="given-name" required maxlength="100" />
+        </p>
+        <p class="con-field">
+          <label for="con-cognome">{CAMPI.cognome}</label>
+          <input id="con-cognome" name="cognome" type="text" autocomplete="family-name" required maxlength="100" />
+        </p>
+      </div>
+      <p class="con-field">
+        <label for="con-email">{CAMPI.email}</label>
+        <input id="con-email" name="email" type="email" autocomplete="email" required maxlength="254" spellcheck="false" />
+      </p>
+      <p class="con-field">
+        <label for="con-note">{CAMPI.note}</label>
+        <textarea id="con-note" name="note" rows="7" required maxlength="5000"></textarea>
+      </p>
+      <p class="con-actions"><button type="submit" class="con-send">{BOTTONE}</button></p>
+      <p class="con-status" role="status" aria-live="polite" data-contact-status data-not-active={NON_ATTIVO}></p>
+    </form>
+
+    <p class="con-profili">{PROFILI.map((c, i) => <>{i > 0 && ' · '}<a href={c.href} rel="me">{c.label}</a></>)}</p>
+  </div>
+</Base>
+
+<style>
+  /* CON-11 (author 2026-12-28): a card resting on the page, almost 3D, of frosted glass that lets the circuit show
+     through. The glass keeps 82% of the surface colour, so text contrast holds over the watermark (check-contrast,
+     rows «CON vetro …»). Without backdrop-filter support the card falls back to the opaque surface. */
+  .con-card { position: relative; max-width: calc(var(--measure) + 4.4rem); margin: 2.4rem 0 3.2rem; padding: 1.4rem 2.2rem 1.8rem;
+    background: var(--surface); border: 1px solid color-mix(in srgb, var(--struct) 28%, transparent); border-radius: 1.1rem;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.14), inset 0 -1px 0 rgb(0 0 0 / 0.3),
+      0 5px 0 -1px color-mix(in srgb, var(--struct) 22%, var(--bg)), 0 6px 0 -1px color-mix(in srgb, var(--struct) 35%, transparent),
+      0 1px 2px rgb(0 0 0 / 0.35), 0 12px 28px -8px rgb(0 0 0 / 0.5), 0 36px 70px -24px rgb(0 0 0 / 0.6); }
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .con-card { background: color-mix(in srgb, var(--surface) 82%, transparent);
+      -webkit-backdrop-filter: blur(3px) saturate(1.5); backdrop-filter: blur(3px) saturate(1.5); }
+  }
+  /* A sheen on the glass: light from the top left, fading out. */
+  .con-card::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    background: linear-gradient(135deg, rgb(255 255 255 / 0.09), rgb(255 255 255 / 0) 42%); }
+  .con-card > * { position: relative; }
+  :global(html[data-theme='ambra']) .con-card { border-color: color-mix(in srgb, var(--struct) 35%, transparent);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.7), 0 5px 0 -1px color-mix(in srgb, var(--struct) 30%, var(--bg)),
+      0 6px 0 -1px color-mix(in srgb, var(--struct) 45%, transparent), 0 1px 2px rgb(80 50 0 / 0.12), 0 12px 28px -8px rgb(80 50 0 / 0.2), 0 36px 70px -24px rgb(80 50 0 / 0.28); }
+  :global(html[data-theme='ambra']) .con-card::before { background: linear-gradient(135deg, rgb(255 255 255 / 0.5), rgb(255 255 255 / 0) 45%); }
+  /* Almost 3D without turning the text (a tilt in perspective blurred it, 2026-12-28): the slab shows its thickness, a
+     lit top edge and a darker bottom edge, and stands off the page on layered shadows. */
+  @media (max-width: 30rem) { .con-card { padding: 1rem 1.1rem 1.3rem; margin-top: 1.2rem; } }
+  .con-card h1 { margin-top: 0.4rem; }
+  .con-form { margin-top: 1.6rem; }
+  .con-row { display: flex; flex-wrap: wrap; gap: 0 1rem; }
+  .con-row .con-field { flex: 1 1 12rem; min-width: 0; }
+  .con-field { margin: 0 0 1.1rem; display: flex; flex-direction: column; gap: 0.3rem; }
+  .con-field label { font: 0.8rem var(--mono); letter-spacing: 0.02em; color: var(--fg); }
+  /* Field boundaries in --struct: >= 3:1 against the background in every theme (WCAG 1.4.11, CON-7). */
+  .con-field input, .con-field textarea { font: inherit; font-size: 1rem; width: 100%; padding: 0.55rem 0.75rem; min-height: 2.75rem;
+    color: var(--fg); background: var(--bg); border: 1px solid var(--struct); border-radius: 0.5rem; }
+  .con-field textarea { resize: vertical; line-height: 1.5; }
+  .con-field input:focus-visible, .con-field textarea:focus-visible { outline: 2px solid var(--hi); outline-offset: 1px; }
+  .con-actions { margin: 0.4rem 0 0; }
+  .con-send { font: 0.85rem var(--mono); letter-spacing: 0.02em; color: var(--fg); background: var(--bg); border: 1px solid var(--struct);
+    border-radius: 999px; padding: 0.55rem 1.4rem; min-height: 2.75rem; cursor: pointer; }
+  .con-send:hover { border-color: var(--link); }
+  .con-status { color: var(--muted); margin: 0.9rem 0 0; min-height: 1.65em; }
+  .con-profili { margin: 2rem 0 0; }
+</style>
+
+<script>
+  import '../scripts/contact';
+  import '../scripts/circuitPulse';
+</script>
