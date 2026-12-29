@@ -1,4 +1,4 @@
-// CHI6 · the staff of /chi/oltre/ (spec docs/spec/CHI6-seconda-pagina.md). Progressive: the SVG and the text are in
+// CHI6 · the score of /chi/oltre/ (spec docs/spec/CHI6-seconda-pagina.md). Progressive: the SVG and the text are in
 // the HTML; this makes each note a button (Tab, Enter/Space, click), shows the chosen entry in the panel and plays
 // its line's pitch. Sound only on the reader's action (CHI6-7, D5): the AudioContext is created on the first press.
 const notes = [...document.querySelectorAll<SVGGElement>('[data-pg-note]')];
@@ -13,16 +13,16 @@ let volume = 1;
 try { const v = localStorage.getItem('audio-vol'); if (v !== null) volume = level(v); } catch { /* none */ }
 window.addEventListener('site-volume', (e) => { volume = level((e as CustomEvent).detail); });
 let ctx: AudioContext | null = null;
-function tone(hz: number, seconds: number) {
+function tone(hz: number, seconds: number, wave: OscillatorType = 'triangle', accent = 1) {
   try {
     ctx ??= new AudioContext();
     if (ctx.state === 'suspended') void ctx.resume();
     if (volume <= 0) return;
     const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime;
-    o.type = 'triangle';
+    o.type = wave;
     o.frequency.value = hz;
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(GAIN * volume, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(GAIN * volume * accent * (wave === 'square' ? 0.45 : 1), t + 0.02);
     g.gain.exponentialRampToValueAtTime(0.0001, t + seconds);
     o.connect(g).connect(ctx.destination);
     o.start(t);
@@ -44,7 +44,8 @@ function show(n: SVGGElement) {
 }
 function choose(n: SVGGElement, sound = true) {
   show(n);
-  if (sound) tone(Number(n.dataset.hz), n.dataset.line === '1' ? 0.35 : 0.6);
+  const d = n.dataset;
+  if (sound) tone(Number(d.hz), Number(d.dur) || 0.3, (d.wave as OscillatorType) || 'triangle', Number(d.gain) || 1);
 }
 
 for (const n of notes) {
@@ -56,18 +57,30 @@ for (const n of notes) {
   n.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(n); } });
 }
 
-// «Suona»: the whole piece, left to right; a second press stops it.
+// «Suona»: the whole score, left to right, with its rhythm (author 2026-12-29): the key signature as quick arpeggios,
+// then each note for as long as it sounds, the rests for the empty years; a second press stops it. The end of a tied
+// note is only shown: its sound is the held start.
+const x = (e: Element) => Number((e as HTMLElement | SVGElement).dataset.x);
+const score = [...document.querySelectorAll<SVGGElement>('[data-pg-note], [data-pg-rest]')].sort((a, b) => x(a) - x(b));
 let run = 0;
+const stop = () => { play?.setAttribute('aria-pressed', 'false'); if (play) play.textContent = '▶ Suona'; };
 play?.addEventListener('click', async () => {
   const me = ++run;
-  if (play.getAttribute('aria-pressed') === 'true') { play.setAttribute('aria-pressed', 'false'); play.textContent = '▶ Suona'; return; }
+  if (play.getAttribute('aria-pressed') === 'true') { stop(); return; }
   play.setAttribute('aria-pressed', 'true');
   play.textContent = '■ Ferma';
-  for (const n of notes) {
+  for (const e of score) {
     if (me !== run) return;
-    choose(n);
-    n.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
-    await new Promise((r) => setTimeout(r, n.dataset.line === '1' && n.classList.contains('pg-point') ? 160 : 280));
+    const d = e.dataset;
+    let wait: number;
+    if ('pgRest' in d) wait = Number(d.sec) * 1000;
+    else {
+      const end = e.classList.contains('pg-end');
+      if (end) show(e); else choose(e);
+      e.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+      wait = e.classList.contains('pg-undated') ? 90 : end ? 120 : Math.max(160, Number(d.dur) * 700);
+    }
+    await new Promise((r) => setTimeout(r, wait));
   }
-  if (me === run) { play.setAttribute('aria-pressed', 'false'); play.textContent = '▶ Suona'; }
+  if (me === run) stop();
 });

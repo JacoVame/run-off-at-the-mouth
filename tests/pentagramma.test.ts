@@ -2,7 +2,7 @@
 // encodes only section, time order and duration. Fixtures here; the real data is checked on the built page.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildStaff, splitCompetenza, splitInteressi, LINES } from '../src/lib/chi/pentagramma.ts';
+import { buildStaff, hz, restSeconds, splitCompetenza, splitInteressi, voice, LINES, MIDDLE } from '../src/lib/chi/pentagramma.ts';
 import { views, type Entry } from '../src/lib/chi/timeline.ts';
 
 const TODAY = new Date(Date.UTC(2026, 11, 12));
@@ -62,4 +62,29 @@ test('CHI6-5 · one bar per year with notes, a tie only for entries with an end,
   assert.ok(!staff.notes.some((n) => n.key === 'sito-e'));
   assert.equal(staff.beams.length, 1); // B and C, same day
   assert.ok(staff.notes.filter((n) => n.role !== 'undated').every((n) => n.x < staff.width));
+});
+
+test('CHI6-5 · pitch inside a staff: one per competence group, one per course area, middle line otherwise', () => {
+  const pos = (title: string) => staff.notes.find((n) => n.title === title)!.pos;
+  assert.equal(pos('SQL Server e T-SQL'), pos('SQLite')); // same group, same pitch
+  assert.notEqual(pos('SQLite'), pos('PowerShell, più di dieci anni'));
+  assert.equal(pos('A'), MIDDLE); // area X appears first
+  assert.equal(pos('B'), MIDDLE); // same area X
+  assert.equal(pos('C'), MIDDLE + 1); // area Y
+  assert.equal(pos('mcps'), 2); // no area
+  for (const n of staff.notes.filter((n) => n.line >= 2)) assert.equal(n.pos, MIDDLE, n.title);
+  assert.equal(hz(1, MIDDLE), 987.76); // B4 an octave up: the course staff's voice
+});
+
+test('CHI6-5 · rhythm: rests for the empty years, longer sound for longer entries, accent on certifications', () => {
+  assert.deepEqual(staff.rests.map((r) => r.years), [3, 3, 13]); // 2004–2006, 2008–2010, 2012–2024
+  for (const r of staff.rests) assert.ok(staff.bars.every((b) => r.x1 <= b.x0 || r.x0 >= b.x1));
+  const n = (k: string) => staff.notes.find((x) => x.key === k)!;
+  assert.equal(n('visione-s').months, 60);
+  assert.ok(voice(n('visione-s')).seconds > voice(n('proto-s')).seconds);
+  assert.ok(voice(n('proto-s')).seconds > voice(n('acad-A')).seconds);
+  assert.equal(voice(n('mcps-s')).gain, 1.6);
+  assert.equal(n('acad-A').accent, false);
+  assert.ok(restSeconds(13) <= 1.8 && restSeconds(3) < restSeconds(13));
+  for (const b of staff.bars) assert.equal(staff.notes.filter((x) => x.downbeat && x.x > b.x0 && x.x < b.x1).length, 1, b.label);
 });

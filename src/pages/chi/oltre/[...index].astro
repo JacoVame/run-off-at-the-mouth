@@ -9,7 +9,7 @@ import Base from '../../../layouts/Base.astro';
 import { chiVisible, CHI_BASE } from '../../../lib/chi';
 import { published, views, type Entry } from '../../../lib/chi/timeline';
 import { whenLabel } from '../../../lib/chi/format';
-import { buildStaff, GEO, LINES } from '../../../lib/chi/pentagramma';
+import { buildStaff, GEO, hz, LINES, MIDDLE, restSeconds, voice } from '../../../lib/chi/pentagramma';
 import { COMPETENZE, FUORI, LINGUE, OLTRE, OLTRE_GUIDA } from '../../../data/chi/testi';
 
 export function getStaticPaths() {
@@ -22,9 +22,16 @@ const v = views(published(all, preview));
 const staff = buildStaff({ competenze: COMPETENZE.voci, lingue: LINGUE.voci, fuori: FUORI.paragrafi.join(' '), views: v });
 const bozza = (stato: string) => (stato === 'bozza' ? '' : undefined);
 
-const Y0 = 62, DY = 34, H = Y0 + 4 * DY + 52;
-const y = (line: number) => Y0 + line * DY;
-const STEM = 30;
+// One staff per section, 9 units between lines; a note's position 0 (bottom line) … 8 (top line) is half a space each.
+const SP = 9, SH = 4 * SP, GAP = 46, TOP = 62;
+const T = (k: number) => TOP + k * (SH + GAP);
+const Y = (line: number, pos: number) => T(line) + (8 - pos) * (SP / 2);
+const H = T(4) + SH + 40;
+const byKey = new Map(staff.notes.map((n) => [n.key, n]));
+const beamOf = new Map(staff.beams.flatMap((keys) => keys.map((k) => [k, keys.map((x) => byKey.get(x)!)] as const)));
+const beamed = new Set(beamOf.keys());
+const beamY = (ns: { line: number; pos: number }[]) => Math.min(...ns.map((n) => Y(n.line, n.pos))) - 22;
+const notesSorted = [...staff.notes].sort((a, b) => a.x - b.x || a.line - b.line);
 const label = (n: (typeof staff.notes)[number]) => [LINES[n.line].title, n.group, n.title, n.whenText].filter(Boolean).join(' · ');
 ---
 
@@ -35,37 +42,56 @@ const label = (n: (typeof staff.notes)[number]) => [LINES[n.line].title, n.group
     <div class="pg-guide" data-bozza={bozza(OLTRE_GUIDA.stato)}>{OLTRE_GUIDA.paragrafi.map((p) => <p>{p}</p>)}</div>
 
     <figure class="pg-fig" aria-labelledby="pg-cap">
-      <figcaption id="pg-cap" class="pg-cap">Il rigo delle voci <button type="button" class="pg-play js-only" data-pg-play aria-pressed="false">▶ Suona</button></figcaption>
-      <div class="pg-scroll" tabindex="0" aria-label="Rigo, scorre di lato">
-        <svg class="pg-staff" viewBox={`0 0 ${staff.width} ${H}`} style={`--w:${staff.width}`} role="group" aria-label="Pentagramma delle voci">
-          <rect class="pg-key" x={GEO.lab + 10} y={y(0) - 22} width={staff.keyEnd - GEO.lab - 14} height={4 * DY + 44} rx="4" />
-          <text class="pg-yr" x={GEO.lab + 12} y={y(0) - 30}>armatura · senza data</text>
-          {LINES.map((l, i) => (
+      <figcaption id="pg-cap" class="pg-cap">La partitura delle voci <button type="button" class="pg-play js-only" data-pg-play aria-pressed="false">▶ Suona</button></figcaption>
+      <div class="pg-scroll" tabindex="0" aria-label="Partitura, scorre di lato">
+        <svg class="pg-staff" viewBox={`0 0 ${staff.width} ${H}`} style={`--w:${staff.width}`} role="group" aria-label="Partitura delle voci">
+          <rect class="pg-key" x={GEO.lab + 10} y={T(0) - 16} width={staff.keyEnd - GEO.lab - 14} height={T(4) + SH + 16 - (T(0) - 16)} rx="4" />
+          <text class="pg-yr" x={GEO.lab + 12} y={T(0) - 24}>armatura · senza data</text>
+          {LINES.map((l, k) => (
             <>
-              <line class="pg-line" x1={GEO.lab} x2={staff.width - 4} y1={y(i)} y2={y(i)} />
-              <text class="pg-lab" x={GEO.lab - 12} y={y(i) + 4} text-anchor="end">{l.title}</text>
+              {[0, 1, 2, 3, 4].map((i) => <line class="pg-line" x1={GEO.lab} x2={staff.width - 4} y1={T(k) + i * SP} y2={T(k) + i * SP} />)}
+              <text class="pg-lab" x={GEO.lab - 12} y={T(k) + SH / 2 + 5} text-anchor="end">{l.title}</text>
             </>
           ))}
-          <line class="pg-bar" x1={GEO.lab} x2={GEO.lab} y1={y(0)} y2={y(4)} />
-          <line class="pg-bar pg-thick" x1={GEO.lab + 5} x2={GEO.lab + 5} y1={y(0)} y2={y(4)} />
+          <line class="pg-bar" x1={GEO.lab} x2={GEO.lab} y1={T(0)} y2={T(4) + SH} />
+          <line class="pg-bar pg-thick" x1={GEO.lab + 5} x2={GEO.lab + 5} y1={T(0)} y2={T(4) + SH} />
           {staff.bars.map((b) => (
             <>
-              <line class="pg-bar" x1={b.x0} x2={b.x0} y1={y(0)} y2={y(4)} />
-              <text class="pg-yr" x={(b.x0 + b.x1) / 2} y={y(0) - 30} text-anchor="middle">{b.label}</text>
+              <line class="pg-bar" x1={b.x0} x2={b.x0} y1={T(0)} y2={T(4) + SH} />
+              <text class="pg-yr" x={(b.x0 + b.x1) / 2} y={T(0) - 24} text-anchor="middle">{b.label}</text>
             </>
           ))}
-          <line class="pg-bar" x1={staff.width - 9} x2={staff.width - 9} y1={y(0)} y2={y(4)} />
-          <line class="pg-bar pg-thick" x1={staff.width - 4} x2={staff.width - 4} y1={y(0)} y2={y(4)} />
-          {staff.ties.map((t) => <path class="pg-tie" d={t.open ? `M${t.x0 + 4} ${y(t.line) + 8} Q ${t.x0 + 20} ${y(t.line) + 20} ${t.x1 - 2} ${y(t.line) + 12}` : `M${t.x0 + 4} ${y(t.line) + 8} Q ${(t.x0 + t.x1) / 2} ${y(t.line) + 26} ${t.x1 - 4} ${y(t.line) + 8}`} />)}
-          {staff.beams.map((b) => <line class="pg-beam" x1={b.x0 + 6.8} x2={b.x1 + 6.8} y1={y(1) - STEM - 2} y2={y(1) - STEM - 2} />)}
-          {staff.notes.sort((a, b) => a.x - b.x || a.line - b.line).map((n) => (
-            <g class={`pg-note pg-${n.role}`} data-pg-note data-line={n.line} data-hz={LINES[n.line].hz} data-sec={LINES[n.line].title} data-title={n.title} data-group={n.group} data-when={n.whenText} data-sum={n.summary} data-link={n.link} data-label={label(n)}>
-              <title>{label(n)}</title>
-              <circle class="pg-hit" cx={n.x} cy={y(n.line)} r="12" />
-              <ellipse cx={n.x} cy={y(n.line)} rx="7.5" ry="5.6" transform={`rotate(-20 ${n.x} ${y(n.line)})`} />
-              {n.role !== 'end' && <line class="pg-stem" x1={n.x + 6.8} x2={n.x + 6.8} y1={y(n.line) - 2} y2={y(n.line) - (n.role === 'undated' ? STEM - 4 : STEM + 2)} />}
+          {staff.rests.map((r) => (
+            <g class="pg-rest" data-pg-rest data-x={r.x0} data-sec={restSeconds(r.years)}>
+              <title>{`${r.years} ${r.years === 1 ? 'anno' : 'anni'} senza voci`}</title>
+              <line class="pg-bar" x1={r.x0} x2={r.x0} y1={T(0)} y2={T(4) + SH} />
+              {LINES.map((_, k) => (
+                <>
+                  <rect class="pg-mrest" x={r.x0 + 12} y={T(k) + SH / 2 - 3} width={r.x1 - r.x0 - 24} height="6" />
+                  <line class="pg-stem" x1={r.x0 + 12} x2={r.x0 + 12} y1={T(k) + SH / 2 - 7} y2={T(k) + SH / 2 + 7} />
+                  <line class="pg-stem" x1={r.x1 - 12} x2={r.x1 - 12} y1={T(k) + SH / 2 - 7} y2={T(k) + SH / 2 + 7} />
+                </>
+              ))}
+              <text class="pg-yr" x={(r.x0 + r.x1) / 2} y={T(0) - 24} text-anchor="middle">{r.years}</text>
             </g>
           ))}
+          <line class="pg-bar" x1={staff.width - 9} x2={staff.width - 9} y1={T(0)} y2={T(4) + SH} />
+          <line class="pg-bar pg-thick" x1={staff.width - 4} x2={staff.width - 4} y1={T(0)} y2={T(4) + SH} />
+          {staff.ties.map((t) => { const yy = Y(t.line, t.pos) + 6; return <path class="pg-tie" d={t.open ? `M${t.x0 + 3} ${yy} Q ${t.x0 + 16} ${yy + 10} ${t.x1 - 2} ${yy + 6}` : `M${t.x0 + 3} ${yy} Q ${(t.x0 + t.x1) / 2} ${yy + 16} ${t.x1 - 3} ${yy}`} />; })}
+          {staff.beams.map((keys) => { const ns = keys.map((k) => byKey.get(k)!); return <line class="pg-beam" x1={ns[0].x + 5.2} x2={ns[ns.length - 1].x + 5.2} y1={beamY(ns)} y2={beamY(ns)} />; })}
+          {notesSorted.map((n) => {
+            const y = Y(n.line, n.pos), v = voice(n), up = beamed.has(n.key) || n.pos < MIDDLE;
+            const tip = beamed.has(n.key) ? beamY(beamOf.get(n.key)!) : up ? y - 24 : y + 24;
+            return (
+              <g class={`pg-note pg-${n.role}`} data-pg-note data-x={n.x} data-line={n.line} data-hz={hz(n.line, n.pos)} data-wave={LINES[n.line].wave} data-dur={v.seconds} data-gain={v.gain} data-sec={LINES[n.line].title} data-title={n.title} data-group={n.group} data-when={n.whenText} data-sum={n.summary} data-link={n.link} data-label={label(n)}>
+                <title>{label(n)}</title>
+                <circle class="pg-hit" cx={n.x} cy={y} r="9" />
+                <ellipse cx={n.x} cy={y} rx="5.6" ry="4.2" transform={`rotate(-20 ${n.x} ${y})`} />
+                {n.role !== 'end' && <line class="pg-stem" x1={up ? n.x + 5.2 : n.x - 5.2} x2={up ? n.x + 5.2 : n.x - 5.2} y1={y} y2={tip} />}
+                {n.accent && <path class="pg-accent" d={`M${n.x - 5} ${y + (up ? 9 : -15)} L${n.x + 5} ${y + (up ? 12 : -12)} L${n.x - 5} ${y + (up ? 15 : -9)}`} />}
+              </g>
+            );
+          })}
         </svg>
       </div>
       <div class="pg-panel js-only" data-pg-panel aria-live="polite"><p class="pg-hint">Scegli una nota: clic, oppure Tab e Invio.</p></div>
@@ -142,7 +168,7 @@ const label = (n: (typeof staff.notes)[number]) => [LINES[n.line].title, n.group
   /* The staff keeps a readable size and scrolls sideways inside its own box on narrow screens (CHI6-6: the page does not). */
   .pg-scroll { overflow-x: auto; overscroll-behavior-x: contain; margin-top: 0.4rem; }
   .pg-staff { display: block; width: 100%; min-width: calc(var(--w) * 0.9px); height: auto; overflow: visible; }
-  @media (min-width: 48rem) { .pg-staff { min-width: calc(var(--w) * 0.7px); } }
+  @media (min-width: 48rem) { .pg-staff { min-width: calc(var(--w) * 0.66px); } }
   .pg-line { stroke: var(--muted); stroke-width: 1.2; }
   .pg-bar { stroke: var(--muted); stroke-width: 1.4; }
   .pg-thick { stroke-width: 3.5; }
@@ -150,7 +176,9 @@ const label = (n: (typeof staff.notes)[number]) => [LINES[n.line].title, n.group
   .pg-lab { fill: var(--fg); font: 15px var(--serif); }
   .pg-yr { fill: var(--muted); font: 12.5px var(--mono); }
   .pg-tie { fill: none; stroke: var(--muted); stroke-width: 1.4; }
-  .pg-beam { stroke: var(--fg); stroke-width: 4; }
+  .pg-beam { stroke: var(--fg); stroke-width: 3.5; }
+  .pg-mrest { fill: var(--fg); }
+  .pg-accent { fill: none; stroke: var(--fg); stroke-width: 1.3; }
   .pg-note ellipse { fill: var(--fg); }
   .pg-note.pg-end ellipse { fill: var(--bg); stroke: var(--fg); stroke-width: 1.6; }
   .pg-stem { stroke: var(--fg); stroke-width: 1.4; }
