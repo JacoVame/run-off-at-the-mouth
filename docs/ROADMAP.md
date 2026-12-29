@@ -467,6 +467,34 @@ Avvio dell'autore (2026-12-12): «prossima sezione del sito, leggi la spec e ini
 | CLW-6 | Controlli verdi sulla CI, riferimenti rigenerati sul runner | NOT-DONE | |
 | CLW-7 | L'autore approva l'aspetto nei 3 temi | NOT-DONE | |
 
+### EX · Esplora più semplice — `DONE` (2026-12-28; 8/8 criteri)
+**Obiettivo:** Esplora perde i comandi doppi e il pulsante «Pannelli», apre e nasconde i pannelli dalla scena, permette di allargarli e distribuisce i cubi su una griglia 13×13. Fonte: la revisione dell'autore del 2026-12-28, punti 1, 3, 4, 5 di Esplora (il punto 2, lo scorrimento dei pannelli, è nella parte condivisa). Spec: `docs/spec/EX-esplora-simpler.md`, approvata dall'autore il 2026-12-28 («Approvata così») con le scelte D1–D8 elencate lì.
+
+| # | Criterio | Stato | Evidenza |
+|---|---|---|---|
+| EX-1 | Niente «Pannelli»: un cubo apre i pannelli, un clic sulla scena vuota li nasconde, un trascinamento no; Esc e × chiudono e riportano il fuoco al cubo | DONE | test `EX-1`; [CI a5c990b, run 52370614987](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52370614987) |
+| EX-2 | Niente rotazione né zoom nella barra; zoom − e + nel pannello di spostamento | DONE | test `EX-2`; [CI a5c990b, run 52370614987](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52370614987) |
+| EX-3 | «Largo» allarga i pannelli aperti (432 → 609 px a 1280 e 1600 px), senza scorrimento né sbordamento; assente sotto i 980 px | DONE | test `EX-3`: 432 → 609 px; [CI a5c990b, run 52370614987](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52370614987) |
+| EX-4 | Cubi su una griglia 13×13, distribuiti su tutta la griglia, nessun cubo finto | DONE | test `EX-4`: 11 cubi, caselle 0–12; [CI a5c990b, run 52370614987](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52370614987) |
+| EX-5 | Il pavimento 9×9 delle altre scene non cambia | DONE | test unitari; [CI a5c990b, run 52370614987](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52370614987) |
+| EX-6 | F4c-41/50 reggono su Esplora (≥ 45 fps, telefono emulato, CPU ×6) | DONE | volo 57,5 fps, riposo 60,0, un dito 60,0, torsione 59,5; [CI a5c990b, run 52370614987](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52370614987) |
+| EX-7 | Controlli verdi in CI, riferimenti di Esplora rigenerati sul runner | DONE | 284 + 11 test passati; riferimenti di Esplora rigenerati sul runner (9395d0b); [CI a5c990b, run 52370614987](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52370614987) |
+| EX-8 | Schermate nei 3 temi a 1280 e 390 px, nessuno sbordamento | DONE | schermate nel thread; nessuno sbordamento da 320 a 1600 px |
+
+### LEGGI2 · Tutte le sezioni di ogni saggio raggiungibili — `DONE` (2026-12-28; 8/8 criteri, PR #63)
+**Obiettivo:** nel lettore a pagine ogni sezione di ogni saggio si raggiunge, in ordine, con ↑/↓ e con l'indice, e l'indice porta sempre alla pagina che contiene il titolo della sezione, su desktop, tablet e telefono. Richiesta dell'autore del 2026-12-28 (revisione del sito, «Pagina Leggi», punto 3). Spec: `docs/spec/LEGGI2-essay-sections.md`. Testi dei saggi invariati.
+
+| # | Criterio | Stato | Evidenza |
+|---|---|---|---|
+| LEGGI2-1 | ↓ e ↑ visitano tutte le sezioni in ordine, 11 saggi × 6 dimensioni | DONE | Test `leggi2.spec.ts` verde, [CI 52366179491](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52366179491) |
+| LEGGI2-2 | Il titolo della sezione corrente è nella pagina mostrata; ogni titolo del sorgente è nell'indice | DONE | [CI 52366179491](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52366179491) |
+| LEGGI2-3 | Ogni voce dell'indice rende corrente la sua sezione, anche su una pagina condivisa | DONE | [CI 52366179491](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52366179491) |
+| LEGGI2-4 | F4e-4, F4e-3, F4c-6…9 restano verdi | DONE | [CI 52366179491](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52366179491); riferimenti visivi invariati |
+| LEGGI2-5 | L'indice arriva alla pagina del titolo: 11 saggi × 9 larghezze | DONE | 0 errori (su main: 49 combinazioni con errori) |
+| LEGGI2-6 | Screenshot nei 3 temi, desktop e telefono, nessuno sbordamento | DONE | `leggi2-*.png` nei file del progetto |
+| LEGGI2-7 | La paginazione si ricalcola quando cambia la larghezza del pannello | DONE | `ResizeObserver` sul riquadro; passo letto a ogni impaginazione |
+| LEGGI2-8 | L'autore approva | DONE | Approvato dall'autore il 2026-12-28 («Approvo») |
+
 ### F3 · Interazione — `NON INIZIATA`
 **Obiettivo:** reazioni e commenti pre-moderati funzionano, con restore del DB provato.
 Stima: 7–11 gg. Prerequisiti: M1, ≥ 6 articoli. Contenuto: VPS + Cloudflare + SQLite/Litestream, spike passkey, Turnstile, privacy.
