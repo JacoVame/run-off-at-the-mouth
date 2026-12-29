@@ -2,9 +2,9 @@ import { test, expect, type Page } from '@playwright/test';
 import { manyArticles } from './many-articles';
 
 // Spec LEGGI4: the outer shape with its lobes and sulci, the neurons, and the scene with 300 articles.
-async function open(page: Page, w: number, h: number, n = 0) {
+async function open(page: Page, w: number, h: number, n = 0, motion = 'off') {
   await page.setViewportSize({ width: w, height: h });
-  await page.addInitScript(() => { try { localStorage.setItem('theme', 'neon-viola'); localStorage.setItem('motion', 'off'); } catch {} });
+  await page.addInitScript((m) => { try { localStorage.setItem('theme', 'neon-viola'); localStorage.setItem('motion', m); } catch {} }, motion);
   if (n) await manyArticles(page, n);
   await page.goto('/leggi/', { waitUntil: 'networkidle' });
   await page.waitForFunction(() => document.querySelector<HTMLElement>('.l3d-stage')?.dataset.detail === 'full');
@@ -35,7 +35,7 @@ for (const [w, h] of [[1280, 800], [390, 844]] as const) {
     await open(page, w, h, 300);
     const s = await page.evaluate(() => {
       const st = document.querySelector<HTMLElement>('.l3d-stage')!.getBoundingClientRect(), pad = document.querySelector('.x3d-pad')?.getBoundingClientRect();
-      const cells = [...document.querySelectorAll<SVGGElement>('.l3d-cell')].map((g) => ({ n: g.dataset.n!, x: Number(g.dataset.sx), y: Number(g.dataset.sy), arms: !!g.querySelector('.l3d-arm')!.getAttribute('d') || !!g.querySelector('.w2')!.getAttribute('d'), far: Number(g.style.getPropertyValue('--far')) }));
+      const cells = [...document.querySelectorAll<SVGGElement>('.l3d-cell')].map((g) => ({ n: g.dataset.n!, x: Number(g.dataset.sx), y: Number(g.dataset.sy), arms: !!g.querySelector('.l3d-arm')?.getAttribute('d'), far: Number(g.style.getPropertyValue('--far')) }));
       return { left: st.left, top: st.top, cells, pad: pad && [pad.left - st.left, pad.top - st.top], ov: document.documentElement.scrollWidth - innerWidth };
     });
     expect(s.cells).toHaveLength(300);
@@ -71,4 +71,19 @@ test('LEGGI4-6 · 300 articles: discs while the view moves, neurons again at res
   await page.mouse.up();
   await expect.poll(discs).toBe(0);
   await expect(page.locator('.l3d-cell').first()).toBeVisible();
+});
+
+test('LEGGI4-5 · choosing another neuron while the view moves leaves none behind', async ({ page }) => {
+  await open(page, 1280, 800, 0, 'on');
+  const s = await page.evaluate(async () => {
+    const b = document.querySelectorAll<HTMLElement>('.l-cube'), out: { moving: string; alone: string[]; all: number; n: string }[] = [];
+    for (const i of [2, 5, 7]) {
+      b[i].click();
+      await new Promise((r) => setTimeout(r, 200));
+      const own = [...document.querySelectorAll<SVGGElement>('.l3d-svg .l3d-cell')].filter((g) => g.getClientRects().length);
+      out.push({ moving: document.querySelector<HTMLElement>('.l3d-stage')!.dataset.detail!, alone: own.map((g) => g.dataset.n!), all: document.querySelectorAll('.l3d-svg .l3d-cell').length, n: b[i].dataset.n! });
+    }
+    return { out, total: b.length };
+  });
+  for (const o of s.out) { expect(o.moving).toBe('coarse'); expect(o.alone).toEqual([o.n]); expect(o.all).toBe(s.total); }
 });

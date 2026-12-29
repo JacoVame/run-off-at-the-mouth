@@ -6,9 +6,9 @@
 // the scene. The server's list stays in the DOM: it is the page
 // without JS and the «Elenco» view. Gestures, view pad and keys come from gestures3d.ts (this page fits the viewport,
 // so one finger and the wheel belong to the scene, as on Esplora).
-import { itName, LOBES, parseBrain, type Brain, type V3 } from '../lib/brain';
-import { ARMED, cellScale, CROWD, growNeuron, SOMA, type Branch } from '../lib/neuron';
-import { f1 } from '../lib/fmt';
+import { chains, itName, LOBES, parseBrain, type Brain, type V3 } from '../lib/brain';
+import { ARMED, cellScale, CROWD, growNeuron, SOMA } from '../lib/neuron';
+import { f1, tenths } from '../lib/fmt';
 import { rasterLobes, traceLabel } from '../lib/outline';
 import brainCells from '../data/brain-cells.json';
 import type { FilterDetail } from './leggiSearch';
@@ -72,7 +72,7 @@ function init(app: HTMLElement) {
   // far half behind the neurons (gLinks), near half in front (gFront), split by depth against the centre as the sphere's
   // wireframe was. While the view moves only the coarse borders are drawn; at rest the wire and the fine borders.
   type SetKey = keyof typeof OP;
-  let brain: Brain | null = null, sx = new Float32Array(0), sy = new Float32Array(0), sd = new Float32Array(0), lobeOf = new Uint8Array(0);
+  let brain: Brain | null = null, sx = new Float32Array(0), sy = new Float32Array(0), sd = new Float32Array(0);
   const paths: Record<string, SVGPathElement> = {};
   let viewMoving = false, restT = 0, lastDetail = '';
   const moved = () => { viewMoving = true; clearTimeout(restT); restT = window.setTimeout(() => { viewMoving = false; eng.draw(); }, REST_MS); };
@@ -95,55 +95,84 @@ function init(app: HTMLElement) {
   // neurons; the outline of the whole brain in front.
   const lobeEl: SVGPathElement[] = [];
   let foldEl: SVGPathElement, edgeEl: SVGPathElement;
+  /** Attributes are written only when they change: a write costs a parse and a layout even with the same value. */
+  const last = new WeakMap<Element, Record<string, string>>();
+  function put(el: Element, name: string, val: string) {
+    let m = last.get(el);
+    if (!m) last.set(el, (m = {}));
+    if (m[name] !== val) { m[name] = val; el.setAttribute(name, val); }
+  }
   function shapeDraw() {
     const { hull, sulci } = brain!, [size, win, min] = GRID[viewMoving ? 'moving' : 'rest'];
     project(hull.v, hx, hy, hd);
     const r = rasterLobes(hx, hy, hd, hull.f, hull.lobe, size);
-    for (const l of OUTER) lobeEl[l].setAttribute('d', traceLabel(r, l + 1, win, min));
-    edgeEl.setAttribute('d', traceLabel(r, 0, win, min));
+    for (const l of OUTER) put(lobeEl[l], 'd', traceLabel(r, l + 1, win, min));
+    put(edgeEl, 'd', traceLabel(r, 0, win, min));
     if (!viewMoving) stage.dataset.bounds = [r.x0 + 2 * r.cell, r.y0 + 2 * r.cell, r.x0 + (r.w - 3) * r.cell, r.y0 + (r.h - 3) * r.cell].map(f1).join(' ');
     project(sulci.v, fx, fy, null);
     const c = eng.cam, a = (c.az * Math.PI) / 180, t = (c.tilt * Math.PI) / 180, dx = Math.sin(a) * Math.sin(t), dy = Math.cos(a) * Math.sin(t), dz = Math.cos(t), n = sulci.n;
-    let d = '';
+    let d = '', lx = 0, ly = 0;
     for (let l = 0, i = 0; l < sulci.len.length; l++) {
       let on = false;
       for (const end = i + sulci.len[l]; i < end; i++) {
         if (n[i * 3] * dx + n[i * 3 + 1] * dy + n[i * 3 + 2] * dz < 0.08) { on = false; continue; } // on the far side
-        d += (on ? 'L' : 'M') + f1(fx[i]) + ' ' + f1(fy[i]); on = true;
+        const x = Math.round(fx[i] * 10), y = Math.round(fy[i] * 10);
+        d += on ? 'l' + tenths(x - lx) + ' ' + tenths(y - ly) : 'M' + tenths(x) + ' ' + tenths(y);
+        lx = x; ly = y; on = true;
       }
     }
-    foldEl.setAttribute('d', d);
+    put(foldEl, 'd', d);
   }
-  function brainDraw(near: boolean, P: (p: P3) => [number, number, number]) {
-    if (!brain) return;
-    const detail = viewMoving ? 'coarse' : 'full';
-    if (!near) { shapeDraw(); project(brain.v, sx, sy, sd, detail === 'coarse' ? coarseIds : undefined); }
-    const cd = P([0, 0, 0])[2] * 2, active: SetKey[] = detail === 'coarse' ? ['coarse'] : ['wire', 'fine'];
-    const out: Record<string, string> = {};
-    for (const key of active) {
-      const e = brain[key];
-      for (let i = 0; i < e.length; i += 2) {
-        const p = e[i], q = e[i + 1];
-        if ((sd[p] + sd[q] > cd) !== near) continue;
-        const id = key + lobeOf[p];
-        out[id] = (out[id] ?? '') + 'M' + f1(sx[p]) + ' ' + f1(sy[p]) + 'L' + f1(sx[q]) + ' ' + f1(sy[q]);
+  /** The brain's lines, far and near half, one path per set and lobe. The edges are chained once (chains), so a point
+   *  shared by two edges is formatted and parsed once, not twice. */
+  const sets: Partial<Record<SetKey, { ids: Uint16Array; end: Uint32Array; lobe: Uint8Array }>> = {};
+  let rx = new Int32Array(0), ry = new Int32Array(0); // the vertices on screen, in tenths of a pixel
+  function linesDraw(detail: 'coarse' | 'full') {
+    const b = brain!, cd = centreDepth() * 2, ids = detail === 'coarse' ? coarseIds : null;
+    project(b.v, sx, sy, sd, ids ?? undefined);
+    for (let i = 0, n = ids ? ids.length : sx.length; i < n; i++) { const p = ids ? ids[i] : i; rx[p] = Math.round(sx[p] * 10); ry[p] = Math.round(sy[p] * 10); }
+    for (const key of Object.keys(OP) as SetKey[]) {
+      const far: string[] = new Array(LOBES.length).fill(''), near: string[] = new Array(LOBES.length).fill('');
+      if ((key === 'coarse') === (detail === 'coarse')) {
+        const { ids, end, lobe } = sets[key]!;
+        for (let c = 0, i = 0; c < end.length; c++) {
+          let side = 0, d = '';
+          const l = lobe[c];
+          for (i++; i < end[c]; i++) {
+            const p = ids[i - 1], q = ids[i], now = sd[p] + sd[q] > cd ? 1 : 2;
+            if (now !== side) {
+              if (d) { if (side === 1) near[l] += d; else far[l] += d; }
+              d = 'M' + tenths(rx[p]) + ' ' + tenths(ry[p]); side = now;
+            }
+            d += 'l' + tenths(rx[q] - rx[p]) + ' ' + tenths(ry[q] - ry[p]);
+          }
+          if (side === 1) near[l] += d; else far[l] += d;
+        }
       }
+      for (let l = 0; l < LOBES.length; l++) { put(paths['b' + key + l], 'd', far[l]); put(paths['n' + key + l], 'd', near[l]); }
     }
-    const side = near ? 'n' : 'b';
-    for (const key of Object.keys(OP) as SetKey[]) for (let l = 0; l < LOBES.length; l++) {
-      const el = paths[side + key + l], d = out[key + l] ?? '';
-      if (el.getAttribute('d') !== d || d) el.setAttribute('d', d);
-    }
-    if (near && detail !== lastDetail) { stage.dataset.detail = detail; lastDetail = detail; }
+  }
+  // What the paths hold now. A pan alone moves the picture as a whole (the origin is added after the perspective), so
+  // while the view moves it is one transform on the two groups; at rest everything is drawn in place again.
+  let drawn = '', from = { ox: 0, oy: 0 };
+  function brainDraw() {
+    const detail = viewMoving ? 'coarse' : 'full', c = eng.cam, key = [detail, c.az, c.tilt, c.zoom, !!brain].join(' '), dx = org.ox - from.ox, dy = org.oy - from.oy;
+    if (key === drawn && ((!dx && !dy) || viewMoving)) { const t = dx || dy ? `translate(${f1(dx)} ${f1(dy)})` : ''; put(back, 'transform', t); put(front, 'transform', t); return; }
+    drawn = key; from = { ...org };
+    put(back, 'transform', ''); put(front, 'transform', '');
+    discsDraw();
+    if (!brain) return;
+    shapeDraw();
+    linesDraw(detail);
+    if (detail !== lastDetail) { stage.dataset.detail = detail; lastDetail = detail; }
   }
   const view = () => { const { w, h } = fit(); return { vw: w, vh: h, ox: w / 2 + v.panX, oy: h / 2 + v.panY }; };
 
   const eng = createEngine(svg, {
     moving, floor: false,
     view,
-    overlay: (P, _d, flying) => { if (flying) moved(); const o = P([0, 0, 0]); org = { ox: o[0], oy: o[1] }; brainDraw(false, P); cellsDraw(P); },
+    overlay: (P, _d, flying) => { if (flying) moved(); const o = P([0, 0, 0]); org = { ox: o[0], oy: o[1] }; place(P); brainDraw(); cellsDraw(); },
     front: (P) => {
-      brainDraw(true, P);
       // The brain's bounding sphere on screen: the projected centre, and the silhouette radius under perspective
       // (F4e-5, F4f-6 keep the whole brain in view; the attribute name is the sphere's, kept for those tests).
       const c = P([0, 0, 0]), z = eng.cam.zoom, dist = FOCAL, r = (REACH * z * dist) / Math.sqrt(Math.max(1, dist * dist - REACH * REACH));
@@ -159,6 +188,7 @@ function init(app: HTMLElement) {
     },
   });
   const { mk } = eng;
+  const back = mk('g', {}, eng.gLinks), front = mk('g', {}, eng.gFront);
 
   // F4f-5 (author 2026-12-11): a soft line from the chosen neuron to the nearest point of the card's edge, redrawn on
   // every frame of the scene and on every move of the card. Stage pixels: the engine's SVG has the stage's size.
@@ -181,7 +211,7 @@ function init(app: HTMLElement) {
     const c2 = side ? [x1 - (x1 - x0) * k, y1] : [x1, y1 - (y1 - y0) * k];
     tPath.setAttribute('d', `M${f1(x0)} ${f1(y0)}C${f1(c1[0])} ${f1(c1[1])} ${f1(c2[0])} ${f1(c2[1])} ${f1(x1)} ${f1(y1)}`);
     tether.classList.add('on');
-    stage.dataset.tether = `${f1(x0)} ${f1(y0)} ${f1(x1)} ${f1(y1)}`;
+    put(stage, 'data-tether', `${f1(x0)} ${f1(y0)} ${f1(x1)} ${f1(y1)}`);
   }
   movable(card, stage, 'l3d-card', (t) => !t.closest('input, select, textarea'));
   new MutationObserver(retie).observe(card, { attributes: true, attributeFilter: ['style', 'hidden'] });
@@ -189,10 +219,10 @@ function init(app: HTMLElement) {
   sizes.observe(card); sizes.observe(stage);
   // Paint order: far lines, lobes, folds | neurons | near lines, outline, selection.
   for (const side of ['b', 'n'] as const) for (const key of Object.keys(OP) as SetKey[]) for (let l = 0; l < LOBES.length; l++)
-    paths[side + key + l] = mk('path', { class: `l3d-wire ${key}`, stroke: `var(--brain${l})`, opacity: OP[key][side === 'n' ? 1 : 0] }, side === 'n' ? eng.gFront : eng.gLinks);
-  for (const l of OUTER) lobeEl[l] = mk('path', { class: 'l3d-lobe', fill: `var(--brain${l})`, stroke: `var(--brain${l})` }, eng.gLinks);
-  foldEl = mk('path', { class: 'l3d-fold' }, eng.gLinks);
-  edgeEl = mk('path', { class: 'l3d-edge' }, eng.gFront);
+    paths[side + key + l] = mk('path', { class: `l3d-wire ${key}`, stroke: `var(--brain${l})`, 'stroke-opacity': OP[key][side === 'n' ? 1 : 0] }, side === 'n' ? front : back);
+  for (const l of OUTER) lobeEl[l] = mk('path', { class: 'l3d-lobe', fill: `var(--brain${l})`, stroke: `var(--brain${l})` }, back);
+  foldEl = mk('path', { class: 'l3d-fold' }, back);
+  edgeEl = mk('path', { class: 'l3d-edge' }, front);
   const grad = mk('radialGradient', { id: 'l3d-sel-fill', cx: '38%', cy: '32%', r: '70%' }, eng.defs);
   mk('stop', { offset: 0, class: 'l3d-sel-stop1' }, grad);
   mk('stop', { offset: 1, class: 'l3d-sel-stop2' }, grad);
@@ -200,44 +230,104 @@ function init(app: HTMLElement) {
 
   // ---- Neurons: places from the article order (oldest first), so a new article never moves the others (F4c-54b).
   const total = buttons.length, crowd = total > CROWD, scale = cellScale(total, brainCells.volume);
-  const discs = [1, 2, 3].map((k) => mk('path', { class: 'l3d-disc', fill: `var(--cell${k})` }, eng.gLinks)); // crowd, while the view moves
+  // While the view moves: all the neurons in a few paths, one per level (and dendrite width). One group per neuron was
+  // the heaviest part of a frame (style, layout and paint of 9 elements each).
+  const arms = [1, 2, 3].map((k) => [0, 1, 2].map((w) => mk('path', { class: `l3d-arm w${w}`, stroke: `var(--cell${k})` }, back)));
+  const discs = [1, 2, 3].map((k) => mk('path', { class: 'l3d-disc', fill: `var(--cell${k})` }, back));
+  const cores = mk('path', { class: 'l3d-core' }, back);
+  const live = mk('g', { class: 'x-cubes', 'aria-hidden': 'true' }); // the chosen (or focused) neuron, drawn on its own then too
+  eng.gCubes.after(live);
   const cells = buttons.map((b) => {
     const n = Number(b.dataset.n), at = brainCells.points[n % brainCells.points.length] as V3, top = LEVEL_TOP[b.dataset.lv!] ?? 'var(--cell2)';
     const g = mk('g', { class: 'x-cube l3d-cell', 'aria-hidden': 'true', 'data-n': n, 'data-w': at.join(' ') }, eng.gCubes);
     g.style.setProperty('--top', top);
     b.addEventListener('focus', () => g.classList.add('kfocus'));
     b.addEventListener('blur', () => g.classList.remove('kfocus'));
-    const hit = mk('circle', { class: 'l3d-hit' }, g), arms = [0, 1, 2].map((w) => mk('path', { class: `l3d-arm w${w}` }, g));
+    const hit = crowd ? null : mk('circle', { class: 'l3d-hit' }, g), dendrites = [0, 1, 2].map((w) => mk('path', { class: `l3d-arm w${w}` }, g));
+    const shape = growNeuron(at, n + 1, scale, !crowd);
     return {
-      g, b, n, at, id: b.dataset.url!.replace(/^\/p\/|\/$/g, ''), shape: growNeuron(at, n + 1, scale, !crowd) as Branch[], arms, hit,
-      soma: mk('circle', { class: 'x-top' }, g), core: mk('circle', { class: 'l3d-core' }, g), disc: Number(top.match(/\d/)![0]) - 1, on: true, x: 0, y: 0, d: 0,
+      g, b, n, at, pts: Float32Array.from(shape.flatMap((s) => s.p.flat())), widths: shape.map((s) => s.w), len: shape.map((s) => s.p.length), id: b.dataset.url!.replace(/^\/p\/|\/$/g, ''), arms: dendrites, hit,
+      soma: mk('circle', { class: 'x-top' }, g), core: mk('circle', { class: 'l3d-core' }, g), disc: Number(top.match(/\d/)![0]) - 1, on: true, x: 0, y: 0, d: 0, far: '', wide: ['', '', ''],
     };
   });
   stage.dataset.cubes = String(total);
-  function cellsDraw(P: (p: P3) => [number, number, number]) {
-    const z = eng.cam.zoom, light = crowd && viewMoving, mid = P([0, 0, 0])[2], dots = ['', '', ''];
-    // In a crowd only the nearest cells keep their dendrites (half of them, ARMED at most, so 300 articles are as busy
-    // as 180); the others are a body that fades with the depth.
-    const depths = crowd && !light ? cells.map((c) => P(c.at)[2]).sort((a, b) => b - a) : [], reachD = depths[Math.min(total >> 1, ARMED)] ?? -Infinity;
-    for (const c of cells) {
-      const q = P(c.at), k = z * (FOCAL / Math.max(1, FOCAL - q[2])), rad = Math.max(crowd ? 3 : 4.5, SOMA * scale * k);
-      c.x = q[0]; c.y = q[1]; c.d = q[2];
-      if (light) { if (c.on) dots[c.disc] += `M${f1(q[0] - rad)} ${f1(q[1])}a${f1(rad)} ${f1(rad)} 0 1 0 ${f1(rad * 2)} 0a${f1(rad)} ${f1(rad)} 0 1 0 ${f1(-rad * 2)} 0`; continue; }
-      const d = ['', '', ''], near = q[2] > reachD;
-      if (near) for (const s of c.shape) for (let i = 0; i < s.p.length; i++) {
-        const e = P([s.p[i][0] + c.at[0], s.p[i][1] + c.at[1], s.p[i][2] + c.at[2]]);
-        d[s.w] += (i ? 'L' : 'M') + f1(e[0]) + ' ' + f1(e[1]);
+  const bodyR = (d: number) => Math.max(crowd ? 3 : 4.5, SOMA * scale * eng.cam.zoom * (FOCAL / Math.max(1, FOCAL - d)));
+  const TWIG = [0.7, 1.4, 2.8], widthAt = (k: number, w: number) => f1(TWIG[w] * Math.max(0.75, k) * Math.sqrt(scale));
+  /** The dendrites of a neuron with the current camera, one path per width, from its place at (u, w) on screen. */
+  function armPaths(c: (typeof cells)[number], u: number, w: number): string[] {
+    const cam = eng.cam, a = (cam.az * Math.PI) / 180, t = (cam.tilt * Math.PI) / 180, ca = Math.cos(a), sa = Math.sin(a), ct = Math.cos(t), st = Math.sin(t);
+    const d = ['', '', ''], v = c.pts, X = c.at[0] * ca - c.at[1] * sa, V = (c.at[0] * sa + c.at[1] * ca) * ct - c.at[2] * st;
+    for (let b = 0, i = 0; b < c.len.length; b++) {
+      let s = '', lx = 0, ly = 0;
+      for (let j = 0; j < c.len[b]; j++, i += 3) {
+        const x = v[i] * ca - v[i + 1] * sa, y = v[i] * sa + v[i + 1] * ca, e = (FOCAL / Math.max(1, FOCAL - c.d - y * st - v[i + 2] * ct)) * cam.zoom;
+        const px = Math.round(((X + x) * e + u) * 10), py = Math.round(((V + y * ct - v[i + 2] * st) * e + w) * 10);
+        s += (j ? 'l' : 'M') + tenths(px - lx) + ' ' + tenths(py - ly);
+        lx = px; ly = py;
       }
-      const wide = Math.max(0.75, k) * Math.sqrt(scale);
-      c.arms.forEach((el, i) => { el.setAttribute('d', d[i]); el.style.strokeWidth = f1([0.7, 1.4, 2.8][i] * wide); });
-      for (const [el, rr] of [[c.soma, rad], [c.core, rad * 0.38], [c.hit, Math.max(rad * 1.3, Math.min(18, 28 * scale * k))]] as const) { el.setAttribute('cx', f1(q[0])); el.setAttribute('cy', f1(q[1])); el.setAttribute('r', f1(rr)); }
-      if (crowd) c.g.style.setProperty('--far', String(Math.round(100 * (near ? Math.min(1, 0.75 + (q[2] - mid) / 300) : Math.max(0.25, 0.5 + (q[2] - mid) / 400))) / 100)); // depth: the far ones fade
-      c.g.dataset.sx = f1(q[0]); c.g.dataset.sy = f1(q[1]);
+      d[c.widths[b]] += s;
     }
-    discs.forEach((el, i) => el.setAttribute('d', dots[i]));
-    eng.gCubes.style.display = light ? 'none' : '';
-    if (light) return;
-    [...cells].sort((a, b) => a.d - b.d).forEach((c, i) => { if (eng.gCubes.children[i] !== c.g) eng.gCubes.insertBefore(c.g, eng.gCubes.children[i] ?? null); });
+    return d;
+  }
+  /** The neurons while the view moves; in a crowd one disc each. */
+  function discsDraw() {
+    const dots = ['', '', ''], twigs = [0, 1, 2].map(() => ['', '', '']);
+    let core = '';
+    const dot = (c: (typeof cells)[number], r: number) => { const a = `a${f1(r)} ${f1(r)} 0 1 0 `; return 'M' + f1(c.x - r) + ' ' + f1(c.y) + a + f1(r * 2) + ' 0' + a + f1(-r * 2) + ' 0'; };
+    if (viewMoving) for (const c of cells) {
+      if (!c.on) continue;
+      const r = bodyR(c.d);
+      dots[c.disc] += dot(c, r);
+      if (crowd) continue;
+      core += dot(c, r * 0.38);
+      armPaths(c, org.ox, org.oy).forEach((d, w) => { twigs[c.disc][w] += d; });
+    }
+    discs.forEach((el, i) => put(el, 'd', dots[i]));
+    put(cores, 'd', core);
+    arms.forEach((l, i) => l.forEach((el, w) => { put(el, 'd', twigs[i][w]); const q = widthAt(eng.cam.zoom, w); if (viewMoving && el.style.strokeWidth !== q) el.style.strokeWidth = q; }));
+  }
+  // Each neuron is drawn around its own place and moved there by a transform: a pan writes one attribute per neuron.
+  // In a crowd only the nearest cells keep their dendrites (half of them, ARMED at most, so 300 articles are as busy as
+  // 180); the others are a body that fades with the depth.
+  let cellView = '';
+  const place = (P: (p: P3) => [number, number, number]) => { for (const c of cells) { const q = P(c.at); c.x = q[0]; c.y = q[1]; c.d = q[2]; } };
+  function cellsDraw() {
+    const cam = eng.cam, own = viewMoving ? cells.filter((c) => c === selected || c.g.classList.contains('kfocus')) : cells;
+    if (viewMoving) {
+      for (const c of own) if (c.g.parentNode !== live) live.append(c.g);
+      // One chosen before is no longer drawn on its own: left there it would stand still while the scene turns.
+      for (const c of cells) if (c.g.parentNode === live && !own.includes(c)) eng.gCubes.append(c.g);
+    }
+    const shown = viewMoving ? 'none' : '';
+    if (eng.gCubes.style.display !== shown) eng.gCubes.style.display = shown;
+    if (!own.length) return;
+    const key = [viewMoving, cam.az, cam.tilt, cam.zoom].join(' ');
+    if (key !== cellView || viewMoving) {
+      cellView = key;
+      const mid = centreDepth(), reachD = crowd ? cells.map((c) => c.d).sort((a, b) => b - a)[Math.min(total >> 1, ARMED)] ?? -Infinity : -Infinity;
+      for (const c of own) {
+        const near = c.d > reachD || viewMoving, k = cam.zoom * (FOCAL / Math.max(1, FOCAL - c.d)), rad = bodyR(c.d);
+        const d = near ? armPaths(c, org.ox - c.x, org.oy - c.y) : ['', '', ''];
+        c.arms.forEach((el, i) => { // an empty path still costs a layout: with 300 neurons it leaves the page
+          if (!d[i]) { el.remove(); return; }
+          if (!el.parentNode) c.soma.before(el);
+          put(el, 'd', d[i]); const w = widthAt(k, i); if (c.wide[i] !== w) { c.wide[i] = w; el.style.strokeWidth = w; }
+        });
+        put(c.soma, 'r', f1(rad)); put(c.core, 'r', f1(rad * 0.38)); if (c.hit) put(c.hit, 'r', f1(Math.max(rad * 1.3, Math.min(18, 28 * scale * k))));
+        if (crowd) { // depth: the far ones fade
+          const far = String(Math.round(100 * (near ? Math.min(1, 0.75 + (c.d - mid) / 300) : Math.max(0.25, 0.5 + (c.d - mid) / 400))) / 100);
+          if (c.far !== far) { c.far = far; c.g.style.setProperty('--far', far); }
+        }
+      }
+      if (!viewMoving) { // far to near, in one change of the page: one by one it was the slowest part of the rest drawing
+        const order = [...cells].sort((a, b) => a.d - b.d).map((c) => c.g), now = eng.gCubes.children;
+        if (now.length !== order.length || order.some((g, i) => now[i] !== g)) eng.gCubes.replaceChildren(...order);
+      }
+    }
+    for (const c of own) {
+      const x = f1(c.x), y = f1(c.y);
+      put(c.g, 'transform', `translate(${x} ${y})`); put(c.g, 'data-sx', x); put(c.g, 'data-sy', y);
+    }
   }
   /** The neuron nearest to a point of the stage, the near ones first when several overlap. */
   function cellAt(x: number, y: number) {
@@ -318,6 +408,7 @@ function init(app: HTMLElement) {
       c.b.hidden = !on;
       c.g.classList.toggle('off', !on);
     }
+    drawn = ''; // the discs of a crowd show only the articles found
     if (selected && !ids.has(selected.id)) select(null);
     stage.dataset.shown = String(ids.size);
   });
@@ -342,10 +433,12 @@ function init(app: HTMLElement) {
     brain = parseBrain(buf);
     const n = brain.v.length / 3;
     sx = new Float32Array(n); sy = new Float32Array(n); sd = new Float32Array(n);
-    coarseIds = Uint16Array.from(new Set(brain.coarse));
     const nh = brain.hull.v.length / 3, nf = brain.sulci.v.length / 3;
     hx = new Float32Array(nh); hy = new Float32Array(nh); hd = new Float32Array(nh); fx = new Float32Array(nf); fy = new Float32Array(nf);
-    lobeOf = Uint8Array.from(brain.reg, (r) => brain!.regions[r].lobe);
+    const lobeOf = Uint8Array.from(brain.reg, (r) => brain!.regions[r].lobe);
+    for (const key of Object.keys(OP) as SetKey[]) sets[key] = chains(brain[key], lobeOf);
+    coarseIds = Uint16Array.from(new Set(brain.coarse));
+    rx = new Int32Array(n); ry = new Int32Array(n);
     stage.dataset.brain = String(brain.regions.length);
     eng.draw();
   }).catch(() => { stage.dataset.brain = 'error'; }); // the neurons, card and list keep working without the lines

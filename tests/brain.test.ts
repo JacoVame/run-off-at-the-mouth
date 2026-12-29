@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { clarkEvans, itName, LOBES, parseBrain, type V3 } from '../src/lib/brain.ts';
+import { chains, clarkEvans, itName, LOBES, parseBrain, type V3 } from '../src/lib/brain.ts';
 import { cellScale, growNeuron, REACH, SOMA } from '../src/lib/neuron.ts';
 import { rasterLobes, traceLabel } from '../src/lib/outline.ts';
 import { THEMES } from '../src/styles/tokens.ts';
@@ -112,7 +112,9 @@ test('rasterLobes and traceLabel: a square seen from the front, nothing from beh
   const front = Uint16Array.from([0, 1, 2, 0, 2, 3]), back = Uint16Array.from([0, 2, 1, 0, 3, 2]);
   const r = rasterLobes(x, y, z, front, Uint8Array.from([2, 2]), 20);
   assert.ok(r.g.filter((g) => g === 3).length > 350);
-  const nums = traceLabel(r, 3, 1, 4).match(/-?[\d.]+/g)!.map(Number);
+  // The path is a start and then steps: added up they give the points.
+  const steps = traceLabel(r, 3, 1, 4).match(/-?[\d.]+/g)!.map(Number), at = [0, 0], nums: number[] = [];
+  steps.forEach((s, i) => { at[i % 2] += s; nums.push(at[i % 2]); });
   assert.ok(Math.min(...nums) >= -1 && Math.max(...nums) <= 11 && Math.max(...nums) >= 9);
   assert.equal(rasterLobes(x, y, z, back, Uint8Array.from([2, 2]), 20).g.some((g) => g > 0), false);
   const two = rasterLobes(Float32Array.from([...x, ...x]), Float32Array.from([...y, ...y]), Float32Array.from([0, 0, 0, 0, 5, 5, 5, 5]), Uint16Array.from([...front, ...[...front].map((i) => i + 4)]), Uint8Array.from([0, 0, 1, 1]), 20);
@@ -159,4 +161,17 @@ test('growNeuron: same article, same neuron; six dendrites that stay near the ce
   for (const b of a) for (const p of b.p) assert.ok(Math.hypot(...p) < 3 * REACH);
   assert.equal(cellScale(11, cells.volume), 1);
   assert.ok(cellScale(300, cells.volume) < cellScale(150, cells.volume));
+});
+
+test('chains: every edge drawn exactly once, in polylines of one lobe', () => {
+  const lobeOf = Uint8Array.from(brain.reg, (r) => brain.regions[r].lobe), key = (a: number, b: number) => (a < b ? `${a} ${b}` : `${b} ${a}`);
+  for (const set of [brain.wire, brain.fine, brain.coarse]) {
+    const c = chains(set, lobeOf), want: string[] = [], got: string[] = [];
+    for (let i = 0; i < set.length; i += 2) want.push(key(set[i], set[i + 1]));
+    for (let k = 0, i = 0; k < c.end.length; k++, i = c.end[k - 1]) {
+      for (let j = i + 1; j < c.end[k]; j++) { got.push(key(c.ids[j - 1], c.ids[j])); assert.equal(lobeOf[c.ids[j - 1]], c.lobe[k]); }
+    }
+    assert.deepEqual(got.sort(), want.sort());
+    assert.ok(c.ids.length < set.length * 0.8, `${c.ids.length} points for ${set.length / 2} edges`);
+  }
 });

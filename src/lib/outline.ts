@@ -4,7 +4,7 @@
 // buffer, so each cell holds the lobe the reader sees there; then the edge of each lobe, and of the whole shape, is
 // walked cell by cell and smoothed by a moving average into an SVG path. A silhouette test on the mesh edges would also
 // return the inner contours (folds seen edge-on); the grid gives the outer one only, at a cost set by its size.
-import { f1 } from './fmt.ts';
+import { tenths } from './fmt.ts';
 
 export interface Raster { g: Uint8Array; w: number; h: number; x0: number; y0: number; cell: number }
 
@@ -36,31 +36,38 @@ export function rasterLobes(x: Float32Array, y: Float32Array, z: Float32Array, f
 }
 
 const DX = [1, 0, -1, 0], DY = [0, 1, 0, -1];
+// Kept between frames: eight traces a frame would otherwise throw away as many grids and point lists.
+let bufS = new Uint8Array(0), px = new Int16Array(1024), py = new Int16Array(1024);
 /** Closed smoothed paths around the cells of one label (0 = all the filled ones); loops under `min` steps are dropped,
  *  holes are not drawn. `win` = half width of the moving average, in cells. */
 export function traceLabel(r: Raster, label: number, win: number, min: number): string {
-  const { g, w, h } = r, at = label ? (k: number) => g[k] === label : (k: number) => g[k] > 0;
-  const seen = new Uint8Array(w * h), span = 2 * win + 1;
+  const { g, w, h } = r, lo = label || 1, hi = label || 255, size = w * h, span = 2 * win + 1; // filled: lo ≤ g ≤ hi
+  if (bufS.length < size) bufS = new Uint8Array(size);
+  const seen = bufS;
+  seen.fill(0, 0, size);
   let out = '';
-  for (let s = w; s < w * h; s++) {
-    if (seen[s] || !at(s) || at(s - w)) continue; // a top edge not walked yet
-    const px: number[] = [], py: number[] = [];
-    let x = s % w, y = (s / w) | 0, dir = 0, area = 0;
+  for (let s = w; s < size; s++) {
+    if (g[s] < lo || g[s] > hi || seen[s] || (g[s - w] >= lo && g[s - w] <= hi)) continue; // a top edge not walked yet
+    let x = s % w, y = (s / w) | 0, dir = 0, area = 0, n = 0;
     const sx = x, sy = y;
-    for (let n = 0; n < 8 * (w + h) * 4; n++) { // clockwise on the cell corners, the filled cells on the right
-      px.push(x); py.push(y);
+    for (let q = 0; q < 32 * (w + h); q++) { // clockwise on the cell corners, the filled cells on the right
+      if (n === px.length) { const a = new Int16Array(n * 2), b = new Int16Array(n * 2); a.set(px); b.set(py); px = a; py = b; }
+      px[n] = x; py[n++] = y;
       if (dir === 0) { seen[y * w + x] = 1; area -= y; } else if (dir === 2) area += y;
       x += DX[dir]; y += DY[dir];
       const k = y * w + x, right = dir === 0 ? k : dir === 1 ? k - 1 : dir === 2 ? k - w - 1 : k - w, left = dir === 0 ? k - w : dir === 1 ? k : dir === 2 ? k - 1 : k - w - 1;
-      if (at(left)) dir = (dir + 3) & 3; else if (!at(right)) dir = (dir + 1) & 3;
+      if (g[left] >= lo && g[left] <= hi) dir = (dir + 3) & 3; else if (g[right] < lo || g[right] > hi) dir = (dir + 1) & 3;
       if (x === sx && y === sy && dir === 0) break;
     }
-    const n = px.length;
     if (n < min || area <= 0) continue; // too small, or a hole (walked the other way round)
     let u = 0, v = 0;
     for (let j = -win; j <= win; j++) { const q = (j + n) % n; u += px[q]; v += py[q]; }
-    for (let i = 0; i < n; i++) {
-      if (i % 3 === 0) out += (i ? 'L' : 'M') + f1(r.x0 + (u / span - 0.5) * r.cell) + ' ' + f1(r.y0 + (v / span - 0.5) * r.cell);
+    for (let i = 0, lx = 0, ly = 0; i < n; i++) {
+      if (i % 3 === 0) {
+        const X = Math.round((r.x0 + (u / span - 0.5) * r.cell) * 10), Y = Math.round((r.y0 + (v / span - 0.5) * r.cell) * 10);
+        out += (i ? 'l' : 'M') + tenths(X - lx) + ' ' + tenths(Y - ly);
+        lx = X; ly = Y;
+      }
       const a = (i + win + 1) % n, b = (i - win + n) % n;
       u += px[a] - px[b]; v += py[a] - py[b];
     }
