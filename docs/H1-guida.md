@@ -68,7 +68,7 @@ Il mio consiglio: migra prima l'hosting e lascia il repo privato come ultimo pas
 - **D3:** `https://run-off-at-the-mouth.me` è l'unico indirizzo. I testi del colophon e di «Chi sono» te li propongo nella PR, per approvazione.
 - **D4:** nessuna posta su `gagliano.dev`: i record MX/SPF di Mailgun non si copiano.
 - **D5:** da verificare tu: *github.com/settings/billing* (o avatar → *Settings* → *Billing and licensing*). La pagina di riepilogo mostra il piano (*Free* o *Pro*); *Usage* mostra i minuti Actions inclusi e consumati. Da qui non lo posso leggere: la sessione vede solo il repository.
-- **D6:** da confermare. Che il sito sia stato online in HTTPS dimostra che Pages aveva un certificato, non che il dominio sia *verificato* contro il takeover (sono due cose diverse). Controllo: avatar → *Settings* → *Pages* (del profilo, non del repo) → *Verified domains*: `gagliano.dev` deve comparire come *Verified*. Se c'è, il TXT `_github-pages-challenge-JacoVame` va copiato su Cloudflare e lasciato lì; se non c'è, si verifica prima del passo 9.
+- **D6:** confermato dall'autore il 2026-12-29: `gagliano.dev` è *Verified* nel profilo GitHub. Il TXT `_github-pages-challenge-JacoVame` va copiato su Cloudflare e lasciato lì.
 
 ---
 
