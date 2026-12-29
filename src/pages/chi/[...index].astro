@@ -9,7 +9,7 @@ import Base from '../../layouts/Base.astro';
 import { chiVisible, CHI_EXAMPLES } from '../../lib/chi';
 import { buildModel, published, views, type Entry, type Era, type Segment } from '../../lib/chi/timeline';
 import { whenLabel } from '../../lib/chi/format';
-import { APERTURA, ERE, FIRMA, FOTO_ALT, LENTI_INTRO, NOME, OLTRE } from '../../data/chi/testi';
+import { APERTURA, ERE, FIRMA, FOTO_ALT, NOME, OLTRE } from '../../data/chi/testi';
 import foto from '../../assets/chi/foto.webp';
 import ChiLenti from '../../components/ChiLenti.astro';
 
@@ -51,6 +51,8 @@ const bozza = (stato: string) => (stato === 'bozza' ? '' : undefined);
         var v = null; try { v = localStorage.getItem('chi-vista'); } catch (e) {}
         if (mq) r.classList.add('cx-wide');
         if (mq && v !== 'testo') r.classList.add('cx3d');
+        // CHI7-11: the texts the reader minimized stay so on the next visit.
+        ['testa', 'lente'].forEach(function (k) { if (localStorage.getItem('chi-min-' + k) === '1') r.classList.add('cx-min-' + k); });
         var h = document.querySelector('header.site');
         if (h) r.style.setProperty('--chi-hdr', h.offsetHeight + 'px');
       } catch (e) {}
@@ -63,19 +65,22 @@ const bozza = (stato: string) => (stato === 'bozza' ? '' : undefined);
         over it; the rest of «Apertura» and the lens intro follow below it. Elsewhere it reads in source order. */}
     <div class="chi-top">
     <header class="chi-head">
-      <img class="chi-foto" src={foto.src} width={foto.width} height={foto.height} alt={FOTO_ALT} />
+      {/* CHI7 (author 2026-12-28): in the wide 3D view the photo and the three dots after the first paragraph open the
+          rest of the story in a panel; elsewhere the story reads in full below, and the dots do not exist. */}
+      <img class="chi-foto" src={foto.src} width={foto.width} height={foto.height} alt={FOTO_ALT} data-chi-storia />
       <h1>{NOME}</h1>
+      <button type="button" class="cx-fold" data-cx-fold="testa" aria-expanded="true" aria-controls="chi-testa" aria-label="Minimizza il testo su di me" title="Minimizza il testo su di me"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7" /></svg></button>
       {FIRMA.paragrafi.map((p) => <p class="lede" data-bozza={bozza(FIRMA.stato)}>{p}</p>)}
-      <section class="chi-open chi-open-1" aria-label="Apertura" data-bozza={bozza(APERTURA.stato)}>
-        <p>{APERTURA.paragrafi[0]}</p>
+      <section class="chi-open chi-open-1" id="chi-testa" aria-label="Apertura" data-bozza={bozza(APERTURA.stato)}>
+        <p>{APERTURA.paragrafi[0]}<button type="button" class="chi-dots" data-chi-storia aria-expanded="false" aria-controls="chi-storia" aria-label="Leggi il resto della storia" title="Leggi il resto della storia"><span aria-hidden="true">…</span></button></p>
       </section>
     </header>
 
-    <div class="chi-open chi-open-more" data-bozza={bozza(APERTURA.stato)}>
+    <div class="chi-open chi-open-more" id="chi-storia" data-bozza={bozza(APERTURA.stato)} role="region" aria-label="La mia storia" tabindex="-1">
+      <button type="button" class="chi-storia-close" aria-label="Chiudi il racconto">×</button>
       {APERTURA.paragrafi.slice(1).map((p) => <p>{p}</p>)}
     </div>
-    {/* CHI4 (author 2026-12-26): the lens intro explains the scene just seen, so it follows the story; only in the 3D view. */}
-    <p class="chi-lenti-intro" data-bozza={bozza(LENTI_INTRO.stato)}>{LENTI_INTRO.paragrafi[0]}</p>
+    <div class="chi-storia-bg" aria-hidden="true"></div>
 
     <section class="chi-tl" aria-labelledby="chi-tl">
       <div class="chi-tl-head">
@@ -169,8 +174,9 @@ const bozza = (stato: string) => (stato === 'bozza' ? '' : undefined);
   .chi-open-1 p:first-child { margin-top: 0; }
   .chi-open-1 p:last-child { margin-bottom: 0; }
   /* CHI4-9: long paragraphs only are justified, with automatic hyphenation (the page is lang="it"). */
-  .chi-open p, .chi-sum, .chi-lenti-intro { text-align: justify; hyphens: auto; }
-  .chi-lenti-intro { display: none; }
+  .chi-open p, .chi-sum { text-align: justify; hyphens: auto; }
+  /* CHI7: the dots and the panel's close button exist only in the wide 3D view, where the story is a panel. */
+  .chi-dots, .chi-storia-close { display: none; }
   .chi-when { font-weight: normal; color: var(--muted); }
   .chi-glyph { width: 0.95rem; height: 1.05rem; vertical-align: -0.1rem; margin-right: 0.35rem; }
   .chi-glyph .g1 { fill: var(--face1); } .chi-glyph .g2 { fill: var(--face2); } .chi-glyph .g3 { fill: var(--face3); }
@@ -196,19 +202,48 @@ const bozza = (stato: string) => (stato === 'bozza' ? '' : undefined);
      in ChiLenti.astro), the view pad bottom right. Then the rest of «Apertura» and the lens intro in a reading column,
      then the other sections on the layout's full width. */
   :global(html.cx3d) :global(main) { padding-top: 0; overflow-x: clip; }
-  :global(html.cx3d) .chi-top { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: calc(100svh - var(--chi-hdr, 4.4rem)) auto auto; }
+  :global(html.cx3d) .chi-top { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: calc(100svh - var(--chi-hdr, 4.4rem)); }
   :global(html.cx3d) .chi-tl { grid-area: 1 / 1; position: relative; width: 100vw; margin: 0 0 0 calc(50% - 50vw); }
   :global(html.cx3d) .chi-head { grid-area: 1 / 1; align-self: start; position: relative; z-index: 3; max-width: 27rem; margin: 1.4rem 0 0; pointer-events: none; }
   :global(html.cx3d) .chi-head :is(a, button) { pointer-events: auto; }
+  /* CHI7: the header fades while the scene is moved (see .cx-lens-copy in ChiLenti.astro). */
+  :global(html.cx3d) .chi-head { transition: opacity 0.35s; }
+  :global(html.cx3d.cx-play) .chi-head:not(:has(:focus-visible)) { opacity: 0.12; }
+  @media (prefers-reduced-motion: reduce) { :global(html.cx3d) .chi-head { transition: none; } }
   /* A soft veil of the page colour behind the header text, so the scene passing under it never cuts the lines. */
   :global(html.cx3d) .chi-head::before { content: ''; position: absolute; z-index: -1; inset: -2.5rem -4rem -3rem -3rem; pointer-events: none;
     background: radial-gradient(closest-side, color-mix(in srgb, var(--bg) 88%, transparent) 55%, transparent); }
   :global(html.cx3d) .chi-head h1 { font-size: clamp(1.8rem, 3.2vw, 2.3rem); }
   :global(html.cx3d) .chi-open-1 p { font-size: 0.95rem; line-height: 1.55; margin-bottom: 0; }
-  :global(html.cx3d) .chi-open-more { grid-area: 2 / 1; max-width: 35rem; margin-top: 2.2rem; }
-  :global(html.cx3d) .chi-lenti-intro { display: block; grid-area: 3 / 1; max-width: 35rem; margin: 0; }
+  /* CHI7-11 (author 2026-12-29): the text folds to the small photo and the name; the arrow brings it back. */
+  :global(html.cx3d:not(.cx-min-testa)) .chi-head .cx-fold { position: absolute; right: 0; top: 0.1rem; }
+  :global(html.cx3d.cx-min-testa) .chi-head { display: flex; align-items: center; gap: 0.8rem; justify-self: start; }
+  :global(html.cx3d.cx-min-testa) .chi-head :is(.lede, .chi-open-1) { display: none; }
+  :global(html.cx3d.cx-min-testa) .chi-head h1 { font-size: 1.5rem; margin: 0; }
+  :global(html.cx3d.cx-min-testa) .chi-foto { flex: none; width: 3.4rem; height: 3.4rem; object-position: 50% 12%; margin: 0; border: 1px solid var(--rule); border-radius: 50%; }
+  /* CHI7 (author 2026-12-28, item 7): the signature on one line. */
+  :global(html.cx3d) .chi-head .lede { white-space: nowrap; }
+  /* CHI7 (author 2026-12-28, item 6): the story stops at the stars; the photo and three dots open the rest in a panel
+     under the header, over the scene, like the entry's card. Escape and × close it. */
+  :global(html.cx3d) .chi-foto { cursor: pointer; pointer-events: auto; }
+  :global(html.cx3d) .chi-dots { all: unset; box-sizing: border-box; display: inline-grid; place-items: center; min-width: 2.75rem; height: 1.6rem; margin-left: 0.35rem; vertical-align: baseline; border-radius: 0.4rem; border: 1px solid var(--rule); background: var(--surface); color: var(--link); font-weight: 700; line-height: 1; cursor: pointer; text-indent: 0; }
+  :global(html.cx3d) .chi-dots:hover, :global(html.cx3d) .chi-dots[aria-expanded='true'] { border-color: var(--link); }
+  :global(html.cx3d) .chi-dots:focus-visible { outline: 2px solid var(--hi); outline-offset: 2px; }
+  /* Author 2026-12-29: «il pannello deve essere centrato e avanti al resto, con sfondo opaco al 90%», so that the reader is
+     not distracted: the page's colour at 90% covers everything, the panel stands in the middle of the window. */
+  :global(html.cx3d) .chi-open-more { position: fixed; z-index: 41; inset: 0; margin: auto; width: min(42rem, calc(100vw - 3rem)); height: fit-content; max-height: calc(100svh - 3rem); overflow: auto; overscroll-behavior: contain;
+    box-sizing: border-box; padding: 1.6rem 2rem 0.9rem; background: var(--surface); border: 1px solid var(--rule); border-radius: 0.8rem; box-shadow: 0 0.6rem 1.6rem rgba(0, 0, 0, 0.3); }
+  .chi-storia-bg { display: none; }
+  :global(html.cx3d) .chi-open-more.open + .chi-storia-bg { display: block; position: fixed; z-index: 40; inset: 0; background: color-mix(in srgb, var(--bg) 90%, transparent); }
+  :global(html.cx3d) .chi-open-more:not(.open) { display: none; }
+  :global(html.cx3d) .chi-open-more p { font-size: 1.05rem; line-height: 1.6; margin: 0 0 0.8rem; }
+  :global(html.cx3d) .chi-open-more p:first-of-type { padding-right: 2.2rem; }
+  :global(html.cx3d) .chi-storia-close { all: unset; box-sizing: border-box; position: absolute; right: 0.3rem; top: 0.3rem; width: 2.75rem; height: 2.75rem; display: grid; place-items: center; color: var(--fg); font-size: 1.2rem; border-radius: 0.4rem; cursor: pointer; }
+  :global(html.cx3d) .chi-storia-close:focus-visible { outline: 2px solid var(--hi); }
   /* The heading of the timeline stays for the outline; the switch joins the controls at the bottom left of the scene. */
-  :global(html.cx3d) .chi-tl-head { position: absolute; z-index: 4; left: max(1.25rem, calc(50vw - 32rem + 1.25rem)); bottom: 1rem; }
+  /* CHI7: in the 3D view the switch to the text lives in the scene's menu (ChiLenti.astro); the heading stays. */
+  :global(html.cx3d) .chi-tl-head { position: absolute; }
+  :global(html.cx3d) .chi-toggle { display: none; }
   :global(html.cx3d) .chi-tl-head h2 { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
   :global(html.cx3d) .chi-cvlist { display: none; }
   /* CHI6: only «Oltre il percorso» and the contacts link are left below the story, so they read as one column. */

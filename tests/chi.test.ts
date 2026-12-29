@@ -235,3 +235,43 @@ test('CHI5-1…4: the «Strati» block keeps the model: bands, durations, gaps, 
   assert.deepEqual(b.veins.filter((v) => v.open).map((v) => v.id), m.segments.filter((s) => s.end === 'oggi').map((s) => s.id));
   assert.ok(!b.veins.find((v) => v.id === 'pub')!.open);
 });
+
+test('CHI7-8: Orbite, the solar system: one tilted ellipse per era, all different; length along it is time', async () => {
+  const { sistema } = await import('../src/lib/chi/shapes.ts');
+  const eras: Era[] = [{ id: 'a', title: 'A', start: '2000', end: '2003' }, { id: 'b', title: 'B', start: '2004', end: '2009' }, { id: 'c', title: 'C', start: '2010', end: 'oggi' }];
+  const data: Entry[] = [
+    e({ id: 'inside', kind: 'studio', start: '2000', end: '2001' }),
+    e({ id: 'across', kind: 'corso', start: '2002', end: '2006' }), // runs on into the next era
+    e({ id: 'beside', kind: 'studio', start: '2003', end: '2005' }), // concurrent with «across»
+    e({ id: 'month', kind: 'ricerca', start: '2008-03' }),
+    e({ id: 'job', kind: 'lavoro', start: '2010', end: 'oggi' }),
+  ];
+  const m = buildModel(data, eras, TODAY), s = sistema(m);
+  const dist = (p: number[], q: number[]) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+  const len = (ps: number[][]) => ps.slice(1).reduce((n, p, i) => n + dist(p, ps[i]), 0);
+  assert.deepEqual(s.orbits.map((o) => o.era), m.eras.map((x) => x.id));
+  // Elliptical (distance from the sun varies), outwards with time, on planes of their own.
+  const far = s.orbits.map((o) => Math.max(...o.lanes[0].map((p) => dist(p, s.sun)))), near = s.orbits.map((o) => Math.min(...o.lanes[0].map((p) => dist(p, s.sun))));
+  s.orbits.forEach((_, k) => assert.ok(far[k] > near[k] * 1.2, `orbit ${k} is an ellipse with the sun at a focus`));
+  assert.deepEqual(far, [...far].sort((x, y) => x - y));
+  const normal = (o: (typeof s.orbits)[number]) => {
+    const u = o.lanes[0][0].map((v, i) => v - s.sun[i]), w = o.lanes[0][20].map((v, i) => v - s.sun[i]);
+    const n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], l = Math.hypot(...n);
+    return n.map((v) => v / l);
+  };
+  const ns = s.orbits.map(normal);
+  for (let i = 0; i < ns.length; i++) for (let j = i + 1; j < ns.length; j++) assert.ok(Math.abs(ns[i].reduce((t, v, k) => t + v * ns[j][k], 0)) < 0.99, `orbits ${i} and ${j} are not coplanar`);
+  // Equal times, equal lengths along an orbit.
+  const o = s.orbits[1], arc = (f0: number, f1: number) => len(Array.from({ length: 41 }, (_, j) => o.at(f0 + ((f1 - f0) * j) / 40, 0)));
+  assert.ok(Math.abs(arc(0.05, 0.15) / arc(0.6, 0.7) - 1) < 0.01);
+  // Every entry has a trail exactly as long as its time in each era, and the planet at its end.
+  for (const g of m.segments) {
+    const parts = s.trails.get(g.id)!;
+    const months = parts.reduce((t, p) => t + (p.f1 - p.f0) * (m.eras[p.k].t1 - m.eras[p.k].t0), 0);
+    assert.ok(Math.abs(months - (g.t1 - g.t0)) < 1e-9, `${g.id}: trail = duration`);
+    assert.deepEqual(s.place(g), parts.at(-1)!.pts.at(-1));
+  }
+  assert.deepEqual(s.trails.get('across')!.map((p) => p.era), ['a', 'b'], 'an entry that runs on follows the next orbit');
+  // Concurrent entries never share a lane of an orbit.
+  for (const p of s.trails.get('across')!) for (const q of s.trails.get('beside')!) if (p.era === q.era) assert.notEqual(p.lane, q.lane);
+});

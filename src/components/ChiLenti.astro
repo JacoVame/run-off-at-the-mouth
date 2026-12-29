@@ -46,6 +46,14 @@ const d = FORMS.findIndex((f) => f.id === DEFAULT);
   {/* CHI4 (author 2026-12-26): on /chi/ the intro follows the story below the scene (the page renders it). */}
   {mode === 'always' && <p class="cx-lenses-intro">{LENTI_INTRO.paragrafi[0]}</p>}
   <div class="cx-lenses" data-noselect>
+    <div class="cx-wheel-row">
+    {/* CHI7-11 (author 2026-12-29): the lens texts can be minimized; the wheel always stays, with the lens's name. */}
+    {mode === 'page' && (
+      <>
+        <span class="cx-lens-mini" aria-hidden="true">{FORMS[d].nome}</span>
+        <button type="button" class="cx-fold" data-cx-fold="lente" aria-expanded="true" aria-controls="cx-lens-copy" aria-label="Minimizza il testo della lente" title="Minimizza il testo della lente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7" /></svg></button>
+      </>
+    )}
     <div class="cx-wheel" role="radiogroup" aria-label="Lente">
       <span class="cx-notch" aria-hidden="true"></span>
       <div class="cx-wheel-rot">
@@ -61,11 +69,16 @@ const d = FORMS.findIndex((f) => f.id === DEFAULT);
         ))}
       </div>
     </div>
-    <div class="cx-lens-text" aria-live="polite">
-      <p class="cx-lens-count">Lente <span class="cx-lens-n">{d + 1}</span> di {FORMS.length}</p>
-      <p class="cx-lens-name">{FORMS[d].nome}</p>
-      <p class="cx-lens-frase">{FORMS[d].frase}</p>
-      <p class="cx-lens-line">{FORMS[d].riga}</p>
+    </div>
+    <div class="cx-lens-copy" id="cx-lens-copy">
+      {/* CHI7 (author 2026-12-28): on /chi/ the lens intro opens the lens block, justified, under the wheel. */}
+      {mode === 'page' && <p class="chi-lenti-intro">{LENTI_INTRO.paragrafi[0]}</p>}
+      <div class="cx-lens-text" aria-live="polite">
+        <p class="cx-lens-count">Lente <span class="cx-lens-n">{d + 1}</span> di {FORMS.length}</p>
+        <p class="cx-lens-name">{FORMS[d].nome}</p>
+        <p class="cx-lens-frase">{FORMS[d].frase}</p>
+        <p class="cx-lens-line">{FORMS[d].riga}</p>
+      </div>
     </div>
   </div>
   <svg class="cx-defs" width="0" height="0" aria-hidden="true"><filter id="cx-blur" x="-15%" y="-15%" width="130%" height="130%"><feGaussianBlur id="cx-blur-g" stdDeviation="0" /></filter></svg>
@@ -75,7 +88,7 @@ const d = FORMS.findIndex((f) => f.id === DEFAULT);
       <figcaption id={`cx-${f.id}`} class="sr-only">Lente {f.nome}</figcaption>
       {how?.[f.id] && <p class="cx-how">{how[f.id]}</p>}
       <div class="cx-stage" data-noselect>
-        <svg class="cx-svg" tabindex="0" role="img" aria-label={`Lente ${f.nome}: disegno della linea del tempo. Frecce sinistra e destra per scorrere le voci${f.id === 'strati' ? ', su e giù per gli strati e le cicatrici' : ''}, Esc per tornare alla vista intera.`}></svg>
+        <svg class="cx-svg" tabindex="0" role="img" aria-label={`Lente ${f.nome}: disegno della linea del tempo. Frecce sinistra e destra per scorrere le voci${f.id === 'strati' ? ', su e giù per gli strati e le cicatrici' : f.id === 'elica' ? ', su e giù per le orbite' : ''}, Esc per tornare alla vista intera.`}></svg>
         <ViewPad noun="il disegno" zoom />
       </div>
       <p class="cx-info sr-only" aria-live="polite"></p>
@@ -89,6 +102,15 @@ const d = FORMS.findIndex((f) => f.id === DEFAULT);
   ))}
   {mode === 'page' && (
     <>
+      {/* CHI7 (author 2026-12-28): «Leggi come testo» and «Voci in ordine di tempo» in a menu of their own, like the
+          view pad: a round button that shows the two choices. */}
+      <div class="cx-menu" data-open="false">
+        <div class="cx-menu-items" id="cx-menu-items" role="group" aria-label="Altre viste">
+          <button type="button" class="cx-menu-item" data-cx-totext>Leggi come testo</button>
+          <button type="button" class="cx-menu-item" data-cx-listopen aria-expanded="false">Voci in ordine di tempo ({info.length})</button>
+        </div>
+        <button type="button" class="cx-menu-toggle" aria-expanded="false" aria-controls="cx-menu-items" aria-label="Altre viste" title="Altre viste"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h10" /></svg></button>
+      </div>
       <svg class="cx-tether" aria-hidden="true" focusable="false"><path /></svg>
       <article class="cx-card" aria-labelledby="cx-card-h" data-noselect hidden>
         <button type="button" class="cx-close" aria-label="Chiudi la scheda">×</button>
@@ -149,7 +171,10 @@ const d = FORMS.findIndex((f) => f.id === DEFAULT);
   .cx-lens[aria-checked='true'] :is(ellipse, path) { stroke: var(--fg); }
   .cx-lens[aria-checked='true'] .g-dot { fill: var(--hi); }
   .cx-lens:focus-visible { outline: 2px solid var(--hi); outline-offset: 2px; }
-  .cx-lens-text { flex: 1 1 15rem; min-width: 0; }
+  .cx-lens-copy { flex: 1 1 15rem; min-width: 0; }
+  .cx-wheel-row { display: contents; }
+  .cx-lens-mini { display: none; }
+  :global(.cx-fold) { display: none; }
   .cx-lens-text p { text-align: left; hyphens: manual; }
   .cx-lens-text p { margin: 0; }
   .cx-lens-count { font: 0.75rem var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
@@ -179,29 +204,36 @@ const d = FORMS.findIndex((f) => f.id === DEFAULT);
   /* CHI3D-9: the sketch drawn during a camera tween instead of the full drawing (see chiLenti.ts). */
   :global(.cx-sk) { fill: none; stroke: var(--struct); stroke-width: 1.2; stroke-linejoin: round; stroke-linecap: round; pointer-events: none; }
   :global(.cx-sk.hi) { stroke: var(--hi); stroke-width: 2.4; }
-  :global(.cx-hx) { --c: var(--struct); fill: var(--c); stroke: var(--c); stroke-width: 0.6; stroke-linejoin: round; cursor: pointer; }
-  :global(.cx-hx.bare.ee) { --c: color-mix(in srgb, var(--struct) 34%, var(--bg)); }
-  :global(.cx-hx.bare.eo) { --c: color-mix(in srgb, var(--struct) 22%, var(--bg)); }
-  :global(.cx-hx.bare.gap) { --c: color-mix(in srgb, var(--struct) 10%, var(--bg)); cursor: default; }
-  :global(.cx-hx.bare.zone) { --c: color-mix(in srgb, var(--hi) 30%, var(--bg)); }
-  :global(.cx-hx.seg) { --k: var(--face2); --c: var(--k); stroke: var(--bg); }
-  :global(.cx-hx.seg.k-lavoro) { --k: var(--link); }
-  :global(.cx-hx.seg.k-studio), :global(.cx-hx.seg.k-ricerca) { --k: var(--face3); }
-  :global(.cx-hx.seg.k-progetto), :global(.cx-hx.seg.k-corso), :global(.cx-hx.seg.k-certificazione) { --k: var(--face1); }
-  /* While an entry is lit the others fade towards the background: in Ambra --hi and --link are both brown, so colour
-     alone could not single it out (author 2026-12-13). */
-  :global(.cx-hx.seg.dim) { --c: color-mix(in srgb, var(--k) 30%, var(--bg)); }
-  :global(.cx-hx.l0) { fill: color-mix(in srgb, var(--c) 62%, #000); }
-  :global(.cx-hx.bare.l0) { stroke: color-mix(in srgb, var(--c) 62%, #000); }
-  :global(.cx-hx.l1) { fill: color-mix(in srgb, var(--c) 78%, #000); }
-  :global(.cx-hx.bare.l1) { stroke: color-mix(in srgb, var(--c) 78%, #000); }
-  :global(.cx-hx.l2) { fill: color-mix(in srgb, var(--c) 90%, #000); }
-  :global(.cx-hx.bare.l2) { stroke: color-mix(in srgb, var(--c) 90%, #000); }
-  :global(.cx-hx.seg.hot) { fill: var(--hi); stroke: var(--fg); stroke-width: 1.6; }
-  /* Body and detail: the walls under the edges are the surface's own colour in shadow; year grooves are hairlines. */
-  :global(.cx-hx.rim) { fill: color-mix(in srgb, var(--c) 45%, #000); stroke: color-mix(in srgb, var(--c) 45%, #000); }
-  :global(.cx-hx.rim.hot) { fill: color-mix(in srgb, var(--hi) 60%, #000); }
-  :global(.cx-hx.yr) { fill: none; stroke: var(--bg); stroke-width: 0.9; opacity: 0.55; pointer-events: none; }
+  /* CHI7-8 · Orbite, the solar system: orbits, trails and planets in the kinds' colours; s1–s6 = strength towards the
+     page's background (farther, older in the trail, or stepping back while another entry is lit). */
+  :global(.cx-or) { pointer-events: none; }
+  :global(.cx-or-sk) { fill: none; stroke: color-mix(in srgb, var(--c) 60%, var(--bg)); stroke-width: 2.6; stroke-linejoin: round; pointer-events: none; }
+  :global(.cx-or-sk.hi) { stroke: var(--hi); stroke-width: 4; }
+  :global(:is(.cx-or, .cx-or-sk).k-lavoro) { --c: var(--st-k-lavoro); }
+  :global(:is(.cx-or, .cx-or-sk).k-studio) { --c: var(--st-k-studio); }
+  :global(:is(.cx-or, .cx-or-sk).k-ricerca) { --c: var(--st-k-ricerca); }
+  :global(:is(.cx-or, .cx-or-sk).k-progetto) { --c: var(--st-k-progetto); }
+  :global(:is(.cx-or, .cx-or-sk).k-certificazione) { --c: var(--st-k-certificazione); }
+  :global(:is(.cx-or, .cx-or-sk).k-corso) { --c: var(--st-k-corso); }
+  :global(:is(.cx-or, .cx-or-sk).k-comunita) { --c: var(--st-k-comunita); }
+  :global(.cx-or.hi) { --c: var(--hi); }
+  :global(.cx-or.ring) { --c: var(--struct); fill: none; stroke: var(--m); stroke-width: 1.3; }
+  :global(.cx-or.ring.minor) { stroke-width: 0.8; }
+  :global(.cx-or.ring.zone) { --c: var(--hi); }
+  :global(.cx-or.tr) { fill: var(--m); }
+  :global(.cx-or.s1) { --m: color-mix(in srgb, var(--c) 24%, var(--bg)); }
+  :global(.cx-or.s2) { --m: color-mix(in srgb, var(--c) 38%, var(--bg)); }
+  :global(.cx-or.s3) { --m: color-mix(in srgb, var(--c) 52%, var(--bg)); }
+  :global(.cx-or.s4) { --m: color-mix(in srgb, var(--c) 66%, var(--bg)); }
+  :global(.cx-or.s5) { --m: color-mix(in srgb, var(--c) 82%, var(--bg)); }
+  :global(.cx-or.s6) { --m: color-mix(in srgb, var(--c) 96%, var(--bg)); }
+  :global(.cx-or.sun) { fill: url(#or-sun); }
+  :global(.cx-or-halo) { pointer-events: none; }
+  :global(.cx-or-tag) { pointer-events: none; }
+  :global(.cx-or-tag circle) { fill: var(--bg); stroke: var(--struct); stroke-width: 1.3; }
+  :global(.cx-or-tag text) { font: 700 0.85rem var(--serif); fill: var(--fg); }
+  :global(.cx-or-tag.zone circle) { stroke: var(--hi); }
+  :global(.cx-or-tag.zone text) { fill: var(--hi); }
   /* B · soft layers with no edge: they fade out in three steps; when lit, the underside and the struts show the
      thickness in the highlight colour. */
   /* CHI5 · B as a cut geological block: textured rock bands, veins by entry kind, scars (faults and a fold). Colours
@@ -235,7 +267,12 @@ const d = FORMS.findIndex((f) => f.id === DEFAULT);
   :global(.cx-scar.fold) { stroke-width: 1.4; stroke-dasharray: 2 4; stroke-linecap: round; pointer-events: stroke; cursor: help; }
   :global(.cx-scar-hit) { fill: none; stroke: transparent; stroke-width: 12; vector-effect: non-scaling-stroke; pointer-events: stroke; cursor: help; }
   :global(.cx-edge) { fill: none; stroke: var(--struct); stroke-width: 1.1; stroke-linejoin: round; pointer-events: none; }
-  :global(.cx-veil), :global(.cx-elabs) { pointer-events: none; }
+  :global(.cx-elabs) { pointer-events: none; }
+  /* CHI7 (author 2026-12-28): the block's edge fades over a few pixels only, three strokes of the page colour. */
+  :global(.cx-feather) { fill: none; stroke: var(--bg); stroke-linejoin: round; stroke-linecap: round; pointer-events: none; }
+  :global(.cx-feather.f0) { stroke-width: 7; opacity: 0.3; }
+  :global(.cx-feather.f1) { stroke-width: 4.5; opacity: 0.45; }
+  :global(.cx-feather.f2) { stroke-width: 2; opacity: 0.8; }
   :global(.cx-elab) { font: 0.75rem var(--mono); fill: var(--fg); paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; }
   :global(.cx-elab.gap) { fill: var(--muted); }
   :global(.cx-elab.zone) { fill: var(--hi); }
@@ -282,17 +319,55 @@ const d = FORMS.findIndex((f) => f.id === DEFAULT);
   :global(.cx-ring) { fill: none; stroke: var(--hi); stroke-width: 2.5; pointer-events: none; }
   :global(.cx-ring-back) { fill: none; stroke: var(--bg); stroke-width: 6; opacity: 0.85; pointer-events: none; }
   /* The left edge of the layout (64rem, centred), so the overlays line up with the page's text. */
-  :global(html.cx3d) [data-cx='page'] .cx-lenses { position: absolute; z-index: 3; left: max(1.25rem, calc(50vw - 32rem + 1.25rem)); bottom: 4.4rem; margin: 0; max-width: min(27rem, 40vw); flex-wrap: nowrap; align-items: flex-end; }
-  :global(html.cx3d) [data-cx='page'] .cx-lens-text { flex: 1 1 auto; }
+  /* CHI7 (author 2026-12-28): the lens block lies bottom right, opposite the header: the wheel above the intro and
+     the lens texts, justified (second round, same day: «la ghiera sposta troppo il testo verso il centro»). The right edge of the layout (64rem, centred), so it lines up with the page. */
+  :global(html.cx3d) [data-cx='page'] .cx-lenses { position: absolute; z-index: 3; right: max(1.25rem, calc(50vw - 32rem + 1.25rem)); bottom: 4.6rem; margin: 0; width: min(24rem, 33vw); flex-direction: column; flex-wrap: nowrap; align-items: flex-end; gap: 0.9rem; pointer-events: none; }
+  :global(html.cx3d) [data-cx='page'] :is(.cx-wheel, .cx-lens-copy) { pointer-events: auto; }
+  /* CHI7-11: one arrow per text minimizes it (as the levers' panel of Esplora); here the wheel and the lens's name stay. The arrow points where
+     the text goes: the header's folds up, the lens block's folds down. */
+  :global(html.cx3d) [data-cx='page'] .cx-wheel-row { display: flex; align-items: center; gap: 0.8rem; }
+  :global(html.cx3d .cx-fold) { all: unset; box-sizing: border-box; flex: none; width: 2.5rem; height: 2.5rem; display: inline-grid; place-items: center; border-radius: 50%; cursor: pointer; pointer-events: auto; background: var(--surface); border: 1px solid var(--rule); color: var(--link); }
+  :global(.cx-fold svg) { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  :global(html.cx3d .cx-fold:hover) { border-color: var(--link); }
+  :global(html.cx3d .cx-fold:focus-visible) { outline: 2px solid var(--hi); outline-offset: 2px; }
+  :global(html:not(.cx-min-testa) .cx-fold[data-cx-fold='testa'] svg), :global(html.cx-min-lente .cx-fold[data-cx-fold='lente'] svg) { transform: rotate(180deg); }
+  :global(html.cx3d.cx-min-lente) [data-cx='page'] .cx-lens-copy { display: none; }
+  :global(html.cx3d.cx-min-lente) [data-cx='page'] .cx-lens-mini { display: block; font: 600 1.5rem var(--display); border-radius: 1rem; background: color-mix(in srgb, var(--bg) 86%, transparent); box-shadow: 0 0 0.7rem 0.45rem color-mix(in srgb, var(--bg) 86%, transparent); }
+  /* A soft veil of the page colour behind the texts, as behind the header. */
+  :global(html.cx3d) [data-cx='page'] .cx-lens-copy::before { content: ''; position: absolute; z-index: -1; inset: -0.4rem -0.6rem; pointer-events: none; border-radius: 2rem;
+    background: color-mix(in srgb, var(--bg) 86%, transparent); box-shadow: 0 0 2.4rem 1.6rem color-mix(in srgb, var(--bg) 86%, transparent); }
+  :global(html.cx3d) [data-cx='page'] .cx-lens-copy { position: relative; flex: none; width: 100%; }
+  /* On short screens the open card needs the height: the general intro steps aside until it closes. */
+  @media (max-height: 54rem) { :global(html.cx3d) [data-cx='page']:has(.cx-card:not([hidden])) .chi-lenti-intro { display: none; } }
+  :global(html.cx3d) [data-cx='page'] :is(.chi-lenti-intro, .cx-lens-frase, .cx-lens-line) { text-align: justify; hyphens: auto; }
+  :global(html.cx3d) [data-cx='page'] .chi-lenti-intro { font-size: 0.85rem; line-height: 1.45; margin: 0 0 0.7rem; }
   :global(html.cx3d) [data-cx='page'] .cx-lens-name { font-size: 1.5rem; }
   :global(html.cx3d) [data-cx='page'] .cx-lens-frase, :global(html.cx3d) [data-cx='page'] .cx-lens-line { font-size: 0.85rem; line-height: 1.45; }
-  /* The chronological list of the entries (CHI3D-6): its summary sits beside the switch, the list opens upwards. */
-  :global(html.cx3d) [data-cx='page'] .cx-list-wrap { position: absolute; z-index: 4; left: max(12.5rem, calc(50vw - 32rem + 12.5rem)); bottom: 1rem; }
-  :global(html.cx3d) [data-cx='page'] .cx-list-wrap summary { font: 0.8rem var(--mono); color: var(--fg); background: var(--surface); border: 1px solid var(--rule); border-radius: 0.4rem; padding: 0 0.8rem; min-height: 2.75rem; display: flex; align-items: center; cursor: pointer; }
-  :global(html.cx3d) [data-cx='page'] .cx-list-wrap summary:focus-visible { outline: 2px solid var(--hi); outline-offset: 2px; }
-  :global(html.cx3d) [data-cx='page'] .cx-list-wrap[open] .cx-list { position: absolute; bottom: calc(100% + 0.4rem); left: 0; width: min(30rem, 60vw); max-height: 60vh; overflow: auto; margin: 0; padding: 0.6rem 0.8rem 0.6rem 2rem; background: var(--surface); border: 1px solid var(--rule); border-radius: 0.6rem; font-size: 0.9rem; }
-  :global(html.cx3d) [data-cx='page'] :global(.x3d-pad) { right: max(1.25rem, calc(50vw - 32rem + 1.25rem)); bottom: 1rem; }
-  .cx-card { position: absolute; z-index: 5; right: max(1.25rem, calc(50vw - 32rem + 1.25rem)); top: 1.2rem; width: min(23rem, 32vw); max-height: calc(100% - 6rem); overflow: auto;
+  /* CHI7 (author 2026-12-29, «quando giochi con gli elementi 3D i testi si devono opacizzare»): while the scene is moved
+     (html.cx-play, set by chiLenti.ts) the texts over it fade and come back when it rests. A text that holds the
+     keyboard focus stays. */
+  :global(html.cx3d) [data-cx='page'] .cx-lens-copy { transition: opacity 0.35s; }
+  :global(html.cx3d.cx-play) [data-cx='page'] .cx-lens-copy { opacity: 0.12; pointer-events: none; }
+  @media (prefers-reduced-motion: reduce) { :global(html.cx3d) [data-cx='page'] .cx-lens-copy { transition: none; } }
+  /* The chronological list of the entries (CHI3D-6) opens from the menu, upwards, above the bottom-right controls; its
+     own summary is not shown on the page (the menu's item stands for it). */
+  :global(html.cx3d) [data-cx='page'] .cx-list-wrap { position: absolute; z-index: 6; right: max(1.25rem, calc(50vw - 32rem + 1.25rem)); bottom: 4.4rem; }
+  :global(html.cx3d) [data-cx='page'] .cx-list-wrap summary { display: none; }
+  :global(html.cx3d) [data-cx='page'] .cx-list-wrap[open] .cx-list { position: absolute; bottom: 0; right: 0; width: min(30rem, 60vw); max-height: 60vh; overflow: auto; margin: 0; padding: 0.6rem 0.8rem 0.6rem 2rem; background: var(--surface); border: 1px solid var(--rule); border-radius: 0.6rem; font-size: 0.9rem; box-shadow: 0 0.6rem 1.6rem rgba(0, 0, 0, 0.3); }
+  /* The menu: closed, a round button beside the view pad; open, its two choices stacked above it. */
+  .cx-menu { display: none; }
+  :global(html.cx3d) [data-cx='page'] .cx-menu { display: flex; flex-direction: column; align-items: flex-end; gap: 0.4rem; position: absolute; z-index: 5; right: max(4.85rem, calc(50vw - 32rem + 4.85rem)); bottom: 1rem; }
+  .cx-menu-toggle { all: unset; box-sizing: border-box; width: 3rem; height: 3rem; display: grid; place-items: center; border-radius: 50%; cursor: pointer; background: var(--surface); border: 1px solid var(--rule); box-shadow: 0 0.15rem 0.4rem rgba(0, 0, 0, 0.22); color: var(--link); }
+  .cx-menu-toggle svg { width: 1.3rem; height: 1.3rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+  .cx-menu-toggle:hover, .cx-menu[data-open='true'] .cx-menu-toggle { border-color: var(--link); }
+  .cx-menu-toggle:focus-visible, .cx-menu-item:focus-visible { outline: 2px solid var(--hi); outline-offset: 2px; }
+  .cx-menu-items { display: flex; flex-direction: column; align-items: stretch; gap: 0.3rem; padding: 0.35rem; background: var(--surface); border: 1px solid var(--rule); border-radius: 0.6rem; box-shadow: 0 0.6rem 1.6rem rgba(0, 0, 0, 0.3); }
+  .cx-menu[data-open='false'] .cx-menu-items { display: none; }
+  .cx-menu-item { all: unset; box-sizing: border-box; font: 0.8rem var(--mono); color: var(--fg); padding: 0 0.8rem; min-height: 2.75rem; display: flex; align-items: center; border-radius: 0.4rem; cursor: pointer; white-space: nowrap; }
+  .cx-menu-item:hover { background: color-mix(in srgb, var(--link) 14%, var(--surface)); }
+  /* CHI7: the pad opens upwards over the lens block, so it lies above it. */
+  :global(html.cx3d) [data-cx='page'] :global(.x3d-pad) { right: max(1.25rem, calc(50vw - 32rem + 1.25rem)); bottom: 1rem; z-index: 6; }
+  .cx-card { position: absolute; z-index: 5; right: max(1.25rem, calc(50vw - 32rem + 1.25rem)); top: 1.2rem; width: min(23rem, 32vw); max-height: calc(100% - var(--cx-lens-h, 16rem) - 7rem); overflow: auto;
     padding: 0.9rem 1.15rem 0.5rem; background: var(--surface); border: 1px solid var(--rule); border-radius: 0.8rem; box-shadow: 0 0.6rem 1.6rem rgba(0, 0, 0, 0.3); }
   .cx-card[hidden] { display: none; }
   .cx-card :global(h3) { font-size: 1.2rem; line-height: 1.25; margin: 0.25rem 0 0.35rem; }
