@@ -156,7 +156,7 @@ function init(app: HTMLElement) {
   // while the view moves it is one transform on the two groups; at rest everything is drawn in place again.
   let drawn = '', from = { ox: 0, oy: 0 };
   function brainDraw() {
-    const detail = viewMoving ? 'coarse' : 'full', c = eng.cam, key = [detail, c.az, c.tilt, c.zoom, !!brain].join(' '), dx = org.ox - from.ox, dy = org.oy - from.oy;
+    const detail = viewMoving ? 'coarse' : 'full', c = eng.cam, key = [detail, c.az, c.tilt, c.zoom, !!brain, viewMoving ? cells.filter(alone).map((q) => q.n) : ''].join(' '), dx = org.ox - from.ox, dy = org.oy - from.oy;
     if (key === drawn && ((!dx && !dy) || viewMoving)) { const t = dx || dy ? `translate(${f1(dx)} ${f1(dy)})` : ''; put(back, 'transform', t); put(front, 'transform', t); return; }
     drawn = key; from = { ...org };
     put(back, 'transform', ''); put(front, 'transform', '');
@@ -251,6 +251,8 @@ function init(app: HTMLElement) {
     };
   });
   stage.dataset.cubes = String(total);
+  /** Drawn on its own while the view moves (in `live`), so left out of the common paths. */
+  const alone = (c: (typeof cells)[number]) => c === selected || c.g.classList.contains('kfocus');
   const bodyR = (d: number) => Math.max(crowd ? 3 : 4.5, SOMA * scale * eng.cam.zoom * (FOCAL / Math.max(1, FOCAL - d)));
   const TWIG = [0.7, 1.4, 2.8], widthAt = (k: number, w: number) => f1(TWIG[w] * Math.max(0.75, k) * Math.sqrt(scale));
   /** The dendrites of a neuron with the current camera, one path per width, from its place at (u, w) on screen. */
@@ -275,7 +277,7 @@ function init(app: HTMLElement) {
     let core = '';
     const dot = (c: (typeof cells)[number], r: number) => { const a = `a${f1(r)} ${f1(r)} 0 1 0 `; return 'M' + f1(c.x - r) + ' ' + f1(c.y) + a + f1(r * 2) + ' 0' + a + f1(-r * 2) + ' 0'; };
     if (viewMoving) for (const c of cells) {
-      if (!c.on) continue;
+      if (!c.on || alone(c)) continue;
       const r = bodyR(c.d);
       dots[c.disc] += dot(c, r);
       if (crowd) continue;
@@ -292,7 +294,7 @@ function init(app: HTMLElement) {
   let cellView = '';
   const place = (P: (p: P3) => [number, number, number]) => { for (const c of cells) { const q = P(c.at); c.x = q[0]; c.y = q[1]; c.d = q[2]; } };
   function cellsDraw() {
-    const cam = eng.cam, own = viewMoving ? cells.filter((c) => c === selected || c.g.classList.contains('kfocus')) : cells;
+    const cam = eng.cam, own = viewMoving ? cells.filter(alone) : cells;
     if (viewMoving) {
       for (const c of own) if (c.g.parentNode !== live) live.append(c.g);
       // One chosen before is no longer drawn on its own: left there it would stand still while the scene turns.
