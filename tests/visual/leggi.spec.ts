@@ -112,19 +112,19 @@ const sel = (page: Page) => page.locator('.l3d-stage').evaluate((st: HTMLElement
   sphere: st.dataset.sphere!.split(' ').map(Number),
 }));
 
-test('F4c-54b · one cube per article, placed deterministically, top colour = level', async ({ page }) => {
+test('F4c-54b · one neuron per article (LEGGI4; a cube before), placed deterministically, its colour = level', async ({ page }) => {
   await open(page, 'neon-viola', 1280, 800, 'off');
   const n = await posts(page);
   await expect(page.locator('.l3d-svg .x-cube')).toHaveCount(n);
   await expect(page.locator('.l-cube')).toHaveCount(n);
   const where = () => page.evaluate(() => [...document.querySelectorAll<SVGGElement>('.l3d-svg .x-cube')].map((g) => `${g.dataset.n}:${g.dataset.w}`).sort());
-  const a = await where(); // world positions in the unit ball (seeded, oldest article first)
+  const a = await where(); // world positions (oldest article first)
   expect(new Set(a.map((s) => s.split(':')[1])).size).toBe(n);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
   expect(await where()).toEqual(a);
   const tops = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.l-cube')].map((b) => [b.dataset.lv, document.querySelector<SVGGElement>(`.l3d-svg .x-cube[data-n="${b.dataset.n}"]`)!.style.getPropertyValue('--top')]));
-  const face: Record<string, string> = { 'per-chiunque': 'var(--face1)', tecnico: 'var(--face2)', scavare: 'var(--face3)' };
+  const face: Record<string, string> = { 'per-chiunque': 'var(--cell1)', tecnico: 'var(--cell2)', scavare: 'var(--cell3)' };
   for (const [lv, t] of tops) expect(t).toBe(face[lv!]);
 });
 

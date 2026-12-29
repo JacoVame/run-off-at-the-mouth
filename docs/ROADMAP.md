@@ -537,6 +537,22 @@ Richieste successive dell'autore (2026-12-28): scheda «sospesa» in vetro smeri
 | LEGGI3-11 | Screenshot 3 temi a 1280 e 390 px, riferimenti rigenerati in CI | DONE | 6 screenshot in `/mnt/project-files/cervello/sito/`, riferimenti rigenerati sul runner, [CI](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52414894192) |
 | LEGGI3-12 | L'autore approva | DONE | «Approvo, fai il merge», scheda di decisione del 2026-12-29 |
 
+### LEGGI4 · Il cervello di Leggi: forma esterna con i lobi, neuroni al posto dei cubi — `DONE` (2026-12-29; 10/10 criteri, PR #67, unita a main il 2026-12-29)
+**Obiettivo:** su `/leggi/` chiunque riconosce un cervello umano al primo sguardo (forma esterna, lobi colorati, solchi, vista di profilo), gli articoli sono neuroni e la scena regge anche con 300 articoli. Scelta dell'autore del 2026-12-29 sulle tavole: «Scelgo la 3 ma correggi i colori. Valuta la diffusione e la densità dei neuroni nel caso (probabile al 70%) in cui aumentino (immagina 300 saggi/articoli).» Spec: `docs/spec/LEGGI4-brain-lobes-neurons.md`. Limite noto: l'atlante non ha il giro temporale superiore, lì il confine del lobo temporale è approssimato.
+
+| # | Criterio | Stato | Evidenza |
+|---|---|---|---|
+| LEGGI4-1 | Modello rigenerato identico dallo script; forma esterna chiusa, un lobo dell'atlante per faccia | DONE | due esecuzioni identiche (`cmp`), `tests/brain.test.ts` |
+| LEGGI4-2 | Di profilo si vedono sei parti (frontale, parietale, temporale, occipitale, cervelletto, tronco), tinte e contornate, con i solchi | DONE | sei parti visibili, un solo contorno, 83 tratti di solco, [run](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52468826243) |
+| LEGGI4-3 | Lobi vicini con colori ben distinti; neuroni leggibili su ogni lobo nei 3 temi (≥ 3:1) | DONE | distanza minima 0,119 viola, 0,105 corallo, 0,111 ambra (soglia 0,1); contrasti ≥ 3:1, [run](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52468826243) |
+| LEGGI4-4 | Un neurone per articolo, posti fissi dentro il cervello, distribuzione uniforme con 11, 60 e 300 articoli | DONE | Clark-Evans 1,73, 1,64, 1,46; 600 posti dentro la forma, [run](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52468826243) |
+| LEGGI4-5 | Pannelli, rotazione, ricerca e tastiera come prima; forma intera da 320 a 1600 px | DONE | test di Leggi verdi, [run](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52468826243) |
+| LEGGI4-6 | Con 300 articoli: tutti disegnati, nessun overflow, 20 tocchi su 20 aprono l'articolo giusto | DONE | 20 su 20 a 1280 e a 390 px, [run](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52468826243) |
+| LEGGI4-7 | ≥ 45 fps a CPU ×6 sul runner, con gli articoli di oggi e con 300 | DONE | oggi 48,1 selezione e 58,0 trascinamento; con 300 articoli 47,5 e 57,0, [run](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52467419239) |
+| LEGGI4-8 | JS ≤ 40 KB e modello ≤ 100 KB gzip | DONE | JS 24,11 KB, modello 87,3 KB gzip, [run](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52468826243) |
+| LEGGI4-9 | Screenshot nei 3 temi, riferimenti rigenerati in CI | DONE | `/mnt/project-files/cervello/leggi4/`, riferimenti rigenerati sul runner, [run](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52468826243) |
+| LEGGI4-10 | L'autore approva | DONE | «Ok a tutto», 2026-12-29 |
+
 ### RV28A · Gesti condivisi, manopola del volume, legenda della Home — `DONE` (2026-12-28; 14/14 criteri, PR #59, unita a main il 2026-12-29)
 **Obiettivo:** con la sola rotella si legge un testo intero, pagina dopo pagina e sezione dopo sezione, su ogni pannello a pagine; ogni movimento di camera delle scene 3D è fluido, traslazione compresa; la selezione del testo sparisce dove l'autore decide (oggi la vieta F4a-7); nell'header c'è una manopola del volume; la legenda della Home è esplicita e il pulsante «Vista d'insieme» non sposta nulla. Parte della revisione dell'autore del 2026-12-28 (divisa in otto fasi parallele). Spec: `docs/spec/RV28A-shared-gestures-home.md`, 14 criteri. Decisioni dell'autore del 2026-12-28: D1 «Selezione A» (niente selezione solo su scene 3D e pannelli; F4a-7 superata solo lì), D2 legenda A («Ok il resto»).
 

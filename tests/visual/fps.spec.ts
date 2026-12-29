@@ -1,4 +1,5 @@
 import { test, expect, devices, type Page } from '@playwright/test';
+import { manyArticles } from './many-articles';
 
 // F4c-41 (author 2026-12-07): on an emulated phone (Pixel 7 profile, CPU slowed 6× through CDP) every 3D scene keeps
 // ≥ 45 frames per second. Frames are requestAnimationFrame intervals over 2 s: main-thread frames, which is where
@@ -130,7 +131,8 @@ test.describe('CHI3D-9 · lenses', () => {
 // LEGGI3-8 (spec LEGGI3, the brain): the CHI3D-9 rule, median of 5 fresh pages at CPU ×6 on a desktop viewport, for
 // a selection that pans and turns the brain, and for 2 s of continuous mouse drag (the view moves on every event, so
 // the coarse drawing of «D» is what is measured).
-test.describe('LEGGI3-8 · brain', () => {
+// LEGGI4-7: the same with the outer shape and the neurons, and with 300 articles (manyArticles).
+test.describe('LEGGI3-8, LEGGI4-7 · brain', () => {
   test.use({ viewport: { width: 1280, height: 900 }, isMobile: false, hasTouch: false, deviceScaleFactor: 1 });
   const CASES: { name: string; run: (p: Page) => Promise<void> }[] = [
     { name: 'selection pans and turns the brain', run: async (p) => { await p.locator('.l-cube').first().press('Enter'); await p.waitForTimeout(1500); } },
@@ -142,14 +144,16 @@ test.describe('LEGGI3-8 · brain', () => {
       await p.mouse.up();
     } },
   ];
-  for (const c of CASES) {
-    test(`LEGGI3-8 · median of ${CHI_RUNS} ≥ ${MIN_FPS} fps at CPU ×${RATE} · leggi · ${c.name}`, async ({ browser }) => {
+  for (const n of [0, 300]) for (const c of CASES) {
+    const id = n ? `LEGGI4-7 · ${n} articles` : 'LEGGI3-8, LEGGI4-7';
+    test(`${id} · median of ${CHI_RUNS} ≥ ${MIN_FPS} fps at CPU ×${RATE} · leggi · ${c.name}`, async ({ browser }) => {
       test.setTimeout(180_000);
       const all: number[] = [];
       for (let k = 0; k < CHI_RUNS; k++) {
         const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 });
         const page = await context.newPage();
         await page.addInitScript(() => { try { localStorage.setItem('theme', 'neon-viola'); localStorage.setItem('motion', 'on'); } catch {} });
+        if (n) await manyArticles(page, n);
         await page.goto('/leggi/', { waitUntil: 'networkidle' });
         await page.evaluate(() => document.fonts.ready);
         await page.waitForFunction(() => Number(document.querySelector<HTMLElement>('.l3d-stage')?.dataset.brain) > 0);
@@ -161,11 +165,11 @@ test.describe('LEGGI3-8 · brain', () => {
         const r = stats(await run);
         await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
         all.push(r.fps);
-        console.log(`LEGGI3-8 ${c.name} run ${k + 1}: ${r.fps.toFixed(1)} fps, p95 ${r.p95.toFixed(1)} ms, worst ${r.worst.toFixed(1)} ms`);
+        console.log(`${id} ${c.name} run ${k + 1}: ${r.fps.toFixed(1)} fps, p95 ${r.p95.toFixed(1)} ms, worst ${r.worst.toFixed(1)} ms`);
         await context.close();
       }
       const m = median(all);
-      console.log(`LEGGI3-8 ${c.name}: median ${m.toFixed(1)} fps (min ${Math.min(...all).toFixed(1)}, max ${Math.max(...all).toFixed(1)})`);
+      console.log(`${id} ${c.name}: median ${m.toFixed(1)} fps (min ${Math.min(...all).toFixed(1)}, max ${Math.max(...all).toFixed(1)})`);
       expect(m).toBeGreaterThanOrEqual(MIN_FPS);
     });
   }

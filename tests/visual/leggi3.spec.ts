@@ -61,7 +61,7 @@ test('D2 · with a mouse, the Italian name of the region under the pointer; hidd
 
 test('D4, D5 · copy and attribution: «Cervello», the stage label, the BodyParts3D credit with its links', async ({ page }) => {
   await open(page);
-  await expect(page.locator('.l3d-stage')).toHaveAttribute('aria-label', 'Gli articoli come cubi dentro un cervello: scegline uno');
+  await expect(page.locator('.l3d-stage')).toHaveAttribute('aria-label', 'Gli articoli come neuroni dentro un cervello: scegline uno');
   await page.click('[data-l3d-mode]');
   await expect(page.locator('[data-l3d-mode]')).toHaveText('Cervello');
   await page.click('[data-l3d-mode]');

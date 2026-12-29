@@ -29,6 +29,9 @@ export interface Theme {
   /** LEGGI3 · the Leggi brain's lines, one colour per lobe in the order of LOBES in src/lib/brain.ts (author
    *  2026-12-28, «B2»: coloured by lobe). Drawn at 78% opacity on the background for the near borders: ≥ 3:1. */
   brain: string[];
+  /** LEGGI4 · the neurons of Leggi, one colour per level: the cube tops' colours, moved where they were lost on the
+   *  tinted lobes (≥ 3:1, scripts/check-contrast.mjs). */
+  cell: [string, string, string];
   // Code (Shiki "css-variables" theme)
   code: {
     keyword: string;
@@ -59,7 +62,8 @@ export const THEMES: Record<ThemeId, Theme> = {
     face3: '#2fc9b8',
     cube: { side: '#2b2350', side2: '#3a3166', ghost: '#4a4180', floor: 'rgba(169,140,255,0.20)', dim: '#413d50' /* muted 35% over bg */ },
     strata: { layers: ['#3a3166', '#5b45b0', '#a39cbf', '#2fc9b8', '#4a4180', '#8a68f0', '#f2d55c'], gap: '#1b1730', top: '#6d5bb8', grass: '#44dccb', kinds: { lavoro: '#44dccb', studio: '#ff9ec0', ricerca: '#f2d55c', corso: '#ebe8f5', progetto: '#b9a1ff', certificazione: '#ffffff', comunita: '#ff7f95' } },
-    brain: ['#f2d55c', '#44dccb', '#ff9ec0', '#b9a1ff', '#ff7f95', '#2fc9b8', '#a98cff', '#ebe8f5', '#9d80f5', '#a39cbf'],
+    brain: ['#f2d55c', '#44dccb', '#ff9ec0', '#6fb7ff', '#ff7f95', '#2fc9b8', '#a98cff', '#ebe8f5', '#9d80f5', '#a39cbf'],
+    cell: ['#f2d55c', '#b39bff', '#2fd6c4'],
     code: { keyword: '#b9a1ff', string: '#f2d55c', func: '#44dccb', constant: '#ff9ec0', comment: '#8f88ad', punct: '#a39cbf' },
   },
   // Dark, complementary: lime + blue + coral
@@ -81,6 +85,7 @@ export const THEMES: Record<ThemeId, Theme> = {
     cube: { side: '#1b3236', side2: '#264448', ghost: '#3a5c60', floor: 'rgba(183,228,90,0.16)', dim: '#3d4849' /* muted 35% over bg */ },
     strata: { layers: ['#264448', '#f0627c', '#9db1b0', '#7aa6ff', '#3a5c60', '#a6d34a', '#d8f08a'], gap: '#0f1a1c', top: '#7a9a46', grass: '#b7e45a', kinds: { lavoro: '#ff7f95', studio: '#7aa6ff', ricerca: '#f4c95d', corso: '#e7efee', progetto: '#b7e45a', certificazione: '#ffffff', comunita: '#c9a0ff' } },
     brain: ['#7aa6ff', '#ff7f95', '#f4c95d', '#c9a0ff', '#f0627c', '#d8f08a', '#b7e45a', '#e7efee', '#a6d34a', '#9db1b0'],
+    cell: ['#8fb4ff', '#a6d34a', '#ff7f95'],
     code: { keyword: '#b7e45a', string: '#7aa6ff', func: '#ff7f95', constant: '#f4c95d', comment: '#8aa09f', punct: '#9db1b0' },
   },
   // Light, soft amber / yellow
@@ -101,7 +106,8 @@ export const THEMES: Record<ThemeId, Theme> = {
     face3: '#c67a2e',
     cube: { side: '#d9b871', side2: '#c9a35a', ghost: '#cdb57a', floor: 'rgba(166,114,0,0.16)', dim: '#d8ccb0' /* muted 25% over bg: darker columns (author 2026-12-07) */ },
     strata: { layers: ['#c67a2e', '#a33f08', '#e6d4a0', '#dca33a', '#8c5700', '#f3d067', '#fff1b8'], gap: '#6e5a36', top: '#cdb57a', grass: '#8c6a1e', kinds: { lavoro: '#1b6682', studio: '#a33f08', ricerca: '#4a6610', corso: '#2b2010', progetto: '#954700', certificazione: '#5a2a80', comunita: '#6b3b2a' } },
-    brain: ['#1b6682', '#a33f08', '#4a6610', '#5a2a80', '#954700', '#6b3b2a', '#2f5e5e', '#2b2010', '#8c5700', '#6e5a36'],
+    brain: ['#1b6682', '#a33f08', '#4a6610', '#5a2a80', '#954700', '#6b3b2a', '#8f2c56', '#2b2010', '#8c5700', '#6e5a36'],
+    cell: ['#6b5200', '#963800', '#4a1a10'],
     code: { keyword: '#a33f08', string: '#4a6610', func: '#1b6682', constant: '#8a4f00', comment: '#7d6c48', punct: '#6e5a36' },
   },
 };
@@ -137,6 +143,7 @@ function vars(t: Theme): string {
     `--st-grass:${t.strata.grass}`,
     ...Object.entries(t.strata.kinds).map(([k, c]) => `--st-k-${k}:${c}`),
     ...t.brain.map((c, i) => `--brain${i}:${c}`),
+    ...t.cell.map((c, i) => `--cell${i + 1}:${c}`),
     // Shiki css-variables theme
     `--astro-code-foreground:${t.fg}`,
     `--astro-code-background:${t.surface}`,
