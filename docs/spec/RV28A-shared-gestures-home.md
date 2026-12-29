@@ -156,3 +156,4 @@ All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.m
   scaled by the tween's progress (measured: a 40 px drag 250 ms into a pan step moved the picture 28 px). Fixed in
   `jump()`: the same shift is added to the tween's start, so continuous input moves the picture 1:1 while the step
   finishes. New test RV28A-11 (40 ± 6 px): fails before the fix (27.9 px), passes after.
+- 2026-12-29: main merged four times while the PR waited (PRs 63, 62, 65, 58, 61); references regenerated on the runner after each (last cc57400). The CI run on a refs-bot commit waits for an Actions approval, so CI is triggered by the next commit of the branch.
