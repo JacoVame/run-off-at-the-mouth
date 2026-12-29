@@ -1,24 +1,30 @@
-// Leggi sphere (spec F4c, second revision, F4c-54; sheet D chosen by the author on 2026-12-07): one cube per article
-// inside a faint wireframe sphere with a weak frosted-glass look, drawn by the shared engine (no floor). Choosing a
+// Leggi brain (spec LEGGI3, author 2026-12-28; before it the sphere of F4c-54): one cube per article inside a human
+// brain in wireframe (BodyParts3D, CC BY 4.0), its regions outlined and coloured by lobe, drawn by the shared engine
+// (no floor). The frosted glass of the sphere is gone (D3). Choosing a
 // cube wraps it in a faint translucent sphere, turns the sphere (rotation and tilt) to bring the cube towards the
 // reader and keeps the whole sphere in the middle of the free part of the stage (F4e-5); a 2D card opens over part of
 // the scene. The server's list stays in the DOM: it is the page
 // without JS and the «Elenco» view. Gestures, view pad and keys come from gestures3d.ts (this page fits the viewport,
 // so one finger and the wheel belong to the scene, as on Esplora).
-import { ballPoints } from '../lib/sphere';
+import { itName, LOBES, parseBrain, pickCubes, type Brain, type V3 } from '../lib/brain';
+import brainCubes from '../data/brain-cubes.json';
 import type { FilterDetail } from './leggiSearch';
 import type { Camera } from '../lib/graph/stage';
 import { createEngine, type P3 } from './engine3d';
 import { attachViewInput, type ViewState } from './gestures3d';
 import { movable } from './movable';
 
-const RW = 200; // sphere radius, world units
+const RW = 200; // the brain's largest half-extent, world units (the sphere's radius before LEGGI3)
 const SIDE = 26; // cube side
 const ZMIN = 0.55, ZMAX = 2.8, TMIN = 25, TMAX = 75;
 const TILT = 62, AZ = 30, FOCAL = 2600;
 const PAN_MS = 700;
 const LEVEL_TOP: Record<string, string> = { 'per-chiunque': 'var(--face1)', tecnico: 'var(--face2)', scavare: 'var(--face3)' };
-const MERIDIANS = 12, PARALLELS = 7, SEG = 48;
+// LEGGI3: radius = the brain's largest half-extent (world units); REACH = its bounding sphere, used where the whole
+// shape must stay in view (F4e-5, F4f-6). Opacities: far half / near half of the lines; the wire is faint.
+const REACH = brainCubes.reach;
+const OP = { wire: [0.07, 0.17], fine: [0.32, 0.78], coarse: [0.32, 0.78] } as const;
+const REST_MS = 160; // full detail this long after the last move of the view (author 2026-12-28, «D»)
 
 const app = document.querySelector<HTMLElement>('[data-l3d]');
 if (app && matchMedia('(min-width: 20em) and (min-height: 26em)').matches) init(app);
@@ -29,7 +35,6 @@ function init(app: HTMLElement) {
   const moving = () => root.dataset.motion !== 'off' && !reduce.matches;
   const stage = app.querySelector<HTMLElement>('.l3d-stage')!;
   const svg = stage.querySelector<SVGSVGElement>('.l3d-svg')!;
-  const glass = stage.querySelector<HTMLElement>('.l3d-glass')!;
   const pad = stage.querySelector<HTMLElement>('.x3d-pad');
   const card = stage.querySelector<HTMLElement>('.l3d-card')!;
   const tether = stage.querySelector<SVGSVGElement>('.l3d-tether')!, tPath = tether.querySelector('path')!;
@@ -41,7 +46,7 @@ function init(app: HTMLElement) {
     root.classList.toggle('l3d', !on);
     app.hidden = on;
     modeBtn.setAttribute('aria-pressed', String(on));
-    modeBtn.textContent = on ? 'Sfera' : 'Elenco';
+    modeBtn.textContent = on ? 'Cervello' : 'Elenco';
     if (!on) { box = null; eng.draw(); }
   }
   modeBtn.hidden = false;
@@ -52,51 +57,65 @@ function init(app: HTMLElement) {
   let box: { w: number; h: number } | null = null;
   const fit = () => {
     if (!box) { const r = stage.getBoundingClientRect(); box = { w: r.width, h: r.height }; }
-    return { ...box, k: (Math.min(box.w, box.h) * 0.42) / RW };
+    return { ...box, k: (Math.min(box.w, box.h) * 0.42) / REACH };
   };
   const tiltOf = () => Math.min(TMAX, Math.max(TMIN, TILT + v.tiltOff));
   const camTarget = (): Camera => ({ az: AZ + v.rot, tilt: tiltOf(), zoom: fit().k * v.zoom, fx: 0, fy: 0, fz: 0, focal: FOCAL });
 
-  // Wireframe: meridians and parallels, world points computed once; each frame splits the segments into the far half
-  // (drawn behind the cubes) and the near half (in front), by depth against the centre.
-  const wires: P3[][] = [];
-  for (let m = 0; m < MERIDIANS; m++) {
-    const a = (m / MERIDIANS) * Math.PI, pts: P3[] = [];
-    for (let k = 0; k <= SEG; k++) { const t = (k / SEG) * 2 * Math.PI; pts.push([RW * Math.cos(t) * Math.cos(a), RW * Math.cos(t) * Math.sin(a), RW * Math.sin(t)]); }
-    wires.push(pts);
-  }
-  for (let p = 1; p <= PARALLELS; p++) {
-    const la = -Math.PI / 2 + (p / (PARALLELS + 1)) * Math.PI, r = RW * Math.cos(la), z = RW * Math.sin(la), pts: P3[] = [];
-    for (let k = 0; k <= SEG; k++) { const t = (k / SEG) * 2 * Math.PI; pts.push([r * Math.cos(t), r * Math.sin(t), z]); }
-    wires.push(pts);
-  }
-  let backPath: SVGPathElement, nearPath: SVGPathElement, selCircle: SVGCircleElement;
+  // Brain lines (LEGGI3): fetched once; until they arrive the cubes are drawn alone. One <path> per set, side and lobe,
+  // far half behind the cubes (gLinks), near half in front (gFront), split by depth against the centre as the sphere's
+  // wireframe was. While the view moves only the coarse borders are drawn; at rest the wire and the fine borders.
+  type SetKey = keyof typeof OP;
+  let brain: Brain | null = null, sx = new Float32Array(0), sy = new Float32Array(0), sd = new Float32Array(0), lobeOf = new Uint8Array(0);
+  const paths: Record<string, SVGPathElement> = {};
+  let viewMoving = false, restT = 0, lastDetail = '';
+  const moved = () => { viewMoving = true; clearTimeout(restT); restT = window.setTimeout(() => { viewMoving = false; eng.draw(); }, REST_MS); };
+  let selCircle: SVGCircleElement;
   let cubeAt: [number, number, number] | null = null; // F4f-5: the chosen cube on screen (x, y, ring radius), stage px
   const f1 = (n: number) => n.toFixed(1);
-  function wireDraw(P: (p: P3) => [number, number, number], near: boolean) {
-    const c = P([0, 0, 0]);
-    let d = '';
-    for (const pts of wires) {
-      let open = false, prev: [number, number, number] | null = null;
-      for (const p of pts) {
-        const q = P(p), isNear = q[2] > c[2];
-        if (prev && isNear === near) { d += (open ? 'L' : 'M' + f1(prev[0]) + ' ' + f1(prev[1]) + 'L') + f1(q[0]) + ' ' + f1(q[1]); open = true; }
-        else open = false;
-        prev = q;
+  /** Project every brain vertex into sx, sy, sd (the engine's projector, inlined into typed arrays). */
+  function project(c: Camera, ox: number, oy: number) {
+    const v = brain!.v, a = (c.az * Math.PI) / 180, t = (c.tilt * Math.PI) / 180;
+    const ca = Math.cos(a), sa = Math.sin(a), ct = Math.cos(t), st = Math.sin(t);
+    for (let i = 0, j = 0; j < v.length; i++, j += 3) {
+      const x = v[j] - c.fx, y = v[j + 1] - c.fy, z = v[j + 2] - c.fz, x1 = x * ca - y * sa, y1 = x * sa + y * ca, d = y1 * st + z * ct;
+      const k = (c.focal / Math.max(1, c.focal - d)) * c.zoom;
+      sx[i] = ox + x1 * k; sy[i] = oy + (y1 * ct - z * st) * k; sd[i] = d;
+    }
+  }
+  function brainDraw(near: boolean, P: (p: P3) => [number, number, number]) {
+    if (!brain) return;
+    const detail = viewMoving ? 'coarse' : 'full';
+    if (!near) { const { ox, oy } = view(); project(eng.cam, ox, oy); }
+    const cd = P([0, 0, 0])[2] * 2, active: SetKey[] = detail === 'coarse' ? ['coarse'] : ['wire', 'fine'];
+    const out: Record<string, string> = {};
+    for (const key of active) {
+      const e = brain[key];
+      for (let i = 0; i < e.length; i += 2) {
+        const p = e[i], q = e[i + 1];
+        if ((sd[p] + sd[q] > cd) !== near) continue;
+        const id = key + lobeOf[p];
+        out[id] = (out[id] ?? '') + 'M' + f1(sx[p]) + ' ' + f1(sy[p]) + 'L' + f1(sx[q]) + ' ' + f1(sy[q]);
       }
     }
-    return d;
+    const side = near ? 'n' : 'b';
+    for (const key of Object.keys(OP) as SetKey[]) for (let l = 0; l < LOBES.length; l++) {
+      const el = paths[side + key + l], d = out[key + l] ?? '';
+      if (el.getAttribute('d') !== d || d) el.setAttribute('d', d);
+    }
+    if (near && detail !== lastDetail) { stage.dataset.detail = detail; lastDetail = detail; }
   }
+  const view = () => { const { w, h } = fit(); return { vw: w, vh: h, ox: w / 2 + v.panX, oy: h / 2 + v.panY }; };
 
   const eng = createEngine(svg, {
     moving, floor: false,
-    view: () => { const { w, h } = fit(); return { vw: w, vh: h, ox: w / 2 + v.panX, oy: h / 2 + v.panY }; },
-    overlay: (P) => { backPath.setAttribute('d', wireDraw(P, false)); },
+    view,
+    overlay: (P, _d, flying) => { if (flying) moved(); brainDraw(false, P); },
     front: (P) => {
-      nearPath.setAttribute('d', wireDraw(P, true));
-      // Glass disc on the sphere's outline: the projected centre, and the radius of the silhouette under perspective.
-      const c = P([0, 0, 0]), z = eng.cam.zoom, dist = FOCAL, r = (RW * z * dist) / Math.sqrt(Math.max(1, dist * dist - RW * RW));
-      glass.style.cssText = `left:${f1(c[0] - r)}px;top:${f1(c[1] - r)}px;width:${f1(2 * r)}px;height:${f1(2 * r)}px`;
+      brainDraw(true, P);
+      // The brain's bounding sphere on screen: the projected centre, and the silhouette radius under perspective
+      // (F4e-5, F4f-6 keep the whole brain in view; the attribute name is the sphere's, kept for those tests).
+      const c = P([0, 0, 0]), z = eng.cam.zoom, dist = FOCAL, r = (REACH * z * dist) / Math.sqrt(Math.max(1, dist * dist - REACH * REACH));
       stage.dataset.sphere = `${f1(c[0])} ${f1(c[1])} ${f1(r)}`;
       if (selected) {
         const s = P([selected.at!.x, selected.at!.y, selected.at!.z + SIDE / 2]);
@@ -130,22 +149,22 @@ function init(app: HTMLElement) {
   }
   movable(card, stage, 'l3d-card', (t) => !t.closest('input, select, textarea'));
   new MutationObserver(tie).observe(card, { attributes: true, attributeFilter: ['style', 'hidden'] });
-  backPath = mk('path', { class: 'l3d-wire back' }, eng.gLinks);
-  nearPath = mk('path', { class: 'l3d-wire near' }, eng.gFront);
+  for (const side of ['b', 'n'] as const) for (const key of Object.keys(OP) as SetKey[]) for (let l = 0; l < LOBES.length; l++)
+    paths[side + key + l] = mk('path', { class: `l3d-wire ${key}`, stroke: `var(--brain${l})`, opacity: OP[key][side === 'n' ? 1 : 0] }, side === 'n' ? eng.gFront : eng.gLinks);
   const grad = mk('radialGradient', { id: 'l3d-sel-fill', cx: '38%', cy: '32%', r: '70%' }, eng.defs);
   mk('stop', { offset: 0, class: 'l3d-sel-stop1' }, grad);
   mk('stop', { offset: 1, class: 'l3d-sel-stop2' }, grad);
   selCircle = mk('circle', { class: 'l3d-sel', 'aria-hidden': 'true' }, eng.gFront);
 
   // ---- Cubes: positions from the article order (oldest first), so a new article never moves the others (F4c-54b).
-  const { pts } = ballPoints(buttons.length);
+  const { pts } = pickCubes(brainCubes.points as V3[], buttons.length, 0.62 * RW);
   const cubes = buttons.map((b) => {
     const n = Number(b.dataset.n), p = pts[n];
-    const g = mk('g', { class: 'x-cube', 'aria-hidden': 'true', 'data-n': n, 'data-w': p.map((x) => x.toFixed(4)).join(' ') }, eng.gCubes);
+    const g = mk('g', { class: 'x-cube', 'aria-hidden': 'true', 'data-n': n, 'data-w': p.map((x) => x.toFixed(1)).join(' ') }, eng.gCubes);
     g.style.setProperty('--top', LEVEL_TOP[b.dataset.lv!] ?? 'var(--face2)');
     b.addEventListener('focus', () => g.classList.add('kfocus'));
     b.addEventListener('blur', () => g.classList.remove('kfocus'));
-    const c = eng.addCube(g, [0, 0], false, { x: p[0] * RW, y: p[1] * RW, z: p[2] * RW - SIDE / 2, s: SIDE });
+    const c = eng.addCube(g, [0, 0], false, { x: p[0], y: p[1], z: p[2] - SIDE / 2, s: SIDE });
     c.h = c.to = SIDE;
     return Object.assign(c, { b, n, id: b.dataset.url!.replace(/^\/p\/|\/$/g, '') });
   });
@@ -174,7 +193,7 @@ function init(app: HTMLElement) {
     stage.dataset.tilt = tiltOf().toFixed(2);
     stage.dataset.pan = v.panX.toFixed(1) + ' ' + v.panY.toFixed(1);
   }
-  function follow() { eng.jump(camTarget()); camData(); }
+  function follow() { moved(); eng.jump(camTarget()); camData(); }
 
   // ---- Selection and card.
   type C = (typeof cubes)[number];
@@ -207,7 +226,7 @@ function init(app: HTMLElement) {
     let rot = az - AZ;
     rot = v.rot + ((((rot - v.rot) % 360) + 540) % 360) - 180; // the shorter way round
     const tiltOff = Math.min(TMAX, Math.max(TMIN, tilt)) - TILT;
-    const zoomFit = (0.46 * Math.min(2 * free.x, 2 * free.y)) / ((RW + SIDE) * k);
+    const zoomFit = (0.46 * Math.min(2 * free.x, 2 * free.y)) / ((REACH + SIDE) * k);
     viewTo({ rot, tiltOff, zoom: Math.min(v.zoom, zoomFit), panX: free.x - w / 2, panY: free.y - h / 2 });
   }
   // ---- Search (F4-S, leggiSearch.ts): articles that do not match fade and leave the Tab order; a chosen one closes.
@@ -231,9 +250,46 @@ function init(app: HTMLElement) {
   const input = attachViewInput({
     stage, svg, pad, v, lim: { zmin: ZMIN, zmax: ZMAX, tmin: TMIN, tmax: TMAX },
     centre: () => { const r = stage.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; },
-    follow, step: () => { eng.fly(camTarget(), false); camData(); },
+    follow, step: () => { moved(); eng.fly(camTarget(), false); camData(); },
     touch: 'one', wheel: 'always', wheelIgnore: '.x3d-pad, .l3d-card', keys: stage,
   });
+
+  // ---- Brain lines (LEGGI3): same-origin asset, built offline (scripts/brain/build_brain.py).
+  fetch('/brain/cervello.bin').then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status))))).then((buf) => {
+    brain = parseBrain(buf);
+    const n = brain.v.length / 3;
+    sx = new Float32Array(n); sy = new Float32Array(n); sd = new Float32Array(n);
+    lobeOf = Uint8Array.from(brain.reg, (r) => brain!.regions[r].lobe);
+    stage.dataset.brain = String(brain.regions.length);
+    eng.draw();
+  }).catch(() => { stage.dataset.brain = 'error'; }); // the cubes, card and list keep working without the lines
+
+  // D2 (author 2026-12-28, «D2 si»): with a mouse, the name of the region under the pointer: the nearest vertex of the
+  // near half within 14 px. Decorative: hidden from assistive technologies, never on touch.
+  const tip = stage.querySelector<HTMLElement>('.l3d-tip')!;
+  stage.addEventListener('pointermove', (ev) => {
+    if (!brain || ev.pointerType !== 'mouse' || ev.buttons || (ev.target as Element).closest('.x-cube, .l3d-card, .x3d-pad')) { tip.hidden = true; return; }
+    const r = stage.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top, cd = sd.length ? centreDepth() : 0;
+    let best = 196, bi = -1;
+    for (let i = 0; i < sx.length; i++) {
+      if (sd[i] < cd) continue;
+      const dx = sx[i] - x, dy = sy[i] - y, d = dx * dx + dy * dy;
+      if (d < best) { best = d; bi = i; }
+    }
+    if (bi < 0) { tip.hidden = true; return; }
+    const reg = brain.regions[brain.reg[bi]];
+    tip.firstChild!.textContent = itName(reg.en);
+    tip.lastChild!.textContent = LOBES[reg.lobe];
+    tip.hidden = false;
+    tip.style.left = `${f1(Math.min(x + 14, r.width - tip.offsetWidth - 4))}px`;
+    tip.style.top = `${f1(Math.min(y + 14, r.height - tip.offsetHeight - 4))}px`;
+  });
+  stage.addEventListener('pointerleave', () => { tip.hidden = true; });
+  stage.addEventListener('pointerdown', () => { tip.hidden = true; });
+  function centreDepth() { // depth of the brain's centre with the current camera (the projector's formula)
+    const c = eng.cam, a = (c.az * Math.PI) / 180, t = (c.tilt * Math.PI) / 180;
+    return (-c.fx * Math.sin(a) - c.fy * Math.cos(a)) * Math.sin(t) - c.fz * Math.cos(t);
+  }
 
   new ResizeObserver(() => { box = null; eng.jump(camTarget()); }).observe(stage);
   listMode(false);

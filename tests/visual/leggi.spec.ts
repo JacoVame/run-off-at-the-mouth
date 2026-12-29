@@ -2,7 +2,8 @@ import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { searchCases, shownIds } from './search-helpers';
 
-// /leggi/ (spec F4c, second revision, block R): F4c-52 hexagon background with readable text; F4c-54 the sphere.
+// /leggi/ (spec F4c, second revision, block R): F4c-52 hexagon background with readable text; F4c-54 the scene, a sphere
+// until LEGGI3 and a brain since (data-sphere is now the brain's bounding sphere).
 const THEMES = ['neon-viola', 'neon-corallo', 'ambra'] as const;
 
 async function open(page: Page, theme: string, w: number, h: number, motion = 'on') {
@@ -75,28 +76,30 @@ for (const theme of THEMES) for (const [w, h] of [[1280, 800], [390, 844]] as co
     expect(c.ratio).toBeGreaterThanOrEqual(4.5);
   });
 
-  test(`F4c-54a · sphere view: engine sphere with glass, hexagons kept, text ≥ 4.5:1 with a card open · ${theme} · ${w}`, async ({ page }) => {
+  test(`LEGGI3 / F4c-54a · brain view: lines coloured by lobe, no glass (D3), hexagons kept, text ≥ 4.5:1 with a card open · ${theme} · ${w}`, async ({ page }) => {
     await open(page, theme, w, h, 'off');
+    await page.waitForFunction(() => Number(document.querySelector<HTMLElement>('.l3d-stage')?.dataset.brain) > 0);
     const s = await page.evaluate(() => {
-      const st = document.querySelector<HTMLElement>('.l3d-stage')!, g = document.querySelector<HTMLElement>('.l3d-glass')!, gs = getComputedStyle(g);
+      const st = document.querySelector<HTMLElement>('.l3d-stage')!;
+      const len = (q: string) => [...document.querySelectorAll(q)].reduce((t, p) => t + (p.getAttribute('d')?.length ?? 0), 0);
+      const lobes = new Set([...document.querySelectorAll('.l3d-svg .l3d-wire')].filter((p) => p.getAttribute('d')).map((p) => p.getAttribute('stroke')));
       return {
-        back: document.querySelector('.l3d-wire.back')!.getAttribute('d')!.length, near: document.querySelector('.l3d-wire.near')!.getAttribute('d')!.length,
+        back: len('.x-links .l3d-wire'), near: len('.x-front .l3d-wire'), lobes: lobes.size, detail: st.dataset.detail,
         cubes: document.querySelectorAll('.l3d-svg .x-cube').length, floor: document.querySelectorAll('.l3d-svg .x-quad').length,
-        blur: gs.backdropFilter || (gs as unknown as Record<string, string>).webkitBackdropFilter, radius: gs.borderRadius,
-        glass: g.getBoundingClientRect().width, sphere: st.dataset.sphere, bg: !!document.querySelector('.page-bg'),
+        glass: document.querySelectorAll('.l3d-glass').length, sphere: st.dataset.sphere, bg: !!document.querySelector('.page-bg'),
       };
     });
-    console.log(`F4c-54a ${theme} ${w}:`, JSON.stringify(s));
-    expect(s.back).toBeGreaterThan(200);
-    expect(s.near).toBeGreaterThan(200);
+    console.log(`LEGGI3 ${theme} ${w}:`, JSON.stringify(s));
+    expect(s.back).toBeGreaterThan(2000);
+    expect(s.near).toBeGreaterThan(2000);
+    expect(s.lobes).toBeGreaterThanOrEqual(8); // B2: one colour per lobe
+    expect(s.detail).toBe('full');
     expect(s.floor).toBe(0);
-    expect(s.blur).toContain('blur');
-    expect(s.radius).toBe('50%');
-    expect(Math.abs(s.glass / 2 - Number(s.sphere!.split(' ')[2]))).toBeLessThan(1);
+    expect(s.glass).toBe(0);
     expect(s.bg).toBe(true);
     await page.locator('.l-cube').first().press('Enter');
     const c = await worstContrast(page);
-    console.log(`F4c-54a ${theme} ${w} sphere + card: worst text contrast ${c.ratio.toFixed(2)}:1 on "${c.t}" (${c.runs} text runs)`);
+    console.log(`F4c-54a ${theme} ${w} brain + card: worst text contrast ${c.ratio.toFixed(2)}:1 on "${c.t}" (${c.runs} text runs)`);
     expect(c.runs).toBeGreaterThan(5);
     expect(c.ratio).toBeGreaterThanOrEqual(4.5);
   });

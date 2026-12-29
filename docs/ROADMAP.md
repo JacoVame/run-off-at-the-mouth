@@ -482,6 +482,24 @@ Avvio dell'autore (2026-12-12): «prossima sezione del sito, leggi la spec e ini
 | LEGGI2-7 | La paginazione si ricalcola quando cambia la larghezza del pannello | DONE | `ResizeObserver` sul riquadro; passo letto a ogni impaginazione |
 | LEGGI2-8 | L'autore approva | DONE | Approvato dall'autore il 2026-12-28 («Approvo») |
 
+### LEGGI3 · La sfera di Leggi diventa un cervello — `DONE` (2026-12-29)
+**Obiettivo:** su `/leggi/` la sfera reticolata diventa un vero cervello umano in wireframe, diviso nelle sue regioni anatomiche, con dentro un cubo per articolo distribuito a caso in modo uniforme; pannelli, rotazione e scena 3D restano come sono. Richiesta dell'autore del 2026-12-28 (revisione del sito, «Pagina Leggi», punti 1 e 2). Spec: `docs/spec/LEGGI3-brain.md`. Modello: BodyParts3D (DBCLS), CC BY 4.0, letto sul sito ufficiale. Prova: `/mnt/project-files/cervello/`. Scelte dell'autore del 2026-12-28 sulle tavole: «B2, C2, D va bene» (linee colorate per lobo, rete media, disegno leggero durante il movimento). Decisioni dell'autore del 2026-12-28 su D2–D7: nomi delle regioni al passaggio del mouse sì, vetro della sfera tolto, testi e attribuzione approvati, nessuna legenda, nomi italiani approvati. Atlante: BodyParts3D («Approvo, con BodyParts3D», 2026-12-28).
+
+| # | Criterio | Stato | Evidenza |
+|---|---|---|---|
+| LEGGI3-1 | La mesh si rigenera identica dallo zip ufficiale; ogni regione ha un nome di BodyParts3D | DONE | due esecuzioni dello script identiche (`cmp`), test sui nomi, [CI](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52414894192) |
+| LEGGI3-2 | Attribuzione CC BY 4.0 su Leggi e nel colophon | DONE | `check-dist` regola 14 in CI, [CI](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52414894192) |
+| LEGGI3-3 | Un cubo per articolo, intero dentro il cervello, posizioni fisse | DONE | script (centro e 8 vertici dentro) + test, [CI](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52414894192) |
+| LEGGI3-4 | Distribuzione uniforme (rapporto di Clark-Evans ≥ 1 con 60 cubi di prova) | DONE | Clark-Evans 1,60, [CI](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52414894192) |
+| LEGGI3-5 | Linee per lobo nei 3 temi, bordi vicini ≥ 3:1 | DONE | `check-contrast`, minimo 3,51, [CI](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52414894192) |
+| LEGGI3-6 | Pannelli, rotazione e scena invariati: i test di Leggi restano verdi | DONE | CI verde, [CI](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52414894192) |
+| LEGGI3-7 | Disegno leggero in movimento, completo da fermo | DONE | `leggi3.spec.ts` in CI, [CI](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52414894192) |
+| LEGGI3-8 | ≥ 45 fps a CPU ×6 sul runner, mediana di 5 | DONE | runner: 57,5 fps selezione, 58,5 trascinamento, [CI](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52414894192) |
+| LEGGI3-9 | Budget JS invariato, mesh ≤ 100 KB gzip, nessuna richiesta esterna | DONE | JS 22,88 KB, cervello 61,0 KB gzip, solo stessa origine, [CI](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52414894192) |
+| LEGGI3-10 | axe pulito; Movimento spento senza animazioni | DONE | axe nei 3 temi, Movimento spento e reduced motion, [CI](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52414894192) |
+| LEGGI3-11 | Screenshot 3 temi a 1280 e 390 px, riferimenti rigenerati in CI | DONE | 6 screenshot in `/mnt/project-files/cervello/sito/`, riferimenti rigenerati sul runner, [CI](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52414894192) |
+| LEGGI3-12 | L'autore approva | DONE | «Approvo, fai il merge», scheda di decisione del 2026-12-29 |
+
 ### RV28A · Gesti condivisi, manopola del volume, legenda della Home — `DONE` (2026-12-28; 14/14 criteri, PR #59, in attesa del merge)
 **Obiettivo:** con la sola rotella si legge un testo intero, pagina dopo pagina e sezione dopo sezione, su ogni pannello a pagine; ogni movimento di camera delle scene 3D è fluido, traslazione compresa; la selezione del testo sparisce dove l'autore decide (oggi la vieta F4a-7); nell'header c'è una manopola del volume; la legenda della Home è esplicita e il pulsante «Vista d'insieme» non sposta nulla. Parte della revisione dell'autore del 2026-12-28 (divisa in otto fasi parallele). Spec: `docs/spec/RV28A-shared-gestures-home.md`, 14 criteri. Decisioni dell'autore del 2026-12-28: D1 «Selezione A» (niente selezione solo su scene 3D e pannelli; F4a-7 superata solo lì), D2 legenda A («Ok il resto»).
 
