@@ -454,17 +454,17 @@ Avvio dell'autore (2026-12-12): «prossima sezione del sito, leggi la spec e ini
 | CHI5-10 | Riferimenti visivi di Strati rigenerati sul runner | DONE | Riferimenti 446373f; 274 test visivi passati, run 52181305178 (ce4948a) |
 | CHI5-11 | L'autore approva il risultato nei 3 temi | DONE | Approvato dall'autore il 2026-12-28 («Sì, approvo e unisci») |
 
-### CLW · Colophon, piani ondulati — `IN CORSO` (2026-12-28)
-**Obiettivo:** i sette piani della vista 3D del Colophon diventano mesh ondulate, ognuna con una forma diversa, impilate come adesso; al clic la mesh si appiattisce e diventa il pannello con il testo, come adesso, e chiudendo torna a ondularsi. Richiesta dell'autore nella revisione del 2026-12-28. Spec: `docs/spec/CLW-colophon-onde.md` (criteri proposti, in attesa di approvazione).
+### CLW · Colophon, piani ondulati — `DONE` (2026-12-29; 7/7 criteri, PR #61)
+**Obiettivo:** i sette piani della vista 3D del Colophon diventano mesh ondulate, ognuna con una forma diversa, impilate come adesso; al clic la mesh si appiattisce e diventa il pannello con il testo, come adesso, e chiudendo torna a ondularsi. Richiesta dell'autore nella revisione del 2026-12-28. Spec: `docs/spec/CLW-colophon-onde.md`. Scelte dell'autore: onde più calme (3%), appiattimento mentre la lastra parte, lastre più sottili (2026-12-29).
 
 | # | Criterio | Stato | Evidenza |
 |---|---|---|---|
-| CLW-1 | Sette mesh ondulate, tutte diverse, nei 3 temi | NOT-DONE | |
-| CLW-2 | Alla scelta la mesh si appiattisce mentre si muove; chiudendo torna a ondularsi | NOT-DONE | |
-| CLW-3 | Movimento spento e movimento ridotto: cambio istantaneo, niente animazioni | NOT-DONE | |
-| CLW-4 | Senza scelta la scena è ferma | NOT-DONE | |
-| CLW-5 | F4d-1…15 e F4f-9 restano verdi | NOT-DONE | |
-| CLW-6 | Controlli verdi sulla CI, riferimenti rigenerati sul runner | NOT-DONE | |
+| CLW-1 | Sette mesh ondulate, tutte diverse, nei 3 temi | DONE | [CI a74024e, run 52453372431](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52453372431) |
+| CLW-2 | Alla scelta la mesh si appiattisce mentre si muove; chiudendo torna a ondularsi | DONE | [CI a74024e, run 52453372431](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52453372431) |
+| CLW-3 | Movimento spento e movimento ridotto: cambio istantaneo, niente animazioni | DONE | [CI a74024e, run 52453372431](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52453372431) |
+| CLW-4 | Senza scelta la scena è ferma | DONE | [CI a74024e, run 52453372431](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52453372431) |
+| CLW-5 | F4d-1…15 e F4f-9 restano verdi | DONE | [CI a74024e, run 52453372431](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52453372431) |
+| CLW-6 | Controlli verdi sulla CI, riferimenti rigenerati sul runner | DONE | [CI a74024e, run 52453372431](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52453372431) |
 | CLW-7 | L'autore approva l'aspetto nei 3 temi | DONE | Approvato dall'autore il 2026-12-29 («Approvo, unisci») |
 
 ### CON · Contatti — `DONE` (2026-12-29; 13/13 criteri, PR #58)

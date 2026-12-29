@@ -1,6 +1,6 @@
 # Phase spec: CLW · Colophon, wavy layers («piani ondulati»)
 
-Status: IN PROGRESS (criteria proposed, awaiting the author's approval)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-28
+Status: DONE (all criteria PASS; approved by the author 2026-12-29)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-28
 
 ## Objective (one sentence)
 The seven layers of the colophon's 3D view (F4d) become wavy meshes, each with its own shape, stacked as now; choosing one flattens its mesh into the plane that becomes the reading panel, as now, and closing lets it wave again.
@@ -33,12 +33,12 @@ Out: the colophon's text, versions and credits; the text view; panel paging and 
 
 | # | Criterion | How to verify (command / measure) | Result | Evidence |
 |---|---|---|---|---|
-| CLW-1 | Seven wavy meshes (10 × 10 quads), pairwise different shapes, in the 3 themes | Playwright `CLW-1`: height profiles differ by > 3 px between every pair | NOT-DONE | |
-| CLW-2 | Choosing a layer flattens its mesh while it moves (amplitude only falls, flat before mid-move); closing or choosing another lets it land and wave again | Playwright `CLW-2` | NOT-DONE | |
-| CLW-3 | Movimento off and reduced motion: flat and waved again at once, no animation, no change over time | Playwright `CLW-3` | NOT-DONE | |
-| CLW-4 | With nothing chosen the scene is still | Playwright `CLW-4`: SVG unchanged over 800 ms | NOT-DONE | |
-| CLW-5 | F4d-1…15 and F4f-9 stay green (F4d-2's height check becomes «same width, same wave amplitude», since heights now follow each shape; F4d-3 clicks inside the left face) | `npx playwright test colophon3d f4f colophon` | NOT-DONE | |
-| CLW-6 | Gates green: `npm test`, `check-contrast`, build, `check-dist`, `test:visual` on CI with the F4d-13 references regenerated on the runner | CI run | NOT-DONE | |
+| CLW-1 | Seven wavy meshes (10 × 10 quads), pairwise different shapes, in the 3 themes | Playwright `CLW-1`: height profiles differ by > 3 px between every pair | PASS | Playwright `CLW-1` in 3 themes; [CI a74024e, run 52453372431](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52453372431) |
+| CLW-2 | Choosing a layer flattens its mesh while it moves (amplitude only falls, flat before mid-move); closing or choosing another lets it land and wave again | Playwright `CLW-2` | PASS | Playwright `CLW-2`; [CI a74024e, run 52453372431](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52453372431) |
+| CLW-3 | Movimento off and reduced motion: flat and waved again at once, no animation, no change over time | Playwright `CLW-3` | PASS | Playwright `CLW-3`; [CI a74024e, run 52453372431](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52453372431) |
+| CLW-4 | With nothing chosen the scene is still | Playwright `CLW-4`: SVG unchanged over 800 ms | PASS | Playwright `CLW-4`; [CI a74024e, run 52453372431](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52453372431) |
+| CLW-5 | F4d-1…15 and F4f-9 stay green (F4d-2's height check becomes «same width, same wave amplitude», since heights now follow each shape; F4d-3 clicks inside the left face) | `npx playwright test colophon3d f4f colophon` | PASS | `colophon3d.spec`, `colophon.spec`, `f4f.spec` green (F4d-2/F4d-3 adapted, findings); [CI a74024e, run 52453372431](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52453372431) |
+| CLW-6 | Gates green: `npm test`, `check-contrast`, build, `check-dist`, `test:visual` on CI with the F4d-13 references regenerated on the runner | CI run | PASS | `test` and `visual` green (310 + 13 passed) on the references regenerated on the runner (ccd8387); [CI a74024e, run 52453372431](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52453372431) |
 | CLW-7 | The author approves the look in the 3 themes; approval recorded as a dated finding with the author's words | finding in this spec | PASS | Author, 2026-12-29: «Approvo, unisci» |
 
 ## Constraints
@@ -61,3 +61,4 @@ All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.m
 - 2026-12-29: CI on b4644a4 (run 52447682221): 289 passed, 1 failed, F4d-13 Ambra against the old reference, as expected for a commit that changes the look. References for the thinner slabs regenerated on the runner (run 52447678643) as 9118ba4; this commit runs the checks on them.
 - 2026-12-29: `main` (e5662c0: CON, LEGGI3, brain credit in the colophon) merged into the branch; reference conflicts taken from `main` and all references regenerated on the runner (run 52452357947) as ccd8387. Locally after the merge: `npm test` 110/110, contrast, build and `check-dist` green; colophon tests green except F4d-13 against the old references. This commit runs the checks on the new references; CLW-1…6 get their evidence from that run.
 - 2026-12-29: Author, verbatim: «Approvo, unisci». CLW-7 PASS; the author asked to merge once the checks are green.
+- 2026-12-29: CI on a74024e (run 52453372431): `test` green, `visual` 310 passed and `fps` 13 passed. Evidence recorded for CLW-1…6; phase CLW DONE.
