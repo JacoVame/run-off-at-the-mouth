@@ -45,7 +45,7 @@ const d = FORMS.findIndex((f) => f.id === DEFAULT);
 <div class="cx-root" data-cx={mode}>
   {/* CHI4 (author 2026-12-26): on /chi/ the intro follows the story below the scene (the page renders it). */}
   {mode === 'always' && <p class="cx-lenses-intro">{LENTI_INTRO.paragrafi[0]}</p>}
-  <div class="cx-lenses">
+  <div class="cx-lenses" data-noselect>
     <div class="cx-wheel" role="radiogroup" aria-label="Lente">
       <span class="cx-notch" aria-hidden="true"></span>
       <div class="cx-wheel-rot">
@@ -74,7 +74,7 @@ const d = FORMS.findIndex((f) => f.id === DEFAULT);
     <figure class="cx-form" id={`cx-panel-${f.id}`} data-form={f.id} data-name={f.nome} data-frase={f.frase} data-line={f.riga} aria-labelledby={`cx-${f.id}`} hidden={f.id !== DEFAULT}>
       <figcaption id={`cx-${f.id}`} class="sr-only">Lente {f.nome}</figcaption>
       {how?.[f.id] && <p class="cx-how">{how[f.id]}</p>}
-      <div class="cx-stage">
+      <div class="cx-stage" data-noselect>
         <svg class="cx-svg" tabindex="0" role="img" aria-label={`Lente ${f.nome}: disegno della linea del tempo. Frecce sinistra e destra per scorrere le voci${f.id === 'strati' ? ', su e giù per gli strati e le cicatrici' : ''}, Esc per tornare alla vista intera.`}></svg>
         <ViewPad noun="il disegno" zoom />
       </div>
@@ -90,7 +90,7 @@ const d = FORMS.findIndex((f) => f.id === DEFAULT);
   {mode === 'page' && (
     <>
       <svg class="cx-tether" aria-hidden="true" focusable="false"><path /></svg>
-      <article class="cx-card" aria-labelledby="cx-card-h" hidden>
+      <article class="cx-card" aria-labelledby="cx-card-h" data-noselect hidden>
         <button type="button" class="cx-close" aria-label="Chiudi la scheda">×</button>
         <div class="cx-card-body"></div>
       </article>

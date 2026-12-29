@@ -291,7 +291,7 @@ const legend = [
   {nodes.length > 0 && (
     <div class="x3d-app" data-x3d>
       <h1 class="sr-only">Esplora</h1>
-      <section class="x3d-stagewrap" aria-label="Mappa delle relazioni">
+      <section class="x3d-stagewrap" aria-label="Mappa delle relazioni" data-noselect>
         <div class="x3d-tools">
           {/* Author 2026-12-28: rotation and zoom live in the view pad only (no duplicates); no «Pannelli» button: a cube
               opens the panels, a click on the empty scene hides them. */}
@@ -322,7 +322,7 @@ const legend = [
           <li><a href={n.href}>{n.title}</a>{': '}{edges.filter((e) => e.a === n.id || e.b === n.id).map((e) => `${edgeLabel(e)} ${byId.get(e.a === n.id ? e.b : e.a)!.title}`).join('; ') || 'nessun legame'}</li>
         ))}
       </ul>
-      <section class="x3d-panels" id="x3d-panels" aria-label="Pannelli" hidden>
+      <section class="x3d-panels" id="x3d-panels" aria-label="Pannelli" data-noselect hidden>
         <div class="x3d-phead">
           <button type="button" class="x3d-btn x3d-widen" data-act="wide" aria-pressed="false" aria-label="Pannello largo" title="Pannello largo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4" /></svg></button>
           <button type="button" class="x3d-btn x3d-close" data-act="sheet-close" aria-label="Chiudi i pannelli">×</button>

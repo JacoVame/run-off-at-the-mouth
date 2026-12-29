@@ -4,7 +4,7 @@
 // the picture without JS (decoration, aria-hidden; the «Tutti i cubi» list carries the content). Its buttons carry
 // the article data. With JS, src/scripts/home3d.ts draws the scene on the shared engine (relief floor, light, cubes,
 // gestures) in the stage below and the CSS lattice is hidden.
-import { groupOf, LEVEL_LABEL, readingMinutes, type Post } from '../lib/posts';
+import { groupOf, LEVEL_LABEL, readingMinutes, SERIES, type Post } from '../lib/posts';
 import { layout, ring, columnHeight, CELLS } from '../lib/scene';
 import ViewPad from './ViewPad.astro';
 import '../styles/scene3d.css';
@@ -18,6 +18,10 @@ const { posts: cells, ghosts } = layout(oldestFirst.length);
 const at = ([x, y]: [number, number]) => `left:${x * P + 3}px;top:${y * P + 3}px`;
 const fmt = new Intl.DateTimeFormat('it-IT', { dateStyle: 'long', timeZone: 'Europe/Rome' });
 const LEVEL_FACE = { 'per-chiunque': 'var(--face1)', tecnico: 'var(--face2)', scavare: 'var(--face3)' } as const;
+// RV28A-12 (author 2026-12-28: the legend «non è chiara, renderla più esplicita»): a key for each encoding, with the
+// colours the cubes use (levels: the top face; series: the left face, as `--rb` below and global.css).
+const LEVEL_KEY = (Object.keys(LEVEL_FACE) as (keyof typeof LEVEL_FACE)[]).map((lv) => ({ label: LEVEL_LABEL[lv], c: LEVEL_FACE[lv] }));
+const SERIES_KEY = [{ label: 'Saggio', c: 'var(--cube-side)' }, ...SERIES.map((x) => ({ label: x.title, c: 'var(--link)' }))];
 
 // DOM (and Tab) order newest first, like the list; depth is resolved by the 3D context, not by order.
 const cubes = oldestFirst
@@ -55,14 +59,18 @@ const cubes = oldestFirst
       }
     </div>
   </div>
-  <div class="x3d-stage" data-nomenu>
+  <div class="x3d-stage" data-nomenu data-noselect>
     <svg class="x3d-svg"></svg>
     <ViewPad noun="la scena" />
   </div>
 </div>
 <p class="scene-legend mono" data-scene-legend hidden>
   <span data-iso-text>{posts.length} cubi pubblicati · {ghosts.length} in filigrana · scegli un cubo</span>
-  <span data-art-text hidden>altezza = minuti · faccia alta = livello · faccia sinistra = rubrica</span>
+  <span data-art-text hidden>
+    <span class="lg-row">Altezza della colonna: minuti di lettura</span>
+    <span class="lg-row">In cima, il livello: {LEVEL_KEY.map((k) => <span class="lg-key"><i class="lg-sw" style={`--c:${k.c}`}></i>{k.label}</span>)}</span>
+    <span class="lg-row">Lato sinistro, la rubrica: {SERIES_KEY.map((k) => <span class="lg-key"><i class="lg-sw" style={`--c:${k.c}`}></i>{k.label}</span>)}</span>
+  </span>
   <button type="button" class="ctl scene-reset" data-scene-reset hidden>↺ Vista d'insieme</button>
 </p>
 
