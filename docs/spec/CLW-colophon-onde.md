@@ -1,6 +1,6 @@
 # Phase spec: CLW · Colophon, wavy layers («piani ondulati»)
 
-Status: IN PROGRESS (follow-up CLW-8/9 after the review of PR #61; CLW-1…7 DONE, approved by the author 2026-12-29)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-28
+Status: DONE (all criteria PASS; CLW-1…7 approved by the author 2026-12-29, follow-up CLW-8/9 approved 2026-12-29)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-28
 
 ## Objective (one sentence)
 The seven layers of the colophon's 3D view (F4d) become wavy meshes, each with its own shape, stacked as now; choosing one flattens its mesh into the plane that becomes the reading panel, as now, and closing lets it wave again.
@@ -40,8 +40,8 @@ Out: the colophon's text, versions and credits; the text view; panel paging and 
 | CLW-5 | F4d-1…15 and F4f-9 stay green (F4d-2's height check becomes «same width, same wave amplitude», since heights now follow each shape; F4d-3 clicks inside the left face) | `npx playwright test colophon3d f4f colophon` | PASS | `colophon3d.spec`, `colophon.spec`, `f4f.spec` green (F4d-2/F4d-3 adapted, findings); [CI a74024e, run 52453372431](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52453372431) |
 | CLW-6 | Gates green: `npm test`, `check-contrast`, build, `check-dist`, `test:visual` on CI with the F4d-13 references regenerated on the runner | CI run | PASS | `test` and `visual` green (310 + 13 passed) on the references regenerated on the runner (ccd8387); [CI a74024e, run 52453372431](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52453372431) |
 | CLW-7 | The author approves the look in the 3 themes; approval recorded as a dated finding with the author's words | finding in this spec | PASS | Author, 2026-12-29: «Approvo, unisci» |
-| CLW-8 | Every mesh has the same drawn wave height, 2 × AMP × side peak to peak (±0.6 px) | Playwright `CLW-8` on the drawn vertices | NOT-DONE | |
-| CLW-9 | The rising plane starts on the mesh's rim as drawn (waved), not on a flat plane | Playwright `CLW-9`: ghost's first frame within 1 px of the rim | NOT-DONE | |
+| CLW-8 | Every mesh has the same drawn wave height, 2 × AMP × side peak to peak (±0.6 px) | Playwright `CLW-8` on the drawn vertices | PASS | Playwright `CLW-8`; [CI d274760, run 52457817520](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52457817520) |
+| CLW-9 | The rising plane starts on the mesh's rim as drawn (waved), not on a flat plane | Playwright `CLW-9`: ghost's first frame within 1 px of the rim | PASS | Playwright `CLW-9`; [CI d274760, run 52457817520](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52457817520) |
 
 ## Constraints
 - Language: agent-facing files in English; human-facing text in Italian.
@@ -66,3 +66,4 @@ All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.m
 - 2026-12-29: CI on a74024e (run 52453372431): `test` green, `visual` 310 passed and `fps` 13 passed. Evidence recorded for CLW-1…6; phase CLW DONE.
 - 2026-12-29: An automated review of PR #61 (posted minutes before the merge, read after it) found three real issues: the raw shapes spanned 1.87–2.0 instead of the same height (rings lowest); the ghost started on the flat top quad while the mesh was still waved; A2 still read 5%. Follow-up on the same branch name restarted from `main`: `normalised()` rescales each shape to ±1 on the mesh's vertices; the ghost starts on the mesh's rim (4G points) and every ghost polygon is resampled to 4G points; A2 corrected. New tests `CLW-8` and `CLW-9`. Mutation check: without `normalised()` CLW-8 fails on layer 2; with the flat start CLW-9 fails (on layer 7: layer 5's rim is flat along its edges, so the first draft of the test on layer 5 could not fail, and was changed). Look approved by the author (3% waves, thin slabs, opening A) unchanged.
 - 2026-12-29: CI on f561692 (run 52456556678) green with the previous references (within tolerance); references regenerated on the runner (run 52456526789) as c73a473; this commit runs the checks on them.
+- 2026-12-29: CI on d274760 (run 52457817520): `test` and `visual` green on the references of c73a473. Author, verbatim, on the follow-up with before/after images: «Approvo». CLW-8 and CLW-9 PASS; phase CLW DONE.
