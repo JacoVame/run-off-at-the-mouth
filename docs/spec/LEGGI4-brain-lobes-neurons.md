@@ -1,6 +1,6 @@
 # Phase spec: LEGGI4 · The Leggi brain: outer shape with its lobes, neurons instead of cubes
 
-Status: IN PROGRESS (look chosen by the author on 2026-12-29)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-29
+Status: DONE 2026-12-29 (look chosen and result approved by the author)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-29
 
 ## Objective (one sentence)
 On `/leggi/` anyone recognises a human brain at first sight (outer shape, tinted lobes, sulci, seen in profile), the articles are neurons, and the scene still works with 300 of them.
@@ -40,14 +40,14 @@ Out: card, tether, search, list view, gestures, view pad; every other page; the 
 | # | Criterion | How to verify (command / measure) | Result | Evidence |
 |---|---|---|---|---|
 | LEGGI4-1 | Asset rebuilt byte-identical by the committed script; outer shape closed, facing outwards, one atlas lobe per face | script twice + `cmp`; `tests/brain.test.ts` | PASS | two runs identical: cervello.bin sha256 3e7d8c297047…, brain-cells.json 0b907f85f4c4…; `brain.test.ts` LEGGI4-1 |
-| LEGGI4-2 | In the start view frontal, parietal, temporal, occipital lobe, cerebellum and brainstem are each seen, tinted and outlined; one closed outline; sulci drawn | `brain.test.ts`, `leggi4.spec.ts` | NOT-VERIFIED | |
-| LEGGI4-3 | Touching lobes differ by ≥ 0.1 in OKLab; lobe outlines and neurons ≥ 3:1, neurons also on every tinted lobe, in the 3 themes | `brain.test.ts`, `check-contrast.mjs` | NOT-VERIFIED | |
-| LEGGI4-4 | One neuron per article, inside the outer shape, places fixed; the first 11 are the approved ones; Clark-Evans ≥ 1 with 11, 60, 300 | `brain.test.ts` | NOT-VERIFIED | |
-| LEGGI4-5 | Panels, rotation, search, keyboard, axe as before: the existing Leggi tests stay green; the outer shape is whole from 320 to 1600 px | `leggi*.spec.ts`, `f4f.spec.ts` | NOT-VERIFIED | |
-| LEGGI4-6 | With 300 articles all are drawn, no overflow, and 20 of 20 taps on the nearest bodies open their own article, at 1280 and 390 px | `leggi4.spec.ts` | NOT-VERIFIED | |
-| LEGGI4-7 | ≥ 45 fps at CPU ×6 on the runner, median of 5, selection and 2 s drag, with today's articles and with 300 | `fps.spec.ts`, CI | NOT-VERIFIED | |
-| LEGGI4-8 | `/leggi/` JS ≤ 40 KB gzip, brain asset ≤ 100 KB gzip | `check-dist.mjs` | NOT-VERIFIED | |
-| LEGGI4-9 | Screenshots in the 3 themes at 1280 and 390 px; references regenerated on the runner | CI `visual`; files in the project | NOT-VERIFIED | |
+| LEGGI4-2 | In the start view frontal, parietal, temporal, occipital lobe, cerebellum and brainstem are each seen, tinted and outlined; one closed outline; sulci drawn | `brain.test.ts`, `leggi4.spec.ts` | PASS | six lobes seen: frontal 43%, parietal 30%, temporal 16%, cerebellum 5%, occipital 3%, brainstem 3% of the profile; one closed outline, 83 sulcus strokes, [run](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52468826243) |
+| LEGGI4-3 | Touching lobes differ by ≥ 0.1 in OKLab; lobe outlines and neurons ≥ 3:1, neurons also on every tinted lobe, in the 3 themes | `brain.test.ts`, `check-contrast.mjs` | PASS | closest touching lobes 0.119 viola, 0.105 corallo, 0.111 ambra; every contrast row ≥ 3:1, [run](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52468826243) |
+| LEGGI4-4 | One neuron per article, inside the outer shape, places fixed; the first 11 are the approved ones; Clark-Evans ≥ 1 with 11, 60, 300 | `brain.test.ts` | PASS | Clark-Evans 1.73, 1.64, 1.46; 600 places inside the hull; first 11 unchanged, [run](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52468826243) |
+| LEGGI4-5 | Panels, rotation, search, keyboard, axe as before: the existing Leggi tests stay green; the outer shape is whole from 320 to 1600 px | `leggi*.spec.ts`, `f4f.spec.ts` | PASS | `leggi*.spec.ts`, `f4f.spec.ts` green, [run](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52468826243) |
+| LEGGI4-6 | With 300 articles all are drawn, no overflow, and 20 of 20 taps on the nearest bodies open their own article, at 1280 and 390 px | `leggi4.spec.ts` | PASS | 300 drawn, overflow 0, 20/20 taps at 1280 and at 390 px, [run](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52468826243) |
+| LEGGI4-7 | ≥ 45 fps at CPU ×6 on the runner, median of 5, selection and 2 s drag, with today's articles and with 300 | `fps.spec.ts`, CI | PASS | runner, median of 5: today 48.1 selection, 58.0 drag; 300 articles 47.5 and 57.0, [run](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52467419239) |
+| LEGGI4-8 | `/leggi/` JS ≤ 40 KB gzip, brain asset ≤ 100 KB gzip | `check-dist.mjs` | PASS | JS max 24.11 KB gzip, brain 87.3 KB gzip, [run](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52468826243) |
+| LEGGI4-9 | Screenshots in the 3 themes at 1280 and 390 px; references regenerated on the runner | CI `visual`; files in the project | PASS | `/mnt/project-files/cervello/leggi4/`; six Leggi references from the runner, `visual` green, [run](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52468826243) |
 | LEGGI4-10 | The author approves the result | dated finding | PASS | the author on the stills of the 3 themes and of 11, 100, 300 articles, 2026-12-29: «Ok a tutto» |
 
 ## Constraints
@@ -63,3 +63,4 @@ All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.m
 - 2026-12-29: the first port of the drawing culled the faces towards the reader and showed the lobes of the far side from inside. Found by comparing with the chosen still; now covered by a unit test on front and back faces and by the share of each lobe in the profile.
 - 2026-12-29: the author on the result: «Ok a tutto», asking whether the scene is still 3D. It is: the profile is only the start view; rotation, tilt, zoom and pan are unchanged.
 - 2026-12-29: references regenerated on the runner; only the six Leggi ones are kept (the workflow rewrites every reference, also those within the tolerance).
+- 2026-12-29: on the runner the selection is the tightest case: 48.1 fps today and 47.5 with 300 articles against a bar of 45 (LEGGI3 had 57.5). Anything heavier added to this scene must be measured first.
