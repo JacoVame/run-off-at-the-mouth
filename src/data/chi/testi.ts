@@ -79,8 +79,8 @@ export const LENTI: { stato: Stato; lenti: Record<'elica' | 'strati' | 'sentiero
   lenti: {
     elica: {
       nome: 'Orbite',
-      frase: 'Gli anni si contano in orbite: un giro della Terra intorno al Sole. Ma un’orbita, se ci aggiungi il tempo, non si chiude mai: diventa una spirale.',
-      riga: 'Ogni era è un giro completo: il tempo sale lungo la spirale, e ciò che è accaduto in parallelo si allarga di lato.',
+      frase: 'Gli anni si contano in orbite: un giro della Terra intorno al Sole. Qui a girare intorno al Sole sono le ere: ognuna ha la sua orbita, e nessuna somiglia a un’altra.',
+      riga: 'Ogni era è un’orbita, la più antica vicino al Sole, e un giro intero la copre tutta. Ogni voce è un pianeta: la scia è lunga quanto è durata, e ciò che è accaduto in parallelo le corre di fianco.',
     },
     strati: {
       nome: 'Strati',
