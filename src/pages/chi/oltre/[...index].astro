@@ -2,14 +2,14 @@
 // /chi/oltre/ (spec docs/spec/CHI6-seconda-pagina.md): the second «Chi sono» page. «Competenze», «Certificazioni e
 // corsi», «Progetti», «Lingue» and «Fuori dal lavoro» as one 7/8 bar for piano (author 2026-12-29), one note per entry,
 // then the same entries as text. The bar is plain SVG engraved here, readable without JS through its <title>s and the
-// text below; src/scripts/pentagramma.ts makes the notes focusable, lights their section and plays the bar.
+// text below; src/scripts/pentagramma.ts makes the notes focusable, lights their section and plays the theme grown from it.
 // Built when /chi/ is (CHI-6).
 import { getCollection } from 'astro:content';
 import Base from '../../../layouts/Base.astro';
 import { chiVisible, CHI_BASE } from '../../../lib/chi';
 import { published, views, type Entry } from '../../../lib/chi/timeline';
 import { whenLabel } from '../../../lib/chi/format';
-import { bar, BPM, GROUPS, SECTIONS, SIXTEENTHS, touch, type Nota } from '../../../lib/chi/pentagramma';
+import { bar, GROUPS, SECTIONS, SIXTEENTHS, touch, type Nota } from '../../../lib/chi/pentagramma';
 import { GLIFI } from '../../../lib/chi/glifi';
 import { COMPETENZE, FUORI, LINGUE, OLTRE, OLTRE_GUIDA } from '../../../data/chi/testi';
 
@@ -73,10 +73,10 @@ const [R, L] = [TOP.dx, TOP.sx];
     <div class="pg-guide" data-bozza={bozza(OLTRE_GUIDA.stato)}>{OLTRE_GUIDA.paragrafi.map((p) => <p>{p}</p>)}</div>
 
     <figure class="pg-fig" aria-labelledby="pg-cap">
-      <figcaption id="pg-cap" class="pg-cap">Una battuta di sette ottavi, per pianoforte</figcaption>
+      <figcaption id="pg-cap" class="pg-cap">Una battuta di sette ottavi</figcaption>
       <div class="pg-tools js-only">
-        <button type="button" class="pg-btn pg-play" data-pg-play aria-pressed="false">▶ Suona</button>
-        <label class="pg-pace">Tempo <input type="range" min={BPM.min} max={BPM.max} step="1" value={BPM.start} data-pg-pace /> <output data-pg-pace-out>♪ = {BPM.start}</output></label>
+        <button type="button" class="pg-btn pg-play" data-pg-play="/chi/tema-7-8.mp3" aria-pressed="false">▶ Suona</button>
+        <span class="pg-now" data-pg-bar></span>
       </div>
       <div class="pg-secs js-only" role="group" aria-label="Evidenzia una sezione">
         {SECTIONS.filter((s) => notes.some((n) => n.voci.some((e) => e.section === s.id))).map((s) => <button type="button" class="pg-btn" data-pg-sec={s.id} aria-pressed="false">{s.title}</button>)}
@@ -105,7 +105,7 @@ const [R, L] = [TOP.dx, TOP.sx];
           {sorted.map((n) => {
             const x = headX(n), y = Y(n), h = hit(n);
             return (
-              <g class="pg-note" data-pg-note data-key={n.key} data-hand={n.hand} data-sec={[...new Set(n.voci.map((e) => e.section))].join(' ')} data-at={n.at} data-dur={n.dur} data-ring={n.ring} data-hz={n.hz} data-touch={touch(n, isTop(n))} data-voci={voci(n)} data-label={label(n)}>
+              <g class="pg-note" data-pg-note data-key={n.key} data-hand={n.hand} data-sec={[...new Set(n.voci.map((e) => e.section))].join(' ')} data-at={n.at} data-dur={n.dur} data-hz={n.hz} data-touch={touch(n, isTop(n))} data-top={isTop(n) ? '' : undefined} data-voci={voci(n)} data-label={label(n)}>
                 <title>{label(n)}</title>
                 <rect class="pg-hit" x={x - 0.55} y={h.y} width={HEAD + 1.1} height={h.h} rx="0.3" />
                 <path class="pg-head" d={GLIFI.head} transform={at(x, y)} />
@@ -190,11 +190,9 @@ const [R, L] = [TOP.dx, TOP.sx];
   .pg-secs { gap: 0.4rem; }
   .pg-btn { font: 0.8rem var(--mono); color: var(--fg); background: var(--surface); border: 1px solid var(--rule); border-radius: 0.4rem; padding: 0.55rem 0.8rem; min-height: 2.75rem; box-sizing: border-box; cursor: pointer; }
   .pg-btn:hover { border-color: var(--link); }
-  .pg-btn:focus-visible, .pg-scroll:focus-visible, .pg-pace input:focus-visible { outline: 2px solid var(--hi); outline-offset: 2px; }
+  .pg-btn:focus-visible, .pg-scroll:focus-visible { outline: 2px solid var(--hi); outline-offset: 2px; }
   .pg-secs .pg-btn.on, .pg-secs .pg-btn[aria-pressed='true'] { border-color: var(--hi); color: var(--hi); }
-  .pg-pace { display: inline-flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; font: 0.8rem var(--mono); color: var(--fg); }
-  .pg-pace input { width: 8rem; accent-color: var(--hi); }
-  .pg-pace output { min-width: 4.5rem; }
+  .pg-now { font: 0.8rem var(--mono); color: var(--muted); }
   /* The bar keeps a readable size and scrolls sideways inside its own box on narrow screens (CHI6-6: the page does not). */
   .pg-scroll { overflow-x: auto; overscroll-behavior-x: contain; margin-top: 0.8rem; }
   .pg-staff { display: block; width: 100%; min-width: 46rem; height: auto; }

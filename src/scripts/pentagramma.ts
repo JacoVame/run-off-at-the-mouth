@@ -1,8 +1,8 @@
 // CHI6 · the piano bar of /chi/oltre/ (spec docs/spec/CHI6-seconda-pagina.md). Progressive: the SVG and the text are in
 // the HTML; this makes each note a button (Tab, Enter/Space, click), lights the section of the note under the pointer,
-// shows the chosen entry in the panel and plays the bar in a loop at the chosen pace. Sound only on the reader's action
-// (CHI6-7, D5): the AudioContext is created on the first press.
-import { piano } from '../lib/chi/piano';
+// shows the chosen entry in the panel and plays the theme grown from the bar. Sound only on the reader's action
+// (CHI6-7, D5): the AudioContext is created, and the theme downloaded, on the first press.
+import { theremin, vibrafono } from '../lib/chi/timbri';
 
 interface Voce { section: string; sec: string; title: string; group?: string; whenText?: string; summary?: string; link?: string }
 const svg = document.querySelector<SVGSVGElement>('.pg-staff');
@@ -10,15 +10,14 @@ const notes = [...document.querySelectorAll<SVGGElement>('[data-pg-note]')];
 const tabs = [...document.querySelectorAll<HTMLButtonElement>('[data-pg-sec]')];
 const panel = document.querySelector<HTMLElement>('[data-pg-panel]');
 const play = document.querySelector<HTMLButtonElement>('[data-pg-play]');
-const pace = document.querySelector<HTMLInputElement>('[data-pg-pace]');
-const paceOut = document.querySelector<HTMLOutputElement>('[data-pg-pace-out]');
+const barOut = document.querySelector<HTMLElement>('[data-pg-bar]');
 const box = document.querySelector<HTMLElement>('.pg-scroll');
 const num = (n: SVGGElement, k: string) => Number(n.dataset[k]);
 const sections = (n: SVGGElement) => n.dataset.sec!.split(' ');
 
 /** Level: under the music player (FA-7 lowers tracks to −16 LUFS), scaled by the site's volume (D5): RV28A's knob keeps
  *  it in localStorage `audio-vol` (0–1, absent = 1) and fires `site-volume` on window on change. */
-const GAIN = 0.45;
+const GAIN = 0.55;
 const level = (v: unknown) => { const n = Number(v); return Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : 1; };
 let volume = 1;
 try { const v = localStorage.getItem('audio-vol'); if (v !== null) volume = level(v); } catch { /* none */ }
@@ -28,41 +27,37 @@ let input: AudioNode | null = null;
 window.addEventListener('site-volume', (e) => { volume = level((e as CustomEvent).detail); if (ctx && master) master.gain.setTargetAtTime(GAIN * volume, ctx.currentTime, 0.02); });
 
 const RATE = 32000;
-const strings = new Map<number, AudioBuffer>();
+const voices = new Map<string, AudioBuffer>();
 function audio(): AudioContext {
   if (!ctx) {
     ctx = new AudioContext();
     master = ctx.createGain();
     master.gain.value = GAIN * volume;
-    const comp = ctx.createDynamicsCompressor(); // full chords in both hands never clip
-    comp.threshold.value = -14; comp.ratio.value = 4;
+    const comp = ctx.createGain();
     // A small room: 1.1 s of decaying noise from a fixed seed.
     const sr = ctx.sampleRate; // a convolver only takes the context's own rate
     const room = ctx.createBuffer(2, Math.floor(sr * 1.1), sr), wet = ctx.createGain(), conv = ctx.createConvolver();
     let seed = 11;
     for (let c = 0; c < 2; c++) { const d = room.getChannelData(c); for (let i = 0; i < d.length; i++) { seed = (seed * 16807) % 2147483647; d[i] = (seed / 1073741824 - 1) * Math.exp(-i / (sr * 0.22)); } }
-    conv.buffer = room; wet.gain.value = 0.14;
+    conv.buffer = room; wet.gain.value = 0.2;
     comp.connect(master); comp.connect(conv).connect(wet).connect(master); master.connect(ctx.destination);
     input = comp;
   }
   if (ctx.state === 'suspended') void ctx.resume();
   return ctx;
 }
-/** One struck note: `at` on the audio clock, damped after `ring` seconds. */
-function strike(n: SVGGElement, at: number, ring: number): GainNode | null {
+/** One note: the theremin for the melody (the top of the right hand), the vibraphone for everything under it. */
+function sound(n: SVGGElement) {
   const c = audio();
-  if (volume <= 0) return null;
-  const hz = num(n, 'hz'), t = num(n, 'touch');
-  let b = strings.get(hz);
-  if (!b) { const s = piano(hz, RATE, 2.6); b = c.createBuffer(1, s.length, RATE); b.copyToChannel(s, 0); strings.set(hz, b); }
-  const src = c.createBufferSource(), g = c.createGain(), tone = c.createBiquadFilter();
+  if (volume <= 0) return;
+  const hz = num(n, 'hz'), top = 'top' in n.dataset, id = `${top}${hz}`;
+  let b = voices.get(id);
+  if (!b) { const s = top ? theremin(hz, RATE, 1.1) : vibrafono(hz, RATE, 1.8); b = c.createBuffer(1, s.length, RATE); b.copyToChannel(s, 0); voices.set(id, b); }
+  const src = c.createBufferSource(), g = c.createGain();
   src.buffer = b;
-  tone.type = 'lowpass'; tone.frequency.value = 1200 + 5200 * t * t; // a softer touch is darker
-  g.gain.setValueAtTime(0.42 * t, at);
-  g.gain.setTargetAtTime(0, at + ring, 0.09);
-  src.connect(tone).connect(g).connect(input!);
-  src.start(at); src.stop(at + ring + 0.6);
-  return g;
+  g.gain.value = 0.5 * num(n, 'touch') ** 0.5;
+  src.connect(g).connect(input!);
+  src.start();
 }
 
 function light(id: string | null) {
@@ -89,7 +84,7 @@ function show(n: SVGGElement) {
 function choose(n: SVGGElement) {
   show(n);
   pin(sections(n)[0]);
-  try { strike(n, audio().currentTime + 0.01, 1.4); } catch { /* no audio: the panel still shows the entry */ }
+  try { sound(n); } catch { /* no audio: the panel still shows the entry */ }
 }
 
 for (const n of notes) {
@@ -110,51 +105,53 @@ for (const t of tabs) {
   t.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') light(pinned); });
 }
 
-// «Suona»: the bar between its repeat signs, until the second press. Notes are booked on the audio clock a little ahead
-// (a page timer alone would swing), one at a time, so the pace can change while it plays.
-const TICKS = 14;
-const seq = [...notes].sort((a, b) => num(a, 'at') - num(b, 'at'));
-const sixteenth = () => 30 / (Number(pace?.value) || 105);
-let timer = 0;
-let booked: { n: SVGGElement; from: number; to: number; g: GainNode | null }[] = [];
+// «Suona»: the theme (scripts/tema-7-8.py), four bars that share the rhythm of the bar on the page, looped until the
+// second press. The written notes light up in time in every bar; the label says which of the four is playing.
+const TICKS = 14, SIXTEENTH = 30 / 105, BARS = ['tema', 'progressione', 'inversione', 'retrogrado'];
+const PAD = 0.1, LAP = BARS.length * TICKS * SIXTEENTH; // the file carries 0.1 s of the neighbouring laps at both ends
+let theme: Promise<AudioBuffer> | null = null;
+let run = 0, frame = 0;
+let playing: AudioBufferSourceNode | null = null;
+const setPlay = (on: boolean, text: string) => { play?.setAttribute('aria-pressed', String(on)); if (play) play.textContent = text; };
 function stop() {
-  clearInterval(timer);
-  timer = 0;
-  const now = ctx?.currentTime ?? 0;
-  for (const b of booked) { b.n.classList.remove('now'); if (b.g) { b.g.gain.cancelScheduledValues(now); b.g.gain.setTargetAtTime(0, now, 0.06); } }
-  booked = [];
-  play?.setAttribute('aria-pressed', 'false');
-  if (play) play.textContent = '▶ Suona';
+  run++;
+  cancelAnimationFrame(frame);
+  playing?.stop();
+  playing = null;
+  for (const n of notes) n.classList.remove('now');
+  if (barOut) barOut.textContent = '';
+  setPlay(false, '▶ Suona');
 }
-function start() {
-  const c = audio();
-  // The page's own player and the bar never sound together.
+async function start() {
+  const me = ++run, c = audio();
+  // The page's own player and the theme never sound together.
   document.querySelector<HTMLButtonElement>('[data-audio-play][aria-pressed="true"]')?.click();
-  play!.setAttribute('aria-pressed', 'true');
-  play!.textContent = '■ Ferma';
-  let i = 0, at = 0, t = c.currentTime + 0.12; // `t` is the clock time of position `at`
-  const step = () => {
-    const now = c.currentTime;
-    for (;;) {
-      const next = i < seq.length ? num(seq[i], 'at') : TICKS, when = t + (next - at) * sixteenth();
-      if (when > now + 0.15) break;
-      t = when;
-      at = next;
-      if (i === seq.length) { i = 0; at = 0; continue; }
-      const n = seq[i++], s = sixteenth();
-      booked.push({ n, from: t, to: t + num(n, 'dur') * s * 0.92, g: strike(n, Math.max(t, now), num(n, 'ring') * s) });
-    }
-    // One frame of light per tick: a note is lit while it is written to last.
-    const lit = new Set(booked.filter((b) => b.from <= now && now < b.to).map((b) => b.n));
-    for (const n of notes) n.classList.toggle('now', lit.has(n));
-    const first = lit.values().next().value;
+  setPlay(true, '■ Ferma');
+  theme ??= fetch(play!.dataset.pgPlay!).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.arrayBuffer(); }).then((b) => c.decodeAudioData(b));
+  const buffer = await theme;
+  if (me !== run) return; // stopped while it was loading
+  const src = c.createBufferSource(), t0 = c.currentTime + 0.05;
+  src.buffer = buffer;
+  src.loop = true; src.loopStart = PAD; src.loopEnd = PAD + LAP;
+  src.connect(master!);
+  src.start(t0, PAD);
+  playing = src;
+  const draw = () => {
+    if (me !== run) return;
+    frame = requestAnimationFrame(draw);
+    const t = c.currentTime - t0;
+    if (t < 0) return;
+    const pos = (t % LAP) / SIXTEENTH, k = Math.min(BARS.length - 1, Math.floor(pos / TICKS)), at = pos - k * TICKS;
+    let first: SVGGElement | undefined;
+    for (const n of notes) { const a = num(n, 'at'), on = a <= at && at < a + num(n, 'dur') * 0.92; n.classList.toggle('now', on); if (on) first ??= n; }
+    const text = `${k + 1} di ${BARS.length} · ${BARS[k]}`;
+    if (barOut && barOut.textContent !== text) barOut.textContent = text;
     if (first && box && box.scrollWidth > box.clientWidth) { const r = first.getBoundingClientRect(), v = box.getBoundingClientRect(); if (r.right > v.right - 30 || r.left < v.left) box.scrollLeft += r.left - v.left - 40; }
-    booked = booked.filter((b) => b.to > now - 2);
   };
-  timer = window.setInterval(step, 25);
+  draw();
 }
-play?.addEventListener('click', () => { if (timer) stop(); else try { start(); } catch { stop(); } });
-document.addEventListener('visibilitychange', () => { if (document.hidden && timer) stop(); }); // hidden tabs slow the timer
-const showPace = () => { if (pace && paceOut) { paceOut.textContent = `♪ = ${pace.value}`; pace.setAttribute('aria-valuetext', `${pace.value} ottavi al minuto`); } };
-pace?.addEventListener('input', showPace);
-showPace();
+play?.addEventListener('click', () => {
+  if (play.getAttribute('aria-pressed') === 'true') { stop(); return; }
+  start().catch(() => { theme = null; stop(); if (barOut) barOut.textContent = 'audio non disponibile'; });
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden && playing) stop(); });

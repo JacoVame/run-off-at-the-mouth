@@ -31,11 +31,10 @@ type Chord = { at: number; dur: number; notes: [string, Stream][] };
  *  F/A, A7sus4, A7, back to the start. `at` and `dur` in sixteenths; notes in the order their entries are assigned. */
 export const SIXTEENTHS = 14;
 export const GROUPS = [0, 4, 8, 14];
-export const BPM = { min: 90, max: 120, start: 105 }; // eighth notes per minute
-/** Pedal changes, in sixteenths: a note rings until the next one. */
-export const PEDAL = [0, 4, 7, 8, 11, 14];
+/** Eighth notes per minute of the rendered theme (scripts/tema-7-8.py), inside the author's 90–120. */
+export const BPM = 105;
 const D: Stream = 'data', C: Stream = 'comp', L: Stream = 'lingue', F: Stream = 'fuori';
-const RIGHT: Chord[] = [
+export const RIGHT: Chord[] = [
   { at: 0, dur: 3, notes: [['A4', D], ['F4', F]] },
   { at: 3, dur: 0.5, notes: [['C5', D], ['A4', F]] },
   { at: 3.5, dur: 0.5, notes: [['D5', D], ['Bb4', F]] },
@@ -49,7 +48,7 @@ const RIGHT: Chord[] = [
   { at: 12, dur: 1, notes: [['E5', D], ['A4', D]] },
   { at: 13, dur: 1, notes: [['C#5', D], ['G4', F]] },
 ];
-const LEFT: Chord[] = [
+export const LEFT: Chord[] = [
   { at: 0, dur: 2, notes: [['D2', L]] },
   { at: 2, dur: 2, notes: [['C4', C], ['A3', C], ['F3', C]] },
   { at: 4, dur: 2, notes: [['A3', C], ['F3', C], ['Bb2', C]] },
@@ -64,8 +63,6 @@ const LEFT: Chord[] = [
 
 export interface Nota {
   key: string; hand: 'dx' | 'sx'; pitch: string; at: number; dur: number;
-  /** Sounding length in sixteenths: to the end of the note or to the next pedal change, whichever is later. */
-  ring: number;
   /** Steps above the bottom line of its staff (treble E4, bass G2); 0–8 is inside the staff. */
   pos: number; accidental: boolean; hz: number;
   /** One entry; more than one only if the data grows past the bar (see `bar`). */
@@ -132,8 +129,7 @@ export function bar(input: Input): Nota[] {
     const v = s[stream][next[stream]++];
     if (!v) continue;
     const { step, hz, sharp } = pitch(p);
-    const lift = PEDAL.find((x) => x > c.at)!;
-    const n: Nota = { key: `${hand}-${c.at}-${p}`, hand, pitch: p, at: c.at, dur: c.dur, ring: Math.max(c.dur, lift - c.at), pos: step - BOTTOM[hand], accidental: sharp, hz, voci: [v] };
+    const n: Nota = { key: `${hand}-${c.at}-${p}`, hand, pitch: p, at: c.at, dur: c.dur, pos: step - BOTTOM[hand], accidental: sharp, hz, voci: [v] };
     out.push(n);
     last[stream] = n;
   }

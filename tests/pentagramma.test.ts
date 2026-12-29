@@ -2,8 +2,9 @@
 // is a well-formed 7/8 bar for two hands. Fixtures here; the real data is checked on the built page.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bar, BPM, pitch, SECTIONS, SIXTEENTHS, splitCompetenza, splitInteressi, streams, type Nota } from '../src/lib/chi/pentagramma.ts';
-import { piano } from '../src/lib/chi/piano.ts';
+import { bar, BPM, LEFT, pitch, RIGHT, SECTIONS, SIXTEENTHS, splitCompetenza, splitInteressi, streams, type Nota } from '../src/lib/chi/pentagramma.ts';
+import { theremin, vibrafono } from '../src/lib/chi/timbri.ts';
+import { readFileSync } from 'node:fs';
 import { COMPETENZE, FUORI, LINGUE } from '../src/data/chi/testi.ts';
 import { views, type Entry } from '../src/lib/chi/timeline.ts';
 
@@ -59,7 +60,7 @@ test('CHI6-5 · one 7/8 bar: each hand is filled end to end, with no overlap', (
     for (const [a, d] of at) { assert.equal(a, t, `${hand} ${a}`); t += d; }
     assert.equal(t, SIXTEENTHS);
   }
-  assert.deepEqual([BPM.min, BPM.max], [90, 120]);
+  assert.ok(BPM >= 90 && BPM <= 120);
 });
 
 test('CHI6-5 · each hand is playable: chords within a ninth, and the hands do not cross', () => {
@@ -83,12 +84,22 @@ test('CHI6-5 · dated entries in time order in the right hand; groups in the aut
   assert.ok(ns.filter((n) => ['comp', 'lingue'].includes(n.voci[0].section)).every((n) => n.hand === 'sx'));
 });
 
-test('the piano voice: samples in range, no NaN, starts and ends silent, decays', () => {
-  for (const hz of [73.42, 440, 698.46]) {
-    const s = piano(hz, 32000, 1.5);
-    assert.ok(s.every((v) => Number.isFinite(v) && Math.abs(v) <= 1), String(hz));
-    assert.ok(Math.abs(s[0]) < 0.01 && Math.abs(s[s.length - 1]) < 0.01);
-    const rms = (a: number, b: number) => Math.sqrt(s.slice(a, b).reduce((t, v) => t + v * v, 0) / (b - a));
-    assert.ok(rms(1000, 5000) > 2 * rms(40000, 44000), String(hz));
+test('the rendered theme grows from this very bar: same first bar, same rhythm, same pace', () => {
+  const py = readFileSync('scripts/tema-7-8.py', 'utf8');
+  const first = (name: string) => new RegExp(`^${name}=\\["([^"]+)"`, 'm').exec(py)![1].split('|').map((c) => c.split(' ').sort());
+  const times = (name: string) => [...new RegExp(`^${name}=\\[(.+)\\]$`, 'm').exec(py)![1].matchAll(/\(([\d.]+),([\d.]+)\)/g)].map((m) => [Number(m[1]), Number(m[2])]);
+  for (const [chords, pitches, rhythm] of [[RIGHT, 'RH', 'RT'], [LEFT, 'LH', 'LT']] as const) {
+    assert.deepEqual(first(pitches), chords.map((c) => c.notes.map(([p]) => p).sort()));
+    assert.deepEqual(times(rhythm), chords.map((c) => [c.at, c.dur]));
+  }
+  assert.match(py, new RegExp(`BPM=${BPM};`));
+});
+
+test('the two voices: samples in range, no NaN, silent at both ends', () => {
+  for (const voice of [theremin, vibrafono]) for (const hz of [73.42, 440, 880]) {
+    const s = voice(hz, 32000, 1.1);
+    assert.ok(s.every((v) => Number.isFinite(v) && Math.abs(v) <= 1), `${voice.name} ${hz}`);
+    assert.ok(Math.abs(s[0]) < 0.01 && Math.abs(s[s.length - 1]) < 0.01, `${voice.name} ${hz}`);
+    assert.ok(s.some((v) => Math.abs(v) > 0.99));
   }
 });

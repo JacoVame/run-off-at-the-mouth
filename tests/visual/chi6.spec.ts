@@ -149,7 +149,7 @@ test('CHI6-7 · no AudioContext before a reader’s action; one after a click; m
   expect(dur.split(',').every((d) => parseFloat(d) * (d.trim().endsWith('ms') ? 1 : 1000) <= 0.01), dur).toBe(true); // global.css: 0.001ms when motion is off
 });
 
-test('CHI6-7 · D5: the piano follows the site volume (RV28A: key `audio-vol`, event `site-volume`)', async ({ page }) => {
+test('CHI6-7 · D5: the sound follows the site volume (RV28A: key `audio-vol`, event `site-volume`)', async ({ page }) => {
   await page.addInitScript(() => {
     const W = window as unknown as { __src: number; __set: number[] };
     W.__src = 0; W.__set = [];
@@ -167,23 +167,26 @@ test('CHI6-7 · D5: the piano follows the site volume (RV28A: key `audio-vol`, e
   await page.locator('[data-pg-note]').nth(1).click();
   const r = await W();
   expect(r.src).toBe(1);
-  expect(r.max).toBeCloseTo(0.45 * 0.5, 5);
+  expect(r.max).toBeCloseTo(0.55 * 0.5, 5);
 });
 
-test('CHI6-7 · «Suona» loops the bar at 90–120 eighths a minute and stops on the second press', async ({ page }) => {
+test('CHI6-7 · «Suona» downloads the theme only then, lights the notes in time through its bars, and stops', async ({ page }) => {
+  const asked: string[] = [];
+  page.on('request', (r) => { if (r.url().includes('tema-7-8')) asked.push(r.url()); });
   await open(page);
-  const pace = page.locator('[data-pg-pace]');
-  expect([await pace.getAttribute('min'), await pace.getAttribute('max')]).toEqual(['90', '120']);
-  await pace.fill('120'); // one bar: 3.5 s
-  await expect(page.locator('[data-pg-pace-out]')).toHaveText('♪ = 120');
-  const play = page.locator('[data-pg-play]');
+  expect(asked).toEqual([]);
+  const play = page.locator('[data-pg-play]'), label = page.locator('[data-pg-bar]');
   const now = (at: string) => page.locator(`[data-pg-note][data-at="${at}"].now`).first();
   await play.click();
   await expect(play).toHaveAttribute('aria-pressed', 'true');
+  await expect(label).toHaveText('1 di 4 · tema');
   await expect(now('0')).toBeAttached();
   await expect(now('9')).toBeAttached();
-  await expect(now('0')).toBeAttached(); // round again
+  await expect(label).toHaveText('2 di 4 · progressione');
+  await expect(now('0')).toBeAttached(); // the same written notes, in the second bar
+  expect(asked.length).toBe(1);
   await play.click();
   await expect(play).toHaveAttribute('aria-pressed', 'false');
   await expect(page.locator('[data-pg-note].now')).toHaveCount(0);
+  await expect(label).toHaveText('');
 });

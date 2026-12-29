@@ -111,7 +111,7 @@ export const OLTRE = { path: '/chi/oltre/', titolo: 'Oltre il percorso', link: '
 export const OLTRE_GUIDA: Testo = {
   stato: 'bozza',
   paragrafi: [
-    'Una sola battuta di sette ottavi, per pianoforte a due mani: ogni voce di questa pagina è una nota. Nella mano destra canta ciò che ha una data, in ordine di tempo: corsi, certificazione, progetti; i corsi completati lo stesso giorno formano un accordo, e gli interessi fuori dal lavoro accompagnano le note che altrimenti sarebbero sole. Nella mano sinistra ci sono le competenze, gruppo dopo gruppo, e le due lingue sono i bassi su cui poggia tutto.',
-    'Altezze e durate sono musica, non misure: nessuna nota vale più di un’altra. Il passaggio su una nota accende la sua sezione, un clic la fa suonare e ne mostra la voce, «Suona» ripete la battuta. Sotto, le stesse voci come testo.',
+    'Una sola battuta di sette ottavi, scritta come per pianoforte a due mani: ogni voce di questa pagina è una nota. Nella mano destra canta ciò che ha una data, in ordine di tempo: corsi, certificazione, progetti; i corsi completati lo stesso giorno formano un accordo, e gli interessi fuori dal lavoro accompagnano le note che altrimenti sarebbero sole. Nella mano sinistra ci sono le competenze, gruppo dopo gruppo, e le due lingue sono i bassi su cui poggia tutto.',
+    'Altezze e durate sono musica, non misure: nessuna nota vale più di un’altra. Il passaggio su una nota accende la sua sezione, un clic la fa suonare e ne mostra la voce. «Suona» fa partire il tema che nasce da qui: la battuta, poi la sua progressione, l’inversione e il retrogrado, con lo stesso ritmo. Sotto, le stesse voci come testo.',
   ],
 };
