@@ -34,7 +34,8 @@ function bezierEase(x1: number, x2: number) {
  *  (a symmetric cubic ease-in-out stood almost still for the first 300 ms). */
 export const easeMove = bezierEase(0.3, 0.15);
 /** Slab thickness and gap between slabs, as fractions of the slab side. */
-const THICK = 0.085, GAP = 0.15, N = 7;
+// CLW (author 2026-12-29: «Lo spessore di ogni slice non porta alcuna informazione, riducilo»): 0.085 → 0.03.
+const THICK = 0.03, GAP = 0.15, N = 7;
 /** CLW (author 2026-12-28: «Le sezioni/piani devono diventare delle mesh ondulate diverse tra loro, impilate come
  *  adesso; al click la mesh si trasforma in piano come adesso»). Each layer's top is a G×G mesh lifted by its own
  *  wave; the wave's height is AMP × the slab side, the same for every layer (no shape or height encodes a quantity).
