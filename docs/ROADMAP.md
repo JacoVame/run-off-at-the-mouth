@@ -465,7 +465,7 @@ Avvio dell'autore (2026-12-12): «prossima sezione del sito, leggi la spec e ini
 | CLW-4 | Senza scelta la scena è ferma | NOT-DONE | |
 | CLW-5 | F4d-1…15 e F4f-9 restano verdi | NOT-DONE | |
 | CLW-6 | Controlli verdi sulla CI, riferimenti rigenerati sul runner | NOT-DONE | |
-| CLW-7 | L'autore approva l'aspetto nei 3 temi | NOT-DONE | |
+| CLW-7 | L'autore approva l'aspetto nei 3 temi | DONE | Approvato dall'autore il 2026-12-29 («Approvo, unisci») |
 
 ### CON · Contatti — `DONE` (2026-12-29; 13/13 criteri, PR #58)
 **Obiettivo:** togliere la sezione «Contatti» da `/chi/` e creare `/contatti/`, nello stile del sito, con un modulo (nome, cognome, email, note) che per ora non invia nulla ma ha un solo punto in cui collegare l'invio reale. Spec: `docs/spec/CON-contatti.md`. Richiesta dell'autore del 2026-12-28 (revisione del sito, «Chi sono», punto 9). Decisioni CON-D1…D5 approvate dall'autore il 2026-12-28 («ok»): il link GitHub passa su `/contatti/`, due campi Nome e Cognome, i testi proposti, link da `/chi/` e dal piè di pagina; l'informativa privacy la scrive l'autore quando si collegherà l'invio.

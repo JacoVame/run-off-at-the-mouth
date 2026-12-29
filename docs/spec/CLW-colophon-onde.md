@@ -39,7 +39,7 @@ Out: the colophon's text, versions and credits; the text view; panel paging and 
 | CLW-4 | With nothing chosen the scene is still | Playwright `CLW-4`: SVG unchanged over 800 ms | NOT-DONE | |
 | CLW-5 | F4d-1…15 and F4f-9 stay green (F4d-2's height check becomes «same width, same wave amplitude», since heights now follow each shape; F4d-3 clicks inside the left face) | `npx playwright test colophon3d f4f colophon` | NOT-DONE | |
 | CLW-6 | Gates green: `npm test`, `check-contrast`, build, `check-dist`, `test:visual` on CI with the F4d-13 references regenerated on the runner | CI run | NOT-DONE | |
-| CLW-7 | The author approves the look in the 3 themes; approval recorded as a dated finding with the author's words | finding in this spec | NOT-DONE | |
+| CLW-7 | The author approves the look in the 3 themes; approval recorded as a dated finding with the author's words | finding in this spec | PASS | Author, 2026-12-29: «Approvo, unisci» |
 
 ## Constraints
 - Language: agent-facing files in English; human-facing text in Italian.
@@ -59,3 +59,5 @@ All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.m
 - 2026-12-28: References for AMP 0.03 regenerated on the runner by «Update visual references» (run 52369007108) as 30096d7; this commit runs the checks on them.
 - 2026-12-29: Author, verbatim: «Lo spessore di ogni slice non porta alcuna informazione, riducilo.» Slab thickness THICK 0.085 → 0.03 of the side (gap unchanged, so the stack is shorter and the slabs a little wider at the same stage). `main` (e963456, EX and LEGGI2) merged into the branch, ROADMAP conflict resolved by keeping both sections. Locally: `npm test` 101/101, `check-contrast` and `check-dist` green, colophon/F4d/F4f/CLW tests green except the F4d-13 references, regenerated on the runner.
 - 2026-12-29: CI on b4644a4 (run 52447682221): 289 passed, 1 failed, F4d-13 Ambra against the old reference, as expected for a commit that changes the look. References for the thinner slabs regenerated on the runner (run 52447678643) as 9118ba4; this commit runs the checks on them.
+- 2026-12-29: `main` (e5662c0: CON, LEGGI3, brain credit in the colophon) merged into the branch; reference conflicts taken from `main` and all references regenerated on the runner (run 52452357947) as ccd8387. Locally after the merge: `npm test` 110/110, contrast, build and `check-dist` green; colophon tests green except F4d-13 against the old references. This commit runs the checks on the new references; CLW-1…6 get their evidence from that run.
+- 2026-12-29: Author, verbatim: «Approvo, unisci». CLW-7 PASS; the author asked to merge once the checks are green.
