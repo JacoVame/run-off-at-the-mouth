@@ -300,7 +300,7 @@ Decisioni precedenti superate (2026-12-11): FA-D5 (b), il nome del brano accanto
 | F4f-10 | Leggi: titolo e ricerca uguali in sfera ed elenco | DONE | test `F4f` in `tests/visual/f4f*.spec.ts`; [CI 7cf359e](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48843370087) |
 | F4f-11 | Controlli verdi sulla CI; 3 temi, 390 e 1280 px; axe senza violazioni | DONE | test `F4f` in `tests/visual/f4f*.spec.ts`; [CI 7cf359e](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/48843370087) |
 
-### H1 · Hosting su Cloudflare, nuovi domini, Docker locale — `IN PAUSA` (2026-12-12)
+### H1 · Hosting su Cloudflare, nuovi domini, Docker locale — `IN CORSO` (ripresa il 2026-12-29)
 **Obiettivo:** servire il sito da Cloudflare Workers (solo asset statici) su `https://run-off-at-the-mouth.me`, con `.net`, `.info` e `www.` mandati lì da un solo 301; pubblicare solo a controlli verdi; anteprima protetta da login per ogni PR; ambiente Docker locale che si comporta come la produzione; infine repository privato. Nessuna interruzione e nessun URL pubblicato perso. Spec: `docs/spec/H1-cloudflare-hosting.md`, aperta il 2026-12-12.
 
 Scelta dell'autore (2026-12-12): «Cloudflare Workers con asset statici». Dominio principale: `run-off-at-the-mouth.me` (senza `www`). Ambiente locale in Docker, configurato dall'agente.
@@ -309,6 +309,11 @@ Scelta dell'autore (2026-12-12): «Cloudflare Workers con asset statici». Domin
 - Il codice è pronto nella PR #43, aperta come bozza e non unita: unirla sposterebbe la pubblicazione su Cloudflare prima che esista l'account.
 - Il sito resta su GitHub Pages, invariato.
 - Per riprendere: passi 0–4 di `docs/H1-guida.md`, poi «merge H1».
+
+**Ripresa il 2026-12-29 dall'autore.** Risposte: `gagliano.dev` in redirect verso `.me`; `.net` e `.info` ancora tuoi, in redirect verso `.me`; `.me` unico indirizzo; nessuna posta su `gagliano.dev`.
+- La PR #43 non si unisce: era 240 commit indietro e non conosceva `OFFLINE`. Il codice è rifatto da `main` in una PR nuova, che mantiene l'interruttore `OFFLINE`.
+- Il sito resta offline fino alla parola dell'autore. Il repo diventa privato solo per ultimo, dopo la misura dei minuti (H1-13).
+- Guida per l'autore, aggiornata: `/mnt/project-files/cloudflare/guida-migrazione-cloudflare.md` (file del progetto).
 
 Spec approvata il 2026-12-12 («Approvata con le tue raccomandazioni, redirect gagliano.dev per 12 mesi»). Decisioni:
 - **H1-D1:** 301 da `gagliano.dev` verso `.me` per 12 mesi.
