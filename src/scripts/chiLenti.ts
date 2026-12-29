@@ -62,6 +62,9 @@ function play() {
 }
 if (onPage) for (const t of ['pointerup', 'pointercancel', 'blur']) addEventListener(t, () => { held = false; });
 
+/** CHI7-11: both texts over the scene are minimized (classes on <html>, set before the first paint by the page). */
+const bothMin = () => onPage && root.classList.contains('cx-min-testa') && root.classList.contains('cx-min-lente');
+
 /** Wire one figure: engine, form, hover/selection label, gestures and keys, chronological list. */
 function figure(fig: HTMLElement) {
   const form = fig.dataset.form!;
@@ -84,15 +87,22 @@ function figure(fig: HTMLElement) {
   let texts: { l: number; t: number; r: number; b: number }[] = [];
   const measure = () => {
     const r = svg.getBoundingClientRect(); box0 = { w: Math.max(1, r.width), h: Math.max(1, r.height) };
-    texts = onPage ? [...(head?.children ?? []), ...app!.querySelectorAll('.cx-lens-copy, .cx-wheel, .cx-menu')].map((e) => { const b = e.getBoundingClientRect(); return { l: b.left - r.left, t: b.top - r.top, r: b.right - r.left, b: b.bottom - r.top }; }) : [];
+    texts = onPage ? [...(head?.children ?? []), ...app!.querySelectorAll('.cx-lens-copy, .cx-lens-mini, .cx-wheel-row .cx-fold, .cx-wheel, .cx-menu')].filter((e) => e.getClientRects().length).map((e) => { const b = e.getBoundingClientRect(); return { l: b.left - r.left, t: b.top - r.top, r: b.right - r.left, b: b.bottom - r.top }; }) : [];
     if (head) freeL = Math.max(0, ...[...head.children].map((c) => c.getBoundingClientRect().right)) - r.left;
   };
   const size = () => box0;
   /** Where the form's centre sits on the stage before panning. */
   // CHI4/CHI7: on the page's first screen the form stands in the middle, between the header (top left) and the lens
   // block (bottom right); the entry's card opens top right.
+  // CHI7-11: with both texts minimized (`free` = 1) it moves to the middle of the stage they leave.
+  let free = bothMin() ? 1 : 0;
   const home = () => {
+    const a = homeAt(false), b = free ? homeAt(true) : a;
+    return { x: a.x + (b.x - a.x) * free, y: a.y + (b.y - a.y) * free };
+  };
+  const homeAt = (clear: boolean) => {
     const { w, h } = size();
+    if (clear && onPage && w >= WIDE) return form === 'elica' ? { x: w * 0.475, y: h * 0.51 } : card && !card.hidden ? { x: w * 0.38, y: h * 0.6 } : { x: w * 0.48, y: h * 0.52 };
     // CHI7-8: the solar system lies lower left, so that its sun and inner orbits stay clear of both texts.
     if (onPage && form === 'elica' && w >= WIDE) return { x: w * 0.43, y: h * 0.58 };
     // CHI7: the header lies top left and the lens block bottom right, so the form stands between them, left of the middle (the wheel above the texts).
@@ -858,8 +868,23 @@ function figure(fig: HTMLElement) {
   /** Entrance: the first time the view is shown the camera arrives turning and closing in (skipped with motion off).
    *  On a lens change it does not: the lens's defocus is the transition, and a camera flight under it halved the frame
    *  rate on the runner (CHI3D-9, 2026-12-18). */
+  let foldRun = 0;
   return {
     close() { if (selected) select(null); },
+    /** CHI7-11: a text was minimized or brought back: read the free room again and glide to the new home. */
+    refold() {
+      const run = ++foldRun, to = bothMin() ? 1 : 0, from = free, t0 = performance.now();
+      if (fig.hidden || from === to || !moving()) { free = to; refit(); return; }
+      measure(); readCard();
+      const step = (now: number) => {
+        if (run !== foldRun) return;
+        const p = Math.min(1, (now - t0) / 350);
+        free = from + (to - from) * (1 - (1 - p) ** 3);
+        eng.jump(cam());
+        if (p < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    },
     intro(sweep = true) {
       fitNow();
       const end = cam();
@@ -882,10 +907,11 @@ if (app) lensView(app);
 function lensView(app: HTMLElement) {
 const always = app.dataset.cx === 'always';
 const figs = [...app.querySelectorAll<HTMLElement>('figure.cx-form')];
-let intros: Map<string, { intro(sweep?: boolean): void; close(): void }> | null = null; // engines start the first time the view is shown
+let intros: Map<string, { intro(sweep?: boolean): void; close(): void; refold(): void }> | null = null; // engines start the first time the view is shown
 const lenses = [...app.querySelectorAll<HTMLButtonElement>('.cx-wheel [role="radio"]')];
 const rot = app.querySelector<HTMLElement>('.cx-wheel-rot')!;
 const lensN = app.querySelector('.cx-lens-n')!, lensName = app.querySelector('.cx-lens-name')!, lensLine = app.querySelector('.cx-lens-line')!, lensFrase = app.querySelector('.cx-lens-frase')!;
+const lensMini = app.querySelector('.cx-lens-mini');
 const blurG = document.getElementById('cx-blur-g')!;
 const store = { get: (k: string) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* storage off: the choice lasts for this page */ } } };
 const LENS_KEY = 'chi-lente', VIEW_KEY = 'chi-vista';
@@ -929,7 +955,7 @@ function choose(id: string, focusLens = false) {
   for (const l of lenses) { const on = l.dataset.form === id; l.setAttribute('aria-checked', String(on)); l.tabIndex = on ? 0 : -1; if (on && focusLens) l.focus(); }
   for (const f of figs) {
     const on = f.dataset.form === id;
-    if (on) { lensN.textContent = String(i + 1); lensName.textContent = f.dataset.name!; lensFrase.textContent = f.dataset.frase!; lensLine.textContent = f.dataset.line!; }
+    if (on) { lensN.textContent = String(i + 1); lensName.textContent = f.dataset.name!; if (lensMini) lensMini.textContent = f.dataset.name!; lensFrase.textContent = f.dataset.frase!; lensLine.textContent = f.dataset.line!; }
     if (on === !f.hidden) continue;
     if (!on && intros) intros.get(f.dataset.form!)!.close();
     f.hidden = !on;
@@ -1033,7 +1059,7 @@ const setStoria = (open: boolean, focusBack = false) => {
   if (open) storia.setAttribute('aria-modal', 'true'); else storia.removeAttribute('aria-modal');
   dots?.setAttribute('aria-expanded', String(open));
   if (open) storia.focus({ preventScroll: true });
-  else if (focusBack) dots?.focus({ preventScroll: true });
+  else if (focusBack) (root.classList.contains('cx-min-testa') ? document.querySelector<HTMLButtonElement>('[data-cx-fold="testa"]') : dots)?.focus({ preventScroll: true });
 };
 for (const el of document.querySelectorAll<HTMLElement>('[data-chi-storia]')) el.addEventListener('click', () => { if (root.classList.contains('cx3d')) setStoria(!storia?.classList.contains('open')); });
 storia?.querySelector('.chi-storia-close')?.addEventListener('click', () => setStoria(false, true));
@@ -1048,10 +1074,26 @@ storia?.addEventListener('keydown', (ev) => {
 const storiaBg = onPage ? document.querySelector<HTMLElement>('.chi-storia-bg') : null;
 storiaBg?.addEventListener('click', () => setStoria(false, true));
 storiaBg?.addEventListener('wheel', (ev) => ev.preventDefault(), { passive: false }); // the page behind stays still
+const lensBlock = onPage ? app.querySelector<HTMLElement>('.cx-lenses') : null;
+// CHI7-11 (author 2026-12-29): each fixed text can be minimized with its own arrow, open at first, the choice remembered.
+const FOLDS: Record<string, string> = { testa: 'il testo su di me', lente: 'il testo della lente' };
+for (const b of onPage ? document.querySelectorAll<HTMLButtonElement>('[data-cx-fold]') : []) {
+  const k = b.dataset.cxFold!, cls = `cx-min-${k}`;
+  const label = () => {
+    const min = root.classList.contains(cls), t = `${min ? 'Mostra' : 'Minimizza'} ${FOLDS[k]}`;
+    b.setAttribute('aria-expanded', String(!min)); b.setAttribute('aria-label', t); b.title = t;
+  };
+  label();
+  b.addEventListener('click', () => {
+    store.set(`chi-min-${k}`, root.classList.toggle(cls) ? '1' : '0');
+    label();
+    if (lensBlock) app.style.setProperty('--cx-lens-h', `${lensBlock.offsetHeight}px`); // the open card takes the freed room at once
+    if (intros) for (const f of intros.values()) f.refold();
+  });
+}
 // The panel opens under the header, and the entry's card stays above the lens block: both read their sizes here.
 const chiHead = onPage ? document.querySelector<HTMLElement>('.chi-head') : null;
 if (chiHead) new ResizeObserver(() => root.style.setProperty('--chi-head-h', `${chiHead.offsetHeight}px`)).observe(chiHead);
-const lensBlock = onPage ? app.querySelector<HTMLElement>('.cx-lenses') : null;
 if (lensBlock) new ResizeObserver(() => { app.style.setProperty('--cx-lens-h', `${lensBlock.offsetHeight}px`); readCard(); }).observe(lensBlock);
 mq.addEventListener('change', apply);
 apply();

@@ -74,6 +74,49 @@ test('CHI7-10 · while the scene is moved the texts over it fade; they come back
   await expect.poll(op, { timeout: 5000 }).toEqual([1, 1]);
 });
 
+test('CHI7-11 · each fixed text can be minimized by its arrow, remembered; the wheel stays; with both minimized the scene moves to the middle', async ({ page }) => {
+  for (const lens of ['elica', 'strati']) {
+    await page.goto('about:blank');
+    await open(page, { w: 1440, h: 900, lens });
+    const head = page.locator('[data-cx-fold="testa"]'), lente = page.locator('[data-cx-fold="lente"]');
+    await expect(page.locator('.chi-open-1')).toBeVisible(); // open at first
+    await expect(page.locator('.cx-lens-copy')).toBeVisible();
+    for (const b of [head, lente]) { const r = (await b.boundingBox())!; expect(Math.min(r.width, r.height)).toBeGreaterThanOrEqual(44); await expect(b).toHaveAttribute('aria-expanded', 'true'); }
+    const mid = () => page.evaluate((l) => { const r = [...document.querySelectorAll(`figure[data-form="${l}"] .cx-svg :is(.cx-or.sun, .cx-scar)`)].map((e) => e.getBoundingClientRect()).find((b) => b.width > 0)!; return r.left + r.width / 2; }, lens);
+    const x0 = await mid();
+    await head.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.chi-open-1')).toBeHidden();
+    await expect(page.locator('.chi-head h1')).toBeVisible();
+    await expect(page.locator('.chi-foto')).toBeVisible();
+    await expect(head).toBeFocused();
+    await expect(page.locator('.cx-lens-copy')).toBeVisible(); // each on its own
+    await lente.click();
+    await expect(page.locator('.cx-lens-copy')).toBeHidden();
+    await expect(lente).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator('.cx-wheel')).toBeVisible();
+    await expect(page.locator('.cx-lens-mini')).toHaveText(lens === 'elica' ? 'Orbite' : 'Strati');
+    expect(await mid()).toBeGreaterThan(x0 + 20);
+    const wh = await box(page, '.cx-wheel'), menu = await box(page, '.cx-menu');
+    expect(wh.y + wh.height).toBeLessThanOrEqual(menu.y);
+    // The wheel still changes lens, and the name follows.
+    await page.locator('.cx-lens[data-form="sentiero"]').click();
+    await expect(page.locator('.cx-lens-mini')).toHaveText('Cammino');
+    // The photo still opens the story; closing it gives the focus to the arrow, since the dots are away.
+    await page.locator('.chi-foto').click();
+    await page.keyboard.press('Escape');
+    await expect(head).toBeFocused();
+    await page.reload({ waitUntil: 'networkidle' });
+    await expect(page.locator('.chi-open-1')).toBeHidden();
+    await expect(page.locator('.cx-lens-copy')).toBeHidden();
+    await expect(head).toHaveAttribute('aria-expanded', 'false');
+    await head.click();
+    await lente.click();
+    await expect(page.locator('.chi-open-1')).toBeVisible();
+    await expect(page.locator('.cx-lens-copy')).toBeVisible();
+  }
+});
+
 test('CHI7-1 · without the 3D view the story reads in full and there are no dots', async ({ page, browser }) => {
   for (const ctx of [await browser.newContext({ viewport: { width: 700, height: 900 } }), await browser.newContext({ viewport: { width: 1280, height: 900 }, javaScriptEnabled: false })]) {
     const p = await ctx.newPage();
