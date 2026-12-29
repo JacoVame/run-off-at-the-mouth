@@ -43,6 +43,18 @@ for (const [id, t] of Object.entries(THEMES)) {
   row(id, 'secondario su superficie', t.muted, t.surface, 4.5);
   row(id, 'evidenziazione su superfic.', t.hi, t.surface, 4.5);
   row(id, 'struttura su superficie', t.struct, t.surface, 3);
+  // CON-7, /contatti/: field and button borders (struct) against the page and the field, focus ring (hi) on the page.
+  row(id, 'CON bordo campo su sfondo', t.struct, t.bg, 3);
+  row(id, 'CON bordo campo su superf.', t.struct, t.surface, 3);
+  row(id, 'CON anello fuoco campo', t.hi, t.bg, 3);
+  // CON-11, the glass card keeps 82% of the surface: text over the page background and, worst case, over a lit pulse
+  // (taken as solid hi under the glass, before the blur dilutes it).
+  for (const [k, under] of [['sfondo', t.bg], ['impulso', t.hi]]) {
+    const glass = mix(t.surface, 0.82, under);
+    row(id, `CON vetro/${k}: testo`, t.fg, glass, 4.5);
+    row(id, `CON vetro/${k}: secondario`, t.muted, glass, 4.5);
+    row(id, `CON vetro/${k}: link`, t.link, glass, 4.5);
+  }
   // F4d-10, colophon layers: labels on the background, panel text on the surface, slab edges (struct) and the empty
   // slot's edge, the link and the panel's border (all hi) against the background.
   row(id, 'F4d etichetta strato', t.fg, t.bg, 4.5);
@@ -65,6 +77,8 @@ for (const [id, t] of Object.entries(THEMES)) {
   row(id, 'CHI5 etichetta era', t.fg, t.bg, 4.5);
   row(id, 'CHI5 filone scelto', t.hi, t.bg, 3);
   row(id, 'CHI3D simbolo lente', t.muted, t.bg, 3);
+  // LEGGI3-5: the brain's near border lines, one colour per lobe at 78% opacity over the background.
+  t.brain.forEach((c, i) => row(id, `LEGGI3 bordo lobo ${i}`, mix(c, 0.78, t.bg), t.bg, 3));
   row(id, 'CHI3D simbolo lente scelta', t.fg, mix(t.hi, 0.16, t.bg), 3);
 }
 console.log(failed ? `\n${failed} coppie sotto soglia.` : '\nTutte le coppie rispettano la soglia.');
