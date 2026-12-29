@@ -1,6 +1,6 @@
 # Phase spec: LEGGI3 · The Leggi sphere becomes a human brain
 
-Status: APPROVED by the author on 2026-12-28 (decision card: «Approvo, con BodyParts3D»); IN PROGRESS   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-28
+Status: APPROVED by the author on 2026-12-28 (decision card: «Approvo, con BodyParts3D»); DONE 2026-12-29   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-28
 
 ## Objective (one sentence)
 On `/leggi/` the wireframe sphere becomes a real human brain in wireframe, divided into its anatomical regions, with one cube per article inside it, spread uniformly at random, while panels, rotation and the 3D scene stay as they are.
@@ -58,7 +58,7 @@ Out: the card, tether, search, list view, gestures and view pad behaviour (uncha
 | LEGGI3-9 | `/leggi/` JS still ≤ 40 KB gzip; brain asset ≤ 100 KB gzip; no third-party request | `check-dist` | PASS | `check-dist` on CI: JS max 22.88 KB gzip, brain 61.0 KB gzip; `leggi3.spec.ts` LEGGI3-9 same-origin only, [run](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52414894192) |
 | LEGGI3-10 | axe clean in the 3 themes; Movimento off and reduced motion: no animation, scene still drawn | `leggi.spec.ts` | PASS | `leggi.spec.ts` F4-S3 (axe, 3 themes) and `leggi3.spec.ts` LEGGI3-10 (motion off, reduced motion) green on CI, [run](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52414894192) |
 | LEGGI3-11 | Screenshots in the 3 themes at 1280 and 390 px, no overflow; references regenerated on the runner | CI `visual` green; files in the project | PASS | `/mnt/project-files/cervello/sito/leggi-<theme>-<w>.png` (6 files, overflow 0 px); references regenerated on the runner (commit 2175f8b, Leggi and colophon kept), CI `visual` green, [run](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52414894192) |
-| LEGGI3-12 | The author approves the result | dated finding | NOT-VERIFIED | |
+| LEGGI3-12 | The author approves the result | dated finding | PASS | the author on the decision card, 2026-12-29: «Approvo, fai il merge» |
 
 ## Constraints
 - Language: agent-facing files in English; human-facing text in Italian.
@@ -75,3 +75,4 @@ All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.m
 - 2026-12-28: first site asset (BRN1, raw int16/uint16) was 102.9 KB gzip, over the LEGGI3-9 budget. Format BRN2 stores the same data as per-axis vertex deltas, uint8 regions and index deltas: 61.0 KB gzip (125 638 bytes raw), same vertices, regions and lines. The BRN2 file written by the script is byte-identical to the BRN1 file transcoded with the script's own encoder.
 - 2026-12-28: the credit line sat under the view pad at 390 px and under the bottom card on phones (text contrast 1.0:1 and 3.4:1 in `F4-S3`/`F4c-54a`). It now stops before the pad, has a solid ground, and hides while the card is open on narrow screens (the colophon keeps the full credit).
 - 2026-12-28: local `fps.spec` (this machine, same run): LEGGI3-8 selection median 55.5 fps (54.5–56.5), 2 s mouse drag median 58.0 fps (56.0–58.5); CHI3D-9 Strati 56.6 on the same run, so the machine was not slower this time. The runner's numbers are the evidence.
+- 2026-12-29: the author approved the result and the merge on the decision card («Approvo, fai il merge»).

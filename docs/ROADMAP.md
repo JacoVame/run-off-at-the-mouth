@@ -482,7 +482,7 @@ Avvio dell'autore (2026-12-12): «prossima sezione del sito, leggi la spec e ini
 | LEGGI2-7 | La paginazione si ricalcola quando cambia la larghezza del pannello | DONE | `ResizeObserver` sul riquadro; passo letto a ogni impaginazione |
 | LEGGI2-8 | L'autore approva | DONE | Approvato dall'autore il 2026-12-28 («Approvo») |
 
-### LEGGI3 · La sfera di Leggi diventa un cervello — `IN CORSO` (spec approvata il 2026-12-28)
+### LEGGI3 · La sfera di Leggi diventa un cervello — `DONE` (2026-12-29)
 **Obiettivo:** su `/leggi/` la sfera reticolata diventa un vero cervello umano in wireframe, diviso nelle sue regioni anatomiche, con dentro un cubo per articolo distribuito a caso in modo uniforme; pannelli, rotazione e scena 3D restano come sono. Richiesta dell'autore del 2026-12-28 (revisione del sito, «Pagina Leggi», punti 1 e 2). Spec: `docs/spec/LEGGI3-brain.md`. Modello: BodyParts3D (DBCLS), CC BY 4.0, letto sul sito ufficiale. Prova: `/mnt/project-files/cervello/`. Scelte dell'autore del 2026-12-28 sulle tavole: «B2, C2, D va bene» (linee colorate per lobo, rete media, disegno leggero durante il movimento). Decisioni dell'autore del 2026-12-28 su D2–D7: nomi delle regioni al passaggio del mouse sì, vetro della sfera tolto, testi e attribuzione approvati, nessuna legenda, nomi italiani approvati. Atlante: BodyParts3D («Approvo, con BodyParts3D», 2026-12-28).
 
 | # | Criterio | Stato | Evidenza |
@@ -498,7 +498,7 @@ Avvio dell'autore (2026-12-12): «prossima sezione del sito, leggi la spec e ini
 | LEGGI3-9 | Budget JS invariato, mesh ≤ 100 KB gzip, nessuna richiesta esterna | DONE | JS 22,88 KB, cervello 61,0 KB gzip, solo stessa origine, [CI](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52414894192) |
 | LEGGI3-10 | axe pulito; Movimento spento senza animazioni | DONE | axe nei 3 temi, Movimento spento e reduced motion, [CI](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52414894192) |
 | LEGGI3-11 | Screenshot 3 temi a 1280 e 390 px, riferimenti rigenerati in CI | DONE | 6 screenshot in `/mnt/project-files/cervello/sito/`, riferimenti rigenerati sul runner, [CI](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52414894192) |
-| LEGGI3-12 | L'autore approva | NOT-DONE | |
+| LEGGI3-12 | L'autore approva | DONE | «Approvo, fai il merge», scheda di decisione del 2026-12-29 |
 
 ### F3 · Interazione — `NON INIZIATA`
 **Obiettivo:** reazioni e commenti pre-moderati funzionano, con restore del DB provato.
