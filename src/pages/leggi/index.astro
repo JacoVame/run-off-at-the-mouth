@@ -128,15 +128,19 @@ const index: IndexEntry[] = posts.map((p) => ({
   .l3d-wire, .l3d-lobe, .l3d-fold, .l3d-edge, .l3d-disc { pointer-events: none; }
   /* LEGGI4: the outer shape. Each lobe is tinted and outlined in its colour, the folds are cut in the page's colour. */
   .l3d-lobe { fill-opacity: 0.3; stroke-width: 2.5; stroke-linejoin: round; }
-  .l3d-fold { fill: none; stroke: var(--bg); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; opacity: 0.75; }
-  .l3d-edge { fill: none; stroke: var(--fg); stroke-width: 2; stroke-linejoin: round; opacity: 0.85; }
+  .l3d-fold { fill: none; stroke: var(--bg); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; stroke-opacity: 0.75; }
+  .l3d-edge { fill: none; stroke: var(--fg); stroke-width: 2; stroke-linejoin: round; stroke-opacity: 0.85; }
   /* LEGGI4: the neurons; --top = the level's colour, --far = depth fade when the articles are many. */
-  .l3d-svg .l3d-cell { opacity: var(--far, 1); }
-  .l3d-svg .l3d-cell:is(.hot, .kfocus) { opacity: 1; }
+  /* Fill and stroke opacity, not opacity: that one makes a layer per element, and the browser sorts them all on every
+     frame (with 300 neurons 4 ms of 16 at CPU x6). */
+  .l3d-svg .l3d-cell { fill-opacity: var(--far, 1); stroke-opacity: var(--far, 1); }
+  .l3d-svg .l3d-cell:is(.hot, .kfocus) { --far: 1 !important; }
   .l3d-svg .l3d-cell.off { opacity: 0.12; pointer-events: none; }
-  .l3d-cell .l3d-arm { fill: none; stroke: var(--top); stroke-linecap: round; stroke-linejoin: round; }
+  .l3d-arm { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  .l3d-cell .l3d-arm { stroke: var(--top); }
+  .l3d-disc { stroke: var(--bg); stroke-width: 1; }
   .l3d-cell .x-top, .l3d-cell.hot .x-top { fill: var(--top); stroke: var(--bg); stroke-width: 1; }
-  .l3d-core { fill: var(--bg); opacity: 0.75; }
+  .l3d-core { fill: var(--bg); fill-opacity: calc(0.75 * var(--far, 1)); }
   .l3d-hit { fill: transparent; }
   .l3d-tip { position: absolute; z-index: 5; pointer-events: none; padding: 0.35rem 0.6rem; max-width: 16rem; font-size: 0.85rem; line-height: 1.3;
     color: var(--fg); background: var(--surface); border: 1px solid var(--rule); border-radius: 0.4rem; }
