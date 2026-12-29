@@ -1,11 +1,12 @@
 // Esplora 3D stage (spec F4c-d: X1–X7, criteria F4c-14…18, 24, 27…30).
 // The server renders the full page (map, tables, relations, method) for readers without JS; this script turns it
 // into a stage: a curved relief mesh with the articles as cubes standing on its quads, curved links along the
-// floor, a camera that rotates (buttons only) and zooms (buttons, wheel), panels that turn with the reader's curl, and
-// a movable levers panel. Floor, cubes and camera come from the shared engine (engine3d.ts, F4c-47).
+// floor, a camera that rotates and zooms (view pad, keys, gestures, wheel), panels that turn with the reader's curl, and
+// a movable levers panel. Author 2026-12-28: a 13 x 13 lattice; a cube opens the panels, a click on the empty scene
+// hides them (no «Pannelli» button); rotation and zoom only in the view pad; a «wide» toggle widens the panels. Floor, cubes and camera come from the shared engine (engine3d.ts, F4c-47).
 import { dragHandle } from './movable';
 import { dijkstra, pathTo, spreadActivation, type Adj } from '../lib/graph/algo';
-import { CELL, SPAN, linkCurve, relief, snapToLattice, displayActivation, type Camera } from '../lib/graph/stage';
+import { CELL, XGRID, linkCurve, relief, snapToLattice, displayActivation, type Camera } from '../lib/graph/stage';
 import { createEngine, ISO } from './engine3d';
 import { attachViewInput, type ViewState } from './gestures3d';
 import { attachPanelWheel } from './panelWheel';
@@ -19,6 +20,8 @@ const GROUP = ['var(--face1)', 'var(--face2)', 'var(--face3)', 'var(--link)', 'v
 const ZMIN = 0.55, ZMAX = 2.8;
 // Tilt bounds (F4c-48): the floor is always seen from above, never edge-on or from below. Degrees from top-down.
 const TMIN = 25, TMAX = 75;
+/** Esplora's floor side in world units: XGRID cells (author 2026-12-28: 13 x 13, the cubes looked crowded on 9 x 9). */
+const SPAN = XGRID * CELL;
 
 const app = document.querySelector<HTMLElement>('[data-x3d]');
 const raw = document.getElementById('map-data');
@@ -31,7 +34,7 @@ function init(app: HTMLElement, data: Data) {
   const byId = new Map(nodes.map((n) => [n.id, n]));
   const adj: Adj = new Map(nodes.map((n) => [n.id, []]));
   for (const e of edges) { adj.get(e.a)!.push({ to: e.b, w: e.distance }); adj.get(e.b)!.push({ to: e.a, w: e.distance }); }
-  const cells = snapToLattice(nodes, data.view);
+  const cells = snapToLattice(nodes, data.view, XGRID);
   // X3: the bridge is the node with the highest betweenness, only when the metrics mean something and one exists.
   const top = nodes.reduce((b, n) => (n.betweenness > b.betweenness ? n : b), nodes[0]);
   const bridge = M && top.betweenness > 0 ? top : null;
@@ -49,6 +52,7 @@ function init(app: HTMLElement, data: Data) {
   // between floor and cubes), its state and its gestures.
   const eng = createEngine(svg, {
     moving,
+    grid: XGRID,
     view: () => { const { w, h } = fit(); return { vw: w, vh: box!.h, ox: w / 2 + v.panX, oy: h / 2 + v.panY }; },
     overlay: (_P, d) => { for (const l of links) { const s = d(l.pts); l.path.setAttribute('d', s); l.run.setAttribute('d', s); if (l.halo) l.halo.setAttribute('d', s); } },
   });
@@ -163,11 +167,11 @@ function init(app: HTMLElement, data: Data) {
       if (!pa || pb) { pa = id; pb = null; path = []; }
       else { pb = id; const sp = dijkstra(adj, pa, pb); path = pathTo(sp, pa, pb) ?? []; }
       litPath();
-    } else selected = selected === id ? null : id;
+    } else selected = id; // a cube always selects and opens (author 2026-12-28); «Vista d'insieme» deselects
     retarget();
     ui();
-    // Below 980 px the details open in the sheet; above, the cube panel is always in view.
-    showPanel(0, !narrow.matches);
+    // Choosing a cube opens the panels at every width (author 2026-12-28): a side column on wide screens, a sheet below 980 px.
+    showPanel(0);
   }
   // The path lights up segment after segment, in walking order (X2).
   function litPath() {
@@ -222,16 +226,12 @@ function init(app: HTMLElement, data: Data) {
     const b = (ev.target as Element).closest<HTMLElement>('[data-act]');
     if (!b) return;
     const a = b.dataset.act;
-    if (a === 'rotl') v.rot -= 90;
-    else if (a === 'rotr') v.rot += 90;
-    else if (a === 'zin') v.zoom = Math.min(ZMAX, v.zoom * 1.25);
-    else if (a === 'zout') v.zoom = Math.max(ZMIN, v.zoom / 1.25);
-    else if (a === 'reset') { selected = null; pa = pb = null; path = []; v.zoom = 1; v.panX = v.panY = 0; v.tiltOff = 0; litPath(); showPanel(0, true); }
+    if (a === 'reset') { selected = null; pa = pb = null; path = []; v.zoom = 1; v.panX = v.panY = 0; v.tiltOff = 0; litPath(); showPanel(0, true); }
     else if (a === 'path') { pathMode = !pathMode; selected = null; pa = pb = null; path = []; litPath(); showPanel(0, true); }
     else if (a === 'pprev') return showPanel(pane - 1, false, -1);
     else if (a === 'pnext') return showPanel(pane + 1);
-    else if (a === 'sheet') return sheet(panels.hidden);
-    else if (a === 'sheet-close') return sheet(false);
+    else if (a === 'sheet-close') { sheet(false); return backToMap(); }
+    else if (a === 'wide') return widen(!app.classList.contains('wide'));
     else if (a === 'levers') return toggleLevers();
     else if (a === 'pad') return; // the view pad handles its own toggle
     else return;
@@ -455,21 +455,47 @@ function init(app: HTMLElement, data: Data) {
   // F4f-3 (author 2026-12-11, «Tutti chiusi all'avvio»): at every width the panels start closed and open on request
   // («Pannelli», or choosing a cube); on wide screens they open as a side column, below 980 px as a sheet.
   function sheet(open: boolean) {
+    const was = !panels.hidden;
     panels.hidden = !open;
     box = null;
-    $('[data-act="sheet"]').setAttribute('aria-expanded', String(open));
-    if (open) panels.querySelector<HTMLElement>('.x3d-close')?.focus({ preventScroll: true });
+    if (open && !was) panels.querySelector<HTMLElement>('.x3d-close')?.focus({ preventScroll: true });
     retarget(false);
+  }
+  // Closing from the keyboard (Esc, ×) returns the focus to the chosen cube, or the first one: the button that used to
+  // toggle the panels is gone (author 2026-12-28), and the cubes are what opens them.
+  function backToMap() { (keyOf.get(selected ?? pb ?? pa ?? '') ?? keys.querySelector<HTMLButtonElement>('.x-key'))?.focus(); }
+  // «Wide» (author 2026-12-28): the open panels take a wider column on wide screens. Not remembered between visits.
+  const wideBtn = $<HTMLButtonElement>('[data-act="wide"]');
+  function widen(on: boolean) {
+    app.classList.toggle('wide', on);
+    wideBtn.setAttribute('aria-pressed', String(on));
+    const name = on ? 'Pannello stretto' : 'Pannello largo';
+    wideBtn.setAttribute('aria-label', name); wideBtn.title = name;
+    box = null; // the stage changes size: the ResizeObserver re-fits the camera
   }
   function mode() {
     panels.hidden = true;
     box = null;
-    $('[data-act="sheet"]').setAttribute('aria-expanded', 'false');
     toggleLevers(false); // F4f-3: the levers start closed too
     requestAnimationFrame(() => { if (!moved) placeHome(); retarget(false); });
   }
   narrow.addEventListener('change', mode);
-  document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && !panels.hidden) { sheet(false); $<HTMLButtonElement>('[data-act="sheet"]').focus(); } });
+  document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && !panels.hidden) { sheet(false); backToMap(); } });
+  // A click on the empty scene hides the panels (author 2026-12-28). A drag that moves, turns or zooms the map is not a
+  // click (gestures3d marks it), and a click on a cube selects it instead.
+  // The tap is measured here, from the press on the scene to the click, and not only by the shared gesture flag: that
+  // flag stays set if a drag's release lands outside the SVG, and a click on the scene would then never hide the panels
+  // (seen once on CI at 390 px, EX-1; finding EX-F2). Two pointers down at once = a pinch or a twist, never a tap.
+  let tap: { x: number; y: number; multi: boolean } | null = null, down = 0;
+  svg.addEventListener('pointerdown', (ev) => { if (down++ === 0) tap = { x: ev.clientX, y: ev.clientY, multi: false }; else if (tap) tap.multi = true; });
+  const up = () => { down = Math.max(0, down - 1); };
+  document.addEventListener('pointerup', up, true); document.addEventListener('pointercancel', up, true);
+  svg.addEventListener('click', (ev) => {
+    const t = tap; tap = null;
+    if (!t || t.multi || Math.hypot(ev.clientX - t.x, ev.clientY - t.y) >= 6) return; // a drag, not a click
+    if (panels.hidden || (ev.target as Element).closest('.x-cube')) return;
+    sheet(false);
+  });
 
   // Move the server-rendered sections into their panels: the same DOM, no duplicates.
   app.querySelectorAll<HTMLElement>('[data-pane-src]').forEach((p) => {
@@ -482,6 +508,8 @@ function init(app: HTMLElement, data: Data) {
   showPanel(0, true);
   ui();
   mode();
+  targets();
+  Object.assign(eng.cam, camTarget()); // start at the overview: the engine's default camera centres a 9 x 9 floor
   retarget();
   app.dataset.ready = 'true';
 }

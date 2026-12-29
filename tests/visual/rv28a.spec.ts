@@ -71,7 +71,10 @@ test('RV28A-3 · Esplora panels: the pane scrolls first, then the next pane; no 
   test.setTimeout(90_000);
   await go(page, '/esplora/');
   await page.waitForSelector('[data-x3d][data-ready]');
-  await page.locator('[data-act="sheet"]').click();
+  // Author 2026-12-28 (Esplora phase): no «Pannelli» button; a cube opens the panels.
+  await page.locator('.x-key').first().focus();
+  await page.keyboard.press('Enter');
+  await page.locator('.x3d-panels').waitFor({ state: 'visible' });
   const label = page.locator('.x3d-pnav-label');
   const n = async () => Number(/(\d+)\/(\d+)/.exec((await label.textContent())!)![1]);
   const total = Number(/(\d+)\/(\d+)/.exec((await label.textContent())!)![2]);
@@ -211,7 +214,10 @@ test('RV28A-6 · no text selection on scenes and panels; essays and code still s
   const css = (sel: string) => page.locator(sel).first().evaluate((e) => getComputedStyle(e).userSelect);
   await go(page, '/esplora/');
   await page.waitForSelector('[data-x3d][data-ready]');
-  await page.locator('[data-act="sheet"]').click();
+  // Author 2026-12-28 (Esplora phase): no «Pannelli» button; a cube opens the panels.
+  await page.locator('.x-key').first().focus();
+  await page.keyboard.press('Enter');
+  await page.locator('.x3d-panels').waitFor({ state: 'visible' });
   expect(await dragSel('.x3d-leaf')).toBe(0);
   await go(page, '/colophon/');
   await expect(page.locator('[data-c3d]')).toHaveAttribute('data-ready', 'true');

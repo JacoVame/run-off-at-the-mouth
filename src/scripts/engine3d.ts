@@ -2,7 +2,7 @@
 // on its quads, a camera that flies between targets and cube heights that tween with it. No WebGL, no dependency.
 // The page owns its data, links, state and gestures; it tells the engine where the view is (`view`) and draws its own
 // overlays (links) through the `overlay` hook, between the floor and the cubes.
-import { CELL, SPAN, box, buildFloor, facesViewer, prism, projector, relief, type Camera } from '../lib/graph/stage';
+import { CELL, GRID, SPAN, box, buildFloor, facesViewer, prism, projector, relief, type Camera } from '../lib/graph/stage';
 
 const SVGNS = 'http://www.w3.org/2000/svg';
 /** The logo's isometric tilt (degrees): the overview camera. */
@@ -33,6 +33,8 @@ export interface EngineOptions {
   sketchCubes?: boolean;
   /** Draw the relief floor (default true; the Leggi sphere has none). */
   floor?: boolean;
+  /** Lattice cells per side of the floor (default GRID = 9; Esplora uses XGRID = 13). */
+  grid?: number;
   /** Drawn after the cubes (in front of them), e.g. the near half of a wireframe. */
   front?(P: Project, d: PathOf): void;
 }
@@ -57,7 +59,12 @@ export function createEngine(svg: SVGSVGElement, o: EngineOptions) {
   const gFront = mk('g', { class: 'x-front', 'aria-hidden': 'true' }, svg);
 
   // Floor: one <path> per opacity bucket; each vertex projected and formatted once per frame (F4c-41).
-  const floor = o.floor === false ? { v: [] as number[], quads: [], lines: [] } : buildFloor();
+  // A larger lattice is drawn smaller on screen: its grid lines go straight from corner to corner (no subdivision) and
+  // its quads are shaded in 2 x 2 blocks (buildFloor), so the frame keeps its budget. With the 9 x 9 settings the
+  // 13 x 13 floor projected 1456 vertices a frame against 720, and Esplora's flight fell from ~50 to ~36 fps at CPU x6
+  // on an emulated phone (finding EX-F1).
+  const grid = o.grid ?? GRID;
+  const floor = o.floor === false ? { v: [] as number[], quads: [], lines: [] } : buildFloor(grid > GRID ? 1 : 3, grid);
   const fq = floor.quads.map((b) => ({ el: mk('path', { class: 'x-quad', 'fill-opacity': b.op }, gFloor), shapes: b.shapes }));
   const fl = floor.lines.map((b) => ({ el: mk('path', { class: 'x-line', 'stroke-opacity': b.op }, gFloor), shapes: b.shapes }));
 
