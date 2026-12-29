@@ -109,6 +109,9 @@ for (const t of tabs) {
 // second press. The written notes light up in time in every bar; the label says which of the four is playing.
 const TICKS = 14, SIXTEENTH = 30 / 105, BARS = ['tema', 'progressione', 'inversione', 'retrogrado'];
 const PAD = 0.1, LAP = BARS.length * TICKS * SIXTEENTH; // the file carries 0.1 s of the neighbouring laps at both ends
+// With «Movimento» off or reduced motion the theme plays, but nothing flashes or scrolls (CHI6-7): only the label changes.
+const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+const moving = () => document.documentElement.dataset.motion !== 'off' && !reduce.matches;
 let theme: Promise<AudioBuffer> | null = null;
 let run = 0, frame = 0;
 let playing: AudioBufferSourceNode | null = null;
@@ -141,9 +144,9 @@ async function start() {
     frame = requestAnimationFrame(draw);
     const t = c.currentTime - t0;
     if (t < 0) return;
-    const pos = (t % LAP) / SIXTEENTH, k = Math.min(BARS.length - 1, Math.floor(pos / TICKS)), at = pos - k * TICKS;
+    const pos = (t % LAP) / SIXTEENTH, k = Math.min(BARS.length - 1, Math.floor(pos / TICKS)), at = pos - k * TICKS, move = moving();
     let first: SVGGElement | undefined;
-    for (const n of notes) { const a = num(n, 'at'), on = a <= at && at < a + num(n, 'dur') * 0.92; n.classList.toggle('now', on); if (on) first ??= n; }
+    for (const n of notes) { const a = num(n, 'at'), on = move && a <= at && at < a + num(n, 'dur') * 0.92; n.classList.toggle('now', on); if (on) first ??= n; }
     const text = `${k + 1} di ${BARS.length} · ${BARS[k]}`;
     if (barOut && barOut.textContent !== text) barOut.textContent = text;
     if (first && box && box.scrollWidth > box.clientWidth) { const r = first.getBoundingClientRect(), v = box.getBoundingClientRect(); if (r.right > v.right - 30 || r.left < v.left) box.scrollLeft += r.left - v.left - 40; }

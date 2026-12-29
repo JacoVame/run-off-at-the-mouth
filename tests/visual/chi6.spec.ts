@@ -9,11 +9,11 @@ const PATH = '/chi/oltre/';
 const THEMES = ['neon-viola', 'neon-corallo', 'ambra'] as const;
 const MOVED = ['Competenze', 'Certificazioni e corsi', 'Progetti', 'Lingue', 'Fuori dal lavoro'];
 
-async function open(page: Page, theme = 'neon-viola', w = 1280, h = 900, path = PATH) {
+async function open(page: Page, theme = 'neon-viola', w = 1280, h = 900, path = PATH, motion = 'off') {
   await page.setViewportSize({ width: w, height: h });
-  await page.addInitScript((t) => {
-    try { localStorage.setItem('theme', t); localStorage.setItem('motion', 'off'); } catch { /* none */ }
-  }, theme);
+  await page.addInitScript(([t, m]) => {
+    try { localStorage.setItem('theme', t); localStorage.setItem('motion', m); } catch { /* none */ }
+  }, [theme, motion]);
   await page.goto(path, { waitUntil: 'networkidle' });
 }
 const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -49,6 +49,10 @@ test('CHI6-2 · the page shows every entry of the five sections, as text and as 
   const items = certs.reduce((n, b) => n + (b.match(/\n    - \{ title: /g) ?? []).length, 0);
   const voci = await page.locator('[data-pg-note]').evaluateAll((g) => g.map((n) => JSON.parse((n as SVGGElement).dataset.voci!) as { section: string; title: string }[]));
   expect(voci.every((v) => v.length === 1), 'more entries than notes: the bar is due a rewrite').toBe(true);
+  // Courses completed on one day share a chord, and a chord holds one day only.
+  const days = await page.locator('[data-pg-note][data-sec="cert"]').evaluateAll((g) => g.map((n) => { const d = (n as SVGGElement).dataset; return [JSON.parse(d.voci!)[0].whenText as string, d.at!]; }));
+  expect(new Set(days.map(([day]) => day)).size).toBe(new Set(days.map((d) => d.join())).size);
+  expect(new Set(days.map(([, at]) => at)).size).toBe(new Set(days.map((d) => d.join())).size);
   const of = (s: string) => voci.flat().filter((v) => v.section === s).map((v) => v.title);
   expect(of('cert').length).toBe(items + certs.filter((b) => !/\n  items:/.test(b)).length);
   expect(of('prog').length).toBe(confirmed('progetto').length);
@@ -173,7 +177,7 @@ test('CHI6-7 · D5: the sound follows the site volume (RV28A: key `audio-vol`, e
 test('CHI6-7 · «Suona» downloads the theme only then, lights the notes in time through its bars, and stops', async ({ page }) => {
   const asked: string[] = [];
   page.on('request', (r) => { if (r.url().includes('tema-7-8')) asked.push(r.url()); });
-  await open(page);
+  await open(page, 'neon-viola', 1280, 900, PATH, 'on');
   expect(asked).toEqual([]);
   const play = page.locator('[data-pg-play]'), label = page.locator('[data-pg-bar]');
   const now = (at: string) => page.locator(`[data-pg-note][data-at="${at}"].now`).first();
@@ -189,4 +193,21 @@ test('CHI6-7 · «Suona» downloads the theme only then, lights the notes in tim
   await expect(play).toHaveAttribute('aria-pressed', 'false');
   await expect(page.locator('[data-pg-note].now')).toHaveCount(0);
   await expect(label).toHaveText('');
+});
+
+test('CHI6-7 · with motion off «Suona» plays without lighting or scrolling anything; turning it off mid-play stops the lights', async ({ page }) => {
+  await open(page, 'ambra', 390);
+  const label = page.locator('[data-pg-bar]'), lit = page.locator('[data-pg-note].now');
+  await page.evaluate(() => {
+    const W = window as unknown as { __lit: number }; W.__lit = 0;
+    new MutationObserver(() => { W.__lit += document.querySelectorAll('[data-pg-note].now').length; }).observe(document.querySelector('.pg-staff')!, { subtree: true, attributes: true, attributeFilter: ['class'] });
+  });
+  await page.locator('[data-pg-play]').click();
+  await expect(label).toHaveText('2 di 4 · progressione', { timeout: 8000 });
+  expect(await page.evaluate(() => (window as unknown as { __lit: number }).__lit)).toBe(0);
+  expect(await page.locator('.pg-scroll').evaluate((s) => s.scrollLeft)).toBe(0);
+  await page.evaluate(() => { document.documentElement.dataset.motion = 'on'; });
+  await expect(lit.first()).toBeAttached();
+  await page.evaluate(() => { document.documentElement.dataset.motion = 'off'; });
+  await expect(lit).toHaveCount(0);
 });
