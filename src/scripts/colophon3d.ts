@@ -54,6 +54,14 @@ export const WAVES: ((u: number, v: number) => number)[] = [
   (u, v) => u * v, // saddle
   (u, v) => Math.sin(Math.PI * (1.3 * u + 0.35 * Math.sin(2.5 * v))), // dune
 ];
+/** Each shape rescaled to span exactly [-1, 1] on the mesh's own (G + 1)² vertices, so every layer's wave has the same
+ *  height, AMP × the side, peak to peak 2 × AMP (review of PR #61: the raw shapes spanned 1.87–2.0). */
+export function normalised(f: (u: number, v: number) => number, n = G) {
+  let lo = Infinity, hi = -Infinity;
+  for (let a = 0; a <= n; a++) for (let b = 0; b <= n; b++) { const z = f((a / n) * 2 - 1, (b / n) * 2 - 1); lo = Math.min(lo, z); hi = Math.max(hi, z); }
+  const mid = (hi + lo) / 2, half = (hi - lo) / 2 || 1;
+  return (u: number, v: number) => (f(u, v) - mid) / half;
+}
 const C30 = Math.cos(Math.PI / 6), S30 = 0.5;
 
 const root = document.documentElement;
@@ -134,7 +142,7 @@ function init(app: HTMLElement, toggle: HTMLButtonElement) {
       btn.dataset.layer = String(n);
       btn.setAttribute('aria-pressed', 'false');
       btn.setAttribute('aria-controls', 'c3d-panel');
-      return { n, sec, title, btn, slab, lead, f: WAVES[(n - 1) % WAVES.length], quads, l: lp, r: rp, t: tp, amp: 1, wave: null, showing: false, shaded: -1 };
+      return { n, sec, title, btn, slab, lead, f: normalised(WAVES[(n - 1) % WAVES.length]), quads, l: lp, r: rp, t: tp, amp: 1, wave: null, showing: false, shaded: -1 };
     });
   [...layers].reverse().forEach((l) => { const li = document.createElement('li'); li.append(l.btn); list.append(li); });
 
@@ -188,15 +196,30 @@ function init(app: HTMLElement, toggle: HTMLButtonElement) {
       q.style.setProperty('--w', Math.min(18, Math.max(0, lam * 90)).toFixed(0) + '%');
     }
   }
+  /** Vertex (a, b) of layer i's mesh, at its current amplitude, in the geometry G0. */
+  function meshPt(l: Layer, i: number, G0: Geo, a: number, b: number): Pt {
+    const h = G0.s / 2, u = (a / G) * 2 - 1, v = (b / G) * 2 - 1;
+    return P(G0, u * h, v * h, zOf(i, G0.s) + THICK * G0.s + AMP * G0.s * l.amp * l.f(u, v));
+  }
+  /** The mesh's rim, 4G points from the back corner: back → right → front → left, the corners of topQuad. */
+  function meshRim(l: Layer, G0: Geo): Pt[] {
+    const i = layers.indexOf(l), r: Pt[] = [];
+    for (let a = 0; a < G; a++) r.push(meshPt(l, i, G0, a, 0));
+    for (let b = 0; b < G; b++) r.push(meshPt(l, i, G0, G, b));
+    for (let a = G; a > 0; a--) r.push(meshPt(l, i, G0, a, G));
+    for (let b = G; b > 0; b--) r.push(meshPt(l, i, G0, 0, b));
+    return r;
+  }
+  /** A quad (4 corners) resampled to the rim's 4G points, so the ghost's polygon keeps one vertex count. */
+  const ring = (q: Pt[]): Pt[] => q.flatMap((p, k) => { const n = q[(k + 1) % 4]; return Array.from({ length: G }, (_, j) => [p[0] + ((n[0] - p[0]) * j) / G, p[1] + ((n[1] - p[1]) * j) / G] as Pt); });
   function draw() {
     const G0 = g, h = G0.s / 2, T = THICK * G0.s;
     const f = (p: Pt) => p[0].toFixed(1) + ' ' + p[1].toFixed(1);
     layers.forEach((l, i) => {
-      const z1 = zOf(i, G0.s) + T, A = AMP * G0.s * l.amp;
       const hide = (l === sel || l === back) && !l.showing;
       l.slab.style.display = hide ? 'none' : '';
       l.slab.dataset.amp = l.amp.toFixed(3);
-      const top = (a: number, b: number): Pt => { const u = (a / G) * 2 - 1, v = (b / G) * 2 - 1; return P(G0, u * h, v * h, z1 + A * l.f(u, v)); };
+      const top = (a: number, b: number): Pt => meshPt(l, i, G0, a, b);
       if (!hide) {
         const V: Pt[][] = [];
         for (let a = 0; a <= G; a++) { V.push([]); for (let b = 0; b <= G; b++) V[a].push(top(a, b)); }
@@ -291,7 +314,7 @@ function init(app: HTMLElement, toggle: HTMLButtonElement) {
 
   // ---- The slab becomes the panel: a ghost of its top face morphs into the panel's box (clip-path), and back.
   const anims = new Set<Animation>();
-  function ghost(from: Pt[], to: Pt[], done: () => void) {
+  function ghost(from: Pt[], to: Pt[], out: boolean, done: () => void) {
     if (!moving()) { done(); return; }
     const gh = document.createElement('div');
     gh.className = 'c3d-ghost';
@@ -299,7 +322,6 @@ function init(app: HTMLElement, toggle: HTMLButtonElement) {
     app.append(gh);
     const cp = (q: Pt[]) => `polygon(${q.map((p) => `${p[0].toFixed(1)}px ${p[1].toFixed(1)}px`).join(', ')})`;
     // Two phases: the slab slides sideways out of (or into) the stack as it is, then unfolds into the panel's box.
-    const out = from.length === 4 && to[0][1] === 0; // stack → panel
     const rh = out ? from : to, dx = panelBox().x + 6 - Math.min(...rh.map((p) => p[0]));
     const side = rh.map((p) => [p[0] + dx, p[1]] as Pt);
     // F4f-9: each vertex runs on a quadratic Bézier from its start through the side point (as control) to its end, so
@@ -320,7 +342,7 @@ function init(app: HTMLElement, toggle: HTMLButtonElement) {
     const end = () => { anims.delete(a); gh.remove(); done(); };
     a.finished.then(end, end);
   }
-  const panelQuad = (): Pt[] => { const pb = panelBox(); return [[pb.x, 0], [W, 0], [W, H], [pb.x, H]]; };
+  const panelQuad = (): Pt[] => { const pb = panelBox(); return ring([[pb.x, 0], [W, 0], [W, H], [pb.x, H]]); };
   function fadeIn(el: Element, delay: number) {
     if (!moving()) return;
     const a = el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FADE_MS, delay, easing: 'cubic-bezier(0.33, 0, 0.2, 1)', fill: 'backwards' });
@@ -333,7 +355,8 @@ function init(app: HTMLElement, toggle: HTMLButtonElement) {
     if (l === sel) return;
     finishAll();
     const was = sel, wasOpen = !!sel;
-    const fromQuad = l ? topQuad(g, layers.indexOf(l)) : null; // where the slab is now, before the stack moves
+    // Where the mesh is now, before the stack moves: its rim as drawn, still waved (review of PR #61), not its flat plane.
+    const fromQuad = l ? meshRim(l, g) : null;
     sel = l;
     if (l) wave(l, 0, 0);
     if (was) wave(was, 1, MOVE_MS * (1 - WAVE_PART));
@@ -344,16 +367,16 @@ function init(app: HTMLElement, toggle: HTMLButtonElement) {
       panel.hidden = false;
       ptitle.textContent = sel.title;
       paginate(sel);
-      if (was) { back = was; ghost(panelQuad(), topQuad(geo(true), layers.indexOf(was)), () => { if (back === was) back = null; draw(); }); }
+      if (was) { back = was; ghost(panelQuad(), ring(topQuad(geo(true), layers.indexOf(was))), false, () => { if (back === was) back = null; draw(); }); }
       retarget(true);
-      ghost(fromQuad!, panelQuad(), () => draw());
+      ghost(fromQuad!, panelQuad(), true, () => draw());
       fadeIn(panel, wasOpen ? MOVE_MS * 0.4 : MOVE_MS * 0.62);
       fadeIn(link, MOVE_MS * 0.62);
     } else {
       panel.hidden = true;
       back = was;
       retarget(true);
-      if (was) ghost(panelQuad(), topQuad(geo(false), layers.indexOf(was)), () => { if (back === was) back = null; draw(); });
+      if (was) ghost(panelQuad(), ring(topQuad(geo(false), layers.indexOf(was))), false, () => { if (back === was) back = null; draw(); });
     }
     draw();
     if (opts.focus) (sel ?? was)?.btn.focus({ preventScroll: true });

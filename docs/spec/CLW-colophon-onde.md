@@ -1,6 +1,6 @@
 # Phase spec: CLW · Colophon, wavy layers («piani ondulati»)
 
-Status: DONE (all criteria PASS; approved by the author 2026-12-29)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-28
+Status: IN PROGRESS (follow-up CLW-8/9 after the review of PR #61; CLW-1…7 DONE, approved by the author 2026-12-29)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-28
 
 ## Objective (one sentence)
 The seven layers of the colophon's 3D view (F4d) become wavy meshes, each with its own shape, stacked as now; choosing one flattens its mesh into the plane that becomes the reading panel, as now, and closing lets it wave again.
@@ -15,7 +15,7 @@ The seven layers of the colophon's 3D view (F4d) become wavy meshes, each with i
 | # | Choice | Why |
 |---|---|---|
 | A1 | Seven shapes, one per layer from the bottom: long swell, ripples, diagonal folds, concentric rings, crossed waves, saddle, dune | Decoration only: no shape stands for a section's content |
-| A2 | Same wave height for all (5% of the slab side), same footprint as before | F4d's scope: no size encodes a quantity. With 5% < half the 15% gap, two meshes never touch |
+| A2 | Same wave height for all (3% of the slab side, author's choice of 2026-12-28; first proposed at 5%), same footprint as before; each shape rescaled to span exactly ±1 on the mesh's vertices | F4d's scope: no size encodes a quantity. With 3% < half the 15% gap, two meshes never touch |
 | A3 | A 10 × 10 mesh, quads shaded by slope, thin mesh lines, front sides following the wave | Reads as a mesh in the 3 themes; about 700 SVG paths, frames ≤ 16.8 ms locally |
 | A4 | The mesh flattens during the first 30% of the 1050 ms move while the plane rises out of it; coming back, it waves again during the last 30% | Keeps F4d-3 (≤ 1.2 s) and F4f-9 (one continuous move) unchanged. Alternative asked to the author: flatten first in place, then move (≈ 1.35 s, F4d-3 would need relaxing) |
 | A5 | Static waves: nothing moves while nothing is chosen | Not asked; keeps the page still and cheap |
@@ -40,6 +40,8 @@ Out: the colophon's text, versions and credits; the text view; panel paging and 
 | CLW-5 | F4d-1…15 and F4f-9 stay green (F4d-2's height check becomes «same width, same wave amplitude», since heights now follow each shape; F4d-3 clicks inside the left face) | `npx playwright test colophon3d f4f colophon` | PASS | `colophon3d.spec`, `colophon.spec`, `f4f.spec` green (F4d-2/F4d-3 adapted, findings); [CI a74024e, run 52453372431](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52453372431) |
 | CLW-6 | Gates green: `npm test`, `check-contrast`, build, `check-dist`, `test:visual` on CI with the F4d-13 references regenerated on the runner | CI run | PASS | `test` and `visual` green (310 + 13 passed) on the references regenerated on the runner (ccd8387); [CI a74024e, run 52453372431](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52453372431) |
 | CLW-7 | The author approves the look in the 3 themes; approval recorded as a dated finding with the author's words | finding in this spec | PASS | Author, 2026-12-29: «Approvo, unisci» |
+| CLW-8 | Every mesh has the same drawn wave height, 2 × AMP × side peak to peak (±0.6 px) | Playwright `CLW-8` on the drawn vertices | NOT-DONE | |
+| CLW-9 | The rising plane starts on the mesh's rim as drawn (waved), not on a flat plane | Playwright `CLW-9`: ghost's first frame within 1 px of the rim | NOT-DONE | |
 
 ## Constraints
 - Language: agent-facing files in English; human-facing text in Italian.
@@ -62,3 +64,4 @@ All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.m
 - 2026-12-29: `main` (e5662c0: CON, LEGGI3, brain credit in the colophon) merged into the branch; reference conflicts taken from `main` and all references regenerated on the runner (run 52452357947) as ccd8387. Locally after the merge: `npm test` 110/110, contrast, build and `check-dist` green; colophon tests green except F4d-13 against the old references. This commit runs the checks on the new references; CLW-1…6 get their evidence from that run.
 - 2026-12-29: Author, verbatim: «Approvo, unisci». CLW-7 PASS; the author asked to merge once the checks are green.
 - 2026-12-29: CI on a74024e (run 52453372431): `test` green, `visual` 310 passed and `fps` 13 passed. Evidence recorded for CLW-1…6; phase CLW DONE.
+- 2026-12-29: An automated review of PR #61 (posted minutes before the merge, read after it) found three real issues: the raw shapes spanned 1.87–2.0 instead of the same height (rings lowest); the ghost started on the flat top quad while the mesh was still waved; A2 still read 5%. Follow-up on the same branch name restarted from `main`: `normalised()` rescales each shape to ±1 on the mesh's vertices; the ghost starts on the mesh's rim (4G points) and every ghost polygon is resampled to 4G points; A2 corrected. New tests `CLW-8` and `CLW-9`. Mutation check: without `normalised()` CLW-8 fails on layer 2; with the flat start CLW-9 fails (on layer 7: layer 5's rim is flat along its edges, so the first draft of the test on layer 5 could not fail, and was changed). Look approved by the author (3% waves, thin slabs, opening A) unchanged.
