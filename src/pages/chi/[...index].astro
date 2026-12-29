@@ -9,7 +9,7 @@ import Base from '../../layouts/Base.astro';
 import { chiVisible, CHI_EXAMPLES } from '../../lib/chi';
 import { buildModel, published, views, type Entry, type Era, type Segment } from '../../lib/chi/timeline';
 import { whenLabel } from '../../lib/chi/format';
-import { APERTURA, COMPETENZE, ERE, FIRMA, FOTO_ALT, FUORI, LINGUE, NOME } from '../../data/chi/testi';
+import { APERTURA, ERE, FIRMA, FOTO_ALT, NOME, OLTRE } from '../../data/chi/testi';
 import foto from '../../assets/chi/foto.webp';
 import ChiLenti from '../../components/ChiLenti.astro';
 
@@ -138,54 +138,11 @@ const bozza = (stato: string) => (stato === 'bozza' ? '' : undefined);
       </section>
     ))}
 
-    <section aria-labelledby="cv-comp" data-bozza={bozza(COMPETENZE.stato)}>
-      <h2 id="cv-comp">Competenze</h2>
-      <ul class="chi-cv">{COMPETENZE.voci.map((c) => <li>{c}</li>)}</ul>
-    </section>
-
-    {(v.certificazioni.length > 0) && (
-      <section class="chi-certs" aria-labelledby="cv-cert">
-        <h2 id="cv-cert">Certificazioni e corsi</h2>
-        {v.certificazioni.map(({ entry, areas }) => (
-          <div class="chi-cert" data-status={entry.status}>
-            <h3>{entry.org ? `${entry.org} · ` : ''}{entry.title} <span class="chi-when"><time datetime={entry.start}>{whenLabel(entry.start)}</time>{entry.end && <> – {entry.end === 'oggi' ? 'oggi' : <time datetime={entry.end}>{whenLabel(entry.end)}</time>}</>}</span></h3>
-            {entry.summary && <p class="chi-sum">{entry.summary}</p>}
-            {areas.map((a) => (
-              <>
-                {a.area && <h4>{a.area}</h4>}
-                <ul class="chi-cv">{a.items.map((i) => <li>{i.link ? <a href={i.link}>{i.title}</a> : i.title} · <time datetime={i.completed}>{whenLabel(i.completed)}</time></li>)}</ul>
-              </>
-            ))}
-            {entry.status === 'da-verificare' && <em class="chi-check">da verificare</em>}
-          </div>
-        ))}
-      </section>
-    )}
-
-    {v.progetti.length > 0 && (
-      <section aria-labelledby="cv-prog">
-        <h2 id="cv-prog">Progetti</h2>
-        <ul class="chi-cv">
-          {v.progetti.map((e) => (
-            <li data-status={e.status}>
-              <strong>{e.title}</strong> · <time datetime={e.start}>{whenLabel(e.start)}</time>{e.end && <> – {e.end === 'oggi' ? 'oggi' : <time datetime={e.end}>{whenLabel(e.end)}</time>}</>}
-              {e.summary && <p class="chi-sum">{e.summary}</p>}
-              {e.links?.map((l) => <p><a href={l}>{l.replace(/^https:\/\//, '')}</a></p>)}
-              {e.status === 'da-verificare' && <em class="chi-check">da verificare</em>}
-            </li>
-          ))}
-        </ul>
-      </section>
-    )}
-
-    <section aria-labelledby="cv-lingue" data-bozza={bozza(LINGUE.stato)}>
-      <h2 id="cv-lingue">Lingue</h2>
-      <ul class="chi-cv">{LINGUE.voci.map((l) => <li>{l}</li>)}</ul>
-    </section>
-
-    <section aria-labelledby="cv-fuori" data-bozza={bozza(FUORI.stato)}>
-      <h2 id="cv-fuori">Fuori dal lavoro</h2>
-      {FUORI.paragrafi.map((p) => <p class="chi-sum">{p}</p>)}
+    {/* CHI6 (author 2026-12-28): Competenze, Certificazioni e corsi, Progetti, Lingue and Fuori dal lavoro live on the
+        second page, linked here where they were. */}
+    <section class="chi-oltre" aria-labelledby="cv-oltre">
+      <h2 id="cv-oltre">{OLTRE.titolo}</h2>
+      <p>{OLTRE.link} <a href={OLTRE.path}>{OLTRE.titolo}</a></p>
     </section>
 
     {/* CON-6 (author 2026-12-28): the contacts moved to /contatti/ (spec docs/spec/CON-contatti.md). */}
@@ -289,14 +246,7 @@ const bozza = (stato: string) => (stato === 'bozza' ? '' : undefined);
   :global(html.cx3d) .chi-toggle { display: none; }
   :global(html.cx3d) .chi-tl-head h2 { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
   :global(html.cx3d) .chi-cvlist { display: none; }
-  :global(html.cx3d) .chi-more { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 0 2.5rem; align-items: start; }
+  /* CHI6: only «Oltre il percorso» and the contacts link are left below the story, so they read as one column. */
+  :global(html.cx3d) .chi-more { max-width: 35rem; }
   :global(html.cx3d) .chi-more > section > h2 { margin-top: 2.6rem; }
-  @media (min-width: 60rem) {
-    :global(html.cx3d) .chi-more { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    :global(html.cx3d) .chi-certs { grid-column: span 2; }
-    :global(html.cx3d) .chi-certs .chi-cert { columns: 2; column-gap: 2.5rem; }
-    :global(html.cx3d) .chi-certs .chi-cert > :is(h3, p) { column-span: all; }
-    :global(html.cx3d) .chi-certs h4 { break-after: avoid; }
-    :global(html.cx3d) .chi-certs .chi-cv { break-inside: avoid; }
-  }
 </style>

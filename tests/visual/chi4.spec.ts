@@ -180,7 +180,8 @@ test('CHI4-7 (changed by CHI7) · below the first screen: the sections in ≤ 3 
   expect(grid.y).toBeGreaterThanOrEqual(st.y + st.height - 1);
   expect(grid.width).toBeLessThanOrEqual(64 * REM - 2 * 1.25 * REM + 0.5);
   const xs = await page.locator('.chi-more > section:visible').evaluateAll((ss) => [...new Set(ss.map((s) => Math.round(s.getBoundingClientRect().left)))]);
-  expect(xs.length).toBeGreaterThan(1);
+  // CHI6 (author 2026-12-28): the CV sections that filled several columns moved to /chi/oltre/; one section is left.
+  expect(xs.length).toBeGreaterThanOrEqual(1);
   expect(xs.length).toBeLessThanOrEqual(3);
 });
 
@@ -231,13 +232,15 @@ test('CHI4-10 · the heading reads «Luca Gagliano»', async ({ page }) => {
 });
 
 test('CHI4-4 · a course entry lists its courses in the panel as on the page (author 2026-12-27)', async ({ page }) => {
-  await open(page);
-  const f = fig('strati');
-  // The page's own list (CHI-16): areas and lines of the Claude Academy entry, read in the text view's markup.
+  // The site's own list (CHI-16): areas and lines of the Claude Academy entry, read in the text markup, which lives on
+  // /chi/oltre/ since CHI6 (author 2026-12-28).
+  await page.goto('/chi/oltre/', { waitUntil: 'networkidle' });
   const cert = page.locator('.chi-cert').filter({ hasText: 'Claude Academy' });
   const pageAreas = (await cert.locator('h4').allTextContents()).map((a) => a.trim());
   const pageLines = (await cert.locator('li').allTextContents()).map((t) => t.replace(/\s+/g, ' ').trim());
   expect(pageLines).toHaveLength(17);
+  await open(page);
+  const f = fig('strati');
   await openList(page);
   await page.locator(`${f} .cx-list button`).filter({ hasText: 'Claude Academy' }).first().click();
   const card = page.locator('.cx-card');

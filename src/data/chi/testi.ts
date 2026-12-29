@@ -104,3 +104,15 @@ export const CICATRICI: { stato: Stato; voci: Record<'laurea' | 'cassa' | 'first
     firstel: { quando: 'giugno 2011', righe: ['Uno strappo deciso:', 'oltre questa linea il terreno scorre in un’altra direzione.'] },
   },
 };
+
+/** CHI6 · the second page (spec docs/spec/CHI6-seconda-pagina.md). Address, title and link line: D2 and D3, proposed by
+ *  the agent and approved by the author with the spec on 2026-12-28 («Approvo»). The reading key is the agent's text,
+ *  approved by the author on 2026-12-29. */
+export const OLTRE = { path: '/chi/oltre/', titolo: 'Oltre il percorso', link: 'Competenze, corsi, progetti e altro:' };
+export const OLTRE_GUIDA: Testo = {
+  stato: 'approvato',
+  paragrafi: [
+    'Una sola battuta di sette ottavi, scritta come per pianoforte a due mani: ogni voce di questa pagina è una nota. Nella mano destra canta ciò che ha una data, in ordine di tempo: corsi, certificazione, progetti; i corsi completati lo stesso giorno formano un accordo, e gli interessi fuori dal lavoro accompagnano le note che altrimenti sarebbero sole. Nella mano sinistra ci sono le competenze, gruppo dopo gruppo, e le due lingue sono i bassi su cui poggia tutto.',
+    'Altezze e durate sono musica, non misure: nessuna nota vale più di un’altra. Il passaggio su una nota accende la sua sezione, un clic la fa suonare e ne mostra la voce. «Suona» fa partire il tema che nasce da qui: la battuta, poi la sua progressione, l’inversione e il retrogrado, con lo stesso ritmo. Sotto, le stesse voci come testo.',
+  ],
+};

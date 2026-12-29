@@ -7,7 +7,9 @@ import { test, expect, type Page } from '@playwright/test';
 // The above-the-fold references (CHI-13) are in visual.spec.ts with the other pages.
 const PATH = '/chi/';
 const THEMES = ['neon-viola', 'neon-corallo', 'ambra'] as const;
-const SECTIONS = ['Il percorso', 'Esperienza', 'Formazione', 'Ricerca e pubblicazioni', 'Competenze', 'Certificazioni e corsi', 'Progetti', 'Lingue', 'Fuori dal lavoro']; // «Contatti» moved to /contatti/ (CON-6)
+// CHI6 (author 2026-12-28): Competenze, Certificazioni e corsi, Progetti, Lingue and Fuori dal lavoro moved to /chi/oltre/
+// (tests/visual/chi6.spec.ts); «Oltre il percorso» links there. «Contatti» moved to /contatti/ (CON-6).
+const SECTIONS = ['Il percorso', 'Esperienza', 'Formazione', 'Ricerca e pubblicazioni', 'Oltre il percorso'];
 
 async function open(page: Page, theme: string, w: number, h = 900) {
   await page.setViewportSize({ width: w, height: h });
@@ -77,8 +79,9 @@ test('CHI-9 · every date is a <time datetime>; concurrent entries are said in t
   await expect(page.locator('.chi-par').first()).toContainText('in parallelo con');
 });
 
-test('CHI-16 · the Claude Academy courses: one line each, grouped by area, with their date and link', async ({ page }) => {
-  await open(page, 'ambra', 1280);
+test('CHI-16 · the Claude Academy courses: one line each, grouped by area, with their date and link (on /chi/oltre/ since CHI6)', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/chi/oltre/', { waitUntil: 'networkidle' });
   const cert = page.locator('.chi-cert').filter({ hasText: 'Claude Academy' });
   await expect(cert).toHaveCount(1);
   const lines = cert.locator('li');
