@@ -1,6 +1,6 @@
 # Phase spec: CHI7 · «Chi sono», the author's review of 2026-12-28 (items 1–7)
 
-Status: IN PROGRESS   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-28
+Status: DONE (11/11 criteria PASS, approved by the author 2026-12-29)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-28
 
 ## Objective (one sentence)
 On `/chi/`, in the wide 3D view, the first screen holds a short header whose story opens in a panel, a lens block bottom right with the wheel beside its justified text, the two view switches in a menu of their own, a Strati block that fades over a few pixels only, and (after the author's choice) a new lens in place of the Orbite spiral.
@@ -43,9 +43,9 @@ Out (explicitly): items 8 and 9 (second page, contact page: their own threads); 
 | CHI7-6 | CHI3D/CHI4/CHI5 criteria still hold, ≥ 45 fps per lens (median of 5, CPU ×6, fps project alone) | CI `Test` run | PASS | medians: Orbite (solar system) 55.5, Strati 56.0, Sentiero 51.1 fps, [run 52447582013](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52447582013) |
 | CHI7-7 | No overflow 320–1600 px, axe 0 violations, references regenerated on the runner | `chi.spec.ts`, CI `visual` | PASS | `visual` 291 passed with the references of the runner, [run 52447582013](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52447582013) |
 | CHI7-8 | The lens the author chooses replaces the Orbite spiral, honest encoding (time, duration, concurrency only) | `chi.test.ts` CHI7-8, `chi7.spec.ts` CHI7-8 | PASS | CHI7-8 passed in [run 52447582013](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52447582013); lens texts approved by the author on 2026-12-29 |
-| CHI7-9 | The author approves the result in the 3 themes | dated finding | NOT-DONE | |
+| CHI7-9 | The author approves the result in the 3 themes | dated finding | PASS | 2026-12-29, decision card with the 3 themes: «Approvo, unisci a main» |
 | CHI7-10 | While the scene is moved (drag, zoom, pad, keys, flight to an entry) the header and the lens texts fade to 12%; they come back when it rests (author 2026-12-29) | `chi7.spec.ts` CHI7-10 | PASS | spec green in [CI run 52459573423](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52459573423) |
-| CHI7-11 | Each fixed text over the scene (header, lens block) can be minimized with its own arrow (≥ 44 px, keyboard), open at first, the choice remembered; the header leaves the small photo and the name, the lens block the wheel and the lens's name; with both minimized the scene moves to the middle (author 2026-12-29) | `chi7.spec.ts` CHI7-11 | NOT-VERIFIED | local runs green; CI run pending |
+| CHI7-11 | Each fixed text over the scene (header, lens block) can be minimized with its own arrow (≥ 44 px, keyboard), open at first, the choice remembered; the header leaves the small photo and the name, the lens block the wheel and the lens's name; with both minimized the scene moves to the middle (author 2026-12-29) | `chi7.spec.ts` CHI7-11 | PASS | spec green in [CI run 52470818262](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52470818262) |
 
 ## Constraints
 - Language: agent-facing files in English; human-facing text in Italian.
@@ -80,3 +80,6 @@ All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.m
 - 2026-12-29: Author chose, on the decision card, «Sì, testi aperti all'inizio»: built as evaluated. State in `chi-min-testa` and `chi-min-lente` (localStorage), classes `cx-min-*` on `<html>` set before the first paint. Local: `npm test` 111 pass, contrast and check-dist OK, chi/chi3d/chi4/chi7 specs 35 passed, fps medians Orbite 56.0, Strati 57.0, Sentiero 54.1.
 - 2026-12-29: Author approved the minimizable texts (card: «Sì, vanno bene»).
 - 2026-12-29: main (CLW follow-up, 088bcc0) merged into the branch: only `chi3d*` references conflicted; the ones regenerated in 95c257d are kept, every other reference is as on main.
+- 2026-12-29: Author approved the Strati feather (item 4, card: «Sì, va bene»).
+- 2026-12-29: [CI run 52470818262](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52470818262) on b35c901 all green: `visual` 336 passed, fps 13/13, medians Orbite 57.5, Strati 58.5, Sentiero 56.0.
+- 2026-12-29: Author, on the card with the page in the 3 themes (items 1 and 7 included): «Approvo, unisci a main». `OFFLINE` stays. main (LEGGI4, 41f68a2) merged in before the last CI run.
