@@ -1,0 +1,110 @@
+---
+// Watermark of digital circuit traces (spec docs/spec/CON-contatti.md, CON-11..13; author 2026-12-28), generated at
+// build time and deterministic (seeded): traces on a grid, orthogonal runs with 45° bends, a pad at each end, no two
+// traces sharing a grid node. Without JS it is a still watermark. src/scripts/circuitPulse.ts lights a few traces at
+// random times, as energy running from one pad to the other, only while motion is on.
+interface Props {
+  seed?: number;
+  traces?: number;
+  class?: string;
+}
+const { seed = 28, traces = 90, class: cls } = Astro.props;
+
+function mulberry32(a: number) {
+  return () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const rand = mulberry32(seed);
+const G = 20; // grid step, viewBox units (denser circuit: author 2026-12-28)
+const COLS = 72;
+const ROWS = 48;
+const used = new Set<string>();
+const key = (x: number, y: number) => `${x},${y}`;
+// Directions clockwise from east: even = orthogonal, odd = diagonal.
+const DIRS: [number, number][] = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
+const free = (x: number, y: number) => x >= 1 && y >= 1 && x < COLS && y < ROWS && !used.has(key(x, y));
+
+const out: { d: string; a: [number, number]; b: [number, number] }[] = [];
+for (let attempt = 0; out.length < traces && attempt < traces * 40; attempt++) {
+  let x = 1 + Math.floor(rand() * (COLS - 1));
+  let y = 1 + Math.floor(rand() * (ROWS - 1));
+  if (!free(x, y)) continue;
+  let dir = Math.floor(rand() * 4) * 2;
+  const pts: [number, number][] = [[x, y]];
+  const mine = [key(x, y)];
+  const steps = 6 + Math.floor(rand() * 14);
+  for (let s = 0; s < steps; s++) {
+    // A bend is two 45° turns apart: orthogonal → diagonal for one or two steps → orthogonal again.
+    if (s > 1 && rand() < 0.22) dir = (dir + (rand() < 0.5 ? 1 : 7)) % 8;
+    else if (dir % 2 === 1 && rand() < 0.6) dir = (dir + (rand() < 0.5 ? 1 : 7)) % 8;
+    const [dx, dy] = DIRS[dir];
+    const nx = x + dx;
+    const ny = y + dy;
+    if (!free(nx, ny) || mine.includes(key(nx, ny))) break;
+    x = nx; y = ny;
+    pts.push([x, y]);
+    mine.push(key(x, y));
+  }
+  if (pts.length < 5) continue;
+  // Reserve the trace and a one-node margin around it, so traces never touch.
+  for (const [px, py] of pts) for (let ox = -1; ox <= 1; ox++) for (let oy = -1; oy <= 1; oy++) used.add(key(px + ox, py + oy));
+  // Collapse collinear points: one segment per run.
+  const keep = pts.filter((p, i) => {
+    if (i === 0 || i === pts.length - 1) return true;
+    const [a, b] = [pts[i - 1], pts[i + 1]];
+    return (p[0] - a[0]) * (b[1] - p[1]) !== (p[1] - a[1]) * (b[0] - p[0]);
+  });
+  const d = keep.map(([px, py], i) => `${i ? 'L' : 'M'}${px * G} ${py * G}`).join('');
+  out.push({ d, a: [pts[0][0] * G, pts[0][1] * G], b: [pts[pts.length - 1][0] * G, pts[pts.length - 1][1] * G] });
+}
+const W = COLS * G;
+const H = ROWS * G;
+---
+
+<svg class:list={['circuit-bg', cls]} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false" data-circuit>
+  <g class="cb-traces">
+    {out.map((t) => <path d={t.d} />)}
+  </g>
+  <g class="cb-pads">
+    {out.map((t) => <><circle cx={t.a[0]} cy={t.a[1]} r="3.5" /><circle cx={t.b[0]} cy={t.b[1]} r="3.5" /></>)}
+  </g>
+  <g class="cb-pulses">
+    {out.map((t) => <g><path class="halo" d={t.d} pathLength="100" /><path class="core" d={t.d} pathLength="100" /></g>)}
+  </g>
+</svg>
+
+<style>
+  /* Fixed behind the content, like .page-bg (global.css): painted over the body background, under the text. */
+  .circuit-bg { position: fixed; z-index: -1; inset: 0; width: 100%; height: 100%; pointer-events: none;
+    -webkit-mask-image: radial-gradient(120% 90% at 50% 40%, rgb(0 0 0 / 0.9), rgb(0 0 0 / 0.35));
+    mask-image: radial-gradient(120% 90% at 50% 40%, rgb(0 0 0 / 0.9), rgb(0 0 0 / 0.35)); }
+  .cb-traces path { fill: none; stroke: var(--struct); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; opacity: 0.16; }
+  .cb-pads circle { fill: var(--bg); stroke: var(--struct); stroke-width: 2; opacity: 0.22; }
+  /* A pulse is a short bright dash with a glow that runs the trace from its first pad to its last (pathLength = 100):
+     a wide blurred halo under a thin core (author 2026-12-28: «più veloce e con un bagliore nel movimento»). */
+  .cb-pulses path { fill: none; stroke: var(--hi); stroke-linecap: round; stroke-dasharray: 12 120; stroke-dashoffset: 12; opacity: 0; }
+  .cb-pulses .halo { stroke-width: 9; }
+  .cb-pulses .core { stroke-width: 2.6; }
+  .cb-pulses .on { animation: cb-run var(--cb-dur, 0.9s) cubic-bezier(0.35, 0, 0.65, 1) forwards; }
+  .cb-pulses .core.on { filter: drop-shadow(0 0 2px var(--hi)) drop-shadow(0 0 6px var(--hi)); }
+  .cb-pulses .halo.on { animation-name: cb-halo; filter: blur(4px); }
+  @keyframes cb-run {
+    0% { stroke-dashoffset: 12; opacity: 0; }
+    10% { opacity: 1; }
+    85% { opacity: 1; }
+    100% { stroke-dashoffset: -100; opacity: 0; }
+  }
+  @keyframes cb-halo {
+    0% { stroke-dashoffset: 12; opacity: 0; }
+    10% { opacity: 0.45; }
+    85% { opacity: 0.45; }
+    100% { stroke-dashoffset: -100; opacity: 0; }
+  }
+  :global(html[data-motion='off']) .cb-pulses path { animation: none; opacity: 0; }
+  @media print { .circuit-bg { display: none; } }
+</style>

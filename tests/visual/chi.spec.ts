@@ -8,8 +8,8 @@ import { test, expect, type Page } from '@playwright/test';
 const PATH = '/chi/';
 const THEMES = ['neon-viola', 'neon-corallo', 'ambra'] as const;
 // CHI6 (author 2026-12-28): Competenze, Certificazioni e corsi, Progetti, Lingue and Fuori dal lavoro moved to /chi/oltre/
-// (tests/visual/chi6.spec.ts); «Oltre il percorso» links there.
-const SECTIONS = ['Il percorso', 'Esperienza', 'Formazione', 'Ricerca e pubblicazioni', 'Oltre il percorso', 'Contatti'];
+// (tests/visual/chi6.spec.ts); «Oltre il percorso» links there. «Contatti» moved to /contatti/ (CON-6).
+const SECTIONS = ['Il percorso', 'Esperienza', 'Formazione', 'Ricerca e pubblicazioni', 'Oltre il percorso'];
 
 async function open(page: Page, theme: string, w: number, h = 900) {
   await page.setViewportSize({ width: w, height: h });

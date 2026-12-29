@@ -59,8 +59,9 @@ test('F4f-3 · Esplora: every panel starts closed, and opens on request', async 
     await expect(page.locator('.x3d-panels'), `${w}`).toBeHidden();
     await expect(page.locator('.x3d-levers'), `${w}`).toHaveClass(/closed/);
     await expect(page.locator('.x3d-pad'), `${w}`).toHaveClass(/closed/);
-    await expect(page.locator('[data-act="sheet"]'), `${w}`).toHaveAttribute('aria-expanded', 'false');
-    await page.locator('[data-act="sheet"]').click();
+    // Author 2026-12-28: no «Pannelli» button; choosing a cube is the request.
+    await page.locator('.x-key').first().focus();
+    await page.keyboard.press('Enter');
     await expect(page.locator('.x3d-panels'), `${w}`).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.locator('.x3d-panels'), `${w}`).toBeHidden();

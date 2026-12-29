@@ -178,7 +178,8 @@ test('CHI4-7 · below the first screen: the rest of «Apertura» (≤ 36rem), th
   expect(grid.y).toBeGreaterThan(intro.y + intro.height - 1);
   expect(grid.width).toBeLessThanOrEqual(64 * REM - 2 * 1.25 * REM + 0.5);
   const xs = await page.locator('.chi-more > section:visible').evaluateAll((ss) => [...new Set(ss.map((s) => Math.round(s.getBoundingClientRect().left)))]);
-  expect(xs.length).toBeGreaterThan(1);
+  // CHI6 (author 2026-12-28): the CV sections that filled several columns moved to /chi/oltre/; one section is left.
+  expect(xs.length).toBeGreaterThanOrEqual(1);
   expect(xs.length).toBeLessThanOrEqual(3);
   console.log(`CHI4-7: rest of Apertura ${more.width.toFixed(0)} px wide at y ${more.y.toFixed(0)} (stage ends ${(st.y + st.height).toFixed(0)}), intro at ${intro.y.toFixed(0)}, grid ${grid.width.toFixed(0)} px, ${xs.length} columns`);
 });

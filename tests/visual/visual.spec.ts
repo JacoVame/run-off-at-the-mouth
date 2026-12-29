@@ -10,6 +10,7 @@ const PAGES = [
   ['404', '/404.html'],
   ['chi', '/chi/'], // CHI-13
   ['chi-oltre', '/chi/oltre/'], // CHI6-6
+  ['contatti', '/contatti/'], // CON-9
 ] as const;
 const THEMES = ['neon-viola', 'neon-corallo', 'ambra'] as const;
 const WIDTHS = [390, 1280] as const;

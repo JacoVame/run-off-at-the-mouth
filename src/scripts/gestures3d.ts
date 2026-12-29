@@ -147,7 +147,12 @@ export function attachViewInput(o: ViewInputOptions) {
     if (ptrs.size < 2) two = null;
     if (!ptrs.size) { mode = null; stage.classList.remove('dragging'); setTimeout(() => { gestured = false; }, 0); } // the click after a drag is not a tap
   };
-  svg.addEventListener('pointerup', lift); svg.addEventListener('pointercancel', lift);
+  // RV28A (finding EX-F2, 2026-12-28): a drag released outside the SVG (over a panel, a button, another window) never
+  // fired pointerup here, so `gestured` stayed true and every later cube click was taken for the end of a drag. The
+  // release is heard on the whole window (capture, so a handler that stops propagation cannot hide it), and losing the
+  // window drops every pointer. No pointer capture: it would retarget the click away from the cube under the pointer.
+  addEventListener('pointerup', lift, true); addEventListener('pointercancel', lift, true);
+  addEventListener('blur', () => { for (const id of [...ptrs.keys()]) lift({ pointerId: id } as PointerEvent); });
   svg.addEventListener('auxclick', (ev) => { if (ev.button === 1) ev.preventDefault(); });
   if (orbitFirst) svg.addEventListener('contextmenu', (ev) => ev.preventDefault()); // right drag pans
   // With one finger left to the page, two fingers must not scroll it or zoom it.

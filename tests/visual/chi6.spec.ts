@@ -123,3 +123,24 @@ test('CHI6-7 · no AudioContext before a reader’s action; one after a click; m
   const dur = await page.locator('.pg-note ellipse').first().evaluate((e) => getComputedStyle(e).transitionDuration);
   expect(dur.split(',').every((d) => parseFloat(d) * (d.trim().endsWith('ms') ? 1 : 1000) <= 0.01), dur).toBe(true); // global.css: 0.001ms when motion is off
 });
+
+test('CHI6-7 · D5: the tones follow the site volume (RV28A: key `audio-vol`, event `site-volume`)', async ({ page }) => {
+  await page.addInitScript(() => {
+    const W = window as unknown as { __osc: number; __gain: number[] };
+    W.__osc = 0; W.__gain = [];
+    const osc = AudioContext.prototype.createOscillator;
+    AudioContext.prototype.createOscillator = function (this: AudioContext) { W.__osc++; return osc.call(this); };
+    const ramp = AudioParam.prototype.exponentialRampToValueAtTime;
+    AudioParam.prototype.exponentialRampToValueAtTime = function (this: AudioParam, v: number, t: number) { W.__gain.push(v); return ramp.call(this, v, t); };
+    try { localStorage.setItem('audio-vol', '0'); } catch { /* none */ }
+  });
+  await open(page);
+  const W = () => page.evaluate(() => { const w = window as unknown as { __osc: number; __gain: number[] }; return { osc: w.__osc, max: Math.max(0, ...w.__gain) }; });
+  await page.locator('[data-pg-note]').first().click();
+  expect((await W()).osc).toBe(0); // knob at 0: silent
+  await page.evaluate(() => dispatchEvent(new CustomEvent('site-volume', { detail: 0.5 })));
+  await page.locator('[data-pg-note]').nth(1).click();
+  const r = await W();
+  expect(r.osc).toBe(1);
+  expect(r.max).toBeCloseTo(0.16 * 0.5, 5);
+});
