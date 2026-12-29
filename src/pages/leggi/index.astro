@@ -9,14 +9,14 @@ import '../../styles/scene3d.css';
 
 // Grouped by type (review F4b, L1): essays first, then each series; newest first inside each group. This list is the
 // page without JS and the «Elenco» view with JS. With JS the brain (spec LEGGI3; the sphere of F4c-54 before it) is the
-// default view: one cube per article inside a human brain in wireframe, drawn by the shared engine (src/scripts/leggi3d.ts).
+// default view: one neuron per article (LEGGI4; cubes before) inside a human brain, drawn by the shared engine (src/scripts/leggi3d.ts).
 const posts = await getPublishedPosts(); // newest first
 const groups = [
   { id: 'saggi', title: 'Saggi', posts: posts.filter((p) => !seriesOf(p)) },
   ...SERIES.map((s) => ({ id: s.tag.replace(/\s+/g, '-'), title: s.title, posts: posts.filter((p) => seriesOf(p)?.tag === s.tag) })),
 ].filter((g) => g.posts.length > 0);
 const fmt = new Intl.DateTimeFormat('it-IT', { dateStyle: 'long', timeZone: 'Europe/Rome' });
-// Placement order = oldest first, so a new article adds a cube without moving the others (F4c-54b).
+// Placement order = oldest first, so a new article adds a neuron without moving the others (F4c-54b).
 const order = new Map([...posts].reverse().map((p, i) => [p.id, i]));
 // Search index (spec F4, F4-S4; author 2026-12-07): title, description, tags, series and level of published posts only,
 // never the text. Written into the page, read by src/scripts/leggiSearch.ts.
@@ -55,7 +55,7 @@ const index: IndexEntry[] = posts.map((p) => ({
   {posts.length > 0 && <script type="application/json" id="l-index" set:html={JSON.stringify(index).replace(/</g, '\\u003c')} />}
   {posts.length > 0 && (
     <div class="l3d-app" data-l3d hidden>
-      <div class="x3d-stage l3d-stage" data-nomenu data-noselect role="group" aria-label="Gli articoli come cubi dentro un cervello: scegline uno">
+      <div class="x3d-stage l3d-stage" data-nomenu data-noselect role="group" aria-label="Gli articoli come neuroni dentro un cervello: scegline uno">
         <svg class="x3d-svg l3d-svg"></svg>
         <svg class="l3d-tether" aria-hidden="true" focusable="false"><path /></svg>
         <div class="l3d-keys sr-only">
@@ -99,7 +99,6 @@ const index: IndexEntry[] = posts.map((p) => ({
   .l-status { font-size: 0.75rem; color: var(--muted); margin: 0; min-height: 1em; }
   .l-status:empty { display: none; }
   .l-item[hidden], .l3d-list .group[hidden] { display: none; }
-  .l3d-svg .x-cube.off { opacity: 0.12; pointer-events: none; }
   /* Sphere view (F4c-54): the page fits the viewport like Esplora; the list stays in the DOM for the «Elenco» view. */
   html.l3d body { height: 100vh; height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }
   html.l3d main { flex: 1; min-height: 0; display: flex; flex-direction: column; padding-top: 0.4rem; padding-bottom: 0.2rem; }
@@ -126,6 +125,19 @@ const index: IndexEntry[] = posts.map((p) => ({
   /* LEGGI3: the brain's lines; colour (one per lobe) and opacity are set per path by the script. */
   .l3d-wire { fill: none; stroke-width: 0.7; stroke-linecap: round; }
   .l3d-wire:is(.fine, .coarse) { stroke-width: 1.3; }
+  .l3d-wire, .l3d-lobe, .l3d-fold, .l3d-edge, .l3d-disc { pointer-events: none; }
+  /* LEGGI4: the outer shape. Each lobe is tinted and outlined in its colour, the folds are cut in the page's colour. */
+  .l3d-lobe { fill-opacity: 0.3; stroke-width: 2.5; stroke-linejoin: round; }
+  .l3d-fold { fill: none; stroke: var(--bg); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; opacity: 0.75; }
+  .l3d-edge { fill: none; stroke: var(--fg); stroke-width: 2; stroke-linejoin: round; opacity: 0.85; }
+  /* LEGGI4: the neurons; --top = the level's colour, --far = depth fade when the articles are many. */
+  .l3d-svg .l3d-cell { opacity: var(--far, 1); }
+  .l3d-svg .l3d-cell:is(.hot, .kfocus) { opacity: 1; }
+  .l3d-svg .l3d-cell.off { opacity: 0.12; pointer-events: none; }
+  .l3d-cell .l3d-arm { fill: none; stroke: var(--top); stroke-linecap: round; stroke-linejoin: round; }
+  .l3d-cell .x-top, .l3d-cell.hot .x-top { fill: var(--top); stroke: var(--bg); stroke-width: 1; }
+  .l3d-core { fill: var(--bg); opacity: 0.75; }
+  .l3d-hit { fill: transparent; }
   .l3d-tip { position: absolute; z-index: 5; pointer-events: none; padding: 0.35rem 0.6rem; max-width: 16rem; font-size: 0.85rem; line-height: 1.3;
     color: var(--fg); background: var(--surface); border: 1px solid var(--rule); border-radius: 0.4rem; }
   .l3d-tip[hidden] { display: none; }
@@ -153,7 +165,7 @@ const index: IndexEntry[] = posts.map((p) => ({
   .l3d-card p { margin: 0 0 0.5rem; }
   .l3d-desc { font-size: 0.98rem; }
   .l3d-meta { font-size: 0.75rem; color: var(--muted); display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
-  .l3d-meta .lv-mark { width: 0.7rem; height: 0.7rem; background: var(--lvc, var(--face2)); display: inline-block; }
+  .l3d-meta .lv-mark { width: 0.7rem; height: 0.7rem; background: var(--lvc, var(--cell2)); display: inline-block; }
   .l3d-close { all: unset; box-sizing: border-box; position: absolute; right: 0.3rem; top: 0.3rem; width: 2.75rem; height: 2.75rem; display: grid; place-items: center;
     color: var(--fg); font-size: 1.2rem; border-radius: 0.4rem; cursor: pointer; }
   .l3d-close:focus-visible { outline: 2px solid var(--hi); }

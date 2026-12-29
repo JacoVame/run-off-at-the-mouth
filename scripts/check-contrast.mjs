@@ -77,8 +77,12 @@ for (const [id, t] of Object.entries(THEMES)) {
   row(id, 'CHI5 etichetta era', t.fg, t.bg, 4.5);
   row(id, 'CHI5 filone scelto', t.hi, t.bg, 3);
   row(id, 'CHI3D simbolo lente', t.muted, t.bg, 3);
-  // LEGGI3-5: the brain's near border lines, one colour per lobe at 78% opacity over the background.
-  t.brain.forEach((c, i) => row(id, `LEGGI3 bordo lobo ${i}`, mix(c, 0.78, t.bg), t.bg, 3));
+  // LEGGI4: lobe outlines on the background; neurons on the background and on every tinted lobe (30%, .l3d-lobe).
+  t.brain.forEach((c, i) => row(id, `LEGGI4 contorno lobo ${i}`, c, t.bg, 3));
+  t.cell.forEach((c, k) => {
+    row(id, `LEGGI4 neurone ${k + 1}`, c, t.bg, 3);
+    for (const i of [0, 1, 2, 3, 5, 6, 7]) row(id, `LEGGI4 neurone ${k + 1} su lobo ${i}`, c, mix(t.brain[i], 0.3, t.bg), 3);
+  });
   row(id, 'CHI3D simbolo lente scelta', t.fg, mix(t.hi, 0.16, t.bg), 3);
 }
 console.log(failed ? `\n${failed} coppie sotto soglia.` : '\nTutte le coppie rispettano la soglia.');
