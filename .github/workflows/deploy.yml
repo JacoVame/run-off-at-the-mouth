@@ -1,5 +1,9 @@
-name: Deploy to GitHub Pages
+name: Deploy to Cloudflare
 
+# Spec H1 (H1-D4, author 2026-12-12): production is published only after every gate passes (test.yml, both jobs),
+# then `wrangler deploy` uploads dist/ as static assets of the Worker "run-off-at-the-mouth" (wrangler.jsonc).
+# Secrets (set by the author, never in the repo): CLOUDFLARE_API_TOKEN (Workers Scripts: Edit, this account only)
+# and CLOUDFLARE_ACCOUNT_ID.
 on:
   push:
     branches: [main]
@@ -13,37 +17,49 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
+  group: deploy
   cancel-in-progress: false
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-      # Offline switch: while a file named OFFLINE exists at the repository root, publish only the placeholder in
-      # offline/ (index.html, and 404.html for every other path). Delete OFFLINE to publish the site again.
-      - name: Install, build, upload
-        if: hashFiles('OFFLINE') == ''
-        uses: withastro/action@v6
-      - name: Upload the offline placeholder
-        if: hashFiles('OFFLINE') != ''
-        uses: actions/upload-pages-artifact@v5
-        with:
-          path: offline
+  gates:
+    uses: ./.github/workflows/test.yml
 
   deploy:
-    needs: build
+    needs: gates
+    # Production is published from main only, also when the workflow is started by hand on another branch.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      name: production
+      url: https://run-off-at-the-mouth.me
+    env:
+      WRANGLER_SEND_METRICS: 'false'
     steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Offline switch (kept from the GitHub Pages deploy, 2026-12-29): while a file named OFFLINE exists at the
+      # repository root, publish only the placeholder in offline/ (index.html, and 404.html for every other path,
+      # through not_found_handling in wrangler.jsonc) with the same _headers. Delete OFFLINE to publish the site.
+      - name: Build the site
+        if: hashFiles('OFFLINE') == ''
+        run: |
+          npx astro build
+          node scripts/check-dist.mjs
+      - name: Stage the offline placeholder
+        if: hashFiles('OFFLINE') != ''
+        run: |
+          rm -rf dist && mkdir dist
+          cp -R offline/. dist/
+          cp public/_headers dist/_headers
+          test -f dist/index.html && test -f dist/404.html
+      - name: Deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx wrangler deploy --message "${GITHUB_SHA::7} ${GITHUB_REF_NAME}"
