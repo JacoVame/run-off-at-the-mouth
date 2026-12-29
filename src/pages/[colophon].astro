@@ -52,6 +52,7 @@ const albums = [...new Set(PLAYLIST.map((t) => `${t.artist}\u0000${t.album}`))].
     <ul>
       {STACK.map((s) => { const r = row(s.pkg); return <li data-pkg={s.pkg} data-version={r.version}><code>{s.pkg}</code> {r.version}: {s.role} <span class="lic">(licenza {r.licence})</span></li>; })}
     </ul>
+    <p data-credit="bodyparts3d">Il cervello della pagina Leggi è il modello anatomico <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/">BodyParts3D</a>, © The Database Center for Life Science, sotto licenza <a rel="license" href="https://creativecommons.org/licenses/by/4.0/deed.it">CC BY 4.0</a>, semplificato per questo sito.</p>
     </div>
 
     <div class="csec" data-csec="4">
