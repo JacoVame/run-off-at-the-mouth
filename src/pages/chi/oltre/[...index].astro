@@ -1,15 +1,16 @@
 ---
 // /chi/oltre/ (spec docs/spec/CHI6-seconda-pagina.md): the second «Chi sono» page. «Competenze», «Certificazioni e
-// corsi», «Progetti», «Lingue» and «Fuori dal lavoro» as a staff (concept A, author 2026-12-28), then the same entries
-// as text. The staff is plain SVG rendered here, readable without JS through its <title>s and the text below; the
-// script (src/scripts/pentagramma.ts) only makes the notes focusable, shows the chosen one and plays its line's tone.
+// corsi», «Progetti», «Lingue» and «Fuori dal lavoro» as one 7/8 bar for piano (author 2026-12-29), one note per entry,
+// then the same entries as text. The bar is plain SVG engraved here, readable without JS through its <title>s and the
+// text below; src/scripts/pentagramma.ts makes the notes focusable, lights their section and plays the bar.
 // Built when /chi/ is (CHI-6).
 import { getCollection } from 'astro:content';
 import Base from '../../../layouts/Base.astro';
 import { chiVisible, CHI_BASE } from '../../../lib/chi';
 import { published, views, type Entry } from '../../../lib/chi/timeline';
 import { whenLabel } from '../../../lib/chi/format';
-import { buildStaff, GEO, hz, LINES, MIDDLE, restSeconds, voice } from '../../../lib/chi/pentagramma';
+import { bar, BPM, GROUPS, SECTIONS, SIXTEENTHS, touch, type Nota } from '../../../lib/chi/pentagramma';
+import { GLIFI } from '../../../lib/chi/glifi';
 import { COMPETENZE, FUORI, LINGUE, OLTRE, OLTRE_GUIDA } from '../../../data/chi/testi';
 
 export function getStaticPaths() {
@@ -19,76 +20,97 @@ export function getStaticPaths() {
 const preview = import.meta.env.DEV || process.env.CHI_PREVIEW === '1';
 const all: Entry[] = (await getCollection('timeline')).map((e) => ({ ...(e.data as Entry), id: e.id }));
 const v = views(published(all, preview));
-const staff = buildStaff({ competenze: COMPETENZE.voci, lingue: LINGUE.voci, fuori: FUORI.paragrafi.join(' '), views: v });
+const notes = bar({ competenze: COMPETENZE.voci, lingue: LINGUE.voci, fuori: FUORI.paragrafi.join(' '), views: v });
 const bozza = (stato: string) => (stato === 'bozza' ? '' : undefined);
+const secTitle = Object.fromEntries(SECTIONS.map((s) => [s.id, s.title]));
 
-// One staff per section, 9 units between lines; a note's position 0 (bottom line) … 8 (top line) is half a space each.
-const SP = 9, SH = 4 * SP, GAP = 46, TOP = 62;
-const T = (k: number) => TOP + k * (SH + GAP);
-const Y = (line: number, pos: number) => T(line) + (8 - pos) * (SP / 2);
-const H = T(4) + SH + 40;
-const byKey = new Map(staff.notes.map((n) => [n.key, n]));
-const beamOf = new Map(staff.beams.flatMap((keys) => keys.map((k) => [k, keys.map((x) => byKey.get(x)!)] as const)));
-const beamed = new Set(beamOf.keys());
-const beamY = (ns: { line: number; pos: number }[]) => Math.min(...ns.map((n) => Y(n.line, n.pos))) - 22;
-const notesSorted = [...staff.notes].sort((a, b) => a.x - b.x || a.line - b.line);
-const label = (n: (typeof staff.notes)[number]) => [LINES[n.line].title, n.group, n.title, n.whenText].filter(Boolean).join(' · ');
+// Engraving, in staff spaces (1 = the distance between two staff lines). Right hand stems up, left hand stems down.
+const U = 4.3, X0 = 12.4, HEAD = 1.18, TOP = { dx: 5.6, sx: 16.4 };
+const W = X0 + SIXTEENTHS * U + 2.4, H = 27.6, END = W - 0.3;
+const X = (at: number) => X0 + at * U;
+const Y = (n: Pick<Nota, 'hand' | 'pos'>) => TOP[n.hand] + 4 - n.pos / 2;
+const chords = (['dx', 'sx'] as const).flatMap((hand) => [...new Set(notes.filter((n) => n.hand === hand).map((n) => n.at))].map((at) => {
+  const ns = notes.filter((n) => n.hand === hand && n.at === at).sort((a, b) => a.pos - b.pos);
+  const x = X(at) + (hand === 'dx' ? HEAD - 0.06 : 0.06), dur = ns[0].dur;
+  return { hand, at, dur, ns, x, levels: dur < 1 ? 3 : dur < 2 ? 2 : 1, tip: 0 };
+}));
+const beams: string[] = [];
+for (const hand of ['dx', 'sx'] as const) for (let g = 0; g + 1 < GROUPS.length; g++) {
+  const cs = chords.filter((c) => c.hand === hand && c.at >= GROUPS[g] && c.at < GROUPS[g + 1]);
+  if (!cs.length) continue;
+  const s = hand === 'dx' ? -1 : 1; // beam side: up for the right hand, down for the left
+  const ideal = (c: (typeof cs)[number]) => Y(s < 0 ? c.ns[c.ns.length - 1] : c.ns[0]) + s * (2.5 + 0.75 * (c.levels - 1));
+  const a = cs[0], z = cs[cs.length - 1], dx = z.x - a.x || 1;
+  const slope = Math.max(-1.2, Math.min(1.2, ideal(z) - ideal(a))) / dx;
+  const off = cs.map((c) => ideal(c) - slope * c.x), base = s < 0 ? Math.min(...off) : Math.max(...off);
+  const at = (x: number) => base + slope * x;
+  for (const c of cs) c.tip = at(c.x);
+  for (let l = 0; l < 3; l++) for (let i = 0; i < cs.length; i++) {
+    if (cs[i].levels <= l || (i && cs[i - 1].levels > l)) continue;
+    let j = i;
+    while (j + 1 < cs.length && cs[j + 1].levels > l) j++;
+    const x0 = cs[i].x - 0.06, x1 = cs[j].x + 0.06, d = -s * 0.75 * l, t = -s * 0.5, p = (x: number, y: number) => `${x.toFixed(2)} ${(at(x) + y).toFixed(2)}`;
+    beams.push(`M${p(x0, d)}L${p(x1, d)}L${p(x1, d + t)}L${p(x0, d + t)}Z`);
+  }
+}
+/** Notes a second apart sit on the two sides of the stem: the lower one goes left. */
+const headX = (n: Nota) => X(n.at) - (notes.some((o) => o.hand === n.hand && o.at === n.at && o.pos === n.pos + 1) ? HEAD - 0.1 : 0);
+const ledgers = chords.flatMap((c) => { const lo = c.ns[0].pos, hi = c.ns[c.ns.length - 1].pos, out: { x: number; y: number }[] = []; for (let p = -2; p >= lo; p -= 2) out.push({ x: X(c.at), y: Y({ hand: c.hand, pos: p }) }); for (let p = 10; p <= hi; p += 2) out.push({ x: X(c.at), y: Y({ hand: c.hand, pos: p }) }); return out; });
+/** Pointer area of a note: up to half-way to its neighbours in the chord. */
+const hit = (n: Nota) => { const y = Y(n), o = notes.filter((m) => m.hand === n.hand && m.at === n.at && m !== n).map(Y), up = Math.min(1.3, ...o.filter((q) => q < y).map((q) => (y - q) / 2)), dn = Math.min(1.3, ...o.filter((q) => q > y).map((q) => (q - y) / 2)); return { y: y - up, h: up + dn }; };
+const label = (n: Nota) => n.voci.map((e) => [secTitle[e.section], e.group, e.title, e.whenText].filter(Boolean).join(' · ')).join('; ');
+const sorted = [...notes].sort((a, b) => a.at - b.at || (a.hand === b.hand ? b.pos - a.pos : a.hand === 'dx' ? -1 : 1));
+const isTop = (n: Nota) => !notes.some((o) => o.hand === n.hand && o.at === n.at && o.pos > n.pos);
+const voci = (n: Nota) => JSON.stringify(n.voci.map(({ t: _t, datetime: _d, ...e }) => ({ ...e, sec: secTitle[e.section] })));
+const at = (x: number, y: number, k = 1) => `translate(${x.toFixed(2)} ${y.toFixed(2)})${k === 1 ? '' : ` scale(${k})`}`;
+const [R, L] = [TOP.dx, TOP.sx];
 ---
 
-<Base title={OLTRE.titolo} description="Competenze, certificazioni e corsi, progetti, lingue e interessi di chi scrive questo sito, su un rigo musicale.">
+<Base title={OLTRE.titolo} description="Competenze, certificazioni e corsi, progetti, lingue e interessi di chi scrive questo sito, in una battuta per pianoforte.">
   <div class="pg">
     <p class="pg-back"><a href={CHI_BASE}>← Chi sono</a></p>
     <h1>{OLTRE.titolo}</h1>
     <div class="pg-guide" data-bozza={bozza(OLTRE_GUIDA.stato)}>{OLTRE_GUIDA.paragrafi.map((p) => <p>{p}</p>)}</div>
 
     <figure class="pg-fig" aria-labelledby="pg-cap">
-      <figcaption id="pg-cap" class="pg-cap">La partitura delle voci <button type="button" class="pg-play js-only" data-pg-play aria-pressed="false">▶ Suona</button></figcaption>
-      <div class="pg-scroll" tabindex="0" aria-label="Partitura, scorre di lato">
-        <svg class="pg-staff" viewBox={`0 0 ${staff.width} ${H}`} style={`--w:${staff.width}`} role="group" aria-label="Partitura delle voci">
-          <rect class="pg-key" x={GEO.lab + 10} y={T(0) - 16} width={staff.keyEnd - GEO.lab - 14} height={T(4) + SH + 16 - (T(0) - 16)} rx="4" />
-          <text class="pg-yr" x={GEO.lab + 12} y={T(0) - 24}>armatura · senza data</text>
-          {LINES.map((l, k) => (
-            <>
-              {[0, 1, 2, 3, 4].map((i) => <line class="pg-line" x1={GEO.lab} x2={staff.width - 4} y1={T(k) + i * SP} y2={T(k) + i * SP} />)}
-              <text class="pg-lab" x={GEO.lab - 12} y={T(k) + SH / 2 + 5} text-anchor="end">{l.title}</text>
-            </>
-          ))}
-          <line class="pg-bar" x1={GEO.lab} x2={GEO.lab} y1={T(0)} y2={T(4) + SH} />
-          <line class="pg-bar pg-thick" x1={GEO.lab + 5} x2={GEO.lab + 5} y1={T(0)} y2={T(4) + SH} />
-          {staff.bars.map((b) => (
-            <>
-              <line class="pg-bar" x1={b.x0} x2={b.x0} y1={T(0)} y2={T(4) + SH} />
-              <text class="pg-yr" x={(b.x0 + b.x1) / 2} y={T(0) - 24} text-anchor="middle">{b.label}</text>
-            </>
-          ))}
-          {staff.rests.map((r) => (
-            <g class="pg-rest" data-pg-rest data-x={r.x0} data-sec={restSeconds(r.years)}>
-              <title>{`${r.years} ${r.years === 1 ? 'anno' : 'anni'} senza voci`}</title>
-              <line class="pg-bar" x1={r.x0} x2={r.x0} y1={T(0)} y2={T(4) + SH} />
-              {LINES.map((_, k) => (
-                <>
-                  <rect class="pg-mrest" x={r.x0 + 12} y={T(k) + SH / 2 - 3} width={r.x1 - r.x0 - 24} height="6" />
-                  <line class="pg-stem" x1={r.x0 + 12} x2={r.x0 + 12} y1={T(k) + SH / 2 - 7} y2={T(k) + SH / 2 + 7} />
-                  <line class="pg-stem" x1={r.x1 - 12} x2={r.x1 - 12} y1={T(k) + SH / 2 - 7} y2={T(k) + SH / 2 + 7} />
-                </>
-              ))}
-              <text class="pg-yr" x={(r.x0 + r.x1) / 2} y={T(0) - 24} text-anchor="middle">{r.years}</text>
+      <figcaption id="pg-cap" class="pg-cap">Una battuta di sette ottavi, per pianoforte</figcaption>
+      <div class="pg-tools js-only">
+        <button type="button" class="pg-btn pg-play" data-pg-play aria-pressed="false">▶ Suona</button>
+        <label class="pg-pace">Tempo <input type="range" min={BPM.min} max={BPM.max} step="1" value={BPM.start} data-pg-pace /> <output data-pg-pace-out>♪ = {BPM.start}</output></label>
+      </div>
+      <div class="pg-secs js-only" role="group" aria-label="Evidenzia una sezione">
+        {SECTIONS.filter((s) => notes.some((n) => n.voci.some((e) => e.section === s.id))).map((s) => <button type="button" class="pg-btn" data-pg-sec={s.id} aria-pressed="false">{s.title}</button>)}
+      </div>
+      <div class="pg-scroll" tabindex="0" role="region" aria-label="Partitura, scorre di lato se non entra">
+        <svg class="pg-staff" viewBox={`0 0 ${W.toFixed(1)} ${H}`} role="group" aria-label="Battuta per pianoforte a due mani, una nota per voce">
+          <g class="pg-ink" aria-hidden="true">
+            <path d={GLIFI.brace} transform={`translate(0.3 ${L + 4}) scale(3 ${(L + 4 - R) / 3.99})`} />
+            {[R, L].map((y) => [0, 1, 2, 3, 4].map((i) => <line class="pg-line" x1="1.6" x2={END} y1={y + i} y2={y + i} />))}
+            <line class="pg-thin" x1="1.6" x2="1.6" y1={R} y2={L + 4} />
+            <path d={GLIFI.gClef} transform={at(2.2, R + 3)} />
+            <path d={GLIFI.fClef} transform={at(2.2, L + 1)} />
+            <path d={GLIFI.flat} transform={at(5.4, R + 2)} />
+            <path d={GLIFI.flat} transform={at(5.4, L + 3)} />
+            {[R, L].map((y) => <><path d={GLIFI.seven} transform={at(7, y + 1)} /><path d={GLIFI.eight} transform={at(7, y + 3)} /></>)}
+            <rect x="9.4" y={R} width="0.5" height={L + 4 - R} /><line class="pg-thin" x1="10.3" x2="10.3" y1={R} y2={L + 4} />
+            <line class="pg-thin" x1={END - 0.9} x2={END - 0.9} y1={R} y2={L + 4} /><rect x={END - 0.5} y={R} width="0.5" height={L + 4 - R} />
+            {[R, L].map((y) => [1.5, 2.5].map((d) => <><circle cx="10.85" cy={y + d} r="0.22" /><circle cx={END - 1.45} cy={y + d} r="0.22" /></>))}
+            {ledgers.map((l) => <line class="pg-ledger" x1={l.x - 0.4} x2={l.x + HEAD + 0.4} y1={l.y} y2={l.y} />)}
+            <path d={GLIFI.ped} transform={at(X(0) - 0.6, H - 0.5, 0.8)} />
+            <g class="pg-stems">
+              {chords.map((c) => <line class="pg-stem" x1={c.x} x2={c.x} y1={Y(c.hand === 'dx' ? c.ns[0] : c.ns[c.ns.length - 1])} y2={c.tip} />)}
+              {beams.map((d) => <path d={d} />)}
             </g>
-          ))}
-          <line class="pg-bar" x1={staff.width - 9} x2={staff.width - 9} y1={T(0)} y2={T(4) + SH} />
-          <line class="pg-bar pg-thick" x1={staff.width - 4} x2={staff.width - 4} y1={T(0)} y2={T(4) + SH} />
-          {staff.ties.map((t) => { const yy = Y(t.line, t.pos) + 6; return <path class="pg-tie" d={t.open ? `M${t.x0 + 3} ${yy} Q ${t.x0 + 16} ${yy + 10} ${t.x1 - 2} ${yy + 6}` : `M${t.x0 + 3} ${yy} Q ${(t.x0 + t.x1) / 2} ${yy + 16} ${t.x1 - 3} ${yy}`} />; })}
-          {staff.beams.map((keys) => { const ns = keys.map((k) => byKey.get(k)!); return <line class="pg-beam" x1={ns[0].x + 5.2} x2={ns[ns.length - 1].x + 5.2} y1={beamY(ns)} y2={beamY(ns)} />; })}
-          {notesSorted.map((n) => {
-            const y = Y(n.line, n.pos), v = voice(n), up = beamed.has(n.key) || n.pos < MIDDLE;
-            const tip = beamed.has(n.key) ? beamY(beamOf.get(n.key)!) : up ? y - 24 : y + 24;
+          </g>
+          {sorted.map((n) => {
+            const x = headX(n), y = Y(n), h = hit(n);
             return (
-              <g class={`pg-note pg-${n.role}`} data-pg-note data-x={n.x} data-line={n.line} data-hz={hz(n.line, n.pos)} data-wave={LINES[n.line].wave} data-dur={v.seconds} data-gain={v.gain} data-sec={LINES[n.line].title} data-title={n.title} data-group={n.group} data-when={n.whenText} data-sum={n.summary} data-link={n.link} data-label={label(n)}>
+              <g class="pg-note" data-pg-note data-key={n.key} data-hand={n.hand} data-sec={[...new Set(n.voci.map((e) => e.section))].join(' ')} data-at={n.at} data-dur={n.dur} data-ring={n.ring} data-hz={n.hz} data-touch={touch(n, isTop(n))} data-voci={voci(n)} data-label={label(n)}>
                 <title>{label(n)}</title>
-                <circle class="pg-hit" cx={n.x} cy={y} r="9" />
-                <ellipse cx={n.x} cy={y} rx="5.6" ry="4.2" transform={`rotate(-20 ${n.x} ${y})`} />
-                {n.role !== 'end' && <line class="pg-stem" x1={up ? n.x + 5.2 : n.x - 5.2} x2={up ? n.x + 5.2 : n.x - 5.2} y1={y} y2={tip} />}
-                {n.accent && <path class="pg-accent" d={`M${n.x - 5} ${y + (up ? 9 : -15)} L${n.x + 5} ${y + (up ? 12 : -12)} L${n.x - 5} ${y + (up ? 15 : -9)}`} />}
+                <rect class="pg-hit" x={x - 0.55} y={h.y} width={HEAD + 1.1} height={h.h} rx="0.3" />
+                <path class="pg-head" d={GLIFI.head} transform={at(x, y)} />
+                {n.accidental && <path class="pg-head" d={GLIFI.sharp} transform={at(x - 1.3, y)} />}
+                {n.dur === 3 && <circle class="pg-head" cx={x + HEAD + 0.6} cy={n.pos % 2 ? y : y - 0.5} r="0.21" />}
               </g>
             );
           })}
@@ -158,43 +180,44 @@ const label = (n: (typeof staff.notes)[number]) => [LINES[n.line].title, n.group
 <style>
   .pg h1 { margin: 0.2rem 0 0.8rem; }
   .pg-back { margin: 1rem 0 0; font: 0.85rem var(--mono); }
-  .pg-guide { max-width: var(--measure); }
+  /* Author 2026-12-29: texts always at the full width available, never narrower than the score. */
+  .pg p, .pg li { max-width: none; }
   .pg-guide p { text-align: justify; hyphens: auto; }
   .pg-fig { margin: 1.6rem 0 0; }
-  .pg-cap { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; font: 0.85rem var(--mono); color: var(--muted); }
-  .pg-play { font: 0.8rem var(--mono); color: var(--fg); background: var(--surface); border: 1px solid var(--rule); border-radius: 0.4rem; padding: 0.55rem 0.8rem; min-height: 2.75rem; box-sizing: border-box; cursor: pointer; }
-  .pg-play:hover { border-color: var(--link); }
-  .pg-play:focus-visible, .pg-scroll:focus-visible { outline: 2px solid var(--hi); outline-offset: 2px; }
-  /* The staff keeps a readable size and scrolls sideways inside its own box on narrow screens (CHI6-6: the page does not). */
-  .pg-scroll { overflow-x: auto; overscroll-behavior-x: contain; margin-top: 0.4rem; }
-  .pg-staff { display: block; width: 100%; min-width: calc(var(--w) * 0.9px); height: auto; overflow: visible; }
-  @media (min-width: 48rem) { .pg-staff { min-width: calc(var(--w) * 0.66px); } }
-  .pg-line { stroke: var(--muted); stroke-width: 1.2; }
-  .pg-bar { stroke: var(--muted); stroke-width: 1.4; }
-  .pg-thick { stroke-width: 3.5; }
-  .pg-key { fill: color-mix(in srgb, var(--struct) 12%, transparent); }
-  .pg-lab { fill: var(--fg); font: 15px var(--serif); }
-  .pg-yr { fill: var(--muted); font: 12.5px var(--mono); }
-  .pg-tie { fill: none; stroke: var(--muted); stroke-width: 1.4; }
-  .pg-beam { stroke: var(--fg); stroke-width: 3.5; }
-  .pg-mrest { fill: var(--fg); }
-  .pg-accent { fill: none; stroke: var(--fg); stroke-width: 1.3; }
-  .pg-note ellipse { fill: var(--fg); }
-  .pg-note.pg-end ellipse { fill: var(--bg); stroke: var(--fg); stroke-width: 1.6; }
-  .pg-stem { stroke: var(--fg); stroke-width: 1.4; }
+  .pg-cap { font: 0.85rem var(--mono); color: var(--muted); }
+  .pg-tools, .pg-secs { flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-top: 0.6rem; }
+  :global(.js) .pg-tools, :global(.js) .pg-secs { display: flex; }
+  .pg-secs { gap: 0.4rem; }
+  .pg-btn { font: 0.8rem var(--mono); color: var(--fg); background: var(--surface); border: 1px solid var(--rule); border-radius: 0.4rem; padding: 0.55rem 0.8rem; min-height: 2.75rem; box-sizing: border-box; cursor: pointer; }
+  .pg-btn:hover { border-color: var(--link); }
+  .pg-btn:focus-visible, .pg-scroll:focus-visible, .pg-pace input:focus-visible { outline: 2px solid var(--hi); outline-offset: 2px; }
+  .pg-secs .pg-btn.on, .pg-secs .pg-btn[aria-pressed='true'] { border-color: var(--hi); color: var(--hi); }
+  .pg-pace { display: inline-flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; font: 0.8rem var(--mono); color: var(--fg); }
+  .pg-pace input { width: 8rem; accent-color: var(--hi); }
+  .pg-pace output { min-width: 4.5rem; }
+  /* The bar keeps a readable size and scrolls sideways inside its own box on narrow screens (CHI6-6: the page does not). */
+  .pg-scroll { overflow-x: auto; overscroll-behavior-x: contain; margin-top: 0.8rem; }
+  .pg-staff { display: block; width: 100%; min-width: 46rem; height: auto; }
+  .pg-ink { fill: var(--fg); }
+  .pg-line { stroke: var(--muted); stroke-width: 0.11; }
+  .pg-thin, .pg-ledger { stroke: var(--fg); stroke-width: 0.16; }
+  .pg-stem { stroke: var(--fg); stroke-width: 0.12; }
+  .pg-head { fill: var(--fg); }
   .pg-hit { fill: transparent; }
   :global(.js) .pg-note { cursor: pointer; }
   .pg-note:focus { outline: none; }
-  .pg-note:focus-visible .pg-hit { stroke: var(--hi); stroke-width: 2; }
-  .pg-note[aria-pressed='true'] ellipse, :global(.js) .pg-note:hover ellipse { fill: var(--hi); }
-  .pg-note.pg-end[aria-pressed='true'] ellipse { stroke: var(--hi); }
+  .pg-note:focus-visible .pg-hit { stroke: var(--hi); stroke-width: 0.16; }
+  .pg-lit .pg-head, .pg-lit .pg-stems { opacity: 0.35; }
+  .pg-lit .pg-note.on .pg-head { opacity: 1; fill: var(--hi); }
+  .pg-note[aria-pressed='true'] .pg-hit { stroke: var(--hi); stroke-width: 0.1; }
+  .pg-staff .pg-note.now .pg-head { opacity: 1; fill: var(--hi); }
   .pg-panel { display: none; }
-  :global(.js) .pg-panel { display: block; min-height: 6.5rem; max-width: 46rem; border: 1px solid var(--rule); background: var(--surface); border-radius: 0.5rem; padding: 0.8rem 1rem; margin-top: 1rem; }
+  :global(.js) .pg-panel { display: block; min-height: 6.5rem; border: 1px solid var(--rule); background: var(--surface); border-radius: 0.5rem; padding: 0.8rem 1rem; margin-top: 1rem; }
   .pg-panel :global(.pg-k) { font: 0.75rem var(--mono); color: var(--muted); margin: 0; }
   .pg-panel :global(.pg-t) { font-weight: 600; margin: 0.15rem 0; }
   .pg-panel :global(p) { margin: 0.2rem 0; }
   .pg-hint { color: var(--muted); margin: 0; }
-  .pg-text { max-width: var(--measure); margin-top: 1rem; }
+  .pg-text { margin-top: 1rem; }
   .pg h2 { margin-top: 2.6rem; }
   .pg h3 { font-size: 1rem; margin-top: 1.6rem; }
   .pg-when, .pg-check { font-weight: normal; color: var(--muted); }

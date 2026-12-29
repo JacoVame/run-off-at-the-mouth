@@ -532,7 +532,7 @@ Richieste successive dell'autore (2026-12-28): scheda «sospesa» in vetro smeri
 | CHI6-2 | La nuova pagina mostra tutte le voci delle cinque sezioni e nient'altro | NON VERIFICATO | |
 | CHI6-3 | Il contenuto si legge come testo senza JS e con gli screen reader | NON VERIFICATO | |
 | CHI6-4 | Ogni nota si raggiunge con mouse e tastiera e nomina la sua voce | NON VERIFICATO | |
-| CHI6-5 | La partitura codifica solo sezione, ordine nel tempo, durata, certificazione e gruppo o area | NON VERIFICATO | |
+| CHI6-5 | Una battuta di 7/8 per pianoforte a due mani, 90–120 bpm (richiesta dell'autore del 2026-12-29): ogni voce è una nota, le voci datate in ordine di tempo; altezze e durate sono musica, non dati | NON VERIFICATO | |
 | CHI6-6 | Tre temi, contrasto, nessuno sbordamento a 320, 390 e 1280 px | NON VERIFICATO | |
 | CHI6-7 | Movimento ridotto rispettato; nessun suono senza un gesto del lettore | NON VERIFICATO | |
 | CHI6-8 | Build, `check-dist` e test visivi verdi in CI | NON VERIFICATO | |

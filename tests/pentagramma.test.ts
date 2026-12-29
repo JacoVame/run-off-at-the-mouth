@@ -1,11 +1,12 @@
-// CHI6-2, CHI6-5 (spec docs/spec/CHI6-seconda-pagina.md): the staff shows every entry of the five sections and
-// encodes only section, time order and duration. Fixtures here; the real data is checked on the built page.
+// CHI6-2, CHI6-5 (spec docs/spec/CHI6-seconda-pagina.md): the piano bar holds every entry of the five sections, and
+// is a well-formed 7/8 bar for two hands. Fixtures here; the real data is checked on the built page.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildStaff, hz, restSeconds, splitCompetenza, splitInteressi, voice, LINES, MIDDLE } from '../src/lib/chi/pentagramma.ts';
+import { bar, BPM, pitch, SECTIONS, SIXTEENTHS, splitCompetenza, splitInteressi, streams, type Nota } from '../src/lib/chi/pentagramma.ts';
+import { piano } from '../src/lib/chi/piano.ts';
+import { COMPETENZE, FUORI, LINGUE } from '../src/data/chi/testi.ts';
 import { views, type Entry } from '../src/lib/chi/timeline.ts';
 
-const TODAY = new Date(Date.UTC(2026, 11, 12));
 const e = (o: Partial<Entry> & Pick<Entry, 'id' | 'kind' | 'start'>): Entry => ({ title: o.id, source: 'test', status: 'confermato', ...o });
 const DATA: Entry[] = [
   e({ id: 'visione', kind: 'corso', start: '2003', end: '2007' }),
@@ -22,7 +23,6 @@ const INPUT = {
   fuori: 'Musica, matematica e astronomia; varianti degli scacchi e game design.',
   views: views(DATA),
 };
-const staff = buildStaff(INPUT, TODAY);
 
 test('D4 splitting: items of a competence line, a qualifier stays with its item, interests capitalised', () => {
   assert.deepEqual(splitCompetenza('Dati: SQL Server e T-SQL, SQLite'), { group: 'Dati', items: ['SQL Server e T-SQL', 'SQLite'] });
@@ -30,61 +30,65 @@ test('D4 splitting: items of a competence line, a qualifier stays with its item,
   assert.deepEqual(splitInteressi(INPUT.fuori), ['Musica', 'Matematica', 'Astronomia', 'Varianti degli scacchi', 'Game design']);
 });
 
-test('CHI6-2 · every entry of the five sections is a note, and nothing else is', () => {
-  const titles = (line: number) => staff.notes.filter((n) => n.line === line).map((n) => n.title);
-  assert.deepEqual(titles(0), ['SQL Server e T-SQL', 'SQLite', 'PowerShell, più di dieci anni']);
-  assert.deepEqual(titles(3), INPUT.lingue);
-  assert.equal(titles(4).length, 5);
-  assert.deepEqual([...new Set(titles(1))].sort(), ['A', 'B', 'C', 'mcps', 'visione']);
-  assert.deepEqual([...new Set(titles(2))].sort(), ['proto', 'sito']);
-  assert.ok(!staff.notes.some((n) => n.title === 'job'));
-  assert.equal(LINES.length, 5);
+const real = { competenze: COMPETENZE.voci, lingue: LINGUE.voci, fuori: FUORI.paragrafi.join(' ') };
+const flat = (ns: Nota[]) => ns.flatMap((n) => n.voci);
+
+test('CHI6-2 · every entry of the five sections is in the bar once, and nothing else is', () => {
+  const ns = bar(INPUT), s = streams(INPUT);
+  const want = Object.values(s).flat().map((v) => v.title).sort();
+  assert.deepEqual(flat(ns).map((v) => v.title).sort(), want);
+  assert.ok(want.includes('A') && want.includes('mcps') && want.includes('sito') && !want.includes('job'));
+  assert.equal(new Set(flat(ns).map((v) => v.section)).size, SECTIONS.length);
 });
 
-test('CHI6-5 · undated notes only in the key signature; dated notes in time order after it', () => {
-  for (const n of staff.notes) {
-    if (n.role === 'undated') assert.ok(n.x < staff.keyEnd, n.title);
-    else assert.ok(n.x > staff.keyEnd, n.title);
+test('CHI6-2 · data that grows past the written notes joins the last note of its kind, nothing is lost', () => {
+  const many = { ...INPUT, competenze: [`Tante: ${Array.from({ length: 40 }, (_, i) => `c${i}`).join(', ')}`] };
+  const ns = bar(many);
+  assert.equal(flat(ns).filter((v) => v.section === 'comp').length, 40);
+  assert.equal(ns.filter((n) => n.voci.length > 1).length, 1);
+});
+
+test('CHI6-5 · one 7/8 bar: each hand is filled end to end, with no overlap', () => {
+  const filled = { ...real, views: views(Array.from({ length: 21 }, (_, i) => e({ id: `p${String(i).padStart(2, '0')}`, kind: 'progetto', start: `20${String(i).padStart(2, '0')}` }))) };
+  const ns = bar(filled);
+  assert.equal(ns.length, 51);
+  assert.ok(ns.every((n) => n.voci.length === 1)); // the texts of testi.ts fill their notes exactly
+  for (const hand of ['dx', 'sx']) {
+    const at = [...new Map(ns.filter((n) => n.hand === hand).map((n) => [n.at, n.dur]))].sort((a, b) => a[0] - b[0]);
+    let t = 0;
+    for (const [a, d] of at) { assert.equal(a, t, `${hand} ${a}`); t += d; }
+    assert.equal(t, SIXTEENTHS);
   }
-  const dated = staff.notes.filter((n) => n.role !== 'undated').sort((a, b) => a.x - b.x);
-  for (let i = 1; i < dated.length; i++) assert.ok(dated[i - 1].t! <= dated[i].t!, `${dated[i - 1].key} before ${dated[i].key}`);
+  assert.deepEqual([BPM.min, BPM.max], [90, 120]);
 });
 
-test('CHI6-5 · one bar per year with notes, a tie only for entries with an end, open for «oggi», beams per day', () => {
-  assert.deepEqual(staff.bars.map((b) => b.label), ['2003', '2007', '2011', '2025', '2026']);
-  for (const n of staff.notes.filter((n) => n.role !== 'undated')) {
-    const b = staff.bars.find((b) => n.x > b.x0 && n.x < b.x1)!;
-    assert.equal(b.label, n.datetime!.slice(0, 4), n.key);
+test('CHI6-5 · each hand is playable: chords within a ninth, and the hands do not cross', () => {
+  const filled = bar({ ...real, views: views(Array.from({ length: 21 }, (_, i) => e({ id: `p${i}`, kind: 'progetto', start: String(1990 + i) }))) });
+  for (const n of filled) {
+    const same = filled.filter((o) => o.hand === n.hand && o.at === n.at).map((o) => pitch(o.pitch).step);
+    assert.ok(Math.max(...same) - Math.min(...same) <= 8, n.key);
   }
-  assert.equal(staff.ties.length, 3); // visione 2003→2007, proto 2025→2026-08, sito open to the end
-  assert.equal(staff.ties.filter((t) => t.open).length, 1);
-  assert.ok(!staff.notes.some((n) => n.key.startsWith('mcps') && n.role !== 'point'));
-  assert.ok(!staff.notes.some((n) => n.key === 'sito-e'));
-  assert.equal(staff.beams.length, 1); // B and C, same day
-  assert.ok(staff.notes.filter((n) => n.role !== 'undated').every((n) => n.x < staff.width));
+  const low = Math.min(...filled.filter((n) => n.hand === 'dx').map((n) => n.hz)), high = Math.max(...filled.filter((n) => n.hand === 'sx').map((n) => n.hz));
+  assert.ok(low > high);
+  assert.equal(pitch('A4').hz, 440);
+  assert.equal(pitch('C#5').hz, 554.37);
 });
 
-test('CHI6-5 · pitch inside a staff: one per competence group, one per course area, middle line otherwise', () => {
-  const pos = (title: string) => staff.notes.find((n) => n.title === title)!.pos;
-  assert.equal(pos('SQL Server e T-SQL'), pos('SQLite')); // same group, same pitch
-  assert.notEqual(pos('SQLite'), pos('PowerShell, più di dieci anni'));
-  assert.equal(pos('A'), MIDDLE); // area X appears first
-  assert.equal(pos('B'), MIDDLE); // same area X
-  assert.equal(pos('C'), MIDDLE + 1); // area Y
-  assert.equal(pos('mcps'), 2); // no area
-  for (const n of staff.notes.filter((n) => n.line >= 2)) assert.equal(n.pos, MIDDLE, n.title);
-  assert.equal(hz(1, MIDDLE), 987.76); // B4 an octave up: the course staff's voice
+test('CHI6-5 · dated entries in time order in the right hand; groups in the author’s order in the left', () => {
+  const ns = bar(INPUT);
+  const dated = ns.filter((n) => n.voci[0].t !== undefined);
+  assert.ok(dated.every((n) => n.hand === 'dx'));
+  for (let i = 1; i < dated.length; i++) assert.ok(dated[i - 1].voci[0].t! <= dated[i].voci[0].t! && dated[i - 1].at <= dated[i].at);
+  assert.deepEqual(ns.filter((n) => n.voci[0].section === 'comp').map((n) => n.voci[0].title), ['SQL Server e T-SQL', 'SQLite', 'PowerShell, più di dieci anni']);
+  assert.ok(ns.filter((n) => ['comp', 'lingue'].includes(n.voci[0].section)).every((n) => n.hand === 'sx'));
 });
 
-test('CHI6-5 · rhythm: rests for the empty years, longer sound for longer entries, accent on certifications', () => {
-  assert.deepEqual(staff.rests.map((r) => r.years), [3, 3, 13]); // 2004–2006, 2008–2010, 2012–2024
-  for (const r of staff.rests) assert.ok(staff.bars.every((b) => r.x1 <= b.x0 || r.x0 >= b.x1));
-  const n = (k: string) => staff.notes.find((x) => x.key === k)!;
-  assert.equal(n('visione-s').months, 60);
-  assert.ok(voice(n('visione-s')).seconds > voice(n('proto-s')).seconds);
-  assert.ok(voice(n('proto-s')).seconds > voice(n('acad-A')).seconds);
-  assert.equal(voice(n('mcps-s')).gain, 1.6);
-  assert.equal(n('acad-A').accent, false);
-  assert.ok(restSeconds(13) <= 1.8 && restSeconds(3) < restSeconds(13));
-  for (const b of staff.bars) assert.equal(staff.notes.filter((x) => x.downbeat && x.x > b.x0 && x.x < b.x1).length, 1, b.label);
+test('the piano voice: samples in range, no NaN, starts and ends silent, decays', () => {
+  for (const hz of [73.42, 440, 698.46]) {
+    const s = piano(hz, 32000, 1.5);
+    assert.ok(s.every((v) => Number.isFinite(v) && Math.abs(v) <= 1), String(hz));
+    assert.ok(Math.abs(s[0]) < 0.01 && Math.abs(s[s.length - 1]) < 0.01);
+    const rms = (a: number, b: number) => Math.sqrt(s.slice(a, b).reduce((t, v) => t + v * v, 0) / (b - a));
+    assert.ok(rms(1000, 5000) > 2 * rms(40000, 44000), String(hz));
+  }
 });

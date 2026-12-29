@@ -45,15 +45,17 @@ test('CHI6-2 · the page shows every entry of the five sections, as text and as 
   const certs = [...confirmed('corso'), ...confirmed('certificazione')];
   await expect(page.locator('.chi-cert')).toHaveCount(certs.length);
   await expect(page.locator('section[aria-labelledby="cv-prog"] > ul > li')).toHaveCount(confirmed('progetto').length);
-  // Notes: one per competence item, per language and per interest in the key signature; one per course item and a
-  // start (and end) for every other course, certification and project.
+  // The bar: every entry exactly once, each on one note (the data still fits the music as written).
   const items = certs.reduce((n, b) => n + (b.match(/\n    - \{ title: /g) ?? []).length, 0);
-  await expect(page.locator('[data-pg-note][data-line="1"].pg-point, [data-pg-note][data-line="1"].pg-start')).toHaveCount(items + certs.filter((b) => !/\n  items:/.test(b)).length);
-  await expect(page.locator('[data-pg-note][data-line="2"].pg-point, [data-pg-note][data-line="2"].pg-start')).toHaveCount(confirmed('progetto').length);
-  await expect(page.locator('[data-pg-note][data-line="3"]')).toHaveCount(2);
-  for (const t of await page.locator('[data-pg-note][data-line="0"]').evaluateAll((g) => g.map((n) => (n as SVGGElement).dataset.title!))) {
-    expect(comp.some((l) => l.includes(t)), t).toBe(true);
-  }
+  const voci = await page.locator('[data-pg-note]').evaluateAll((g) => g.map((n) => JSON.parse((n as SVGGElement).dataset.voci!) as { section: string; title: string }[]));
+  expect(voci.every((v) => v.length === 1), 'more entries than notes: the bar is due a rewrite').toBe(true);
+  const of = (s: string) => voci.flat().filter((v) => v.section === s).map((v) => v.title);
+  expect(of('cert').length).toBe(items + certs.filter((b) => !/\n  items:/.test(b)).length);
+  expect(of('prog').length).toBe(confirmed('progetto').length);
+  expect(of('lingue').length).toBe(2);
+  expect(of('fuori').length).toBe(6);
+  expect(voci.length).toBe(51); // no note of the composition is left without an entry
+  for (const t of of('comp')) expect(comp.some((l) => l.includes(t)), t).toBe(true);
 });
 
 test('CHI6-3 · without JS every entry reads as text; axe finds no violations, 3 themes', async ({ browser, page }) => {
@@ -88,11 +90,34 @@ test('CHI6-4 · every note is reachable with Tab and names its entry; Enter and 
   await page.keyboard.press('Enter');
   const second = notes.nth(1);
   await expect(second).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('[data-pg-panel] .pg-t')).toHaveText((await second.getAttribute('data-title'))!);
+  await expect(page.locator('[data-pg-panel] .pg-t')).toHaveText(JSON.parse((await second.getAttribute('data-voci'))!)[0].title);
   const academy = notes.filter({ has: page.locator('title', { hasText: 'Claude Code in action' }) });
   await academy.click();
   await expect(page.locator('[data-pg-panel]')).toContainText('11 nov 2026');
   await expect(page.locator('[data-pg-panel] a')).toHaveAttribute('href', /academy\.claude\.com\/verify/);
+});
+
+test('CHI6-4 · the pointer on a note lights its section and no other; a section button does the same', async ({ page }) => {
+  await open(page);
+  const lit = () => page.locator('[data-pg-note].on').evaluateAll((g) => [...new Set(g.map((n) => (n as SVGGElement).dataset.sec))]);
+  for (const sec of ['comp', 'cert', 'prog', 'lingue', 'fuori']) {
+    await page.locator(`[data-pg-note][data-sec="${sec}"]`).first().hover();
+    expect(await lit(), sec).toEqual([sec]);
+    await expect(page.locator('[data-pg-note].on')).toHaveCount(await page.locator(`[data-pg-note][data-sec="${sec}"]`).count());
+    await expect(page.locator(`[data-pg-sec="${sec}"]`)).toHaveClass(/\bon\b/);
+  }
+  await page.locator('h1').hover();
+  expect(await lit()).toEqual([]);
+  await page.locator('[data-pg-sec="lingue"]').click();
+  await page.locator('h1').hover();
+  expect(await lit()).toEqual(['lingue']);
+});
+
+test('CHI6-6 · the texts are as wide as the score', async ({ page }) => {
+  await open(page);
+  const w = (s: string) => page.locator(s).first().evaluate((e) => e.getBoundingClientRect().width);
+  const score = await w('.pg-scroll');
+  for (const s of ['.pg-guide p', '.pg-panel', '.pg-text', '.pg-sum']) expect(await w(s), s).toBeGreaterThanOrEqual(score - 1);
 });
 
 test('CHI6-6 · no horizontal overflow at 320, 390 and 1280 px in the 3 themes; the staff scrolls in its own box', async ({ page }) => {
@@ -120,27 +145,45 @@ test('CHI6-7 · no AudioContext before a reader’s action; one after a click; m
   expect(await page.evaluate(() => (window as unknown as { __ac: number }).__ac)).toBe(0);
   await page.locator('[data-pg-note]').first().click();
   expect(await page.evaluate(() => (window as unknown as { __ac: number }).__ac)).toBe(1);
-  const dur = await page.locator('.pg-note ellipse').first().evaluate((e) => getComputedStyle(e).transitionDuration);
+  const dur = await page.locator('.pg-note .pg-head').first().evaluate((e) => getComputedStyle(e).transitionDuration);
   expect(dur.split(',').every((d) => parseFloat(d) * (d.trim().endsWith('ms') ? 1 : 1000) <= 0.01), dur).toBe(true); // global.css: 0.001ms when motion is off
 });
 
-test('CHI6-7 · D5: the tones follow the site volume (RV28A: key `audio-vol`, event `site-volume`)', async ({ page }) => {
+test('CHI6-7 · D5: the piano follows the site volume (RV28A: key `audio-vol`, event `site-volume`)', async ({ page }) => {
   await page.addInitScript(() => {
-    const W = window as unknown as { __osc: number; __gain: number[] };
-    W.__osc = 0; W.__gain = [];
-    const osc = AudioContext.prototype.createOscillator;
-    AudioContext.prototype.createOscillator = function (this: AudioContext) { W.__osc++; return osc.call(this); };
-    const ramp = AudioParam.prototype.exponentialRampToValueAtTime;
-    AudioParam.prototype.exponentialRampToValueAtTime = function (this: AudioParam, v: number, t: number) { W.__gain.push(v); return ramp.call(this, v, t); };
+    const W = window as unknown as { __src: number; __set: number[] };
+    W.__src = 0; W.__set = [];
+    const src = AudioContext.prototype.createBufferSource;
+    AudioContext.prototype.createBufferSource = function (this: AudioContext) { W.__src++; return src.call(this); };
+    const set = AudioParam.prototype.setTargetAtTime;
+    AudioParam.prototype.setTargetAtTime = function (this: AudioParam, v: number, t: number, c: number) { W.__set.push(v); return set.call(this, v, t, c); };
     try { localStorage.setItem('audio-vol', '0'); } catch { /* none */ }
   });
   await open(page);
-  const W = () => page.evaluate(() => { const w = window as unknown as { __osc: number; __gain: number[] }; return { osc: w.__osc, max: Math.max(0, ...w.__gain) }; });
+  const W = () => page.evaluate(() => { const w = window as unknown as { __src: number; __set: number[] }; return { src: w.__src, max: Math.max(0, ...w.__set) }; });
   await page.locator('[data-pg-note]').first().click();
-  expect((await W()).osc).toBe(0); // knob at 0: silent
+  expect((await W()).src).toBe(0); // knob at 0: silent
   await page.evaluate(() => dispatchEvent(new CustomEvent('site-volume', { detail: 0.5 })));
   await page.locator('[data-pg-note]').nth(1).click();
   const r = await W();
-  expect(r.osc).toBe(1);
-  expect(r.max).toBeCloseTo(0.16 * 0.5, 5);
+  expect(r.src).toBe(1);
+  expect(r.max).toBeCloseTo(0.45 * 0.5, 5);
+});
+
+test('CHI6-7 · «Suona» loops the bar at 90–120 eighths a minute and stops on the second press', async ({ page }) => {
+  await open(page);
+  const pace = page.locator('[data-pg-pace]');
+  expect([await pace.getAttribute('min'), await pace.getAttribute('max')]).toEqual(['90', '120']);
+  await pace.fill('120'); // one bar: 3.5 s
+  await expect(page.locator('[data-pg-pace-out]')).toHaveText('♪ = 120');
+  const play = page.locator('[data-pg-play]');
+  const now = (at: string) => page.locator(`[data-pg-note][data-at="${at}"].now`).first();
+  await play.click();
+  await expect(play).toHaveAttribute('aria-pressed', 'true');
+  await expect(now('0')).toBeAttached();
+  await expect(now('9')).toBeAttached();
+  await expect(now('0')).toBeAttached(); // round again
+  await play.click();
+  await expect(play).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('[data-pg-note].now')).toHaveCount(0);
 });

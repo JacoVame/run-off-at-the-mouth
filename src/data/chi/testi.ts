@@ -111,7 +111,7 @@ export const OLTRE = { path: '/chi/oltre/', titolo: 'Oltre il percorso', link: '
 export const OLTRE_GUIDA: Testo = {
   stato: 'bozza',
   paragrafi: [
-    'Una partitura, come per un’orchestra: un rigo per sezione, e ogni rigo ha la sua voce. Le voci con una data sono note in ordine di tempo, una battuta per ogni anno che ne ha; gli anni senza voci sono pause, con il loro numero sopra. Ciò che non ha data sta in armatura, all’inizio, perché lo si porta per tutto il brano.',
-    'Le voci che durano sono note legate, la nota vuota ne segna la fine, e suonano tanto più a lungo quanto più sono durate. L’altezza dice soltanto il gruppo delle competenze o l’area dei corsi, mai un livello; la certificazione porta un accento; i corsi completati lo stesso giorno sono uniti da una trave. Un clic su una nota la fa suonare, «Suona» fa ascoltare il brano intero. Sotto la partitura, le stesse voci come testo.',
+    'Una sola battuta di sette ottavi, per pianoforte a due mani: ogni voce di questa pagina è una nota. Nella mano destra canta ciò che ha una data, in ordine di tempo: corsi, certificazione, progetti; i corsi completati lo stesso giorno formano un accordo, e gli interessi fuori dal lavoro accompagnano le note che altrimenti sarebbero sole. Nella mano sinistra ci sono le competenze, gruppo dopo gruppo, e le due lingue sono i bassi su cui poggia tutto.',
+    'Altezze e durate sono musica, non misure: nessuna nota vale più di un’altra. Il passaggio su una nota accende la sua sezione, un clic la fa suonare e ne mostra la voce, «Suona» ripete la battuta. Sotto, le stesse voci come testo.',
   ],
 };
