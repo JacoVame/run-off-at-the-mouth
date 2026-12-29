@@ -487,17 +487,17 @@ Avvio dell'autore (2026-12-12): «prossima sezione del sito, leggi la spec e ini
 
 | # | Criterio | Stato | Evidenza |
 |---|---|---|---|
-| LEGGI3-1 | La mesh si rigenera identica dallo zip ufficiale; ogni regione ha un nome di BodyParts3D | NOT-DONE | |
-| LEGGI3-2 | Attribuzione CC BY 4.0 su Leggi e nel colophon | NOT-DONE | |
-| LEGGI3-3 | Un cubo per articolo, intero dentro il cervello, posizioni fisse | NOT-DONE | |
-| LEGGI3-4 | Distribuzione uniforme (rapporto di Clark-Evans ≥ 1 con 60 cubi di prova) | NOT-DONE | |
-| LEGGI3-5 | Linee per lobo nei 3 temi, bordi vicini ≥ 3:1 | NOT-DONE | |
-| LEGGI3-6 | Pannelli, rotazione e scena invariati: i test di Leggi restano verdi | NOT-DONE | |
-| LEGGI3-7 | Disegno leggero in movimento, completo da fermo | NOT-DONE | |
-| LEGGI3-8 | ≥ 45 fps a CPU ×6 sul runner, mediana di 5 | NOT-DONE | |
-| LEGGI3-9 | Budget JS invariato, mesh ≤ 100 KB gzip, nessuna richiesta esterna | NOT-DONE | |
-| LEGGI3-10 | axe pulito; Movimento spento senza animazioni | NOT-DONE | |
-| LEGGI3-11 | Screenshot 3 temi a 1280 e 390 px, riferimenti rigenerati in CI | NOT-DONE | |
+| LEGGI3-1 | La mesh si rigenera identica dallo zip ufficiale; ogni regione ha un nome di BodyParts3D | DONE | due esecuzioni dello script identiche (`cmp`), test sui nomi, [CI](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52414894192) |
+| LEGGI3-2 | Attribuzione CC BY 4.0 su Leggi e nel colophon | DONE | `check-dist` regola 14 in CI, [CI](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52414894192) |
+| LEGGI3-3 | Un cubo per articolo, intero dentro il cervello, posizioni fisse | DONE | script (centro e 8 vertici dentro) + test, [CI](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52414894192) |
+| LEGGI3-4 | Distribuzione uniforme (rapporto di Clark-Evans ≥ 1 con 60 cubi di prova) | DONE | Clark-Evans 1,60, [CI](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52414894192) |
+| LEGGI3-5 | Linee per lobo nei 3 temi, bordi vicini ≥ 3:1 | DONE | `check-contrast`, minimo 3,51, [CI](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52414894192) |
+| LEGGI3-6 | Pannelli, rotazione e scena invariati: i test di Leggi restano verdi | DONE | CI verde, [CI](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52414894192) |
+| LEGGI3-7 | Disegno leggero in movimento, completo da fermo | DONE | `leggi3.spec.ts` in CI, [CI](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52414894192) |
+| LEGGI3-8 | ≥ 45 fps a CPU ×6 sul runner, mediana di 5 | DONE | runner: 57,5 fps selezione, 58,5 trascinamento, [CI](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52414894192) |
+| LEGGI3-9 | Budget JS invariato, mesh ≤ 100 KB gzip, nessuna richiesta esterna | DONE | JS 22,88 KB, cervello 61,0 KB gzip, solo stessa origine, [CI](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52414894192) |
+| LEGGI3-10 | axe pulito; Movimento spento senza animazioni | DONE | axe nei 3 temi, Movimento spento e reduced motion, [CI](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52414894192) |
+| LEGGI3-11 | Screenshot 3 temi a 1280 e 390 px, riferimenti rigenerati in CI | DONE | 6 screenshot in `/mnt/project-files/cervello/sito/`, riferimenti rigenerati sul runner, [CI](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52414894192) |
 | LEGGI3-12 | L'autore approva | NOT-DONE | |
 
 ### F3 · Interazione — `NON INIZIATA`
