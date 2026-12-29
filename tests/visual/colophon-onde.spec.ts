@@ -88,3 +88,38 @@ test('CLW-4 · with nothing chosen the scene is still: no frame is drawn', async
   await page.waitForTimeout(800);
   expect(await page.locator('.c3d-svg').innerHTML()).toBe(a);
 });
+
+test('CLW-8 · every mesh has the same wave height, measured on its drawn vertices', async ({ page }) => {
+  await open(page);
+  // Screen y of vertex (a, b) = c + (a + b) · s / (2G) − z, with s the slab side (bbox width = 2 cos30° · s): z, up to
+  // a constant, is c + (a + b) · k − y, and its peak to peak must be 2 · AMP · s for every layer (AMP = 0.03).
+  const r = await page.locator('.c3d-slab').evaluateAll((els) => els.map((e) => {
+    const s = (e as SVGGraphicsElement).getBBox().width / (2 * Math.cos(Math.PI / 6)), G = 10, k = s / (2 * G);
+    const z: number[] = [];
+    for (const q of e.querySelectorAll<SVGPathElement>('.q')) {
+      const n = q.getAttribute('d')!.match(/-?[\d.]+/g)!.map(Number), a = +q.dataset.a!, b = +q.dataset.b!;
+      [[a, b], [a + 1, b], [a + 1, b + 1], [a, b + 1]].forEach(([i, j], m) => z.push((i + j) * k - n[2 * m + 1]));
+    }
+    return { s, ptp: Math.max(...z) - Math.min(...z) };
+  }));
+  expect(r).toHaveLength(7);
+  for (const [i, x] of r.entries()) expect(Math.abs(x.ptp - 2 * 0.03 * x.s), `layer ${i + 1}`).toBeLessThan(0.6);
+});
+
+test('CLW-9 · the rising plane starts on the mesh as drawn, not on a flat plane', async ({ page }) => {
+  await open(page, { motion: 'on' });
+  // Layer 7 (dune): its rim is waved on every edge (layer 5's crossed waves are flat along the edges).
+  const rim = await page.locator('.c3d-slab[data-layer="7"] .t').evaluate((e) => {
+    const n = e.getAttribute('d')!.match(/-?[\d.]+/g)!.map(Number), out: number[][] = [];
+    for (let i = 0; i < n.length; i += 2) out.push([n[i], n[i + 1]]);
+    return out;
+  });
+  await page.locator('.c3d-layer[data-layer="7"]').click();
+  const first = await page.evaluate(() => {
+    const gh = document.querySelector<HTMLElement>('.c3d-ghost')!, kf = gh.getAnimations()[0].effect!.getKeyframes()[0];
+    return [...String(kf.clipPath).matchAll(/([-\d.]+)px ([-\d.]+)px/g)].map((m) => [+m[1], +m[2]]);
+  });
+  expect(first).toHaveLength(40);
+  // The SVG and the ghost share the stage's coordinates (the SVG's viewBox is the stage in pixels).
+  for (const p of first) expect(Math.min(...rim.map((q) => Math.hypot(q[0] - p[0], q[1] - p[1]))), `${p}`).toBeLessThan(1);
+});
