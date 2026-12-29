@@ -9,7 +9,7 @@ import Base from '../../layouts/Base.astro';
 import { chiVisible, CHI_EXAMPLES } from '../../lib/chi';
 import { buildModel, published, views, type Entry, type Era, type Segment } from '../../lib/chi/timeline';
 import { whenLabel } from '../../lib/chi/format';
-import { APERTURA, COMPETENZE, CONTATTI, ERE, FIRMA, FOTO_ALT, FUORI, LINGUE, NOME } from '../../data/chi/testi';
+import { APERTURA, COMPETENZE, ERE, FIRMA, FOTO_ALT, FUORI, LINGUE, NOME } from '../../data/chi/testi';
 import foto from '../../assets/chi/foto.webp';
 import ChiLenti from '../../components/ChiLenti.astro';
 
@@ -77,6 +77,7 @@ const bozza = (stato: string) => (stato === 'bozza' ? '' : undefined);
       <button type="button" class="chi-storia-close" aria-label="Chiudi il racconto">×</button>
       {APERTURA.paragrafi.slice(1).map((p) => <p>{p}</p>)}
     </div>
+    <div class="chi-storia-bg" aria-hidden="true"></div>
 
     <section class="chi-tl" aria-labelledby="chi-tl">
       <div class="chi-tl-head">
@@ -184,10 +185,8 @@ const bozza = (stato: string) => (stato === 'bozza' ? '' : undefined);
       {FUORI.paragrafi.map((p) => <p class="chi-sum">{p}</p>)}
     </section>
 
-    <section aria-labelledby="cv-contatti">
-      <h2 id="cv-contatti">Contatti</h2>
-      <p>{CONTATTI.map((c, i) => <>{i > 0 && ' · '}<a href={c.href} rel="me">{c.label}</a></>)}</p>
-    </section>
+    {/* CON-6 (author 2026-12-28): the contacts moved to /contatti/ (spec docs/spec/CON-contatti.md). */}
+    <p class="chi-contatti"><a href="/contatti/">Contatti</a></p>
     </div>
   </div>
 </Base>
@@ -247,6 +246,10 @@ const bozza = (stato: string) => (stato === 'bozza' ? '' : undefined);
   :global(html.cx3d) .chi-tl { grid-area: 1 / 1; position: relative; width: 100vw; margin: 0 0 0 calc(50% - 50vw); }
   :global(html.cx3d) .chi-head { grid-area: 1 / 1; align-self: start; position: relative; z-index: 3; max-width: 27rem; margin: 1.4rem 0 0; pointer-events: none; }
   :global(html.cx3d) .chi-head :is(a, button) { pointer-events: auto; }
+  /* CHI7: the header fades while the scene is moved (see .cx-lens-copy in ChiLenti.astro). */
+  :global(html.cx3d) .chi-head { transition: opacity 0.35s; }
+  :global(html.cx3d.cx-play) .chi-head:not(:has(:focus-visible)) { opacity: 0.12; }
+  @media (prefers-reduced-motion: reduce) { :global(html.cx3d) .chi-head { transition: none; } }
   /* A soft veil of the page colour behind the header text, so the scene passing under it never cuts the lines. */
   :global(html.cx3d) .chi-head::before { content: ''; position: absolute; z-index: -1; inset: -2.5rem -4rem -3rem -3rem; pointer-events: none;
     background: radial-gradient(closest-side, color-mix(in srgb, var(--bg) 88%, transparent) 55%, transparent); }
@@ -260,11 +263,14 @@ const bozza = (stato: string) => (stato === 'bozza' ? '' : undefined);
   :global(html.cx3d) .chi-dots { all: unset; box-sizing: border-box; display: inline-grid; place-items: center; min-width: 2.75rem; height: 1.6rem; margin-left: 0.35rem; vertical-align: baseline; border-radius: 0.4rem; border: 1px solid var(--rule); background: var(--surface); color: var(--link); font-weight: 700; line-height: 1; cursor: pointer; text-indent: 0; }
   :global(html.cx3d) .chi-dots:hover, :global(html.cx3d) .chi-dots[aria-expanded='true'] { border-color: var(--link); }
   :global(html.cx3d) .chi-dots:focus-visible { outline: 2px solid var(--hi); outline-offset: 2px; }
-  :global(html.cx3d) .chi-open-more { grid-area: 1 / 1; align-self: start; position: relative; z-index: 6; width: min(28rem, 36vw); margin-top: calc(var(--chi-head-h, 18rem) + 2.2rem);
-    max-height: calc(100svh - var(--chi-hdr, 4.4rem) - var(--chi-head-h, 18rem) - 4rem); overflow: auto; box-sizing: border-box; padding: 0.9rem 1.15rem 0.3rem;
-    background: var(--surface); border: 1px solid var(--rule); border-radius: 0.8rem; box-shadow: 0 0.6rem 1.6rem rgba(0, 0, 0, 0.3); }
+  /* Author 2026-12-29: «il pannello deve essere centrato e avanti al resto, con sfondo opaco al 90%», so that the reader is
+     not distracted: the page's colour at 90% covers everything, the panel stands in the middle of the window. */
+  :global(html.cx3d) .chi-open-more { position: fixed; z-index: 41; inset: 0; margin: auto; width: min(42rem, calc(100vw - 3rem)); height: fit-content; max-height: calc(100svh - 3rem); overflow: auto; overscroll-behavior: contain;
+    box-sizing: border-box; padding: 1.6rem 2rem 0.9rem; background: var(--surface); border: 1px solid var(--rule); border-radius: 0.8rem; box-shadow: 0 0.6rem 1.6rem rgba(0, 0, 0, 0.3); }
+  .chi-storia-bg { display: none; }
+  :global(html.cx3d) .chi-open-more.open + .chi-storia-bg { display: block; position: fixed; z-index: 40; inset: 0; background: color-mix(in srgb, var(--bg) 90%, transparent); }
   :global(html.cx3d) .chi-open-more:not(.open) { display: none; }
-  :global(html.cx3d) .chi-open-more p { font-size: 0.95rem; line-height: 1.55; margin: 0 0 0.7rem; }
+  :global(html.cx3d) .chi-open-more p { font-size: 1.05rem; line-height: 1.6; margin: 0 0 0.8rem; }
   :global(html.cx3d) .chi-open-more p:first-of-type { padding-right: 2.2rem; }
   :global(html.cx3d) .chi-storia-close { all: unset; box-sizing: border-box; position: absolute; right: 0.3rem; top: 0.3rem; width: 2.75rem; height: 2.75rem; display: grid; place-items: center; color: var(--fg); font-size: 1.2rem; border-radius: 0.4rem; cursor: pointer; }
   :global(html.cx3d) .chi-storia-close:focus-visible { outline: 2px solid var(--hi); }

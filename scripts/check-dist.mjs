@@ -86,7 +86,11 @@ if (/<content:encoded>/.test(feed)) fail('feed: contains <content:encoded> (full
 // 5. No client-side copy blocking (hurts accessibility; trivially bypassed).
 for (const f of files.filter((f) => /\.(css|js|html)$/.test(f))) {
   const src = readFileSync(f, 'utf8');
-  if (/user-select\s*:\s*none/i.test(src)) fail(`copy-block: ${f} uses user-select:none`);
+  // RV28A-6 (author 2026-12-28, option «solo scene e pannelli», superseding F4a-7 there only): user-select:none is
+  // allowed in the one [data-noselect] rule; the marker never sits on a page-level or text container.
+  const rest = src.replace(/\[data-noselect\]\s*\{[^{}]*\}/g, '');
+  if (/user-select\s*:\s*none/i.test(rest)) fail(`copy-block: ${f} uses user-select:none outside [data-noselect]`);
+  if (/<(html|body|main|article class="(?!cx-card)[^"]*"|section class="(?!x3d-)[^"]*"|div class="(wrap|prose|measure|essay|reader)[^"]*")[^>]*\sdata-noselect/.test(src)) fail(`copy-block: ${f} marks a text container [data-noselect]`);
   if (/oncopy=|oncontextmenu=|addEventListener\(\s*['"]copy['"]/.test(src)) fail(`copy-block: ${f} intercepts copy`);
   // F4f-1 (author 2026-12-11): the context menu may be held back only by the one guarded listener (scenes and zoom
   // modal marked [data-nomenu]); the marker never sits on a page-level or text container.
@@ -354,9 +358,29 @@ const chiPages = html.map((f) => ({ rel: relative(DIST, f).replace(/\\/g, '/'), 
 const chiBuilt = chiPages.some((p) => p.rel === 'chi/index.html');
 for (const m of checkChiDist(chiPages, { approved: CHI_APPROVED, preview: process.env.CHI_PREVIEW === '1', baseline: readFileSync(join(DIST, '404.html'), 'utf8') })) fail(m);
 
+// 14. Leggi brain (spec LEGGI3). LEGGI3-2: the BodyParts3D attribution (title, author, source and licence links,
+// «semplificato») on /leggi/ and, when built, on the colophon. LEGGI3-9: the lines asset ≤ 100 KB gzip and same-origin.
+const BP3D = { src: 'https://dbarchive.biosciencedbc.jp/en/bodyparts3d/', lic: 'https://creativecommons.org/licenses/by/4.0/deed.it' };
+const credit = (page, where) => {
+  const text = page.replace(/<[^>]+>/g, '');
+  if (!page.includes(`href="${BP3D.src}"`) || !page.includes(`href="${BP3D.lic}"`)) fail(`brain: ${where} lacks the BodyParts3D source or licence link`);
+  if (!/BodyParts3D, © The Database Center for Life Science/.test(text) || !/CC BY 4\.0/.test(text) || !/semplificato/.test(text)) fail(`brain: ${where} lacks the BodyParts3D attribution text`);
+};
+let brainKB = 0;
+if (published.length) {
+  credit(leggi, '/leggi/');
+  const bin = join(DIST, 'brain', 'cervello.bin');
+  if (!files.includes(bin)) fail('brain: dist/brain/cervello.bin is missing');
+  else {
+    brainKB = gzipSync(readFileSync(bin), { level: 9 }).length / KB;
+    if (brainKB > 100) fail(`brain: cervello.bin is ${brainKB.toFixed(1)} KB gzip (budget 100 KB)`);
+  }
+}
+if (colophonBuilt) credit(readFileSync(colophonFile, 'utf8'), '/colophon/');
+
 if (failures.length) {
   console.error(failures.join('\n'));
   console.error(`\n${failures.length} failure(s).`);
   process.exit(1);
 }
-console.log(`OK  ${html.length} HTML pages, license, robots (${TRAINING_BOTS.length} training bots), feed, no copy-blocking, ${essaysChecked} essay(s) identical to bundle, JS ≤ budget (max ${(Math.max(...jsSizes) / KB).toFixed(2)} KB gzip), search index = ${indexed} published posts, allowed fields only, og images ${ogImages.size} (${OG_WIDTH}×${OG_HEIGHT}, title ≥ ${worstOg.toFixed(2)}:1), colophon ${colophonBuilt ? `built (${colophonVersions} versions = lockfile)` : 'not published (awaiting the author)'}, come-e-fatto ${docBuilt ? `built (${DOC_PAGES.length} questions, sources checked)` : 'not published (awaiting the author)'}, chi ${chiBuilt ? (process.env.CHI_PREVIEW === '1' ? 'built (preview)' : 'built (approved)') : 'not published (awaiting the author)'}, audio ${PLAYLIST.length} tracks (${(audioBytes / 1e6).toFixed(1)} MB, sha256 = manifest).`);
+console.log(`OK  ${html.length} HTML pages, license, robots (${TRAINING_BOTS.length} training bots), feed, no copy-blocking, ${essaysChecked} essay(s) identical to bundle, JS ≤ budget (max ${(Math.max(...jsSizes) / KB).toFixed(2)} KB gzip), search index = ${indexed} published posts, allowed fields only, og images ${ogImages.size} (${OG_WIDTH}×${OG_HEIGHT}, title ≥ ${worstOg.toFixed(2)}:1), colophon ${colophonBuilt ? `built (${colophonVersions} versions = lockfile)` : 'not published (awaiting the author)'}, come-e-fatto ${docBuilt ? `built (${DOC_PAGES.length} questions, sources checked)` : 'not published (awaiting the author)'}, chi ${chiBuilt ? (process.env.CHI_PREVIEW === '1' ? 'built (preview)' : 'built (approved)') : 'not published (awaiting the author)'}, audio ${PLAYLIST.length} tracks (${(audioBytes / 1e6).toFixed(1)} MB, sha256 = manifest), brain ${brainKB.toFixed(1)} KB gzip with attribution.`);

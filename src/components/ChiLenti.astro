@@ -45,7 +45,7 @@ const d = FORMS.findIndex((f) => f.id === DEFAULT);
 <div class="cx-root" data-cx={mode}>
   {/* CHI4 (author 2026-12-26): on /chi/ the intro follows the story below the scene (the page renders it). */}
   {mode === 'always' && <p class="cx-lenses-intro">{LENTI_INTRO.paragrafi[0]}</p>}
-  <div class="cx-lenses">
+  <div class="cx-lenses" data-noselect>
     <div class="cx-wheel" role="radiogroup" aria-label="Lente">
       <span class="cx-notch" aria-hidden="true"></span>
       <div class="cx-wheel-rot">
@@ -78,7 +78,7 @@ const d = FORMS.findIndex((f) => f.id === DEFAULT);
     <figure class="cx-form" id={`cx-panel-${f.id}`} data-form={f.id} data-name={f.nome} data-frase={f.frase} data-line={f.riga} aria-labelledby={`cx-${f.id}`} hidden={f.id !== DEFAULT}>
       <figcaption id={`cx-${f.id}`} class="sr-only">Lente {f.nome}</figcaption>
       {how?.[f.id] && <p class="cx-how">{how[f.id]}</p>}
-      <div class="cx-stage">
+      <div class="cx-stage" data-noselect>
         <svg class="cx-svg" tabindex="0" role="img" aria-label={`Lente ${f.nome}: disegno della linea del tempo. Frecce sinistra e destra per scorrere le voci${f.id === 'strati' ? ', su e giù per gli strati e le cicatrici' : f.id === 'elica' ? ', su e giù per le orbite' : ''}, Esc per tornare alla vista intera.`}></svg>
         <ViewPad noun="il disegno" zoom />
       </div>
@@ -103,7 +103,7 @@ const d = FORMS.findIndex((f) => f.id === DEFAULT);
         <button type="button" class="cx-menu-toggle" aria-expanded="false" aria-controls="cx-menu-items" aria-label="Altre viste" title="Altre viste"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h10" /></svg></button>
       </div>
       <svg class="cx-tether" aria-hidden="true" focusable="false"><path /></svg>
-      <article class="cx-card" aria-labelledby="cx-card-h" hidden>
+      <article class="cx-card" aria-labelledby="cx-card-h" data-noselect hidden>
         <button type="button" class="cx-close" aria-label="Chiudi la scheda">×</button>
         <div class="cx-card-body"></div>
       </article>
@@ -321,6 +321,12 @@ const d = FORMS.findIndex((f) => f.id === DEFAULT);
   :global(html.cx3d) [data-cx='page'] .chi-lenti-intro { font-size: 0.85rem; line-height: 1.45; margin: 0 0 0.7rem; }
   :global(html.cx3d) [data-cx='page'] .cx-lens-name { font-size: 1.5rem; }
   :global(html.cx3d) [data-cx='page'] .cx-lens-frase, :global(html.cx3d) [data-cx='page'] .cx-lens-line { font-size: 0.85rem; line-height: 1.45; }
+  /* CHI7 (author 2026-12-29, «quando giochi con gli elementi 3D i testi si devono opacizzare»): while the scene is moved
+     (html.cx-play, set by chiLenti.ts) the texts over it fade and come back when it rests. A text that holds the
+     keyboard focus stays. */
+  :global(html.cx3d) [data-cx='page'] .cx-lens-copy { transition: opacity 0.35s; }
+  :global(html.cx3d.cx-play) [data-cx='page'] .cx-lens-copy { opacity: 0.12; pointer-events: none; }
+  @media (prefers-reduced-motion: reduce) { :global(html.cx3d) [data-cx='page'] .cx-lens-copy { transition: none; } }
   /* The chronological list of the entries (CHI3D-6) opens from the menu, upwards, above the bottom-right controls; its
      own summary is not shown on the page (the menu's item stands for it). */
   :global(html.cx3d) [data-cx='page'] .cx-list-wrap { position: absolute; z-index: 6; right: max(1.25rem, calc(50vw - 32rem + 1.25rem)); bottom: 4.4rem; }

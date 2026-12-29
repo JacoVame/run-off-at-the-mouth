@@ -61,8 +61,7 @@ export const LINGUE: Elenco = { stato: 'approvato', voci: ['Italiano (madrelingu
 
 export const FUORI: Testo = { stato: 'approvato', paragrafi: ['Musica, matematica, fisica e astronomia; varianti degli scacchi e game design.'] };
 
-/** CHI-D4 (approved 2026-12-12): GitHub only, no email, no LinkedIn. */
-export const CONTATTI = [{ label: 'GitHub', href: 'https://github.com/JacoVame' }];
+/** CHI-D4 (GitHub only, no email, no LinkedIn) now lives in src/data/contatti/testi.ts (CON-D1, 2026-12-28). */
 
 /**
  * The three lenses of the 3D view (CHI3D; author's decisions 2026-12-18, docs/spec/CHI-chi-sono.md). One sentence

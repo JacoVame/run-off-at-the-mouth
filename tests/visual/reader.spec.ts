@@ -82,7 +82,7 @@ for (const theme of THEMES) for (const [w, h] of [[1280, 800], [390, 844]]) {
   });
 }
 
-test('F4c-6 · no scrollbar; one gesture = one turn; vertical = section, horizontal = page; keyboard', async ({ page }) => {
+test('F4c-6 · no scrollbar; one gesture = one turn; vertical and horizontal = page (RV28A-1); keyboard', async ({ page }) => {
   await open(page);
   expect(await page.evaluate(() => [document.documentElement.scrollHeight - innerHeight, document.documentElement.scrollWidth - innerWidth])).toEqual([0, 0]);
   const v = page.locator('[data-reader-view]');
@@ -94,12 +94,13 @@ test('F4c-6 · no scrollbar; one gesture = one turn; vertical = section, horizon
   await page.waitForTimeout(300);
   let s1 = await state(page);
   expect(s1.page - s0.page).toBe(1);
-  // Vertical gesture = next section, exactly one.
+  // Vertical gesture = next page, exactly one (RV28A-1, author 2026-12-28: «prima pagina e poi sezione»; until then
+  // a vertical gesture jumped to the next section).
   s0 = s1;
   for (let i = 0; i < 20; i++) { await page.mouse.wheel(0, 60 - i * 2); await page.waitForTimeout(16); }
   await page.waitForTimeout(300);
   s1 = await state(page);
-  expect(section(s1.status) - section(s0.status)).toBe(1);
+  expect(s1.page - s0.page).toBe(1);
   // Keyboard equivalents.
   await page.locator('body').click({ position: { x: 5, y: 790 } }).catch(() => {});
   s0 = await state(page); await page.keyboard.press('ArrowRight'); s1 = await state(page);

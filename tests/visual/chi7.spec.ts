@@ -30,11 +30,48 @@ test('CHI7-1 · the story stops at the stars; the dots and the photo open the re
   await expect(panel).toBeVisible();
   await page.locator('.chi-storia-close').click();
   await expect(panel).toBeHidden();
-  // The panel lies under the header and clear of the lens block.
-  await dots.click();
-  const p = await box(page, '#chi-storia'), l = await box(page, '.cx-lenses'), h = await box(page, '.chi-head');
-  expect(p.y).toBeGreaterThanOrEqual(h.y + h.height - 1);
-  expect(p.x + p.width).toBeLessThanOrEqual(l.x + 1);
+  // Author 2026-12-29: in the middle of the window, in front of everything, the page's colour at 90% over the rest.
+  for (const [w, h] of [[1280, 700], [1440, 900]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await dots.click();
+    const p = await box(page, '#chi-storia'), bg = await box(page, '.chi-storia-bg');
+    expect(Math.abs(p.x + p.width / 2 - w / 2), `${w}`).toBeLessThanOrEqual(10); // half a scrollbar
+    expect(Math.abs(p.y + p.height / 2 - h / 2), `${w}`).toBeLessThanOrEqual(1);
+    expect(p.y, `${w}`).toBeGreaterThanOrEqual(0);
+    expect([bg.x, bg.y, bg.height]).toEqual([0, 0, h]);
+    expect(await page.locator('.chi-storia-bg').evaluate((e) => getComputedStyle(e).backgroundColor)).toMatch(/0\.9\)$/);
+    for (const [x, y] of [[w / 2, h / 2], [w - 60, 40], [60, 200], [w - 60, h - 40]]) {
+      expect(await page.evaluate(([a, b]) => !!document.elementFromPoint(a, b)?.closest('.chi-open-more, .chi-storia-bg'), [x, y]), `${w}: ${x},${y}`).toBe(true);
+    }
+    await expect(panel).toHaveAttribute('aria-modal', 'true');
+    await page.keyboard.press('Tab');
+    await expect(page.locator('.chi-storia-close')).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(page.locator('.chi-storia-close')).toBeFocused();
+    await page.mouse.click(20, h - 20); // outside: it closes
+    await expect(panel).toBeHidden();
+  }
+});
+
+test('CHI7-10 · while the scene is moved the texts over it fade; they come back when it rests', async ({ page }) => {
+  await open(page, { lens: 'elica' });
+  const op = () => page.evaluate(() => ['.chi-head', '.cx-lens-copy'].map((q) => Number(getComputedStyle(document.querySelector(q)!).opacity)));
+  expect(await op()).toEqual([1, 1]);
+  const st = await box(page, 'figure.cx-form[data-form="elica"] .cx-stage'), x = st.x + st.width * 0.45, y = st.y + st.height * 0.9;
+  await page.mouse.move(x, y); // hovering is not moving
+  await page.waitForTimeout(500);
+  expect(await op()).toEqual([1, 1]);
+  await page.mouse.down();
+  await page.mouse.move(x + 60, y, { steps: 5 });
+  await expect.poll(async () => Math.max(...(await op()))).toBeLessThan(0.2);
+  await page.waitForTimeout(1800); // still held: still faded
+  expect(Math.max(...(await op()))).toBeLessThan(0.2);
+  await page.mouse.up();
+  await expect.poll(op, { timeout: 5000 }).toEqual([1, 1]);
+  await page.locator('figure[data-form="elica"] .x3d-pad-toggle').click();
+  await page.locator('figure[data-form="elica"] [data-cam="zin"]').click();
+  await expect.poll(async () => Math.max(...(await op()))).toBeLessThan(0.2);
+  await expect.poll(op, { timeout: 5000 }).toEqual([1, 1]);
 });
 
 test('CHI7-1 · without the 3D view the story reads in full and there are no dots', async ({ page, browser }) => {

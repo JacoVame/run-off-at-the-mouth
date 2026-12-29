@@ -1,10 +1,14 @@
 // Esplora 3D stage geometry (spec F4c-d: X1, X1b). Pure functions, no DOM: shared by the page script and the tests.
 //
-// World units: one lattice cell = CELL. The 9 x 9 lattice spans [0, GRID * CELL] on x (right) and y (forward);
-// z is up. The floor is a smooth relief (hills and valleys) that is DECORATIVE: it carries no measure, and the
+// World units: one lattice cell = CELL. The default 9 x 9 lattice spans [0, GRID * CELL] on x (right) and y (forward);
+// z is up. A scene may use a larger lattice of the same cell size (Esplora: XGRID = 13, author 2026-12-28): the
+// functions that depend on the lattice size take it as an optional argument, defaulting to GRID.
+// The floor is a smooth relief (hills and valleys) that is DECORATIVE: it carries no measure, and the
 // page says so. Cubes stand on one quad of the mesh and extrude upward from that quad's corners.
 
 export const GRID = 9;
+/** Esplora's lattice per side (author 2026-12-28, «La griglia dei cubi deve diventare 13x13»). */
+export const XGRID = 13;
 export const CELL = 60;
 export const SPAN = GRID * CELL;
 /** Mesh cells drawn beyond the lattice on each side; they fade out, so the floor has no visible border. */
@@ -19,12 +23,15 @@ export function relief(x: number, y: number): number {
 
 /**
  * Opacity of the floor at world (x, y): 1 around the centre, smooth fade to 0 just beyond the lattice (borderless).
- * The distance is a rounded square (4-norm), so the fade follows the lattice rather than a circle.
+ * The distance is a rounded square (4-norm), so the fade follows the lattice rather than a circle. The fade band is
+ * fixed in cells (from 0.9 cells inside the lattice's edge to 1.8 cells beyond it, as on the 9 x 9 floor), so a larger
+ * lattice keeps the same border and does not draw a wider ring of almost invisible quads (finding EX-F1).
  */
-export function floorAlpha(x: number, y: number): number {
-  const dx = Math.abs(x - SPAN / 2), dy = Math.abs(y - SPAN / 2);
+export function floorAlpha(x: number, y: number, grid = GRID): number {
+  const span = grid * CELL, band = GRID * CELL;
+  const dx = Math.abs(x - span / 2), dy = Math.abs(y - span / 2);
   const r = Math.pow(dx ** 4 + dy ** 4, 0.25);
-  const t = Math.min(1, Math.max(0, (r - 0.4 * SPAN) / (0.3 * SPAN)));
+  const t = Math.min(1, Math.max(0, (r - (span / 2 - 0.1 * band)) / (0.3 * band)));
   return 1 - t * t * (3 - 2 * t);
 }
 
@@ -32,16 +39,16 @@ export function floorAlpha(x: number, y: number): number {
  * Snap layout positions (view box w x h with padding) to distinct lattice cells: each node takes the nearest free
  * cell to its own position, nodes placed in a fixed order (by id) so the result is deterministic.
  */
-export function snapToLattice(nodes: { id: string; x: number; y: number }[], view: { w: number; h: number; pad: number }): Map<string, [number, number]> {
+export function snapToLattice(nodes: { id: string; x: number; y: number }[], view: { w: number; h: number; pad: number }, grid = GRID): Map<string, [number, number]> {
   const taken = new Set<string>();
   const out = new Map<string, [number, number]>();
   const order = nodes.slice().sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-  if (order.length > GRID * GRID) throw new Error(`Esplora: ${order.length} nodes do not fit a ${GRID}x${GRID} lattice`);
+  if (order.length > grid * grid) throw new Error(`Esplora: ${order.length} nodes do not fit a ${grid}x${grid} lattice`);
   for (const n of order) {
-    const fx = ((n.x - view.pad) / Math.max(1, view.w - 2 * view.pad)) * (GRID - 1);
-    const fy = ((n.y - view.pad) / Math.max(1, view.h - 2 * view.pad)) * (GRID - 1);
+    const fx = ((n.x - view.pad) / Math.max(1, view.w - 2 * view.pad)) * (grid - 1);
+    const fy = ((n.y - view.pad) / Math.max(1, view.h - 2 * view.pad)) * (grid - 1);
     let best: [number, number] = [0, 0], bd = Infinity;
-    for (let cy = 0; cy < GRID; cy++) for (let cx = 0; cx < GRID; cx++) {
+    for (let cy = 0; cy < grid; cy++) for (let cx = 0; cx < grid; cx++) {
       if (taken.has(cx + ',' + cy)) continue;
       const d = (cx - fx) ** 2 + (cy - fy) ** 2;
       if (d < bd - 1e-9) { bd = d; best = [cx, cy]; }
@@ -157,12 +164,13 @@ export interface Floor {
 }
 
 /**
- * The relief mesh from -MARGIN to GRID+MARGIN cells (F4c-14/27, F4c-41): quads shaded by their slope against a fixed
+ * The relief mesh from -MARGIN to grid+MARGIN cells (F4c-14/27, F4c-41): quads shaded by their slope against a fixed
  * light, and grid lines subdivided so they bend with the relief. Pieces of equal opacity share one bucket, so the
  * page updates ~60 paths per frame instead of ~420. Bucket order = creation order (it is the paint order).
  */
-export function buildFloor(sub = 3): Floor {
-  const lo = -MARGIN, hi = GRID + MARGIN;
+export function buildFloor(sub = 3, grid = GRID): Floor {
+  const lo = -MARGIN, hi = grid + MARGIN;
+  const alpha = (x: number, y: number) => floorAlpha(x, y, grid);
   const v: number[] = [], index = new Map<string, number>();
   const vert = (x: number, y: number) => {
     const k = x.toFixed(3) + ',' + y.toFixed(3);
@@ -181,10 +189,14 @@ export function buildFloor(sub = 3): Floor {
   };
   const Q = bucketer(), Ln = bucketer();
   const L = (() => { const w = [-0.45, -0.6, 0.66], l = Math.hypot(...w); return w.map((x) => x / l); })();
-  for (let j = lo; j < hi; j++) for (let i = lo; i < hi; i++) {
-    const a = floorAlpha((i + 0.5) * CELL, (j + 0.5) * CELL);
+  // A lattice larger than the default is shaded in 2 x 2 cell blocks (the grid lines stay one per cell, and the cubes
+  // still stand on the exact cell quads, `prism`): on the 13 x 13 floor one quad per cell doubled the painted area's
+  // edges, and the flight fell under F4c-41's 45 fps on an emulated phone (finding EX-F1).
+  const qs = grid > GRID ? 2 : 1;
+  for (let j = lo; j < hi; j += qs) for (let i = lo; i < hi; i += qs) {
+    const a = alpha((i + qs / 2) * CELL, (j + qs / 2) * CELL);
     if (a <= 0.01) continue;
-    const pts = ([[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]] as const).map(([x, y]) => [x * CELL, y * CELL, relief(x * CELL, y * CELL)]);
+    const pts = ([[i, j], [i + qs, j], [i + qs, j + qs], [i, j + qs]] as const).map(([x, y]) => [x * CELL, y * CELL, relief(x * CELL, y * CELL)]);
     // Shade by the slope: the normal of the quad against the light, so hills and valleys read as relief.
     const ux = pts[2][0] - pts[0][0], uy = pts[2][1] - pts[0][1], uz = pts[2][2] - pts[0][2];
     const vx = pts[3][0] - pts[1][0], vy = pts[3][1] - pts[1][1], vz = pts[3][2] - pts[1][2];
@@ -194,7 +206,7 @@ export function buildFloor(sub = 3): Floor {
     Q.add(a * (0.05 + 0.5 * Math.max(0, lit - 0.6)), pts.map((q) => vert(q[0], q[1])));
   }
   const line = (pts: [number, number][]) => {
-    const mid = pts[Math.floor(pts.length / 2)], a = floorAlpha(mid[0], mid[1]);
+    const mid = pts[Math.floor(pts.length / 2)], a = alpha(mid[0], mid[1]);
     if (a > 0.02) Ln.add(0.45 * a, pts.map(([x, y]) => vert(x, y)));
   };
   for (let k = lo; k <= hi; k++) for (let s = lo; s < hi; s++) {

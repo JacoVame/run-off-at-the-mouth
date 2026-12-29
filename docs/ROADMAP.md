@@ -422,7 +422,7 @@ Avvio dell'autore (2026-12-12): «prossima sezione del sito, leggi la spec e ini
 
 | # | Criterio | Stato | Evidenza |
 |---|---|---|---|
-| CHI7-1 | Racconto fino alle stelle, il resto in un pannello da puntini e foto; altrove racconto intero | NOT-DONE | verificato in CI ([run 52366628917](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52366628917)), aspetta la revisione dell'autore |
+| CHI7-1 | Racconto fino alle stelle, il resto in un pannello centrato davanti a tutto, da puntini e foto; altrove racconto intero | NOT-DONE | verificato in CI ([run 52366628917](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52366628917)), aspetta la revisione dell'autore |
 | CHI7-2 | I due comandi in un menu a parte accanto a quello del movimento | NOT-DONE | verificato in CI ([run 52366628917](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52366628917)), aspetta la revisione dell'autore |
 | CHI7-3 | «Strati» sfumato solo per pochi pixel lungo il contorno | NOT-DONE | verificato in CI ([run 52366628917](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52366628917)), aspetta la revisione dell'autore |
 | CHI7-4 | Blocco lenti in basso a destra, ghiera sopra il testo giustificato (cambiato dall'autore il 2026-12-28) | NOT-DONE | verificato in CI ([run 52366628917](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52366628917)), aspetta la revisione dell'autore |
@@ -431,6 +431,7 @@ Avvio dell'autore (2026-12-12): «prossima sezione del sito, leggi la spec e ini
 | CHI7-7 | Nessuno sbordamento, axe, riferimenti rigenerati sul runner | NOT-DONE | |
 | CHI7-8 | La lente scelta dall'autore sostituisce la spirale | NOT-DONE | sistema solare costruito dopo il sì dell'autore (2026-12-28); testi della lente approvati (2026-12-29); aspetta la revisione dell'autore |
 | CHI7-9 | L'autore approva il risultato nei 3 temi | NOT-DONE | |
+| CHI7-10 | Mentre si muove la scena i testi sfumano, e tornano quando si ferma (autore, 2026-12-29) | NOT-DONE | aspetta la CI e la revisione dell'autore |
 
 ### DOC · Come è fatto — `NON INIZIATA`
 **Obiettivo:** una sezione pubblica del sito che spiega come funziona e perché, organizzata per domande, dalla mappa delle parti al flusso di pubblicazione degli articoli. Non ripete il colophon né il README. Viene prima di F3 (decisione dell'autore del 2026-12-08). Spec: `docs/spec/DOC-how-its-done.md`, decisioni e criteri approvati il 2026-12-08.
@@ -468,6 +469,73 @@ Avvio dell'autore (2026-12-12): «prossima sezione del sito, leggi la spec e ini
 | CHI5-9 | JS di `/chi/` ≤ 40 KB gzip, nessuna richiesta a terzi | DONE | `check-dist`: massimo 22,82 KB gzip, nessuna richiesta a terzi |
 | CHI5-10 | Riferimenti visivi di Strati rigenerati sul runner | DONE | Riferimenti 446373f; 274 test visivi passati, run 52181305178 (ce4948a) |
 | CHI5-11 | L'autore approva il risultato nei 3 temi | DONE | Approvato dall'autore il 2026-12-28 («Sì, approvo e unisci») |
+
+### CLW · Colophon, piani ondulati — `DONE` (2026-12-29; 7/7 criteri, PR #61)
+**Obiettivo:** i sette piani della vista 3D del Colophon diventano mesh ondulate, ognuna con una forma diversa, impilate come adesso; al clic la mesh si appiattisce e diventa il pannello con il testo, come adesso, e chiudendo torna a ondularsi. Richiesta dell'autore nella revisione del 2026-12-28. Spec: `docs/spec/CLW-colophon-onde.md`. Scelte dell'autore: onde più calme (3%), appiattimento mentre la lastra parte, lastre più sottili (2026-12-29).
+
+| # | Criterio | Stato | Evidenza |
+|---|---|---|---|
+| CLW-1 | Sette mesh ondulate, tutte diverse, nei 3 temi | DONE | [CI a74024e, run 52453372431](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52453372431) |
+| CLW-2 | Alla scelta la mesh si appiattisce mentre si muove; chiudendo torna a ondularsi | DONE | [CI a74024e, run 52453372431](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52453372431) |
+| CLW-3 | Movimento spento e movimento ridotto: cambio istantaneo, niente animazioni | DONE | [CI a74024e, run 52453372431](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52453372431) |
+| CLW-4 | Senza scelta la scena è ferma | DONE | [CI a74024e, run 52453372431](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52453372431) |
+| CLW-5 | F4d-1…15 e F4f-9 restano verdi | DONE | [CI a74024e, run 52453372431](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52453372431) |
+| CLW-6 | Controlli verdi sulla CI, riferimenti rigenerati sul runner | DONE | [CI a74024e, run 52453372431](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52453372431) |
+| CLW-7 | L'autore approva l'aspetto nei 3 temi | DONE | Approvato dall'autore il 2026-12-29 («Approvo, unisci») |
+
+### CON · Contatti — `DONE` (2026-12-29; 13/13 criteri, PR #58)
+**Obiettivo:** togliere la sezione «Contatti» da `/chi/` e creare `/contatti/`, nello stile del sito, con un modulo (nome, cognome, email, note) che per ora non invia nulla ma ha un solo punto in cui collegare l'invio reale. Spec: `docs/spec/CON-contatti.md`. Richiesta dell'autore del 2026-12-28 (revisione del sito, «Chi sono», punto 9). Decisioni CON-D1…D5 approvate dall'autore il 2026-12-28 («ok»): il link GitHub passa su `/contatti/`, due campi Nome e Cognome, i testi proposti, link da `/chi/` e dal piè di pagina; l'informativa privacy la scrive l'autore quando si collegherà l'invio.
+
+Richieste successive dell'autore (2026-12-28): scheda «sospesa» in vetro smerigliato sopra una filigrana di circuiti digitali, con impulsi luminosi casuali da un contatto all'altro (solo con il movimento attivo), poi impulsi più veloci e circuito più fitto. Approvazione finale il 2026-12-29 («Vai col merge»). Criteri ed evidenze in `docs/spec/CON-contatti.md` (CON-1…13, tutti PASS). Fuori da questa fase: servizio di invio, anti-spam, informativa privacy (da scrivere a cura dell'autore prima di collegare l'invio).
+
+### EX · Esplora più semplice — `DONE` (2026-12-28; 8/8 criteri)
+**Obiettivo:** Esplora perde i comandi doppi e il pulsante «Pannelli», apre e nasconde i pannelli dalla scena, permette di allargarli e distribuisce i cubi su una griglia 13×13. Fonte: la revisione dell'autore del 2026-12-28, punti 1, 3, 4, 5 di Esplora (il punto 2, lo scorrimento dei pannelli, è nella parte condivisa). Spec: `docs/spec/EX-esplora-simpler.md`, approvata dall'autore il 2026-12-28 («Approvata così») con le scelte D1–D8 elencate lì.
+
+| # | Criterio | Stato | Evidenza |
+|---|---|---|---|
+| EX-1 | Niente «Pannelli»: un cubo apre i pannelli, un clic sulla scena vuota li nasconde, un trascinamento no; Esc e × chiudono e riportano il fuoco al cubo | DONE | test `EX-1`; [CI a5c990b, run 52370614987](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52370614987) |
+| EX-2 | Niente rotazione né zoom nella barra; zoom − e + nel pannello di spostamento | DONE | test `EX-2`; [CI a5c990b, run 52370614987](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52370614987) |
+| EX-3 | «Largo» allarga i pannelli aperti (432 → 609 px a 1280 e 1600 px), senza scorrimento né sbordamento; assente sotto i 980 px | DONE | test `EX-3`: 432 → 609 px; [CI a5c990b, run 52370614987](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52370614987) |
+| EX-4 | Cubi su una griglia 13×13, distribuiti su tutta la griglia, nessun cubo finto | DONE | test `EX-4`: 11 cubi, caselle 0–12; [CI a5c990b, run 52370614987](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52370614987) |
+| EX-5 | Il pavimento 9×9 delle altre scene non cambia | DONE | test unitari; [CI a5c990b, run 52370614987](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52370614987) |
+| EX-6 | F4c-41/50 reggono su Esplora (≥ 45 fps, telefono emulato, CPU ×6) | DONE | volo 57,5 fps, riposo 60,0, un dito 60,0, torsione 59,5; [CI a5c990b, run 52370614987](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52370614987) |
+| EX-7 | Controlli verdi in CI, riferimenti di Esplora rigenerati sul runner | DONE | 284 + 11 test passati; riferimenti di Esplora rigenerati sul runner (9395d0b); [CI a5c990b, run 52370614987](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52370614987) |
+| EX-8 | Schermate nei 3 temi a 1280 e 390 px, nessuno sbordamento | DONE | schermate nel thread; nessuno sbordamento da 320 a 1600 px |
+
+### LEGGI2 · Tutte le sezioni di ogni saggio raggiungibili — `DONE` (2026-12-28; 8/8 criteri, PR #63)
+**Obiettivo:** nel lettore a pagine ogni sezione di ogni saggio si raggiunge, in ordine, con ↑/↓ e con l'indice, e l'indice porta sempre alla pagina che contiene il titolo della sezione, su desktop, tablet e telefono. Richiesta dell'autore del 2026-12-28 (revisione del sito, «Pagina Leggi», punto 3). Spec: `docs/spec/LEGGI2-essay-sections.md`. Testi dei saggi invariati.
+
+| # | Criterio | Stato | Evidenza |
+|---|---|---|---|
+| LEGGI2-1 | ↓ e ↑ visitano tutte le sezioni in ordine, 11 saggi × 6 dimensioni | DONE | Test `leggi2.spec.ts` verde, [CI 52366179491](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52366179491) |
+| LEGGI2-2 | Il titolo della sezione corrente è nella pagina mostrata; ogni titolo del sorgente è nell'indice | DONE | [CI 52366179491](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52366179491) |
+| LEGGI2-3 | Ogni voce dell'indice rende corrente la sua sezione, anche su una pagina condivisa | DONE | [CI 52366179491](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52366179491) |
+| LEGGI2-4 | F4e-4, F4e-3, F4c-6…9 restano verdi | DONE | [CI 52366179491](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52366179491); riferimenti visivi invariati |
+| LEGGI2-5 | L'indice arriva alla pagina del titolo: 11 saggi × 9 larghezze | DONE | 0 errori (su main: 49 combinazioni con errori) |
+| LEGGI2-6 | Screenshot nei 3 temi, desktop e telefono, nessuno sbordamento | DONE | `leggi2-*.png` nei file del progetto |
+| LEGGI2-7 | La paginazione si ricalcola quando cambia la larghezza del pannello | DONE | `ResizeObserver` sul riquadro; passo letto a ogni impaginazione |
+| LEGGI2-8 | L'autore approva | DONE | Approvato dall'autore il 2026-12-28 («Approvo») |
+
+### LEGGI3 · La sfera di Leggi diventa un cervello — `DONE` (2026-12-29)
+**Obiettivo:** su `/leggi/` la sfera reticolata diventa un vero cervello umano in wireframe, diviso nelle sue regioni anatomiche, con dentro un cubo per articolo distribuito a caso in modo uniforme; pannelli, rotazione e scena 3D restano come sono. Richiesta dell'autore del 2026-12-28 (revisione del sito, «Pagina Leggi», punti 1 e 2). Spec: `docs/spec/LEGGI3-brain.md`. Modello: BodyParts3D (DBCLS), CC BY 4.0, letto sul sito ufficiale. Prova: `/mnt/project-files/cervello/`. Scelte dell'autore del 2026-12-28 sulle tavole: «B2, C2, D va bene» (linee colorate per lobo, rete media, disegno leggero durante il movimento). Decisioni dell'autore del 2026-12-28 su D2–D7: nomi delle regioni al passaggio del mouse sì, vetro della sfera tolto, testi e attribuzione approvati, nessuna legenda, nomi italiani approvati. Atlante: BodyParts3D («Approvo, con BodyParts3D», 2026-12-28).
+
+| # | Criterio | Stato | Evidenza |
+|---|---|---|---|
+| LEGGI3-1 | La mesh si rigenera identica dallo zip ufficiale; ogni regione ha un nome di BodyParts3D | DONE | due esecuzioni dello script identiche (`cmp`), test sui nomi, [CI](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52414894192) |
+| LEGGI3-2 | Attribuzione CC BY 4.0 su Leggi e nel colophon | DONE | `check-dist` regola 14 in CI, [CI](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52414894192) |
+| LEGGI3-3 | Un cubo per articolo, intero dentro il cervello, posizioni fisse | DONE | script (centro e 8 vertici dentro) + test, [CI](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52414894192) |
+| LEGGI3-4 | Distribuzione uniforme (rapporto di Clark-Evans ≥ 1 con 60 cubi di prova) | DONE | Clark-Evans 1,60, [CI](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52414894192) |
+| LEGGI3-5 | Linee per lobo nei 3 temi, bordi vicini ≥ 3:1 | DONE | `check-contrast`, minimo 3,51, [CI](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52414894192) |
+| LEGGI3-6 | Pannelli, rotazione e scena invariati: i test di Leggi restano verdi | DONE | CI verde, [CI](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52414894192) |
+| LEGGI3-7 | Disegno leggero in movimento, completo da fermo | DONE | `leggi3.spec.ts` in CI, [CI](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52414894192) |
+| LEGGI3-8 | ≥ 45 fps a CPU ×6 sul runner, mediana di 5 | DONE | runner: 57,5 fps selezione, 58,5 trascinamento, [CI](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52414894192) |
+| LEGGI3-9 | Budget JS invariato, mesh ≤ 100 KB gzip, nessuna richiesta esterna | DONE | JS 22,88 KB, cervello 61,0 KB gzip, solo stessa origine, [CI](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52414894192) |
+| LEGGI3-10 | axe pulito; Movimento spento senza animazioni | DONE | axe nei 3 temi, Movimento spento e reduced motion, [CI](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52414894192) |
+| LEGGI3-11 | Screenshot 3 temi a 1280 e 390 px, riferimenti rigenerati in CI | DONE | 6 screenshot in `/mnt/project-files/cervello/sito/`, riferimenti rigenerati sul runner, [CI](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52414894192) |
+| LEGGI3-12 | L'autore approva | DONE | «Approvo, fai il merge», scheda di decisione del 2026-12-29 |
+
+### RV28A · Gesti condivisi, manopola del volume, legenda della Home — `DONE` (2026-12-28; 14/14 criteri, PR #59, unita a main il 2026-12-29)
+**Obiettivo:** con la sola rotella si legge un testo intero, pagina dopo pagina e sezione dopo sezione, su ogni pannello a pagine; ogni movimento di camera delle scene 3D è fluido, traslazione compresa; la selezione del testo sparisce dove l'autore decide (oggi la vieta F4a-7); nell'header c'è una manopola del volume; la legenda della Home è esplicita e il pulsante «Vista d'insieme» non sposta nulla. Parte della revisione dell'autore del 2026-12-28 (divisa in otto fasi parallele). Spec: `docs/spec/RV28A-shared-gestures-home.md`, 14 criteri. Decisioni dell'autore del 2026-12-28: D1 «Selezione A» (niente selezione solo su scene 3D e pannelli; F4a-7 superata solo lì), D2 legenda A («Ok il resto»).
 
 ### F3 · Interazione — `NON INIZIATA`
 **Obiettivo:** reazioni e commenti pre-moderati funzionano, con restore del DB provato.

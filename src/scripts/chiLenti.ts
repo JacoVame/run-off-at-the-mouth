@@ -49,6 +49,19 @@ const PICKED = onPage ? 1.15 : 1.3;
 type Lit = { kind: 'seg' | 'era' | 'scar'; id: string };
 const eraOfLit = (l: Lit | null) => (!l || l.kind === 'scar' ? null : l.kind === 'era' ? l.id : segOf.get(l.id)?.era ?? null);
 
+/** CHI7 (author 2026-12-29): while the scene is moved or flies to an entry the page's texts over it fade (html.cx-play);
+ *  they come back a moment after it rests, and not while a pointer still holds the scene. */
+const REST_MS = 1300;
+let playT = 0, held = false;
+const rest = () => { playT = 0; if (held) playT = window.setTimeout(rest, REST_MS); else root.classList.remove('cx-play'); };
+function play() {
+  if (!onPage) return;
+  root.classList.add('cx-play');
+  clearTimeout(playT);
+  playT = window.setTimeout(rest, REST_MS);
+}
+if (onPage) for (const t of ['pointerup', 'pointercancel', 'blur']) addEventListener(t, () => { held = false; });
+
 /** Wire one figure: engine, form, hover/selection label, gestures and keys, chronological list. */
 function figure(fig: HTMLElement) {
   const form = fig.dataset.form!;
@@ -684,6 +697,7 @@ function figure(fig: HTMLElement) {
     focus = f ? f.p : null;
     if (f?.az !== undefined) { const target = f.az - 45; v.rot = target + 360 * Math.round((v.rot - target) / 360); }
     v.zoom = baseZoom * (f ? PICKED : 1); v.panX = 0; v.panY = 0;
+    if (l) play();
     refresh();
     eng.fly(cam(), false);
   }
@@ -692,6 +706,7 @@ function figure(fig: HTMLElement) {
     const l = litAt(ev);
     if (!same(l, hover)) { hover = l; if (pickAt) svg.style.cursor = l ? 'pointer' : ''; refresh(); }
   });
+  svg.addEventListener('pointerdown', () => { held = true; });
   svg.addEventListener('pointerleave', () => { if (hover) { hover = null; refresh(); } });
   svg.addEventListener('click', (ev) => { if (input.gestured()) return; const l = litAt(ev); select(same(l, selected) ? null : l); });
   fig.querySelectorAll<HTMLButtonElement>('.cx-list button').forEach((b) => b.addEventListener('click', () => select({ kind: 'seg', id: b.dataset.id! })));
@@ -835,7 +850,7 @@ function figure(fig: HTMLElement) {
   const input = attachViewInput({
     stage, svg, pad: fig.querySelector<HTMLElement>('.x3d-pad'), v, lim: { zmin: 0.5, zmax: 4, tmin: 15, tmax: 88 },
     centre: () => { const r = svg.getBoundingClientRect(), h0 = home(); return { x: r.left + h0.x, y: r.top + h0.y }; },
-    follow: () => eng.jump(cam()), step: () => eng.fly(cam(), false),
+    follow: () => { play(); eng.jump(cam()); }, step: () => { play(); eng.fly(cam(), false); },
     touch: 'one', wheel: 'ctrl', primary: 'orbit',
   });
   new ResizeObserver(refit).observe(svg);
@@ -1010,16 +1025,29 @@ document.addEventListener('click', (ev) => {
 // rest in a panel under the header; × and Escape close it and give the focus back to the dots.
 const storia = onPage ? document.getElementById('chi-storia') : null;
 const dots = document.querySelector<HTMLButtonElement>('.chi-dots');
+// Author 2026-12-29: centred, in front of everything, the rest covered: while it is open it is a modal dialog.
 const setStoria = (open: boolean, focusBack = false) => {
   if (!storia) return;
   storia.classList.toggle('open', open);
+  storia.setAttribute('role', open ? 'dialog' : 'region');
+  if (open) storia.setAttribute('aria-modal', 'true'); else storia.removeAttribute('aria-modal');
   dots?.setAttribute('aria-expanded', String(open));
   if (open) storia.focus({ preventScroll: true });
-  else if (focusBack) dots?.focus();
+  else if (focusBack) dots?.focus({ preventScroll: true });
 };
 for (const el of document.querySelectorAll<HTMLElement>('[data-chi-storia]')) el.addEventListener('click', () => { if (root.classList.contains('cx3d')) setStoria(!storia?.classList.contains('open')); });
 storia?.querySelector('.chi-storia-close')?.addEventListener('click', () => setStoria(false, true));
-storia?.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { ev.preventDefault(); setStoria(false, true); } });
+storia?.addEventListener('keydown', (ev) => {
+  if (ev.key === 'Escape') { ev.preventDefault(); setStoria(false, true); return; }
+  if (ev.key !== 'Tab') return;
+  // The focus stays in the dialog: past its last control it starts again.
+  const f = [...storia.querySelectorAll<HTMLElement>('button, a[href]')], i = f.indexOf(document.activeElement as HTMLElement);
+  ev.preventDefault();
+  f[(i + (ev.shiftKey ? -1 : 1) + f.length) % f.length]?.focus();
+});
+const storiaBg = onPage ? document.querySelector<HTMLElement>('.chi-storia-bg') : null;
+storiaBg?.addEventListener('click', () => setStoria(false, true));
+storiaBg?.addEventListener('wheel', (ev) => ev.preventDefault(), { passive: false }); // the page behind stays still
 // The panel opens under the header, and the entry's card stays above the lens block: both read their sizes here.
 const chiHead = onPage ? document.querySelector<HTMLElement>('.chi-head') : null;
 if (chiHead) new ResizeObserver(() => root.style.setProperty('--chi-head-h', `${chiHead.offsetHeight}px`)).observe(chiHead);
