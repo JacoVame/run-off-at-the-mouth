@@ -55,7 +55,7 @@ const index: IndexEntry[] = posts.map((p) => ({
   {posts.length > 0 && <script type="application/json" id="l-index" set:html={JSON.stringify(index).replace(/</g, '\\u003c')} />}
   {posts.length > 0 && (
     <div class="l3d-app" data-l3d hidden>
-      <div class="x3d-stage l3d-stage" data-nomenu role="group" aria-label="Gli articoli come cubi dentro un cervello: scegline uno">
+      <div class="x3d-stage l3d-stage" data-nomenu data-noselect role="group" aria-label="Gli articoli come cubi dentro un cervello: scegline uno">
         <svg class="x3d-svg l3d-svg"></svg>
         <svg class="l3d-tether" aria-hidden="true" focusable="false"><path /></svg>
         <div class="l3d-keys sr-only">

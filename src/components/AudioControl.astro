@@ -2,6 +2,8 @@
 // Audio control (spec F4c, R8 / D3; music spec docs/spec/FA-audio.md): previous, play/pause and next as symbols
 // (F4e-12, author 2026-12-08: no mute button), silent until the reader presses play. Plays the playlist in src/lib/audio.ts in order, in a loop (FA-4), each track at its playback volume
 // (FA-7). Renders nothing while the playlist is empty. Shown on every page (author, F4c-e).
+// RV28A-8 (author 2026-12-28: «una "manopola" per il volume dell'audio del lettore»): a rotary knob after «next»,
+// role="slider", 0–100 %; playback volume = knob × track volume, so FA-7 is unchanged at 100 %.
 import { AUDIO_PLAYLIST, trackVolume } from '../lib/audio';
 import { colophonVisible } from '../lib/colophon';
 const list = AUDIO_PLAYLIST.map((t) => ({ src: t.src, v: trackVolume(t.lufs), t: t.title, a: t.artist }));
@@ -21,6 +23,13 @@ const credits = colophonVisible(import.meta.env.DEV, process.env.COLOPHON_PREVIE
       <button type="button" class="ctl ctl-ico" data-audio-next aria-label="Brano successivo" title="Brano successivo">
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M16 5h2v14h-2zM4 5v14l10.5-7z" /></svg>
       </button>
+      <span class="vol-knob ctl" data-audio-vol role="slider" tabindex="0" aria-label="Volume" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" aria-valuetext="100 %" title="Volume: 100 %" style="--v:1">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path class="k-track" pathLength="100" d="M6.34 17.66A8 8 0 1 1 17.66 17.66" />
+          <path class="k-level" pathLength="100" d="M6.34 17.66A8 8 0 1 1 17.66 17.66" />
+          <g class="k-cap"><circle cx="12" cy="12" r="4" /><path d="M12 11V8.6" /></g>
+        </svg>
+      </span>
       <span class="audio-now mono" data-audio-now hidden></span>
       {credits && (
         <a class="ctl audio-credits" href="/colophon/#musica" aria-label="Musica: crediti e licenze" title="Musica: crediti e licenze">
@@ -50,6 +59,30 @@ const credits = colophonVisible(import.meta.env.DEV, process.env.COLOPHON_PREVIE
         var saved = 0;
         var lastSave = 0;
         var nowEl = box.querySelector('[data-audio-now]');
+        var knob = box.querySelector('[data-audio-vol]');
+        // RV28A-8: the reader's volume, kept in this browser only (as theme and motion). Where the browser ignores
+        // `volume` (iOS Safari: a written 0.5 reads back 1) the knob would do nothing, so it is not shown.
+        var vol = 1;
+        try { var sv = parseFloat(localStorage.getItem('audio-vol')); if (sv >= 0 && sv <= 1) vol = sv; } catch (e) {}
+        var probe = new Audio(); // no src: nothing is downloaded (D3)
+        probe.volume = 0.5;
+        if (Math.abs(probe.volume - 0.5) > 0.01) { knob.hidden = true; vol = 1; }
+        function showVol() {
+          var pc = Math.round(vol * 100);
+          knob.setAttribute('aria-valuenow', String(pc));
+          knob.setAttribute('aria-valuetext', pc + ' %');
+          knob.title = 'Volume: ' + pc + ' %';
+          knob.style.setProperty('--v', String(vol));
+        }
+        function setVol(v, keep) {
+          vol = Math.round(Math.min(1, Math.max(0, v)) * 100) / 100;
+          if (el) el.volume = list[idx].v * vol;
+          showVol();
+          if (keep !== false) try { localStorage.setItem('audio-vol', String(vol)); } catch (e) {}
+          // Other sounds of the site (e.g. the tones of /chi/oltre/) follow the knob: the level is the `audio-vol` key
+          // (0–1, absent = 1) and this event on every change, live while dragging.
+          dispatchEvent(new CustomEvent('site-volume', { detail: vol }));
+        }
         var known = false; // F4f-7: the reader has pressed a control at some point (a position is saved)
         try { localStorage.removeItem('audio-muted'); } catch (e) {} // F4e-12: the mute button is gone
         try {
@@ -66,7 +99,7 @@ const credits = colophonVisible(import.meta.env.DEV, process.env.COLOPHON_PREVIE
         }
         function load(t) {
           el.src = list[idx].src;
-          el.volume = list[idx].v; // FA-7; some browsers (iOS Safari) ignore it
+          el.volume = list[idx].v * vol; // FA-7 × the reader's knob (RV28A-8); some browsers (iOS Safari) ignore it
           if (t > 0) {
             // Before metadata, currentTime sets the default start position; re-apply once metadata arrives.
             el.currentTime = t;
@@ -141,6 +174,45 @@ const credits = colophonVisible(import.meta.env.DEV, process.env.COLOPHON_PREVIE
             addEventListener('keydown', onFirst, true);
           });
         }
+        // Knob: keys ±5 % (arrows), ±20 % (PageUp/PageDown), Home/End; a drag up or right turns it up (120 px = the
+        // whole range); the wheel over it turns it (a mouse notch = 5 %) and never scrolls the page.
+        knob.addEventListener('keydown', function (e) {
+          var k = e.key, d = k === 'ArrowUp' || k === 'ArrowRight' ? 0.05 : k === 'ArrowDown' || k === 'ArrowLeft' ? -0.05
+            : k === 'PageUp' ? 0.2 : k === 'PageDown' ? -0.2 : null;
+          if (d !== null) setVol(vol + d);
+          else if (k === 'Home') setVol(0);
+          else if (k === 'End') setVol(1);
+          else return;
+          e.preventDefault();
+        });
+        var kd = null;
+        knob.addEventListener('pointerdown', function (e) {
+          if (e.pointerType === 'mouse' && e.button !== 0) return;
+          kd = { x: e.clientX, y: e.clientY, v: vol, id: e.pointerId };
+          knob.setPointerCapture(e.pointerId);
+          knob.classList.add('turning');
+          e.preventDefault();
+          knob.focus({ preventScroll: true });
+        });
+        knob.addEventListener('pointermove', function (e) {
+          if (!kd || e.pointerId !== kd.id) return;
+          setVol(kd.v + ((e.clientX - kd.x) - (e.clientY - kd.y)) / 120, false);
+        });
+        function knobUp(e) {
+          if (!kd || e.pointerId !== kd.id) return;
+          kd = null;
+          knob.classList.remove('turning');
+          setVol(vol);
+        }
+        knob.addEventListener('pointerup', knobUp);
+        knob.addEventListener('pointercancel', knobUp);
+        knob.addEventListener('wheel', function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          var dy = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
+          setVol(vol - (Math.abs(dy) >= 50 ? Math.sign(dy) * 0.05 : dy / 1000)); // a notch = 5 %; a trackpad glides
+        }, { passive: false });
+        showVol();
         prevBtn.addEventListener('click', function () { skip(-1, false); });
         nextBtn.addEventListener('click', function () { skip(1, false); });
         addEventListener('pagehide', save);
