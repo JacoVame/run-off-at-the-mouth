@@ -4,3 +4,5 @@ scipy==1.18.1
 trimesh==5.2.6
 fast-simplification==0.2.0
 rtree==1.4.1
+scikit-image==0.26.0
+networkx==3.7

@@ -1,6 +1,6 @@
-// Leggi brain (spec LEGGI3). Pure functions, no DOM: shared by the page script and the tests.
+// Leggi brain (specs LEGGI3, LEGGI4). Pure functions, no DOM: shared by the page script and the tests.
 //
-// The lines come from public/brain/cervello.bin and the candidate cube centres from src/data/brain-cubes.json, both
+// The shapes come from public/brain/cervello.bin and the neurons' places from src/data/brain-cells.json, both
 // built offline from BodyParts3D by scripts/brain/build_brain.py (format described there).
 
 export type V3 = [number, number, number];
@@ -44,55 +44,38 @@ export interface Brain {
   reg: Uint16Array;
   /** Vertex pairs: outer wire, fine borders, coarse borders (drawn while the view moves). */
   wire: Uint16Array; fine: Uint16Array; coarse: Uint16Array;
+  /** The outer shape: vertices (xyz), faces, and the lobe of each face (LEGGI4). */
+  hull: { v: Float32Array; f: Uint16Array; lobe: Uint8Array };
+  /** Folds of the cortex: points (xyz), outward unit normals (xyz), points per line. */
+  sulci: { v: Float32Array; n: Float32Array; len: Uint16Array };
   attribution: string;
 }
 
 /** Parse cervello.bin (format in scripts/brain/build_brain.py). */
 export function parseBrain(buf: ArrayBuffer): Brain {
   const dv = new DataView(buf);
-  if (String.fromCharCode(...new Uint8Array(buf, 0, 4)) !== 'BRN2') throw new Error('cervello.bin: bad magic');
+  if (String.fromCharCode(...new Uint8Array(buf, 0, 4)) !== 'BRN3') throw new Error('cervello.bin: bad magic');
   const hl = dv.getUint32(4, true);
   const h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, hl)));
-  const nv: number = h.nv;
   let o = 8 + hl;
-  // Vertices: three planes (x, y, z) of int16 deltas; Int16Array addition wraps like the encoder's 16-bit deltas.
-  const d = new Int16Array(buf.slice(o, o + nv * 6)); o += nv * 6;
-  const q = new Int16Array(nv * 3);
-  for (let a = 0; a < 3; a++) {
-    let run = 0;
-    for (let i = 0; i < nv; i++) { run = (run + d[a * nv + i]) << 16 >> 16; q[i * 3 + a] = run; }
-  }
-  const reg = new Uint16Array(new Uint8Array(buf, o, nv)); o += nv + (nv % 2);
-  const sets: Record<string, Uint16Array> = {};
-  for (const [k, n] of h.sets as [string, number][]) {
-    const e = new Uint16Array(buf.slice(o, o + n * 4)); o += n * 4;
-    for (let i = 1; i < e.length; i++) e[i] = (e[i] + e[i - 1]) & 0xffff;
-    sets[k] = e;
-  }
+  const bytes = (n: number) => { const b = new Uint8Array(buf, o, n); o += n + (n % 2); return b; };
+  /** n values stored as 16-bit deltas; the sums wrap like the encoder's. */
+  const u16 = (n: number) => { const a = new Uint16Array(buf.slice(o, o + n * 2)); o += n * 2; for (let i = 1; i < n; i++) a[i] += a[i - 1]; return a; };
+  /** n points stored as three planes of deltas, to world units. */
+  const points = (n: number) => {
+    const v = new Float32Array(n * 3), s = h.radius / 32767;
+    for (let a = 0; a < 3; a++) { const q = new Int16Array(u16(n).buffer); for (let i = 0; i < n; i++) v[i * 3 + a] = q[i] * s; }
+    return v;
+  };
+  const v = points(h.nv), reg = new Uint16Array(bytes(h.nv)), sets: Record<string, Uint16Array> = {};
+  for (const [k, n] of h.sets as [string, number][]) sets[k] = u16(n * 2);
+  const [nhv, nhf] = h.hull as [number, number], [nsp, nsl] = h.sulci as [number, number];
+  const hull = { v: points(nhv), f: u16(nhf * 3), lobe: bytes(nhf) };
+  const sv = points(nsp), planes = new Int8Array(bytes(nsp * 3)), n = new Float32Array(nsp * 3);
+  for (let i = 0; i < nsp; i++) for (let a = 0; a < 3; a++) n[i * 3 + a] = planes[a * nsp + i] / 127;
+  const len = new Uint16Array(buf.slice(o, o + nsl * 2)); o += nsl * 2;
   if (o !== buf.byteLength) throw new Error('cervello.bin: size does not match the header');
-  const v = new Float32Array(q.length), s = h.radius / 32767;
-  for (let i = 0; i < q.length; i++) v[i] = q[i] * s;
-  return { radius: h.radius, regions: h.regions, v, reg, wire: sets.wire, fine: sets.fine, coarse: sets.coarse, attribution: h.attribution };
-}
-
-/**
- * n cube centres from the candidates, in their fixed order: a candidate is kept if it is at least minDist from those
- * already kept; when a full pass keeps nothing, the distance shrinks by 10% (the rule of ballPoints in sphere.ts). The
- * first n of a longer run are the same points, so a new article never moves the others while the distance holds.
- */
-export function pickCubes(cands: V3[], n: number, minDist: number): { pts: V3[]; minDist: number } {
-  const pts: V3[] = [], taken = new Set<number>();
-  let d = minDist;
-  const far = (p: V3) => pts.every((q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) >= d);
-  while (pts.length < Math.min(n, cands.length)) {
-    let placed = false;
-    for (let i = 0; i < cands.length && pts.length < n; i++) {
-      if (taken.has(i) || !far(cands[i])) continue;
-      pts.push(cands[i]); taken.add(i); placed = true;
-    }
-    if (!placed) d *= 0.9;
-  }
-  return { pts, minDist: d };
+  return { radius: h.radius, regions: h.regions, v, reg, wire: sets.wire, fine: sets.fine, coarse: sets.coarse, hull, sulci: { v: sv, n, len }, attribution: h.attribution };
 }
 
 /** Clark-Evans ratio of a point set in a volume: mean nearest-neighbour distance over its expectation for a uniform

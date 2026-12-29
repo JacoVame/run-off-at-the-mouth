@@ -110,13 +110,15 @@ test('F4f-5 · Leggi sphere: a line joins the chosen cube to the card, and follo
   expect((await page.locator('.l3d-card').boundingBox())!.x).toBeLessThan(x0 - 10);
 });
 
-test('F4f-6 · Leggi sphere: the stage takes the full width; sphere whole; no overflow', async ({ page }) => {
+test('F4f-6 · Leggi brain: the stage takes the full width; the outer shape whole; no overflow', async ({ page }) => {
   for (const [w, h] of [[320, 640], [390, 844], [1280, 800], [1600, 900]]) {
     await go(page, '/leggi/', w, h);
+    await page.waitForFunction(() => document.querySelector<HTMLElement>('.l3d-stage')?.dataset.bounds);
     const r = await page.evaluate(() => {
       const st = document.querySelector('.l3d-stage')!.getBoundingClientRect();
-      const [cx, cy, rad] = (document.querySelector<HTMLElement>('.l3d-stage')!.dataset.sphere ?? '').split(' ').map(Number);
-      return { left: st.left, width: st.width, vw: innerWidth, inside: cx - rad >= -1 && cx + rad <= st.width + 1 && cy - rad >= -1 && cy + rad <= st.height + 1, ov: document.documentElement.scrollWidth - innerWidth };
+      // LEGGI4: the brain fills the stage, so its drawn outline is measured, not the bounding sphere.
+      const [x0, y0, x1, y1] = (document.querySelector<HTMLElement>('.l3d-stage')!.dataset.bounds ?? '').split(' ').map(Number);
+      return { left: st.left, width: st.width, vw: innerWidth, inside: x0 >= -1 && x1 <= st.width + 1 && y0 >= -1 && y1 <= st.height + 1, ov: document.documentElement.scrollWidth - innerWidth };
     });
     expect(r.left, `${w}`).toBe(0);
     expect(r.width, `${w}`).toBe(r.vw);
