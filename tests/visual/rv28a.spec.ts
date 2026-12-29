@@ -111,7 +111,8 @@ for (const path of ['/', '/esplora/', '/leggi/', '/chi/']) {
           let host = pad.parentElement!;
           while (!host.querySelector('svg:not(.x3d-pad svg) path')) host = host.parentElement!;
           const svg = [...host.querySelectorAll('svg')].find((s) => !pad.contains(s) && s.querySelector('path'))!;
-          const read = () => { let h = 0; const s = svg.innerHTML; for (let i = 0; i < s.length; i += 7) h = (h * 31 + s.charCodeAt(i)) | 0; return h; };
+          // Every character: on Leggi a pan changes only the few digits of one transform, and one in seven missed frames.
+          const read = () => { let h = 0; const s = svg.innerHTML; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return h; };
           setTimeout(() => {
             const seen = new Set([read()]);
             let f = 0;

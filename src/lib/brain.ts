@@ -89,3 +89,23 @@ export function clarkEvans(pts: V3[], volume: number): number {
   }
   return sum / pts.length / (0.55396 * Math.cbrt(volume / pts.length));
 }
+
+/** Joins edges (pairs of vertices) into polylines, each of one lobe, using every edge once: `end[c]` = where polyline c
+ *  stops in `ids`. Drawn as polylines, a shared vertex is written once instead of once per edge. */
+export function chains(edges: Uint16Array, lobeOf: Uint8Array): { ids: Uint16Array; end: Uint32Array; lobe: Uint8Array } {
+  const n = edges.length / 2, at = new Map<number, number[]>(), used = new Uint8Array(n);
+  for (let e = 0; e < n; e++) for (const v of [edges[e * 2], edges[e * 2 + 1]]) { const l = at.get(v); if (l) l.push(e); else at.set(v, [e]); }
+  const ids: number[] = [], end: number[] = [], lobe: number[] = [];
+  const free = (v: number, l: number) => at.get(v)!.find((e) => !used[e] && lobeOf[edges[e * 2]] === l);
+  const run = (start: number, l: number) => {
+    let v = start, e = free(v, l);
+    if (e === undefined) return;
+    ids.push(v);
+    while (e !== undefined) { used[e] = 1; v = edges[e * 2] === v ? edges[e * 2 + 1] : edges[e * 2]; ids.push(v); e = free(v, l); }
+    end.push(ids.length); lobe.push(l);
+  };
+  // Open ends first (odd number of edges), so the polylines come out as long as possible; then what is left: loops.
+  for (const [v, l] of at) if (l.length % 2) run(v, lobeOf[edges[l[0] * 2]]);
+  for (let e = 0; e < n; e++) while (!used[e]) run(edges[e * 2], lobeOf[edges[e * 2]]);
+  return { ids: Uint16Array.from(ids), end: Uint32Array.from(end), lobe: Uint8Array.from(lobe) };
+}
