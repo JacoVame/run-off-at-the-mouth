@@ -35,7 +35,26 @@ function bezierEase(x1: number, x2: number) {
  *  (a symmetric cubic ease-in-out stood almost still for the first 300 ms). */
 export const easeMove = bezierEase(0.3, 0.15);
 /** Slab thickness and gap between slabs, as fractions of the slab side. */
-const THICK = 0.085, GAP = 0.15, N = 7;
+// CLW (author 2026-12-29: «Lo spessore di ogni slice non porta alcuna informazione, riducilo»): 0.085 → 0.03.
+const THICK = 0.03, GAP = 0.15, N = 7;
+/** CLW (author 2026-12-28: «Le sezioni/piani devono diventare delle mesh ondulate diverse tra loro, impilate come
+ *  adesso; al click la mesh si trasforma in piano come adesso»). Each layer's top is a G×G mesh lifted by its own
+ *  wave; the wave's height is AMP × the slab side, the same for every layer (no shape or height encodes a quantity).
+ *  With AMP < GAP / 2 two neighbouring meshes never touch. Choosing a layer flattens its mesh into the plane that
+ *  becomes the panel; closing lets the plane land and wave again. */
+export const AMP = 0.03, G = 10;
+/** The fraction of MOVE_MS the mesh takes to flatten (at the start of the move) or to wave again (at its end). */
+export const WAVE_PART = 0.3;
+/** Wave shapes in [-1, 1]² → about [-1, 1], one per layer from the bottom: decoration only, all different. */
+export const WAVES: ((u: number, v: number) => number)[] = [
+  (u) => Math.sin(Math.PI * (u + 0.25)), // one long swell
+  (_u, v) => Math.sin(2 * Math.PI * v), // ripples across
+  (u, v) => Math.sin(0.75 * Math.PI * (u + v)), // diagonal folds
+  (u, v) => { const r = Math.hypot(u, v); return Math.cos(2.4 * Math.PI * r) * (1 - 0.3 * r); }, // concentric rings
+  (u, v) => Math.sin(2 * Math.PI * u) * Math.cos(1.5 * Math.PI * v), // crossed waves
+  (u, v) => u * v, // saddle
+  (u, v) => Math.sin(Math.PI * (1.3 * u + 0.35 * Math.sin(2.5 * v))), // dune
+];
 const C30 = Math.cos(Math.PI / 6), S30 = 0.5;
 
 const root = document.documentElement;
@@ -44,7 +63,12 @@ const toggle = document.querySelector<HTMLButtonElement>('[data-c3d-toggle]');
 if (app && toggle) init(app, toggle);
 
 type Pt = [number, number];
-interface Layer { n: number; sec: HTMLElement; title: string; btn: HTMLButtonElement; slab: SVGGElement; lead: SVGPathElement }
+interface Wave { from: number; to: number; t0: number; dur: number }
+interface Layer {
+  n: number; sec: HTMLElement; title: string; btn: HTMLButtonElement; slab: SVGGElement; lead: SVGPathElement;
+  f: (u: number, v: number) => number; quads: SVGPathElement[]; l: SVGPathElement; r: SVGPathElement; t: SVGPathElement;
+  /** 1 = the full wave, 0 = flat. */ amp: number; wave: Wave | null; /** shown while its wave runs, chosen or not */ showing: boolean; shaded: number;
+}
 /** Where things are, in stage pixels: stack centre (cx, oy), slab side s, label column [lx, lx + lw]. */
 interface Geo { cx: number; oy: number; s: number; lx: number; lw: number }
 
@@ -96,7 +120,13 @@ function init(app: HTMLElement, toggle: HTMLButtonElement) {
     .map(({ sec, n }) => {
       const title = sec.querySelector('h2')!.textContent!.trim();
       const slab = mk('g', { class: 'c3d-slab', 'data-layer': n }, gStack);
-      mk('path', { class: 'l' }, slab); mk('path', { class: 'r' }, slab); mk('path', { class: 't' }, slab);
+      // Paint order: the mesh's quads from the back corner to the front one (a + b grows towards the viewer), then
+      // the two front sides hanging under the mesh's front edges, then the outline of the mesh.
+      const mesh = mk('g', { class: 'mesh' }, slab), quads: SVGPathElement[] = [];
+      for (let d = 0; d <= 2 * (G - 1); d++) for (let a = Math.max(0, d - G + 1); a <= Math.min(G - 1, d); a++) {
+        const q = mk('path', { class: 'q' }, mesh); q.dataset.a = String(a); q.dataset.b = String(d - a); quads.push(q);
+      }
+      const lp = mk('path', { class: 'l' }, slab), rp = mk('path', { class: 'r' }, slab), tp = mk('path', { class: 't' }, slab);
       const lead = mk('path', { class: 'c3d-lead' }, gLeads);
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -105,7 +135,7 @@ function init(app: HTMLElement, toggle: HTMLButtonElement) {
       btn.dataset.layer = String(n);
       btn.setAttribute('aria-pressed', 'false');
       btn.setAttribute('aria-controls', 'c3d-panel');
-      return { n, sec, title, btn, slab, lead };
+      return { n, sec, title, btn, slab, lead, f: WAVES[(n - 1) % WAVES.length], quads, l: lp, r: rp, t: tp, amp: 1, wave: null, showing: false, shaded: -1 };
     });
   [...layers].reverse().forEach((l) => { const li = document.createElement('li'); li.append(l.btn); list.append(li); });
 
@@ -144,45 +174,71 @@ function init(app: HTMLElement, toggle: HTMLButtonElement) {
     const top = Math.max(min / 2, Math.min(H - min / 2 - span, mid - span / 2));
     return top + (N - 1 - i) * min;
   }
+  /** Light for the mesh's shading, from the back left and above (world axes: x right-back, y left-front, z up). */
+  const LIGHT = (() => { const v = [-0.45, -0.35, 1], m = Math.hypot(...v); return v.map((x) => x / m); })();
+  /** Shade each quad by its slope: darker turned from the light, lighter towards it; flat = the plain top colour. */
+  function shade(l: Layer) {
+    if (l.shaded === l.amp) return;
+    l.shaded = l.amp;
+    const k = 2 * AMP * l.amp, e = 1e-3; // dz/dx = (AMP s) / (s / 2) · df/du
+    for (const q of l.quads) {
+      const u = ((+q.dataset.a! + 0.5) / G) * 2 - 1, v = ((+q.dataset.b! + 0.5) / G) * 2 - 1;
+      const zx = (k * (l.f(u + e, v) - l.f(u - e, v))) / (2 * e), zy = (k * (l.f(u, v + e) - l.f(u, v - e))) / (2 * e);
+      const lam = (-zx * LIGHT[0] - zy * LIGHT[1] + LIGHT[2]) / Math.hypot(zx, zy, 1) - LIGHT[2];
+      q.style.setProperty('--d', Math.min(30, Math.max(0, -lam * 110)).toFixed(0) + '%');
+      q.style.setProperty('--w', Math.min(18, Math.max(0, lam * 90)).toFixed(0) + '%');
+    }
+  }
   function draw() {
-    const G = g, h = G.s / 2, T = THICK * G.s;
+    const G0 = g, h = G0.s / 2, T = THICK * G0.s;
+    const f = (p: Pt) => p[0].toFixed(1) + ' ' + p[1].toFixed(1);
     layers.forEach((l, i) => {
-      const z0 = zOf(i, G.s), z1 = z0 + T;
-      const empty = l === sel || l === back;
-      l.slab.style.display = empty ? 'none' : '';
-      const [t, r, f, lft] = [P(G, -h, -h, z1), P(G, h, -h, z1), P(G, h, h, z1), P(G, -h, h, z1)];
-      const [rb, fb, lb] = [P(G, h, -h, z0), P(G, h, h, z0), P(G, -h, h, z0)];
-      const [pl, pr, pt] = l.slab.children as unknown as SVGPathElement[];
-      pl.setAttribute('d', poly([lft, f, fb, lb]));
-      pr.setAttribute('d', poly([f, r, rb, fb]));
-      pt.setAttribute('d', poly([t, r, f, lft]));
+      const z1 = zOf(i, G0.s) + T, A = AMP * G0.s * l.amp;
+      const hide = (l === sel || l === back) && !l.showing;
+      l.slab.style.display = hide ? 'none' : '';
+      l.slab.dataset.amp = l.amp.toFixed(3);
+      const top = (a: number, b: number): Pt => { const u = (a / G) * 2 - 1, v = (b / G) * 2 - 1; return P(G0, u * h, v * h, z1 + A * l.f(u, v)); };
+      if (!hide) {
+        const V: Pt[][] = [];
+        for (let a = 0; a <= G; a++) { V.push([]); for (let b = 0; b <= G; b++) V[a].push(top(a, b)); }
+        for (const q of l.quads) { const a = +q.dataset.a!, b = +q.dataset.b!; q.setAttribute('d', 'M' + [V[a][b], V[a + 1][b], V[a + 1][b + 1], V[a][b + 1]].map(f).join('L') + 'Z'); }
+        shade(l);
+        // Front sides: the mesh's front edges (y = +h and x = +h) and the same edges one thickness lower.
+        const down = (p: Pt): Pt => [p[0], p[1] + T];
+        const eL = V.map((row) => row[G]), eR = V[G].slice().reverse();
+        l.l.setAttribute('d', 'M' + [...eL, ...eL.slice().reverse().map(down)].map(f).join('L') + 'Z');
+        l.r.setAttribute('d', 'M' + [...eR, ...eR.slice().reverse().map(down)].map(f).join('L') + 'Z');
+        const rim = [...V.map((row) => row[0]), ...V[G].slice(1), ...V.map((row) => row[G]).reverse().slice(1), ...V[0].slice(1).reverse()];
+        l.t.setAttribute('d', 'M' + rim.map(f).join('L') + 'Z');
+      }
       l.slab.classList.toggle('on', l === sel);
       // Labels sit level with their slab's left corner; when slabs are closer than two lines of label, the labels
       // spread evenly around the stack's middle instead. A leader line joins each to its slab's corner.
-      const ly = labelY(G, i);
+      const ly = labelY(G0, i);
       const bh = l.btn.offsetHeight || 32;
-      l.btn.style.width = G.lw.toFixed(1) + 'px';
-      l.btn.style.transform = `translate(${G.lx.toFixed(1)}px, ${(ly - bh / 2).toFixed(1)}px)`;
-      const a: Pt = [G.lx + G.lw + 4, ly], b: Pt = [lft[0], (lft[1] + lb[1]) / 2];
+      l.btn.style.width = G0.lw.toFixed(1) + 'px';
+      l.btn.style.transform = `translate(${G0.lx.toFixed(1)}px, ${(ly - bh / 2).toFixed(1)}px)`;
+      const lc = top(0, G);
+      const a: Pt = [G0.lx + G0.lw + 4, ly], b: Pt = [lc[0], lc[1] + T / 2];
       l.lead.setAttribute('d', `M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${((a[0] + b[0]) / 2).toFixed(1)} ${a[1].toFixed(1)}L${b[0].toFixed(1)} ${b[1].toFixed(1)}`);
       l.lead.classList.toggle('on', l === sel);
     });
     // The empty slot and the link (F4d-15).
+    const GS = g;
     const i = sel ? layers.indexOf(sel) : -1;
     slot.style.display = i < 0 ? 'none' : '';
     link.style.display = i < 0 || panel.hidden ? 'none' : '';
     if (i < 0) return;
-    const z0 = zOf(i, G.s), z1 = z0 + T;
-    slotTop.setAttribute('d', poly([P(G, -h, -h, z1), P(G, h, -h, z1), P(G, h, h, z1), P(G, -h, h, z1)]));
-    slotBot.setAttribute('d', poly([P(G, -h, -h, z0), P(G, h, -h, z0), P(G, h, h, z0), P(G, -h, h, z0)]));
+    const z0 = zOf(i, GS.s), z1 = z0 + T;
+    slotTop.setAttribute('d', poly([P(GS, -h, -h, z1), P(GS, h, -h, z1), P(GS, h, h, z1), P(GS, -h, h, z1)]));
+    slotBot.setAttribute('d', poly([P(GS, -h, -h, z0), P(GS, h, -h, z0), P(GS, h, h, z0), P(GS, -h, h, z0)]));
     slot.dataset.layer = String(sel!.n);
     const above = layers[i + 1]?.slab ?? null; // the slot stays in the stack's paint order: above slabs cover it
     if (slot.parentNode !== gStack || slot.nextSibling !== above) gStack.insertBefore(slot, above);
     // A broken line (author 2026-12-08): from the slot's centre along the layer's plane (the x axis) to the middle of
     // its right edge, where it comes out between the slabs, then level to the panel's edge.
-    const zm = zOf(i, G.s) + T / 2, c = slotCentre(G, i), m = P(G, h, 0, zm), pb = panelBox();
+    const zm = zOf(i, GS.s) + T / 2, c = slotCentre(GS, i), m = P(GS, h, 0, zm), pb = panelBox();
     const e: Pt = [pb.x, Math.max(24, Math.min(H - 24, m[1]))];
-    const f = (p: Pt) => p[0].toFixed(1) + ' ' + p[1].toFixed(1);
     const leg = `M${f(c)}L${f(m)}`, out = `M${f(m)}L${f(e)}`;
     inLeg.setAttribute('d', leg); linkThrough.setAttribute('d', leg);
     inDot.setAttribute('cx', c[0].toFixed(1)); inDot.setAttribute('cy', c[1].toFixed(1));
@@ -198,15 +254,39 @@ function init(app: HTMLElement, toggle: HTMLButtonElement) {
     const to = geo(!!sel);
     if (!animate || !moving() || g.s === 0) { tween = null; g = to; draw(); return; }
     tween = { from: { ...g }, to, t0: performance.now() };
-    if (!raf) raf = requestAnimationFrame(frame);
+    kick();
   }
+  /** A layer's wave changes from one amplitude to another (CLW), on the frame clock shared with the stack. */
+  function wave(l: Layer, to: number, delay: number) {
+    if (!moving()) { l.amp = to; l.wave = null; l.showing = false; return; }
+    l.wave = { from: l.amp, to, t0: performance.now() + delay, dur: MOVE_MS * WAVE_PART };
+    l.showing = false;
+    kick();
+  }
+  const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
+  const smooth = (k: number) => k * k * (3 - 2 * k);
   function frame(now: number) {
     raf = 0;
-    if (!tween) return;
-    const k = Math.min(1, (now - tween.t0) / MOVE_MS), e = ease(k), { from, to } = tween;
-    g = { cx: from.cx + (to.cx - from.cx) * e, oy: from.oy + (to.oy - from.oy) * e, s: from.s + (to.s - from.s) * e, lx: from.lx + (to.lx - from.lx) * e, lw: from.lw + (to.lw - from.lw) * e };
+    let more = false;
+    if (tween) {
+      const k = Math.min(1, (now - tween.t0) / MOVE_MS), e = ease(k), { from, to } = tween;
+      g = { cx: from.cx + (to.cx - from.cx) * e, oy: from.oy + (to.oy - from.oy) * e, s: from.s + (to.s - from.s) * e, lx: from.lx + (to.lx - from.lx) * e, lw: from.lw + (to.lw - from.lw) * e };
+      if (k < 1) more = true; else tween = null;
+    }
+    for (const l of layers) {
+      const w = l.wave;
+      if (!w) continue;
+      more = true;
+      if (now < w.t0) continue;
+      // A layer coming back is shown again from the moment it starts to wave: its ghost is fading out over it.
+      if (l === back) back = null;
+      l.showing = true;
+      const k = Math.min(1, (now - w.t0) / w.dur);
+      l.amp = w.from + (w.to - w.from) * smooth(k);
+      if (k >= 1) { l.wave = null; l.showing = false; }
+    }
     draw();
-    if (k < 1) raf = requestAnimationFrame(frame); else tween = null;
+    if (more) kick();
   }
   function measure() { const r = app.getBoundingClientRect(); W = r.width; H = r.height; svg.setAttribute('viewBox', `0 0 ${W.toFixed(1)} ${H.toFixed(1)}`); }
 
@@ -225,13 +305,17 @@ function init(app: HTMLElement, toggle: HTMLButtonElement) {
     const side = rh.map((p) => [p[0] + dx, p[1]] as Pt);
     // F4f-9: each vertex runs on a quadratic Bézier from its start through the side point (as control) to its end, so
     // the path bends instead of stopping at a corner; time follows easeMove, sampled finely (linear between samples).
-    const N = 30, o0 = out ? 0.95 : 0.35, o1 = out ? 0.35 : 0.95;
+    // CLW: leaving, the ghost rises out of the flattening mesh (opacity 0 → 0.95 while it flattens, then 0.35);
+    // coming back, it fades out over the mesh that waves again.
+    const N = 30, w = WAVE_PART;
+    const op = (t: number) => out ? (t < w ? 0.95 * smooth(t / w) : 0.95 + (0.35 - 0.95) * ((t - w) / (1 - w)))
+      : (t < 1 - w ? 0.35 + (0.95 - 0.35) * (t / (1 - w)) : 0.95 * (1 - smooth((t - 1 + w) / w)));
     const at = (u: number) => from.map((p, i) => {
       const q = side[i] ?? p, r = to[i] ?? to[to.length - 1], a0 = (1 - u) * (1 - u), a1 = 2 * u * (1 - u), a2 = u * u;
       return [a0 * p[0] + a1 * q[0] + a2 * r[0], a0 * p[1] + a1 * q[1] + a2 * r[1]] as Pt;
     });
     const frames: Keyframe[] = [];
-    for (let i = 0; i <= N; i++) { const u = easeMove(i / N); frames.push({ offset: i / N, clipPath: cp(at(u)), opacity: o0 + (o1 - o0) * u }); }
+    for (let i = 0; i <= N; i++) { const u = easeMove(i / N); frames.push({ offset: i / N, clipPath: cp(at(u)), opacity: op(i / N) }); }
     const a = gh.animate(frames, { duration: MOVE_MS, fill: 'forwards' });
     anims.add(a);
     const end = () => { anims.delete(a); gh.remove(); done(); };
@@ -252,6 +336,8 @@ function init(app: HTMLElement, toggle: HTMLButtonElement) {
     const was = sel, wasOpen = !!sel;
     const fromQuad = l ? topQuad(g, layers.indexOf(l)) : null; // where the slab is now, before the stack moves
     sel = l;
+    if (l) wave(l, 0, 0);
+    if (was) wave(was, 1, MOVE_MS * (1 - WAVE_PART));
     layers.forEach((x) => x.btn.setAttribute('aria-pressed', String(x === sel)));
     app.dataset.sel = sel ? String(sel.n) : '';
     if (sel) {
@@ -277,6 +363,7 @@ function init(app: HTMLElement, toggle: HTMLButtonElement) {
     if (curl) curlEndNow(curl);
     for (const a of [...anims]) a.finish();
     if (tween) { g = tween.to; tween = null; }
+    for (const l of layers) if (l.wave) { l.amp = l.wave.to; l.wave = null; l.showing = false; }
     back = null;
   }
 
