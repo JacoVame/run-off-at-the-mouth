@@ -417,6 +417,23 @@ Avvio dell'autore (2026-12-12): «prossima sezione del sito, leggi la spec e ini
 | CHI4-13 | Riferimenti visivi rigenerati sul runner | DONE | 2026-12-26: commit 9707f47 generato dal runner; Test run 52014367207 su 0e90a91 verde, 271 + 11 test passati |
 | CHI4-14 | L'autore approva il risultato nei 3 temi | DONE | 2026-12-27: l'autore, sugli screenshot nei 3 temi: «Temi approvati, procedi» |
 
+### CHI7 · «Chi sono», la revisione dell'autore del 28 dicembre (punti 1–7) — `DONE` (2026-12-29; 11/11 criteri, PR #64)
+**Obiettivo:** nella vista 3D di `/chi/` una testata breve con il racconto in un pannello (foto o tre puntini), il blocco delle lenti in basso a destra con la ghiera sopra il testo giustificato, «Leggi come testo» e «Voci in ordine di tempo» in un menu a parte, il blocco di «Strati» sfumato solo per pochi pixel, la firma su una riga e, dopo la scelta dell'autore, una nuova lente al posto della spirale di Orbite. Spec: `docs/spec/CHI7-chi-review.md`. Scelta dell'autore del 2026-12-28: la frase delle lenti nel blocco in basso a destra (B). Prova delle alternative alla spirale: artifact «Orbite: tre alternative alla spirale».
+
+| # | Criterio | Stato | Evidenza |
+|---|---|---|---|
+| CHI7-1 | Racconto fino alle stelle, il resto in un pannello centrato davanti a tutto, da puntini e foto; altrove racconto intero | DONE | verificato in CI ([run 52470818262](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52470818262)), approvato dall'autore il 2026-12-29 |
+| CHI7-2 | I due comandi in un menu a parte accanto a quello del movimento | DONE | verificato in CI ([run 52470818262](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52470818262)), approvato dall'autore il 2026-12-29 |
+| CHI7-3 | «Strati» sfumato solo per pochi pixel lungo il contorno | DONE | verificato in CI ([run 52470818262](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52470818262)), approvato dall'autore il 2026-12-29 |
+| CHI7-4 | Blocco lenti in basso a destra, ghiera sopra il testo giustificato (cambiato dall'autore il 2026-12-28) | DONE | verificato in CI ([run 52470818262](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52470818262)), approvato dall'autore il 2026-12-29 |
+| CHI7-5 | «I testi sono firmati Jacob Vame» su una riga | DONE | verificato in CI ([run 52470818262](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52470818262)), approvato dall'autore il 2026-12-29 |
+| CHI7-6 | I criteri CHI3D, CHI4 e CHI5 restano veri, ≥ 45 fps per lente | DONE | mediane Orbite 57,5, Strati 58,5, Cammino 56,0 fps ([run 52470818262](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52470818262)) |
+| CHI7-7 | Nessuno sbordamento, axe, riferimenti rigenerati sul runner | DONE | 336 prove visive passate, riferimenti del runner ([run 52470818262](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52470818262)) |
+| CHI7-8 | La lente scelta dall'autore sostituisce la spirale | DONE | verificato in CI ([run 52470818262](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52470818262)), approvato dall'autore il 2026-12-29 |
+| CHI7-9 | L'autore approva il risultato nei 3 temi | DONE | 2026-12-29: l'autore, sulle immagini nei 3 temi: «Approvo, unisci a main» |
+| CHI7-10 | Mentre si muove la scena i testi sfumano, e tornano quando si ferma (autore, 2026-12-29) | DONE | verificato in CI ([run 52470818262](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52470818262)), approvato dall'autore il 2026-12-29 |
+| CHI7-11 | Ogni testo fisso si minimizza con la sua freccia, la ghiera resta visibile, la scelta è ricordata (autore, 2026-12-29) | DONE | verificato in CI ([run 52470818262](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52470818262)), approvato dall'autore il 2026-12-29 |
+
 ### DOC · Come è fatto — `NON INIZIATA`
 **Obiettivo:** una sezione pubblica del sito che spiega come funziona e perché, organizzata per domande, dalla mappa delle parti al flusso di pubblicazione degli articoli. Non ripete il colophon né il README. Viene prima di F3 (decisione dell'autore del 2026-12-08). Spec: `docs/spec/DOC-how-its-done.md`, decisioni e criteri approvati il 2026-12-08.
 
@@ -536,7 +553,7 @@ Richieste successive dell'autore (2026-12-28): scheda «sospesa» in vetro smeri
 | LEGGI4-9 | Screenshot nei 3 temi, riferimenti rigenerati in CI | DONE | `/mnt/project-files/cervello/leggi4/`, riferimenti rigenerati sul runner, [run](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52468826243) |
 | LEGGI4-10 | L'autore approva | DONE | «Ok a tutto», 2026-12-29 |
 
-### RV28A · Gesti condivisi, manopola del volume, legenda della Home — `DONE` (2026-12-28; 14/14 criteri, PR #59, in attesa del merge)
+### RV28A · Gesti condivisi, manopola del volume, legenda della Home — `DONE` (2026-12-28; 14/14 criteri, PR #59, unita a main il 2026-12-29)
 **Obiettivo:** con la sola rotella si legge un testo intero, pagina dopo pagina e sezione dopo sezione, su ogni pannello a pagine; ogni movimento di camera delle scene 3D è fluido, traslazione compresa; la selezione del testo sparisce dove l'autore decide (oggi la vieta F4a-7); nell'header c'è una manopola del volume; la legenda della Home è esplicita e il pulsante «Vista d'insieme» non sposta nulla. Parte della revisione dell'autore del 2026-12-28 (divisa in otto fasi parallele). Spec: `docs/spec/RV28A-shared-gestures-home.md`, 14 criteri. Decisioni dell'autore del 2026-12-28: D1 «Selezione A» (niente selezione solo su scene 3D e pannelli; F4a-7 superata solo lì), D2 legenda A («Ok il resto»).
 
 ### F3 · Interazione — `NON INIZIATA`

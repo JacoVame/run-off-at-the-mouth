@@ -242,3 +242,74 @@ export function sentieroCurvo(m: TimelineModel, o = { size: 900, maxH: 170, minH
   const eraAt = (t: number) => m.eras.find((e) => t >= e.t0 && t < e.t1)?.id ?? null;
   return { id: 'sentiero-curvo', size: S, x0: X0, y0: Y0, cube: o.cube, plan, ground, spine, place, height, nearest, eraAt };
 }
+
+/** One stretch of an entry's trail: the era whose orbit it lies on, its orbit's index and its points, oldest first. */
+export interface TrailPiece { era: string; k: number; lane: number; f0: number; f1: number; pts: P3[] }
+export interface Orbit { era: string; k: number; at(f: number, lane: number): P3; lanes: P3[][] }
+
+/** Shape and tilt of each orbit, chosen by hand so that the seven read apart (author 2026-12-28: «ellittiche, non sullo
+ *  stesso piano e diverse tra loro, come fosse un vero sistema solare»). DECORATIVE: only the order from the sun is data.
+ *  a: half major axis, e: eccentricity, i: inclination, O: ascending node, w: periapsis (degrees). */
+const ORBITS = [
+  { a: 62, e: 0.28, i: 16, O: 20, w: 40 }, { a: 104, e: 0.16, i: -24, O: 80, w: 200 }, { a: 150, e: 0.3, i: 12, O: 150, w: 100 },
+  { a: 204, e: 0.14, i: 26, O: 30, w: 300 }, { a: 258, e: 0.24, i: -14, O: 100, w: 20 }, { a: 316, e: 0.1, i: 20, O: 170, w: 160 },
+  { a: 376, e: 0.2, i: -20, O: 55, w: 250 },
+];
+
+/**
+ * A · Orbite, the solar system (CHI7-8, author 2026-12-28). One elliptical orbit per era, the oldest nearest the sun, the
+ * sun at a focus. A full orbit is the whole era and equal times cover equal lengths along it (so not Kepler's second
+ * law: here length is duration). An entry is a planet at its end, with a trail as long as its duration; an entry that
+ * runs on into the next eras goes on along their orbits, so its trail is never cut. Entries that overlap in time ride on
+ * parallel ellipses (`gap` apart): concurrency.
+ */
+export function sistema(m: TimelineModel, o = { gap: 9, ring: 96, step: 1 / 90, minF: 0.004 }) {
+  const rad = (d: number) => (d * Math.PI) / 180, M = 720;
+  // The eras an entry lies in; one that falls in none (a gap between eras) goes to the nearest.
+  const erasOf = (s: Segment): number[] => {
+    const hit = m.eras.map((e, k) => k).filter((k) => s.t0 < m.eras[k].t1 - 1e-9 && s.t1 > m.eras[k].t0 + 1e-9);
+    return hit.length ? hit : m.eras.length ? [eraPosition(m.eras, s.t0).i] : [];
+  };
+  const inEra = m.eras.map((_, k) => [...new Set(m.segments.filter((s) => erasOf(s).includes(k)).map((s) => s.lane))].sort((a, b) => a - b));
+  const orbits: Orbit[] = m.eras.map((era, k) => {
+    const n = ORBITS.length, b = ORBITS[k % n], grow = Math.floor(k / n) * 340;
+    const [cw, sw, ci, si, cO, sO] = [Math.cos(rad(b.w)), Math.sin(rad(b.w)), Math.cos(rad(b.i)), Math.sin(rad(b.i)), Math.cos(rad(b.O)), Math.sin(rad(b.O))];
+    const flat = new Map<number, { raw: [number, number][]; len: number[] }>();
+    const ellipse = (lane: number) => {
+      let r = flat.get(lane);
+      if (!r) {
+        const a = b.a + grow + lane * o.gap, q = a * Math.sqrt(1 - b.e * b.e), raw: [number, number][] = [], len = [0];
+        for (let j = 0; j <= M; j++) {
+          const u = (2 * Math.PI * j) / M;
+          raw.push([a * Math.cos(u) - a * b.e, q * Math.sin(u)]);
+          if (j) len.push(len[j - 1] + Math.hypot(raw[j][0] - raw[j - 1][0], raw[j][1] - raw[j - 1][1]));
+        }
+        flat.set(lane, r = { raw, len });
+      }
+      return r;
+    };
+    const at = (f: number, lane: number): P3 => {
+      const { raw, len } = ellipse(lane), L = Math.min(1, Math.max(0, f)) * len[M];
+      let lo = 0, hi = M;
+      while (hi - lo > 1) { const c = (lo + hi) >> 1; if (len[c] <= L) lo = c; else hi = c; }
+      const g = (L - len[lo]) / (len[hi] - len[lo]);
+      const x = raw[lo][0] + (raw[hi][0] - raw[lo][0]) * g, y = raw[lo][1] + (raw[hi][1] - raw[lo][1]) * g;
+      const X = x * cw - y * sw, Y = x * sw + y * cw;
+      return [C + X * cO - Y * ci * sO, C + X * sO + Y * ci * cO, Y * si];
+    };
+    const lanes = Math.max(1, inEra[k].length);
+    return { era: era.id, k, at, lanes: Array.from({ length: lanes }, (_, l) => Array.from({ length: o.ring + 1 }, (_, j) => at(j / o.ring, l))) };
+  });
+  const trails = new Map<string, TrailPiece[]>();
+  for (const s of m.segments) {
+    trails.set(s.id, erasOf(s).map((k) => {
+      const e = m.eras[k], frac = (t: number) => Math.min(1, Math.max(0, (t - e.t0) / (e.t1 - e.t0)));
+      const lane = inEra[k].indexOf(s.lane), f1 = Math.max(frac(s.t1), o.minF), f0 = Math.min(frac(s.t0), f1 - o.minF);
+      const n = Math.max(2, Math.ceil((f1 - f0) / o.step));
+      return { era: e.id, k, lane, f0, f1, pts: Array.from({ length: n + 1 }, (_, j) => orbits[k].at(f0 + ((f1 - f0) * j) / n, lane)) };
+    }));
+  }
+  const place = (s: Segment): P3 => trails.get(s.id)?.at(-1)?.pts.at(-1) ?? [C, C, 0];
+  const spine = (t: number): P3 => { const { i, f } = eraPosition(m.eras, t); return orbits[i]?.at(f, 0) ?? [C, C, 0]; };
+  return { id: 'sistema', sun: [C, C, 0] as P3, orbits, trails, place, spine };
+}
