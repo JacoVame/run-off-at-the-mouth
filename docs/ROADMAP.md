@@ -534,7 +534,7 @@ Richieste successive dell'autore (2026-12-28): scheda «sospesa» in vetro smeri
 | LEGGI4-7 | ≥ 45 fps a CPU ×6 sul runner, con gli articoli di oggi e con 300 | NOT-DONE | da misurare in CI |
 | LEGGI4-8 | JS ≤ 40 KB e modello ≤ 100 KB gzip | NOT-DONE | da verificare in CI |
 | LEGGI4-9 | Screenshot nei 3 temi, riferimenti rigenerati in CI | NOT-DONE | – |
-| LEGGI4-10 | L'autore approva | NOT-DONE | in attesa |
+| LEGGI4-10 | L'autore approva | DONE | «Ok a tutto», 2026-12-29 |
 
 ### RV28A · Gesti condivisi, manopola del volume, legenda della Home — `DONE` (2026-12-28; 14/14 criteri, PR #59, in attesa del merge)
 **Obiettivo:** con la sola rotella si legge un testo intero, pagina dopo pagina e sezione dopo sezione, su ogni pannello a pagine; ogni movimento di camera delle scene 3D è fluido, traslazione compresa; la selezione del testo sparisce dove l'autore decide (oggi la vieta F4a-7); nell'header c'è una manopola del volume; la legenda della Home è esplicita e il pulsante «Vista d'insieme» non sposta nulla. Parte della revisione dell'autore del 2026-12-28 (divisa in otto fasi parallele). Spec: `docs/spec/RV28A-shared-gestures-home.md`, 14 criteri. Decisioni dell'autore del 2026-12-28: D1 «Selezione A» (niente selezione solo su scene 3D e pannelli; F4a-7 superata solo lì), D2 legenda A («Ok il resto»).

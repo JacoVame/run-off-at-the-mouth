@@ -48,7 +48,7 @@ Out: card, tether, search, list view, gestures, view pad; every other page; the 
 | LEGGI4-7 | ≥ 45 fps at CPU ×6 on the runner, median of 5, selection and 2 s drag, with today's articles and with 300 | `fps.spec.ts`, CI | NOT-VERIFIED | |
 | LEGGI4-8 | `/leggi/` JS ≤ 40 KB gzip, brain asset ≤ 100 KB gzip | `check-dist.mjs` | NOT-VERIFIED | |
 | LEGGI4-9 | Screenshots in the 3 themes at 1280 and 390 px; references regenerated on the runner | CI `visual`; files in the project | NOT-VERIFIED | |
-| LEGGI4-10 | The author approves the result | dated finding | NOT-VERIFIED | |
+| LEGGI4-10 | The author approves the result | dated finding | PASS | the author on the stills of the 3 themes and of 11, 100, 300 articles, 2026-12-29: «Ok a tutto» |
 
 ## Constraints
 - Language: agent-facing files in English; human-facing text in Italian.
@@ -61,3 +61,5 @@ All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.m
 - 2026-12-29: 600 random candidates with the old minimum-distance picker spread 300 articles badly (Clark-Evans 1.06, nearest pair 13.6). Farthest-point order over 30 000 inner voxels gives 1.46 and 28.4 with the first 11 places unchanged.
 - 2026-12-29: local fps at CPU ×6 (median of 5, desktop viewport), after measuring the card once instead of on every frame: today's articles 49.2 selection, 56.5 drag; 300 articles 42.4 and 51.9. This machine is slower than the runner; the runner decides.
 - 2026-12-29: the first port of the drawing culled the faces towards the reader and showed the lobes of the far side from inside. Found by comparing with the chosen still; now covered by a unit test on front and back faces and by the share of each lobe in the profile.
+- 2026-12-29: the author on the result: «Ok a tutto», asking whether the scene is still 3D. It is: the profile is only the start view; rotation, tilt, zoom and pan are unchanged.
+- 2026-12-29: references regenerated on the runner; only the six Leggi ones are kept (the workflow rewrites every reference, also those within the tolerance).
