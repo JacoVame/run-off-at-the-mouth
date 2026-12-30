@@ -19,16 +19,18 @@ The authoring session measured the last column on a scratch copy of eb9dca4, wit
 | F1f-2 | Images present, frontmatter rules | `node scripts/check-post-assets.mjs la-carta-senza-margine` | PASS 2026-12-30 on the imported files. With the relations delegated by the author the script reports only «relates not empty», as in F1e-2 | OK |
 | F1f-3 | No overflow, broken image, formula error or console error, 3 themes × 1280 and 390 px | headless Chrome | PASS 2026-12-30: 6 of 6, 8 display formulas, none scrolls (build with `draft: false`, `PUBLISH_AS_OF=2027-01-04`) | 6 of 6 |
 | F1f-4 | Gate commands green | `npm test`, `check-contrast`, `check-dist` | PASS 2026-12-30: 124 pass, 0 fail; all pairs; OK with 11 published posts as a draft and 12 in the simulated publication | 124 pass; all pairs; OK, 12 published posts |
-| F1f-5 | No new behavioural test failure | `npm run test:visual` | NOT-DONE: waiting for CI. Locally, simulated publication with relations and concepts: reader, Leggi, home, Esplora, F4e, F4f, RV28A 152 passed, 2 skipped, 0 failed. The other specs, run before relations and concepts were added, failed only on screenshots; `fps` not run locally | same failures with and without the post: F4d-13 ×3, reference screenshots rendered with local fonts. `visual.spec` and `og.spec` screenshots were not judged locally |
+| F1f-5 | No new behavioural test failure | `npm run test:visual` | NOT-DONE: CI is green on bfa1489, with the post still hidden; the references must be regenerated once the post is visible. Locally, simulated publication with relations and concepts: reader, Leggi, home, Esplora, F4e, F4f, RV28A 152 passed, 2 skipped, 0 failed. The other specs, run before relations and concepts were added, failed only on screenshots; `fps` not run locally | same failures with and without the post: F4d-13 ×3, reference screenshots rendered with local fonts. `visual.spec` and `og.spec` screenshots were not judged locally |
 
 ## Author decisions (2026-12-30, verbatim)
 - «Approvo la spec F1f, relates e concepts e tag per i legami aggiungili tu, procedi con il nuovo branch». This supersedes «author only» for the relations, concepts and tags of this post.
+- «Approvo legami, tag e concetti, unisci quando la CI è verde».
+- «Metti l'articolo in draft: false, pubblicalo come 31 dicembre, aggiorna l'anteprima del sito qui e lascia offline il sito.» Supersedes the date 2027-01-04.
 
 ## At publication
-1. In the post: `draft: false`, and activate the `concepts` line kept as a comment.
+1. Done 2026-12-30: `draft: false`, `publishedAt: 2026-12-31`. From 2026-12-31 (Europe/Rome): activate the `concepts` line kept as a comment.
 2. Drop the `_` prefix from the three files in `src/content/concepts/`.
 3. Regenerate the visual references on CI.
-4. The daily deploy is suspended (author, 2026-12-07) and `OFFLINE` is present: the post goes live only after the author removes `OFFLINE` and a deploy runs on or after 2027-01-04.
+4. The daily deploy is suspended (author, 2026-12-07) and `OFFLINE` is present: the post goes live only after the author removes `OFFLINE` and a deploy runs on or after 2026-12-31.
 
 ## Findings log (append-only, dated, never revisionist)
 - 2026-12-30 (F1f-F1): this is the first post that uses KaTeX in production (F1-4 tested it on a draft). 8 display formulas, none scrolls at 390 px.
@@ -45,3 +47,4 @@ The authoring session measured the last column on a scratch copy of eb9dca4, wit
   `p-uguale-np` has no relation: the two essays share the motto and the tag «Cantor», which already joins them on the map. Tag «matematica» added (the algebra of chapter 2, the two infinities of the closing section): it joins `riemann-e-le-macchine` and `il-vuoto-ha-un-brutto-carattere`. The other tags are unchanged.
 - 2026-12-30 (F1f-F4): first real concepts: «Buco nero», «Falsificabilità», «Potenza del continuo». `getConcepts()` publishes every concept, even when the only post about it is a draft: with the files active, Esplora shows three diamonds with «0 articoli», `/c/` pages without posts are built and F4c-30 fails at 390 and 820 px (its first cube is an empty concept). With the post published, all pass. Until publication the files keep the `_` prefix, which the loader skips. A lasting fix, hiding concepts that no published post is about, is code and belongs to the engineering session.
 - 2026-12-30 (F1f-F5): the bundle's instructions say that the daily deploy publishes the post on its date. That deploy has been suspended since 2026-12-07: see «At publication».
+- 2026-12-30 (F1f-F6): new date 2026-12-31, on the author's request. Until midnight in Rome a normal build still hides the post, so the concepts and the visual references wait for that moment: before it, the concepts would show «0 articoli» (F1f-F4) and new references would not contain the post. The merge waits too, otherwise the references on `main` would become stale at midnight. The preview artifact already shows the state of 2026-12-31 (`PUBLISH_AS_OF=2026-12-31`, concepts active): 22 pages crawled from the home, no broken link and no console error. `OFFLINE` untouched.

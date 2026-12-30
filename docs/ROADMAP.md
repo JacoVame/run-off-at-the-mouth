@@ -91,7 +91,7 @@ Decisioni aperte rimaste dal bundle, da non risolvere senza l'autore:
 | F1e-5 | Test visivi verdi in CI | DONE: su 3a50825 `test` e `visual` verdi (run 52245674745); riferimenti rigenerati in CI (8fa02c8) |
 | F1e-6 | I link al repository `hunter-and-prey` e alle sue pagine rispondono | DONE: repository pubblico e tre pagine a 200, cacce avviate nel browser (reperto F1e-F15) |
 
-**F1f · Importazione di «La carta senza margine» — `IN CORSO`** (spec approvata dall'autore il 2026-12-30). Spec: `docs/spec/F1f-import-la-carta-senza-margine.md`. Revisione e fonti: `docs/verifiche/2026-12-30-la-carta-senza-margine.md`. L'articolo è in bozza, con data 4 gennaio 2027.
+**F1f · Importazione di «La carta senza margine» — `IN CORSO`** (spec approvata dall'autore il 2026-12-30). Spec: `docs/spec/F1f-import-la-carta-senza-margine.md`. Revisione e fonti: `docs/verifiche/2026-12-30-la-carta-senza-margine.md`. L'articolo ha `draft: false` e data 31 dicembre 2026; il sito resta offline.
 
 | # | Criterio | Stato |
 |---|---|---|
@@ -763,3 +763,4 @@ Adottato come ciclo di esecuzione. Installazione, verifiche fatte, limiti dell'a
 - **2026-12-28** — F1e chiusa: PR #55 unita in `main` (a11bc9c), repository `hunter-and-prey` pubblicato con le sue pagine interattive. `OFFLINE` resta: lo toglie l'autore.
 - **2026-12-28** — «Il test che deve poter fallire»: su richiesta dell'autore, due frasi aggiornate dopo aver eseguito gli esempi. C# (.NET 10.0.116, xUnit): con 2 test il mutante `>` sopravvive, con 3 viene ucciso; Stryker.NET 5.2.0: 50% e 100%. `cargo-mutants` 27.1.0: su `age >= 18` genera solo `<` (più i ritorni `true`/`false`) e non segnala il confine; su `age > 17` il mutante `>=` sopravvive.
 - **2026-12-30** — F1f: importato in bozza «La carta senza margine», con cinque figure e testo invariato. Su delega dell'autore («relates e concepts e tag per i legami aggiungili tu»): quattro legami motivati nei testi, il tag «matematica» e i primi tre concetti (Buco nero, Falsificabilità, Potenza del continuo). I concetti restano spenti fino alla pubblicazione, perché senza un articolo pubblicato comparirebbero sulla mappa con «0 articoli» (reperto F1f-F4). Per uscire il 4 gennaio non basta `draft: false`: il deploy giornaliero è sospeso e `OFFLINE` è presente. Resta aperta la scelta sulle figure piccole sul telefono (reperto F1f-F2).
+- **2026-12-30** — F1f: decisione dell'autore: «Metti l'articolo in draft: false, pubblicalo come 31 dicembre, aggiorna l'anteprima del sito qui e lascia offline il sito.» La nuova data sostituisce il 4 gennaio. Fino alla mezzanotte di Roma l'articolo resta nascosto nelle build: concetti, riferimenti visivi e unione in `main` seguono dal 31 dicembre (reperto F1f-F6). `OFFLINE` non è stato toccato.

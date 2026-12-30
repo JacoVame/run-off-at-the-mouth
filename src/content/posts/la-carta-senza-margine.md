@@ -1,8 +1,8 @@
 ---
 title: "La carta senza margine"
 description: "Una cartografa inventata, un cielo vero e una domanda: se abitassimo dentro un buco nero, che cosa resterebbe in piedi?"
-publishedAt: 2027-01-04
-draft: true
+publishedAt: 2026-12-31
+draft: false
 level: scavare
 tags: ["buchi neri", "cosmologia", "astronomia", "relatività generale", "Big Bang", "curvatura dello spazio", "rotazione delle galassie", "falsificabilità", "matematica", "infinito", "Cantor"]
 relates:
@@ -11,7 +11,7 @@ relates:
   - { to: il-telecomando-di-syndrome, type: analogo }
   - { to: migliore-di-chi, type: analogo }
 concepts: []
-# With draft: false, replace the line above with the next one and drop the "_" from the three files in
+# From 2026-12-31, replace the line above with the next one and drop the "_" from the three files in
 # src/content/concepts/ (finding F1f-F4: a concept without published posts would show on the map with «0 articoli»).
 # concepts: [buco-nero, falsificabilita, potenza-del-continuo]
 ---
