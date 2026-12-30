@@ -2,7 +2,7 @@
 title: "Chi aspetta chi"
 description: "Un'onda del 2005, sedici processori e una domanda: che cosa vuol dire fare le cose insieme?"
 publishedAt: 2026-12-30
-draft: true
+draft: false
 level: tecnico
 tags: ["calcolo parallelo", "concorrenza", "equazione delle onde", "memoria", "SIMD", "MPI", "Fortran", "C#", "stabilità numerica"]
 relates: []
