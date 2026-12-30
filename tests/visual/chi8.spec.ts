@@ -188,3 +188,88 @@ test('CHI8-7 · two suns, by pointer and by keyboard, with approved sentences on
   }
   await expect(page.locator(`${E} .cx-list button`).first()).toHaveAttribute('data-id', 'sole-vic20');
 });
+
+test('CHI8-11 · the planets move along their orbits, and stop for a chosen entry, a hovered mark and with motion off', async ({ page }) => {
+  await open(page, { lens: 'elica' });
+  await page.waitForTimeout(2800); // the entrance ends, and the orbits start a little later
+  const far = (a: Mark[], b: Mark[]) => a.map((m) => { const n = b.find((q) => q.id === m.id)!; return Math.hypot(n.x - m.x, n.y - m.y); });
+  const over = async (ms: number) => { const a = await marks(page); await page.waitForTimeout(ms); return far(a, await marks(page)); };
+  const suns = await page.evaluate(() => (JSON.parse(document.querySelector('.cx-data')!.textContent!) as { suns: string[] }).suns);
+  const a = await marks(page); await page.waitForTimeout(3000); const b = await marks(page);
+  far(a, b).forEach((d, i) => { if (suns.includes(a[i].id)) expect(d, a[i].id).toBeLessThan(0.2); else expect(d, a[i].id).toBeGreaterThan(1); });
+  // A label under the pointer stops them, so the click lands on what the reader aims at.
+  const m = (await marks(page)).find((q) => q.id === suns[0])!;
+  await page.mouse.move(m.x, m.y); await page.waitForTimeout(1500);
+  expect(Math.max(...await over(600))).toBeLessThan(0.2);
+  await page.mouse.move(5, 5);
+  await expect.poll(async () => Math.max(...await over(400))).toBeGreaterThan(0.5);
+  await page.locator(`${E} .cx-svg`).focus(); await page.keyboard.press('ArrowRight'); await page.waitForTimeout(1500);
+  expect(Math.max(...await over(600))).toBeLessThan(0.2);
+  await page.keyboard.press('Escape'); await page.waitForTimeout(1200);
+  await still(page); await page.waitForTimeout(300);
+  expect(Math.max(...await over(600))).toBeLessThan(0.2);
+});
+
+test('CHI8-11 · while the orbits move, a planet under the pointer opens its own card', async ({ page }) => {
+  test.setTimeout(90_000);
+  await open(page, { lens: 'elica' });
+  await page.waitForTimeout(1500);
+  const ids = (await marks(page)).map((m) => m.id);
+  let opened = 0;
+  for (const id of ids) {
+    await page.waitForTimeout(200);
+    const all = await marks(page), m = all.find((q) => q.id === id)!;
+    if (all.some((q) => q.id !== id && Math.hypot(q.x - m.x, q.y - m.y) < 14)) continue; // two orbits crossing just now: the nearer in front wins
+    if (await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('a, button, .cx-wheel, .cx-menu, .x3d-pad'), [m.x, m.y])) continue; // passing behind a control, which keeps its click
+    opened++;
+    await page.mouse.move(m.x, m.y); await page.mouse.click(m.x, m.y);
+    await expect(page.locator('.cx-card'), id).toBeVisible();
+    expect(await page.locator('.cx-card').getAttribute('data-id'), id).toBe(id);
+    await press(page, '.cx-close'); await page.mouse.move(5, 5);
+    await expect(page.locator(`${E} .cx-full`)).not.toHaveAttribute('transform'); // the camera is back
+  }
+  expect(opened).toBeGreaterThanOrEqual(ids.length - 4);
+});
+
+test('CHI8-12 · the two suns differ in size and colour', async ({ page }) => {
+  await open(page, { lens: 'elica', motion: false });
+  const s = await page.evaluate((f) => [...document.querySelectorAll<SVGElement>(`${f} .cx-full .cx-or.sun`)].filter((e) => e.getAttribute('d')).map((e) => ({ w: e.getBoundingClientRect().width, fill: getComputedStyle(e).fill })).sort((a, b) => b.w - a.w), E);
+  expect(s).toHaveLength(2);
+  expect(s[0].w / s[1].w).toBeGreaterThan(1.5);
+  expect(s[0].fill).not.toBe(s[1].fill);
+});
+
+for (const [w, h] of [...SIZES, [1366, 768], [1024, 768], [820, 700]] as const) {
+  test(`CHI8-13 · every card shows its whole text, without scroll, inside the stage at ${w}×${h}`, async ({ page }) => {
+    await open(page, { w, h, lens: 'elica', motion: false });
+    await page.locator(`${E} .cx-svg`).focus();
+    const n = await page.locator(`${E} .cx-list button`).count();
+    for (let i = 0; i < n; i++) {
+      await page.keyboard.press('ArrowRight'); await frames(page);
+      const r = await page.evaluate(() => {
+        const c = document.querySelector<HTMLElement>('.cx-card')!, q = c.getBoundingClientRect(), s = document.querySelector('[data-cx]')!.getBoundingClientRect();
+        return { id: c.dataset.id, w: q.width, cut: Math.max(c.scrollHeight - c.clientHeight, c.scrollWidth - c.clientWidth), out: Math.max(s.left - q.left, q.right - s.right, s.top - q.top, q.bottom - s.bottom) };
+      });
+      expect(r.cut, `${r.id} cut`).toBeLessThanOrEqual(1);
+      expect(r.out, `${r.id} out of the stage`).toBeLessThanOrEqual(1);
+      expect(r.w, `${r.id} width`).toBeGreaterThanOrEqual(Math.min(480, w - 40));
+    }
+  });
+}
+
+test('CHI8-13 · the card is made wider and narrower with the grip and the arrows, stays whole, and keeps its width', async ({ page }) => {
+  await open(page, { lens: 'elica', motion: false });
+  await page.locator(`${E} .cx-svg`).focus(); await page.keyboard.press('ArrowRight');
+  const card = page.locator('.cx-card'), width = async () => (await card.boundingBox())!.width;
+  const whole = async () => expect(await card.evaluate((c) => c.scrollHeight - c.clientHeight)).toBeLessThanOrEqual(1);
+  const w0 = await width(), g = (await page.locator('.cx-grip').boundingBox())!;
+  await page.mouse.move(g.x + 10, g.y + 10); await page.mouse.down(); await page.mouse.move(g.x - 110, g.y + 10, { steps: 6 }); await page.mouse.up();
+  expect(Math.abs((await width()) - (w0 - 120))).toBeLessThanOrEqual(2); await whole();
+  await page.locator('.cx-grip').focus(); await page.keyboard.press('Shift+ArrowRight');
+  expect(Math.abs((await width()) - (w0 - 56))).toBeLessThanOrEqual(2); await whole();
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.locator(`${E} .cx-svg`).focus(); await page.keyboard.press('ArrowRight');
+  expect(Math.abs((await width()) - (w0 - 56))).toBeLessThanOrEqual(2);
+  await page.locator('.cx-grip').dblclick();
+  expect(Math.abs((await width()) - w0)).toBeLessThanOrEqual(2);
+});

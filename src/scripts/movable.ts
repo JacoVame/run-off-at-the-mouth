@@ -50,6 +50,12 @@ export function dragHandle(
 export interface Movable {
   /** Re-apply the remembered position (after a size change). */
   reapply(): void;
+  /** Has the reader moved it (now or on an earlier visit)? */
+  moved(): boolean;
+  /** Put it there, inside the stage, and remember it. */
+  moveTo(x: number, y: number): void;
+  /** Forget the reader's position: the panel's own style decides again. */
+  reset(): void;
 }
 
 /**
@@ -96,5 +102,10 @@ export function movable(panel: HTMLElement, stage: HTMLElement, key: string,
   const ro = new ResizeObserver(() => reapply());
   ro.observe(stage); ro.observe(panel);
   reapply();
-  return { reapply };
+  return {
+    reapply,
+    moved: () => pos !== null,
+    moveTo: (x, y) => { place(x, y); save(); },
+    reset: () => { pos = null; try { localStorage.removeItem(key); } catch { /* storage unavailable */ } },
+  };
 }

@@ -304,3 +304,18 @@ test('CHI8-8: Orbite, one planet per entry; opening an orbit or moving planets a
   }
   assert.equal(closed.suns.length, 2);
 });
+
+test('CHI8-11: the orbits turn as one, the farther the slower (Kepler), and time never changes', async () => {
+  const { sistema, ORBITS } = await import('../src/lib/chi/shapes.ts');
+  const eras: Era[] = ORBITS.map((_, k) => ({ id: `e${k}`, title: `E${k}`, start: String(1990 + 5 * k), end: k === ORBITS.length - 1 ? 'oggi' : String(1994 + 5 * k) }));
+  const m = buildModel(eras.map((q, k) => e({ id: `v${k}`, kind: 'lavoro', start: String(1991 + 5 * k), end: String(1993 + 5 * k) })), eras, TODAY);
+  const s = sistema(m);
+  s.rate.forEach((r, k) => { assert.ok(Math.abs(r * r * (ORBITS[k].a / ORBITS[0].a) ** 3 - 1) < 1e-9, `orbit ${k}`); if (k) assert.ok(r < s.rate[k - 1]); });
+  const long = (p: number[][]) => p.slice(1).reduce((n, q, i) => n + Math.hypot(...q.map((v, j) => v - p[i][j])), 0);
+  const before = [...s.trails.values()].map((t) => t.map((p) => [p.f0, p.f1, long(p.pts)])), at = [...s.planets.values()].map((p) => p.p);
+  s.turn(s.rate.map((r) => 0.3 * r));
+  [...s.trails.values()].forEach((t, i) => t.forEach((p, j) => { assert.deepEqual([p.f0, p.f1], before[i][j].slice(0, 2)); assert.ok(Math.abs(long(p.pts) / before[i][j][2] - 1) < 0.02, 'same length'); }));
+  [...s.planets.values()].forEach((p, i) => assert.ok(Math.hypot(...p.p.map((v, j) => v - at[i][j])) > 5));
+  s.turn(s.rate.map(() => 0));
+  [...s.planets.values()].forEach((p, i) => assert.ok(Math.hypot(...p.p.map((v, j) => v - at[i][j])) < 1e-6, 'back to the start'));
+});

@@ -122,6 +122,7 @@ const d = FORMS.findIndex((f) => f.id === DEFAULT);
       <article class="cx-card" aria-labelledby="cx-card-h" data-noselect hidden>
         <button type="button" class="cx-close" aria-label="Chiudi la scheda">×</button>
         <div class="cx-card-body"></div>
+        <button type="button" class="cx-grip" aria-label="Larghezza della scheda: trascina o usa le frecce; doppio clic per quella automatica" title="Trascina per allargare o stringere; doppio clic: automatica"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 8L8 20M20 14l-6 6" /></svg></button>
       </article>
       {SOLI.map((s) => (
         <template data-card={s.id}>
@@ -140,12 +141,14 @@ const d = FORMS.findIndex((f) => f.id === DEFAULT);
             <p class="cx-card-meta">{e.place && <>{e.place} · </>}{range(e.start, e.end).map((d, k) => <>{k > 0 && ' – '}{d === 'oggi' ? 'oggi' : <time datetime={d}>{whenLabel(d)}</time>}</>)}</p>
             {e.roles && <ul class="cx-card-roles">{e.roles.map((ro) => <li>{ro.title} · {range(ro.start, ro.end).map((d, k) => <>{k > 0 && ' – '}{d === 'oggi' ? 'oggi' : <time datetime={d}>{whenLabel(d)}</time>}</>)}</li>)}</ul>}
             {e.summary && <p class="cx-card-sum">{e.summary}</p>}
+            {!!areasOf.get(e.id)?.some((a) => a.items.length) && <div class="cx-card-areas">
             {areasOf.get(e.id)?.filter((a) => a.items.length).map((a) => (
               <>
                 {a.area && <p class="cx-card-area">{a.area}</p>}
                 <ul class="cx-card-items">{a.items.map((i) => <li>{i.link ? <a href={i.link}>{i.title}</a> : i.title} · <time datetime={i.completed}>{whenLabel(i.completed)}</time></li>)}</ul>
               </>
             ))}
+            </div>}
             {e.links?.map((l) => <p class="cx-card-link"><a href={l}>{l.replace(/^https:\/\//, '')}</a></p>)}
             {e.status === 'da-verificare' && <p><em class="cx-card-check">da verificare</em></p>}
           </template>
@@ -241,7 +244,8 @@ const d = FORMS.findIndex((f) => f.id === DEFAULT);
   :global(.cx-or.s4) { --m: color-mix(in srgb, var(--c) 66%, var(--bg)); }
   :global(.cx-or.s5) { --m: color-mix(in srgb, var(--c) 82%, var(--bg)); }
   :global(.cx-or.s6) { --m: color-mix(in srgb, var(--c) 96%, var(--bg)); }
-  :global(.cx-or.sun) { fill: url(#or-sun); }
+  :global(.cx-or.sun) { fill: url(#or-sun-0); }
+  :global(.cx-or.sun.second) { fill: url(#or-sun-1); }
   :global(.cx-or.sun.hot) { stroke: var(--hi); stroke-width: 2; }
   /* CHI8: the stem from a trail's end to its planet, where the planet was moved across the lanes; the notch where a role begins. */
   :global(.cx-or.stem) { fill: none; stroke: color-mix(in srgb, var(--c) 70%, var(--bg)); stroke-width: 1.4; }
@@ -380,11 +384,19 @@ const d = FORMS.findIndex((f) => f.id === DEFAULT);
   .cx-menu-item:hover { background: color-mix(in srgb, var(--link) 14%, var(--surface)); }
   /* CHI7: the pad opens upwards over the lens block, so it lies above it. */
   :global(html.cx3d) [data-cx='page'] :global(.x3d-pad) { right: max(1.25rem, calc(50vw - 32rem + 1.25rem)); bottom: 1rem; z-index: 6; }
-  .cx-card { position: absolute; z-index: 5; right: max(1.25rem, calc(50vw - 32rem + 1.25rem)); top: 1.2rem; width: min(23rem, 32vw); max-height: calc(100% - var(--cx-lens-h, 16rem) - 7rem); overflow: auto;
-    padding: 0.9rem 1.15rem 0.5rem; background: var(--surface); border: 1px solid var(--rule); border-radius: 0.8rem; box-shadow: 0 0.6rem 1.6rem rgba(0, 0, 0, 0.3); cursor: grab; }
-  /* CHI8-6: the card can be dragged; by touch from its first line, so that a finger elsewhere still scrolls it. */
+  .cx-card { position: absolute; z-index: 5; right: max(1.25rem, calc(50vw - 32rem + 1.25rem)); top: 1.2rem; width: min(30rem, calc(100% - 1.5rem));
+    padding: 0.9rem 1.15rem 1rem; background: var(--surface); border: 1px solid var(--rule); border-radius: 0.8rem; box-shadow: 0 0.6rem 1.6rem rgba(0, 0, 0, 0.3); cursor: grab; }
+  /* CHI8-6, CHI8-13: the card can be dragged and made wider or narrower. Its height is always its text's: no scroll and
+     nothing cut (author 2026-12-30); chiLenti.ts, fitCard, finds the width and the place where it is whole. */
+  .cx-card { touch-action: none; }
   .cx-card:global(.dragging) { cursor: grabbing; }
-  .cx-card :global(.cx-card-meta:first-child) { touch-action: none; }
+  .cx-grip { all: unset; box-sizing: border-box; position: absolute; right: 0; bottom: 0; width: 1.75rem; height: 1.75rem; display: grid; place-items: center; color: var(--muted); cursor: ew-resize; border-radius: 0.4rem; touch-action: none; }
+  .cx-grip svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+  .cx-grip:hover { color: var(--fg); }
+  .cx-grip:focus-visible { outline: 2px solid var(--hi); }
+  .cx-card :global(.cx-card-areas) { columns: 14rem; column-gap: 1.5rem; }
+  .cx-card :global(.cx-card-area) { break-after: avoid; }
+  .cx-card :global(.cx-card-items li) { break-inside: avoid; }
   .cx-card[hidden] { display: none; }
   .cx-card :global(h3) { font-size: 1.2rem; line-height: 1.25; margin: 0.25rem 0 0.35rem; }
   .cx-card :global(p) { margin: 0 0 0.45rem; }

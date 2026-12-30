@@ -259,7 +259,7 @@ export const ORBITS: OrbitShape[] = [
   { a: 226, e: 0.14, i: 18, O: 141, w: 37, p: 0.734 }, { a: 314, e: 0.12, i: 35, O: 96, w: 10, p: 0.546 }, { a: 334, e: 0.19, i: 31, O: 51, w: 233, p: 0.659 },
   { a: 387, e: 0.17, i: 33, O: 359, w: 10, p: 0.315 },
 ];
-export const SISTEMA = { gap: 12.6, ring: 96, step: 1 / 90, minF: 0.004, apart: 47, suns: 31, sunTurn: 115, open: 13, orbits: ORBITS };
+export const SISTEMA = { gap: 12.6, ring: 96, step: 1 / 90, minF: 0.004, apart: 47, suns: 62, sunShare: 0.38, sunTurn: 115, open: 13, orbits: ORBITS };
 
 /**
  * A · Orbite, the solar system (CHI7-8, author 2026-12-28; CHI8, 2026-12-30: two suns). One elliptical orbit per era
@@ -278,6 +278,8 @@ export function sistema(m: TimelineModel, opened = -1, o = SISTEMA) {
     return hit.length ? hit : m.eras.length ? [eraPosition(m.eras, s.t0).i] : [];
   };
   const inEra = m.eras.map((_, k) => [...new Set(m.segments.filter((s) => erasOf(s).includes(k)).map((s) => s.lane))].sort((a, b) => a - b));
+  const phase = m.eras.map(() => 0); // how far each orbit has turned, in orbits (`turn`)
+  const size = m.eras.map((_, k) => o.orbits[k % o.orbits.length].a + Math.floor(k / o.orbits.length) * 340);
   const orbits: Orbit[] = m.eras.map((era, k) => {
     const n = o.orbits.length, b = o.orbits[k % n], gap = o.gap + (k === opened ? o.open : 0);
     const grow = Math.floor(k / n) * 340 + (opened >= 0 && k > opened ? (inEra[opened].length - 1) * o.open : 0);
@@ -297,7 +299,7 @@ export function sistema(m: TimelineModel, opened = -1, o = SISTEMA) {
       return r;
     };
     const at = (f: number, lane: number): P3 => {
-      const { raw, len } = ellipse(lane), L = Math.min(1, Math.max(0, f)) * len[M];
+      const { raw, len } = ellipse(lane), g0 = Math.min(1, Math.max(0, f)) + phase[k], L = (g0 > 1 ? g0 - 1 : g0) * len[M];
       let lo = 0, hi = M;
       while (hi - lo > 1) { const c = (lo + hi) >> 1; if (len[c] <= L) lo = c; else hi = c; }
       const g = (L - len[lo]) / (len[hi] - len[lo]);
@@ -329,6 +331,16 @@ export function sistema(m: TimelineModel, opened = -1, o = SISTEMA) {
   }
   const place = (s: Segment): P3 => planets.get(s.id)?.p ?? [C, C, 0];
   const spine = (t: number): P3 => { const { i, f } = eraPosition(m.eras, t); return orbits[i]?.at(f, 0) ?? [C, C, 0]; };
-  const [sx, sy] = [Math.cos(rad(o.sunTurn)) * o.suns, Math.sin(rad(o.sunTurn)) * o.suns];
-  return { id: 'sistema', centre: [C, C, 0] as P3, suns: [[C - sx, C - sy, 0], [C + sx, C + sy, 0]] as P3[], orbits, trails, planets, place, spine };
+  // CHI8 (author 2026-12-30: «far muovere gli eventi lungo le proprie Orbite»): an orbit turns as one, its trails, notches
+  // and planets together, so durations and order never change; only the point where the era begins moves, which was free.
+  // `rate`: orbits per orbit of the innermost, by Kepler's third law, period² ∝ (half major axis)³: the farther, the slower.
+  const rate = size.map((a) => (size[0] / a) ** 1.5);
+  const turn = (by: readonly number[]) => {
+    by.forEach((f, k) => { phase[k] = ((f % 1) + 1) % 1; });
+    for (const parts of trails.values()) for (const p of parts) p.pts = p.pts.map((_, j, all) => orbits[p.k].at(p.f0 + ((p.f1 - p.f0) * j) / (all.length - 1), p.lane));
+    for (const q of planets.values()) q.p = orbits[q.k].at(q.f, q.lane + q.off);
+  };
+  // The two suns, as a real double star: the larger one stays nearer to the middle of the pair.
+  const [ux, uy] = [Math.cos(rad(o.sunTurn)) * o.suns, Math.sin(rad(o.sunTurn)) * o.suns], far = 1 - o.sunShare;
+  return { id: 'sistema', centre: [C, C, 0] as P3, suns: [[C - ux * o.sunShare, C - uy * o.sunShare, 0], [C + ux * far, C + uy * far, 0]] as P3[], rate, turn, orbits, trails, planets, place, spine };
 }

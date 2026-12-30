@@ -35,6 +35,8 @@ const tPath = tether?.querySelector('path') ?? null;
 /** The card's box in the root's pixels, read when it opens and on resize, never inside a frame (CHI3D-9). */
 let cardBox: { l: number; t: number; r: number; b: number } | null = null;
 let cardMove: Movable | null = null; // CHI8-6: the card's place, once the reader has moved it
+/** CHI8-13: the reader's own width of the card, in px; 0 = automatic. */
+const cardWidth = { get: () => { try { return Number(localStorage.getItem('chi-scheda-w')) || 0; } catch { return 0; } }, set: (x: number) => { try { if (x) localStorage.setItem('chi-scheda-w', String(Math.round(x))); else localStorage.removeItem('chi-scheda-w'); } catch { /* storage off */ } } };
 const readCard = () => {
   if (!card || card.hidden) { cardBox = null; return; }
   const a = app!.getBoundingClientRect(), b = card.getBoundingClientRect();
@@ -45,6 +47,8 @@ const readCard = () => {
 const WIDE = 600, BAND = 46, GAP = 22;
 /** CHI8: from this width Orbite stands between the page's two texts; below it, under the header's. */
 const ROOMY = 1100;
+/** CHI8-11: how long the innermost orbit takes to turn once, in ms; the others follow Kepler's third law. */
+const YEAR = 60_000;
 /** How much closer the camera comes to a chosen thing. */
 const PICKED = onPage ? 1.15 : 1.3;
 
@@ -93,6 +97,15 @@ function figure(fig: HTMLElement) {
   let texts: Rect[] = [];
   /** CHI8-4: the controls a label never covers: the wheel, the round buttons, the view pad. */
   let controls: Rect[] = [];
+  /** Radius of the ring round the chosen mark. */
+  /** The mark (planet or sun) whose disc is at this point, if any. */
+  let markAt: (x: number, y: number) => Lit | null = () => null;
+  let ringOf: (id: string) => number = () => 13;
+  function readControls() {
+    const r = (app ?? fig).getBoundingClientRect(), pad = fig.querySelector<HTMLElement>('.x3d-pad');
+    controls = onPage ? [...document.querySelectorAll('.cx-wheel, .cx-menu, [data-cx-fold]')].filter((e) => e.getClientRects().length).map((e) => { const b = e.getBoundingClientRect(); return { l: b.left - r.left, t: b.top - r.top, r: b.right - r.left, b: b.bottom - r.top }; }) : [];
+    if (pad && pad.offsetWidth) controls.push({ l: pad.offsetLeft, t: pad.offsetTop, r: pad.offsetLeft + pad.offsetWidth, b: pad.offsetTop + pad.offsetHeight });
+  }
   const measure = () => {
     // CHI8-1: the laid-out size, not getBoundingClientRect: a lens change measures while the entrance still turns and
     // scales the figure, and that box left the scene drawn at 88%, away from the pointer and from the tether.
@@ -101,8 +114,7 @@ function figure(fig: HTMLElement) {
     texts = onPage ? [...(head?.children ?? []), ...app!.querySelectorAll('.cx-lens-copy, .cx-lens-mini, .cx-wheel-row .cx-fold, .cx-wheel, .cx-menu')].filter((e) => e.getClientRects().length).map((e) => { const b = e.getBoundingClientRect(); return { l: b.left - r.left, t: b.top - r.top, r: b.right - r.left, b: b.bottom - r.top }; }) : [];
     // The pad belongs to the figure, which the entrance transforms: its laid-out place in the stage.
     const pad = fig.querySelector<HTMLElement>('.x3d-pad');
-    controls = onPage ? [...document.querySelectorAll('.cx-wheel, .cx-menu, [data-cx-fold]')].filter((e) => e.getClientRects().length).map((e) => { const b = e.getBoundingClientRect(); return { l: b.left - r.left, t: b.top - r.top, r: b.right - r.left, b: b.bottom - r.top }; }) : [];
-    if (pad && pad.offsetWidth) controls.push({ l: pad.offsetLeft, t: pad.offsetTop, r: pad.offsetLeft + pad.offsetWidth, b: pad.offsetTop + pad.offsetHeight });
+    readControls();
     if (head) freeL = Math.max(0, ...[...head.children].map((c) => c.getBoundingClientRect().right)) - r.left;
   };
   const size = () => box0;
@@ -201,8 +213,11 @@ function figure(fig: HTMLElement) {
       const base = `color-mix(in srgb, var(${v}) ${[42, 78, 100][q]}%, var(--bg))`;
       grad(`or-${t}-${q}`, [['0', `stop-color:color-mix(in srgb, ${base} 40%, #fff)`], ['0.45', `stop-color:${base}`], ['1', `stop-color:color-mix(in srgb, ${base} 50%, #000)`]], true);
     }
-    grad('or-sun', [['0', 'stop-color:#fff6cf'], ['0.55', 'stop-color:#ffd04a'], ['1', 'stop-color:#f08a1c']]);
-    grad('or-halo', [['0.17', 'stop-color:#ffb52e;stop-opacity:.55'], ['1', 'stop-color:#ffb52e;stop-opacity:0']]);
+    // CHI8-12 (author 2026-12-30: «diversi in dimensione e colore»): the VIC-20 is a large warm star, 1995 a small blue one.
+    grad('or-sun-0', [['0', 'stop-color:#fff1c2'], ['0.5', 'stop-color:#ffc53d'], ['1', 'stop-color:#ea6a12']]);
+    grad('or-sun-1', [['0', 'stop-color:#ffffff'], ['0.45', 'stop-color:#a9d4ff'], ['1', 'stop-color:#2f7fe6']]);
+    grad('or-halo-0', [['0.17', 'stop-color:#ffa52e;stop-opacity:.55'], ['1', 'stop-color:#ffa52e;stop-opacity:0']]);
+    grad('or-halo-1', [['0.17', 'stop-color:#6db4ff;stop-opacity:.6'], ['1', 'stop-color:#6db4ff;stop-opacity:0']]);
 
     type Item = { kind: 'ring' | 'trail' | 'planet' | 'sun' | 'stem' | 'notch'; id: string; era: string; pts: P3[]; /** place along the trail, 0–1 */ a: number; b: number; minor: boolean };
     const RING = 6, TRAIL = 4; // segments of a polyline per painted piece
@@ -242,7 +257,7 @@ function figure(fig: HTMLElement) {
     return items;
     };
     const items = marks(closed);
-    const halo = eng.mk('circle', { class: 'cx-or-halo', fill: 'url(#or-halo)' }, gFull);
+    const halos = sy.suns.map((_, k) => eng.mk('circle', { class: 'cx-or-halo', fill: `url(#or-halo-${k})` }, gFull));
     for (const o of sy.orbits) for (let j = 0; j < o.lanes[0].length; j += 6) pts.push(o.lanes[o.lanes.length - 1][j]);
     const far = Math.max(...pts.map((p) => Math.hypot(p[0] - sy.centre[0], p[1] - sy.centre[1], p[2])));
 
@@ -260,7 +275,7 @@ function figure(fig: HTMLElement) {
         let best = 0, score = -Infinity;
         for (let j = 0; j < ring.length - 1; j += 2) {
           const [x, y] = ring[j];
-          let d = Math.min(60, ...stars.map((q) => Math.hypot(x - q[0], y - q[1]) - SUN * u));
+          let d = Math.min(60, ...stars.map((q) => Math.hypot(x - q[0], y - q[1]) - SUN[0] * u));
           if (x < 24 || y < 24 || x > box0.w - 24 || y > box0.h - 24 || texts.some((b) => x > b.l - 24 && x < b.r + 24 && y > b.t - 24 && y < b.b + 24)) d -= 1000;
           for (const q of taken) d = Math.min(d, Math.hypot(q[0] - x, q[1] - y));
           rings.forEach((r, i) => { if (i !== k) for (let n = 0; n < r.length; n += 3) d = Math.min(d, Math.hypot(r[n][0] - x, r[n][1] - y) * 1.6); });
@@ -270,7 +285,8 @@ function figure(fig: HTMLElement) {
         taken.push([ring[best][0], ring[best][1]]);
       });
     };
-    const SUN = 14;
+    const SUN = [19, 11]; // radii of the two suns
+    ringOf = (id) => Math.max(13, (SUN[suns.indexOf(id)] ?? 0) * markSize() + 4);
     const markSize = () => Math.max(0.75, Math.min(1.7, fit * v.zoom * 1.1)); // marks grow a little with the zoom
     overlay = (P) => {
       const lit = shown(), litEra = eraOfLit(lit), one = lit?.kind === 'seg' ? lit.id : null;
@@ -282,8 +298,7 @@ function figure(fig: HTMLElement) {
         depth[n] = z / it.pts.length + (it.kind === 'planet' ? 14 : it.kind === 'notch' ? 6 : it.kind === 'ring' ? -2 : 0);
         if (it.kind === 'planet' || it.kind === 'sun') planetXY.set(it.id, [q[0][0], q[0][1]]);
       }
-      const mid = P(sy.centre);
-      halo.setAttribute('cx', f1(mid[0])); halo.setAttribute('cy', f1(mid[1])); halo.setAttribute('r', f1(58 * u));
+      halos.forEach((el, k) => { const q = P(sy.suns[k]); el.setAttribute('cx', f1(q[0])); el.setAttribute('cy', f1(q[1])); el.setAttribute('r', f1(SUN[k] * 3 * u)); });
       idx.sort((a, b) => depth[a] - depth[b]);
       let slot = -1, run = '', d = '';
       const flush = () => { if (slot >= 0 && lastD[slot] !== d) { pool[slot].setAttribute('d', d); lastD[slot] = d; } };
@@ -292,7 +307,7 @@ function figure(fig: HTMLElement) {
         const it = items[n], q = scr[n], near = 0.35 + 0.65 * Math.min(1, Math.max(0, (depth[n] + far * 0.8) / (far * 1.6)));
         const hot = it.id !== '' && it.id === one, dim = it.kind === 'sun' || hot ? 1 : one ? (opened >= 0 && it.era === sy.orbits[opened].era ? 0.75 : 0.4) : litEra && it.era !== litEra ? 0.4 : 1; // the rest steps back, less on the open orbit
         let cls = 'cx-or ', piece = '', fill = '';
-        if (it.kind === 'sun') { cls += hot ? 'sun hot' : 'sun'; piece = disc(q[0][0], q[0][1], SUN * u); }
+        if (it.kind === 'sun') { const k = suns.indexOf(it.id); cls += `sun${k ? ' second' : ''}${hot ? ' hot' : ''}`; piece = disc(q[0][0], q[0][1], SUN[k] * u); }
         else if (it.kind === 'stem' || it.kind === 'notch') { cls += `${it.kind} ${hot ? 'hi' : toneOf(it.id)}`; piece = line(q); }
         else if (it.kind === 'planet') { cls += 'pl'; fill = `url(#or-${hot ? 'hi' : toneOf(it.id)}-${dim < 0.7 ? 0 : dim < 1 ? 1 : near > 0.68 || hot ? 2 : 1})`; piece = disc(q[0][0], q[0][1], (hot ? 8.5 : 6) * u); }
         else if (it.kind === 'ring') {
@@ -345,12 +360,46 @@ function figure(fig: HTMLElement) {
       opened = k;
       if (k >= 0 && !geo.has(k)) geo.set(k, sistema(model, k));
       sy = k < 0 ? closed : geo.get(k)!;
+      place();
+    };
+    /** Every mark where the orbits have turned to. */
+    const phase = closed.rate.map(() => 0);
+    const place = () => {
+      sy.turn(phase);
       const next = marks(sy);
       items.forEach((it, n) => { it.pts = next[n].pts; });
       skRings = sy.orbits.map((o) => every(o.lanes[0], 3));
       skTrails();
     };
-    const skSuns = sy.suns.map(() => eng.mk('circle', { class: 'cx-or sun' }, gSketch));
+    // CHI8-11: the orbits turn, each at its own speed, while nobody is reading: a label, a card, a drag or a flight stop
+    // them, and so do the site's motion switch, reduced motion, a hidden tab and a scene out of the window.
+    let speed = 0, raf = 0, last = 0, inView = true, cost = 10;
+    const after = new MessageChannel(); // its message comes once the frame is laid out and painted
+    let began = 0;
+    after.port1.onmessage = () => { cost += (Math.min(200, performance.now() - began) - cost) * 0.2; };
+    new IntersectionObserver((e) => { inView = e[e.length - 1].isIntersecting; }).observe(svg);
+    const wanted = () => moving() && !fig.hidden && !document.hidden && inView && !selected && !hover && !held && !wasFlying && performance.now() > shownAt + 2000; // the entrance ends first, then the orbits start
+    const step = (now: number) => {
+      raf = 0;
+      const on = wanted(), dt = Math.min(300, now - last);
+      if (!moving() || wasFlying) { speed = 0; return; }
+      // 20 times a second (the marks move a few pixels a second); on a slow machine less often, so that the movement
+      // takes about a quarter of its time at most.
+      if (dt >= Math.max(48, Math.min(250, cost * 4))) {
+        last = now; began = performance.now();
+        speed += ((on ? 1 : 0) - speed) * Math.min(1, dt / 250); // it starts and stops softly
+        if (!on && speed < 0.02) { speed = 0; return; }
+        closed.rate.forEach((r, k) => { phase[k] = (phase[k] + (r * speed * dt) / YEAR) % 1; });
+        place();
+        eng.draw();
+        after.port2.postMessage(0);
+      }
+      raf = requestAnimationFrame(step);
+    };
+    let shownAt = performance.now();
+    new MutationObserver(() => { if (!fig.hidden) shownAt = performance.now(); }).observe(fig, { attributes: true, attributeFilter: ['hidden'] });
+    if (onPage) setInterval(() => { if (!raf && wanted()) { last = performance.now(); raf = requestAnimationFrame(step); } }, 300);
+    const skSuns = sy.suns.map((_, k) => eng.mk('circle', { class: `cx-or sun${k ? ' second' : ''}` }, gSketch));
     const skLit = mkPath('cx-or-sk hi', gSketch);
     const skDots = model.segments.map((s) => ({ id: s.id, el: eng.mk('circle', { class: 'cx-or', fill: `url(#or-${toneOf(s.id)}-1)` }, gSketch) }));
     sketch = (P) => {
@@ -358,11 +407,12 @@ function figure(fig: HTMLElement) {
       sk.setAttribute('d', skRings.map((q) => line(q.map(P))).join(''));
       for (const k of skKinds) k.el.setAttribute('d', k.trails.map((q) => line(q.map(P))).join(''));
       skLit.setAttribute('d', one && sy.trails.has(one) ? sy.trails.get(one)!.map((p) => line(every(p.pts, 3).map(P))).join('') : '');
-      const put = (el: Element, w: P3, r: number) => { const q = P(w); el.setAttribute('cx', f1(q[0])); el.setAttribute('cy', f1(q[1])); el.setAttribute('r', f1(r)); };
-      skSuns.forEach((el, k) => put(el, sy.suns[k], SUN * u));
-      for (const d of skDots) put(d.el, sy.planets.get(d.id)!.p, 6 * u);
+      const put = (el: Element, id: string, w: P3, r: number) => { const q = P(w); planetXY.set(id, [q[0], q[1]]); el.setAttribute('cx', f1(q[0])); el.setAttribute('cy', f1(q[1])); el.setAttribute('r', f1(r)); };
+      skSuns.forEach((el, k) => put(el, suns[k], sy.suns[k], SUN[k] * u));
+      for (const d of skDots) put(d.el, d.id, sy.planets.get(d.id)!.p, 6 * u);
     };
     // Small marks and thin lines: the pointer takes the nearest planet within reach, then a trail, then an orbit.
+    markAt = (x, y) => { const m = [...planetXY].map(([id, q]) => ({ id, e: Math.hypot(q[0] - x, q[1] - y) })).sort((a, b) => a.e - b.e)[0]; return m && m.e < 12 ? { kind: 'seg', id: m.id } : null; };
     pickAt = (x, y) => {
       const near = (list: Iterable<[Lit, [number, number]]>, r: number) => { let best: Lit | null = null; for (const [l, p] of list) { const e = Math.hypot(p[0] - x, p[1] - y); if (e < r) { r = e; best = l; } } return best; };
       const along = (kind: Item['kind'], r: number) => {
@@ -379,7 +429,7 @@ function figure(fig: HTMLElement) {
       };
       const marked = [...planetXY].map(([id, p]) => [{ kind: 'seg', id }, p] as [Lit, [number, number]]), u = markSize();
       return near(marked, 8)
-        ?? near(marked.filter(([l]) => suns.includes(l.id)), SUN * u + 3) ?? near(marked, 22)
+        ?? suns.map((id, k) => near(marked.filter(([l]) => l.id === id), SUN[k] * u + 3)).find(Boolean) ?? near(marked, 22)
         ?? along('trail', 7) ?? along('ring', 8);
     };
     const pointOf = (l: Lit): P3 | null => {
@@ -741,6 +791,7 @@ function figure(fig: HTMLElement) {
     focus = f ? f.p : null;
     if (f?.az !== undefined) { const target = f.az - 45; v.rot = target + 360 * Math.round((v.rot - target) / 360); }
     v.zoom = baseZoom * (f ? PICKED : 1); v.panX = 0; v.panY = 0;
+    if (l) clearCard(l);
     if (l) play();
     refresh();
     eng.fly(cam(), false);
@@ -751,6 +802,14 @@ function figure(fig: HTMLElement) {
     if (!same(l, hover)) { hover = l; if (pickAt) svg.style.cursor = l ? 'pointer' : ''; refresh(); }
   });
   svg.addEventListener('pointerdown', () => { held = true; });
+  // CHI8-11: on its way a planet passes behind the page's texts; a click there still reaches it. Links, buttons, the card
+  // and a selection of text keep theirs.
+  if (onPage) document.addEventListener('click', (ev) => {
+    const t = ev.target as Element;
+    if (fig.hidden || svg.contains(t) || t.closest('a, button, input, .cx-card, .x3d-pad, .cx-wheel, .cx-menu') || !(app!.contains(t) || head?.contains(t)) || !getSelection()?.isCollapsed) return;
+    const r = svg.getBoundingClientRect(), l = markAt(ev.clientX - r.left, ev.clientY - r.top);
+    if (l) select(l);
+  });
   svg.addEventListener('pointerleave', () => { if (hover) { hover = null; refresh(); } });
   svg.addEventListener('click', (ev) => { if (input.gestured()) return; const l = litAt(ev); select(same(l, selected) ? null : l); });
   fig.querySelectorAll<HTMLButtonElement>('.cx-list button').forEach((b) => b.addEventListener('click', () => select({ kind: 'seg', id: b.dataset.id! })));
@@ -781,9 +840,53 @@ function figure(fig: HTMLElement) {
     if (!tpl) { card.hidden = true; cardBody.replaceChildren(); svg.classList.remove('has-sel'); readCard(); return; }
     cardBody.replaceChildren(tpl.content.cloneNode(true));
     card.hidden = false;
-    cardMove?.reapply();
     card.dataset.id = id!;
     svg.classList.add('has-sel');
+    fitCard();
+  }
+  /** A large card may cover the mark it belongs to: the view moves by as little as it takes to bring it out, so ring and
+   *  tether are always seen. Where the card takes the whole width there is no room, and nothing moves. */
+  function clearCard(l: Lit) {
+    if (!cardBox || l.kind !== 'seg') return;
+    const vt = view(), pj = projector(cam()), c = cardBox, M = 44, a = anchorOf((q) => { const u = pj(q[0], q[1], q[2]); return [vt.ox + u[0], vt.oy + u[1], u[2]]; }, l);
+    if (!a || a[0] < c.l - 24 || a[0] > c.r + 24 || a[1] < c.t - 24 || a[1] > c.b + 24) return;
+    const to = ([[c.l - M, a[1]], [c.r + M, a[1]], [a[0], c.t - M], [a[0], c.b + M]] as [number, number][])
+      .filter(([x, y]) => x > 16 && x < vt.vw - 16 && y > 16 && y < vt.vh - 16 && !controls.some((b) => x > b.l - 14 && x < b.r + 14 && y > b.t - 14 && y < b.b + 14))
+      .sort((p, q) => Math.hypot(p[0] - a[0], p[1] - a[1]) - Math.hypot(q[0] - a[0], q[1] - a[1]))[0];
+    if (to) { v.panX += to[0] - a[0]; v.panY += to[1] - a[1]; }
+  }
+  /** CHI8-13 (author 2026-12-30: «appaiono tagliati e troppo stretti»): the card is as tall as its text, never cut. The
+   *  reader's width and place win; else the narrowest width that leaves the controls and the middle of the scene free. */
+  function fitCard() {
+    if (!card || card.hidden || fig.hidden) return;
+    readControls(); // the lens's text may have changed height since the last measure, and the wheel with it
+    const { w, h } = size(), top = w - 24, tall = () => card.offsetHeight > h - 16;
+    const setW = (x: number) => { card.style.width = `${Math.round(Math.min(top, x))}px`; };
+    const own = cardWidth.get(), widths = [480, 560, 640, 720, 800, 900, 1040, 1200].filter((x) => x < top);
+    widths.push(top);
+    if (own || cardMove?.moved()) {
+      let x = own || widths[0];
+      for (setW(x); tall() && x < top; setW(x)) x += 24;
+    }
+    if (cardMove?.moved()) { cardMove.reapply(); readCard(); return; }
+    const c0 = home(), keep: Rect = { l: c0.x - 90, t: c0.y - 80, r: c0.x + 90, b: c0.y + 80 }, edge = w - Math.max(20, w / 2 - 492);
+    let best = Infinity, free = false, at = { x: 8, y: 8, W: own || widths[widths.length - 1] };
+    for (const W of own ? [parseFloat(card.style.width)] : widths) {
+      if (free) break; // a wider one would only cover more: each width tried costs a layout
+      setW(W);
+      const ch = card.offsetHeight;
+      if (tall()) continue;
+      const over = (x: number, y: number, b: Rect) => Math.max(0, Math.min(x + W, b.r + 8) - Math.max(x, b.l - 8)) * Math.max(0, Math.min(y + ch, b.b + 8) - Math.max(y, b.t - 8));
+      const x1 = Math.max(8, Math.min(edge, w - 8) - W);
+      for (let x = x1; x >= 8; x -= 16) for (let y = 12; y <= Math.max(12, h - ch - 8); y += 12) {
+        const far = (x1 - x) * 0.6 + y * 0.3 + (W - widths[0]) * 0.8;
+        if (far >= best) break; // further down only gets worse
+        const hit = controls.reduce((n, b) => n + over(x, y, b), 0) * 4 + over(x, y, keep) * 2;
+        if (hit + far < best) { best = hit + far; at = { x, y, W }; free = !hit; }
+      }
+    }
+    setW(at.W);
+    Object.assign(card.style, { left: `${at.x}px`, top: `${at.y}px`, right: 'auto', bottom: 'auto' });
     readCard();
   }
   const ringBack = eng.mk('circle', { class: 'cx-ring-back', r: 13 }, eng.gFront) as SVGCircleElement;
@@ -794,7 +897,7 @@ function figure(fig: HTMLElement) {
     const a = selected?.kind === 'seg' ? anchorOf(P, selected) : null;
     ring.style.display = ringBack.style.display = a ? '' : 'none';
     if (!a) { tether!.classList.remove('on'); return; }
-    for (const c of [ring, ringBack]) { c.setAttribute('cx', f1(a[0])); c.setAttribute('cy', f1(a[1])); }
+    for (const c of [ring, ringBack]) { c.setAttribute('cx', f1(a[0])); c.setAttribute('cy', f1(a[1])); c.setAttribute('r', f1(ringOf(selected!.id))); }
     if (!cardBox) { tether!.classList.remove('on'); return; }
     // A soft line from the ring to the nearest point of the card's edge (stage and root share their origin).
     const { l, t, r, b } = cardBox;
@@ -913,7 +1016,7 @@ function figure(fig: HTMLElement) {
     let r = w >= WIDE ? Math.min(w * 0.36, h * 0.46) : Math.min(w * 0.46, (h - BAND) * 0.46);
     fit = (r / radius) * (form === 'elica' && onPage ? (w >= ROOMY ? 0.95 : 0.83) : 1);
   };
-  const refit = () => { readCard(); fitNow(); if (performance.now() < introUntil) eng.fly(cam(), false); else eng.jump(cam()); };
+  const refit = () => { fitNow(); fitCard(); if (performance.now() < introUntil) eng.fly(cam(), false); else eng.jump(cam()); };
   const input = attachViewInput({
     stage, svg, pad: fig.querySelector<HTMLElement>('.x3d-pad'), v, lim: { zmin: 0.5, zmax: 4, tmin: 15, tmax: 88 },
     centre: () => { const r = svg.getBoundingClientRect(), h0 = home(); return { x: r.left + h0.x, y: r.top + h0.y }; },
@@ -933,11 +1036,13 @@ function figure(fig: HTMLElement) {
     close() { if (selected) select(null); },
     /** CHI8-5: the card was moved: the tether follows it. */
     retie() { readCard(); eng.draw(); },
+    /** CHI8-13: the reader changed the card's width, or gave it back. */
+    refit() { fitCard(); eng.draw(); },
     /** CHI7-11: a text was minimized or brought back: read the free room again and glide to the new home. */
     refold() {
       const run = ++foldRun, to = bothMin() ? 1 : 0, from = free, t0 = performance.now();
       if (fig.hidden || from === to || !moving()) { free = to; refit(); return; }
-      measure(); readCard();
+      measure(); fitCard();
       const step = (now: number) => {
         if (run !== foldRun) return;
         const p = Math.min(1, (now - t0) / 350);
@@ -969,7 +1074,7 @@ if (app) lensView(app);
 function lensView(app: HTMLElement) {
 const always = app.dataset.cx === 'always';
 const figs = [...app.querySelectorAll<HTMLElement>('figure.cx-form')];
-let intros: Map<string, { intro(sweep?: boolean): void; close(): void; refold(): void; retie(): void }> | null = null; // engines start the first time the view is shown
+let intros: Map<string, { intro(sweep?: boolean): void; close(): void; refold(): void; retie(): void; refit(): void }> | null = null; // engines start the first time the view is shown
 const lenses = [...app.querySelectorAll<HTMLButtonElement>('.cx-wheel [role="radio"]')];
 const rot = app.querySelector<HTMLElement>('.cx-wheel-rot')!;
 const lensN = app.querySelector('.cx-lens-n')!, lensName = app.querySelector('.cx-lens-name')!, lensLine = app.querySelector('.cx-lens-line')!, lensFrase = app.querySelector('.cx-lens-frase')!;
@@ -1065,6 +1170,31 @@ const closeCard = () => {
 // CHI8-6: the card moves by drag and with Alt+arrows, as the panels of Esplora (F4e-6/7), and remembers its place.
 if (card) cardMove = movable(card, app, 'chi-scheda', (t) => !t.closest('a, button'), () => { if (!card.hidden) intros?.get(current)?.retie(); });
 card?.querySelector('.cx-close')?.addEventListener('click', closeCard);
+// CHI8-13: the grip changes the width (the height is the text's); arrows do the same, a double click gives it back.
+const grip = card?.querySelector<HTMLButtonElement>('.cx-grip');
+if (card && grip) {
+  const widen = (x: number) => {
+    const a = app.getBoundingClientRect(), b = card.getBoundingClientRect(), W = Math.max(256, Math.min(a.width - 24, x));
+    cardWidth.set(W);
+    card.style.width = `${W}px`;
+    cardMove!.moveTo(b.left - a.left, b.top - a.top); // it stays where it is, or moves in from the stage's edge
+    intros?.get(current)?.refit(); // and gets wider again if its text would not fit
+  };
+  grip.addEventListener('pointerdown', (ev) => {
+    if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+    const x0 = ev.clientX, w0 = card.offsetWidth;
+    let on = false;
+    grip.setPointerCapture(ev.pointerId);
+    const move = (e: PointerEvent) => { if (!on && Math.abs(e.clientX - x0) < 4) return; on = true; widen(w0 + e.clientX - x0); };
+    const up = () => { grip.removeEventListener('pointermove', move); grip.removeEventListener('pointerup', up); grip.removeEventListener('pointercancel', up); };
+    grip.addEventListener('pointermove', move); grip.addEventListener('pointerup', up); grip.addEventListener('pointercancel', up);
+  });
+  grip.addEventListener('keydown', (ev) => {
+    const d = ev.altKey ? 0 : ev.key === 'ArrowRight' ? 1 : ev.key === 'ArrowLeft' ? -1 : 0;
+    if (d) { ev.preventDefault(); widen(card.offsetWidth + d * (ev.shiftKey ? 64 : 16)); }
+  });
+  grip.addEventListener('dblclick', () => { cardWidth.set(0); cardMove!.reset(); intros?.get(current)?.refit(); });
+}
 card?.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { ev.preventDefault(); closeCard(); } });
 // The site header can wrap: the first screen is sized under its measured height (CHI4-1).
 const hdr = document.querySelector<HTMLElement>('header.site');
@@ -1151,14 +1281,13 @@ for (const b of onPage ? document.querySelectorAll<HTMLButtonElement>('[data-cx-
   b.addEventListener('click', () => {
     store.set(`chi-min-${k}`, root.classList.toggle(cls) ? '1' : '0');
     label();
-    if (lensBlock) app.style.setProperty('--cx-lens-h', `${lensBlock.offsetHeight}px`); // the open card takes the freed room at once
     if (intros) for (const f of intros.values()) f.refold();
   });
 }
 // The panel opens under the header, and the entry's card stays above the lens block: both read their sizes here.
 const chiHead = onPage ? document.querySelector<HTMLElement>('.chi-head') : null;
 if (chiHead) new ResizeObserver(() => root.style.setProperty('--chi-head-h', `${chiHead.offsetHeight}px`)).observe(chiHead);
-if (lensBlock) new ResizeObserver(() => { app.style.setProperty('--cx-lens-h', `${lensBlock.offsetHeight}px`); readCard(); }).observe(lensBlock);
+if (lensBlock) new ResizeObserver(() => intros?.get(current)?.refit()).observe(lensBlock);
 mq.addEventListener('change', apply);
 apply();
 }

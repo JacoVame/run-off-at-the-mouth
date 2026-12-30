@@ -76,7 +76,7 @@ export const LENTI_INTRO: Testo = {
 export const LENTI: { stato: Stato; lenti: Record<'elica' | 'strati' | 'sentiero', Lente> } = {
   stato: 'approvato',
   lenti: {
-    elica: { // CHI8-D5: «i soli sono due» and «ai due soli» are the agent's proposal, to be approved by the author (CHI8-7)
+    elica: { // CHI8-D5: «i soli sono due» and «ai due soli» were the agent's proposal, approved by the author on 2026-12-30 (CHI8-7)
       nome: 'Orbite',
       frase: 'Gli anni si contano in orbite: un giro della Terra intorno al Sole. Qui i soli sono due, il VIC-20 e il 1995, e a girarci intorno sono le ere: ognuna ha la sua orbita, e nessuna somiglia a un’altra.',
       riga: 'Ogni era è un’orbita, la più antica vicino ai due soli, e un giro intero la copre tutta. Ogni voce è un pianeta: la scia è lunga quanto è durata, e ciò che è accaduto in parallelo le corre di fianco.',
