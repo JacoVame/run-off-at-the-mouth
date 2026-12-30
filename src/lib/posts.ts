@@ -1,6 +1,6 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
 import { buildDay, postDay, publicationState } from './schedule';
-import { wordCount } from './readability';
+import { measure } from './readability';
 
 export type Post = CollectionEntry<'posts'>;
 
@@ -65,9 +65,9 @@ export function sameGroup(all: Post[], p: Post, n = 3): Post[] {
   return all.filter((q) => q.id !== p.id && groupOf(q).id === g).slice(0, n);
 }
 
-/** Estimated reading time in minutes (~200 words/min, minimum 1). */
+/** Estimated reading time in minutes, sources excluded (rules in readability.ts, `measure`). */
 export function readingMinutes(post: Post): number {
-  return Math.max(1, Math.round(wordCount(post.body ?? '') / 200));
+  return measure(post.body ?? '').minutes;
 }
 
 export const LEVEL_LABEL: Record<Post['data']['level'], string> = {

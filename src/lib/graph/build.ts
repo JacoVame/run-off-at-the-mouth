@@ -4,8 +4,8 @@ import pagerank from 'graphology-metrics/centrality/pagerank.js';
 import betweenness from 'graphology-metrics/centrality/betweenness.js';
 import louvain from 'graphology-communities-louvain';
 import forceAtlas2 from 'graphology-layout-forceatlas2';
-import { getPublishedPosts, getConcepts, readingMinutes, LEVEL_LABEL, KIND_LABEL } from '../posts';
-import { gulpease } from '../readability';
+import { getPublishedPosts, getConcepts, LEVEL_LABEL, KIND_LABEL } from '../posts';
+import { measure, type TextMeasures } from '../readability';
 import { mulberry32, topoOrder, adamicAdar, type Adj } from './algo';
 import { buildEdges, postNode, conceptNode, type Edge } from './edges';
 import { PREREQUISITE_TYPES, LAYOUT_SEED, VIEW, MIN_NODES_FOR_METRICS } from './config';
@@ -23,6 +23,7 @@ export interface MapNode {
   pagerank: number; // normalised 0..1 (max = 1) for display
   betweenness: number; // normalised 0..1
   gulpease: number | null; // posts only
+  measures: TextMeasures | null; // posts only (spec MIS)
   readOrder: number | null; // posts only
   publishedAt: number | null; // posts only: publication time (ms), e.g. for the levers' start cube
   postCount: number; // concepts: how many posts are about it
@@ -141,11 +142,11 @@ export async function buildMap(): Promise<MapData> {
   const nodes: MapNode[] = [
     ...posts.map((p): MapNode => {
       const id = postNode(p.id);
-      const g = gulpease(p.body ?? '');
+      const m = measure(p.body ?? '');
       return {
         id, kind: 'post', slug: p.id, href: `/p/${p.id}/`, title: p.data.title, label: LEVEL_LABEL[p.data.level],
-        minutes: readingMinutes(p), tags: p.data.tags, community: compact(id), pagerank: prN[id], betweenness: bcN[id],
-        gulpease: g ? g.index : null, readOrder: readOrder.get(p.id)!, publishedAt: p.data.publishedAt.getTime(), postCount: 0, ...pos.get(id)!,
+        minutes: m.minutes, tags: p.data.tags, community: compact(id), pagerank: prN[id], betweenness: bcN[id],
+        gulpease: m.gulpease?.index ?? null, measures: m, readOrder: readOrder.get(p.id)!, publishedAt: p.data.publishedAt.getTime(), postCount: 0, ...pos.get(id)!,
       };
     }),
     ...concepts.map((c): MapNode => {
@@ -153,7 +154,7 @@ export async function buildMap(): Promise<MapData> {
       return {
         id, kind: 'concept', slug: c.id, href: `/c/${c.id}/`, title: c.data.name, label: KIND_LABEL[c.data.kind],
         minutes: null, tags: [], community: compact(id), pagerank: prN[id], betweenness: bcN[id],
-        gulpease: null, readOrder: null, publishedAt: null, postCount: aboutCount.get(id) ?? 0, ...pos.get(id)!,
+        gulpease: null, measures: null, readOrder: null, publishedAt: null, postCount: aboutCount.get(id) ?? 0, ...pos.get(id)!,
       };
     }),
   ];

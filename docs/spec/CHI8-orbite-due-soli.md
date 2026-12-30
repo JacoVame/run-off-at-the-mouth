@@ -1,6 +1,6 @@
 # Phase spec: CHI8 · Orbite, legible and clickable, with two suns
 
-Status: IN PROGRESS (approved by the author on 2026-12-30)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-30
+Status: DONE (approved by the author on 2026-12-30)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-30
 
 Source, author, 2026-12-30, verbatim: «la vista Orbite in "Chi sono" non va bene. Le Orbite sono molto vicine tra loro e si confondono, il click è complicato e spesso non si riesce, ci sono più eventi per orbita a volte non distinguibi, i pannelli dei testi non si spostano, i tooltip a volte sono fuori schermo, i segmenti curvi che uniscono eventi e pannelli a volte sono sfalsati all'inizio. I "soli" devono essere 2, il primo è la programmazione col vic20, il secondo è il 1995.»
 
@@ -51,7 +51,7 @@ Out (explicitly): the CV data in `voci.yaml` (author's); the geometry of Strati 
 | CHI8-6 | The card can be dragged and moved from the keyboard, stays inside the stage, remembers its place | Playwright, as F4e-6/7 | PASS | CHI8-6: drag, stop at the edge, Alt+arrows, place kept after a reload |
 | CHI8-7 | Two suns, reachable by pointer and keyboard, with approved text only | Playwright; author's review | PASS | CHI8-7 in `chi8.spec.ts`; author 2026-12-30: «Approvo frasi e titoli» |
 | CHI8-8 | Time stays honest: position along the orbit and trail length are unchanged by P3 and P4 | `chi.test.ts` on `sistema()` | PASS | `tests/chi.test.ts` CHI8-8 (`npm test`: 125 pass, 0 fail) |
-| CHI8-9 | CHI3D, CHI4 and CHI7 criteria hold, ≥ 45 fps per lens | CI `visual` + `fps` | NOT-VERIFIED | Local: chi3d, chi4, chi6, chi7 green; Orbite median 55.5 fps after the larger tilts, Strati 56.5. Waiting for CI |
+| CHI8-9 | CHI3D, CHI4 and CHI7 criteria hold, ≥ 45 fps per lens | CI `visual` + `fps` | PASS | CI on b82f093: 383 + 15 passed; Orbite 57.5, Strati 56.5, Cammino 52.6 fps (https://github.com/JacoVame/run-off-at-the-mouth/actions/runs, job 163428452533) |
 | CHI8-10 | The author approves the result in the 3 themes | Author's words | PASS | Author 2026-12-30: «Approvo la vista, unisci la #73 quando la CI è verde» |
 | CHI8-11 | The planets move along their orbits, the farther the slower (Kepler's third law); durations and order never change; they stop for a hovered or chosen mark, with motion off, in a hidden tab | Unit test; Playwright | PASS | CHI8-11 in `tests/chi.test.ts` and `chi8.spec.ts` |
 | CHI8-12 | The two suns differ in size and colour | Playwright | PASS | CHI8-12 in `chi8.spec.ts` |
@@ -79,3 +79,4 @@ All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.m
 - 2026-12-30: suns. VIC-20 radius 19, amber; 1995 radius 11, blue. The larger is nearer to the middle of the pair, as in a real double star.
 - 2026-12-30: card. Before, its height was capped and it scrolled: at 1280×800 all 25 cards were cut, at 820×700 the text had 25 px. Now the height is the text's and the width is chosen from 480 px up, so that controls and suns stay free. Grip in the corner, arrow keys, double click for the automatic width. At 820×700 the longest entry (claude-academy) takes the whole width and covers part of the wheel until it is closed.
 - 2026-12-30: a first version made the lens change to Orbite slower (Cammino 44–45 fps against 51 before): the orbits started during the entrance. With the 2 s wait: Orbite 56.1, Cammino 54.1; Strati 51.5–55.5.
+- 2026-12-30: PR #73 merged into `main` (7b3a3fa) with CI green. All 13 criteria PASS. The site stays offline.
