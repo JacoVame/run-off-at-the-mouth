@@ -250,7 +250,7 @@ test('CHI7-8: Orbite, the solar system: one tilted ellipse per era, all differen
   const dist = (p: number[], q: number[]) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
   const len = (ps: number[][]) => ps.slice(1).reduce((n, p, i) => n + dist(p, ps[i]), 0);
   assert.deepEqual(s.orbits.map((o) => o.era), m.eras.map((x) => x.id));
-  // Elliptical (distance from the sun varies), outwards with time, on planes of their own: at least 5° apart (CHI8, P3: smaller tilts than CHI7-8's).
+  // Elliptical (distance from the sun varies), outwards with time, on planes of their own: at least 15° apart (CHI8, author 2026-12-30: «aumenta il tilt tra loro»).
   const far = s.orbits.map((o) => Math.max(...o.lanes[0].map((p) => dist(p, s.centre)))), near = s.orbits.map((o) => Math.min(...o.lanes[0].map((p) => dist(p, s.centre))));
   s.orbits.forEach((_, k) => assert.ok(far[k] > near[k] * 1.2, `orbit ${k} is an ellipse with the sun at a focus`));
   assert.deepEqual(far, [...far].sort((x, y) => x - y));
@@ -260,7 +260,7 @@ test('CHI7-8: Orbite, the solar system: one tilted ellipse per era, all differen
     return n.map((v) => v / l);
   };
   const ns = s.orbits.map(normal);
-  for (let i = 0; i < ns.length; i++) for (let j = i + 1; j < ns.length; j++) assert.ok(Math.abs(ns[i].reduce((t, v, k) => t + v * ns[j][k], 0)) < Math.cos(Math.PI / 36), `orbits ${i} and ${j} are not coplanar`);
+  for (let i = 0; i < ns.length; i++) for (let j = i + 1; j < ns.length; j++) assert.ok(Math.abs(ns[i].reduce((t, v, k) => t + v * ns[j][k], 0)) < Math.cos(Math.PI / 12), `orbits ${i} and ${j} are not coplanar`);
   // Equal times, equal lengths along an orbit.
   const o = s.orbits[1], arc = (f0: number, f1: number) => len(Array.from({ length: 41 }, (_, j) => o.at(f0 + ((f1 - f0) * j) / 40, 0)));
   assert.ok(Math.abs(arc(0.05, 0.15) / arc(0.6, 0.7) - 1) < 0.01);

@@ -574,6 +574,7 @@ Richieste successive dell'autore (2026-12-28): scheda «sospesa» in vetro smeri
 ### CHI8 · Orbite leggibile e cliccabile, con due soli — `IN CORSO` (spec approvata dall'autore il 2026-12-30)
 **Obiettivo:** nella lente Orbite ogni voce si distingue, si raggiunge e si apre; la scheda si sposta; etichette e fili restano al loro posto; i soli sono due, la programmazione col VIC-20 e il 1995. Spec: `docs/spec/CHI8-orbite-due-soli.md`, 10 criteri, tutti `NOT-DONE`. Causa dei clic falliti e dei fili sfalsati trovata e misurata il 2026-12-30: cambiando lente la scena viene misurata durante l'animazione d'ingresso.
 - 2026-12-30: implementazione completa. Prove nella spec: CHI8-1…6 e CHI8-8 superati. Restano `NOT-DONE` CHI8-7 (testi dei soli e frase della lente, proposti dall'agente e da approvare), CHI8-9 (attesa della CI) e CHI8-10 (approvazione dell'autore nei 3 temi).
+- 2026-12-30: l'autore approva frasi e titoli (CHI8-7 superato) e chiede piani più inclinati e niente numeri sulle orbite. Fatto: le orbite vicine distano 24–56° (prima circa 6°). Restano `NOT-DONE` CHI8-9 e CHI8-10.
 
 ### MIS · Revisione delle misure sui testi — `NON INIZIATA` (spec approvata dall'autore il 2026-12-30)
 **Obiettivo:** ogni numero mostrato su un testo (parole, minuti, Gulpease) è corretto sui nostri saggi e dichiara che cosa misura; se ne aggiungono altri solo se dicono qualcosa al lettore. Spec: `docs/spec/MIS-misure-testi.md`, 6 criteri, tutti `NOT-DONE`.

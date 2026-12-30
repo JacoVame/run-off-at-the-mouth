@@ -194,14 +194,9 @@ test('CHI7-8 · Orbite is a solar system: one planet per entry, chosen with the 
   const { orbits: model, suns } = await page.evaluate(() => JSON.parse(document.querySelector('.cx-data')!.textContent!)) as { suns: string[]; orbits: { segments: { id: string }[]; eras: { id: string; title: string }[] } }; // CHI8: one planet per entry, two suns
   const planets = await page.locator(`${f} .cx-full .cx-or.pl`).evaluateAll((es) => es.map((e) => (e as SVGElement).dataset.id).filter(Boolean));
   expect([...planets].sort()).toEqual(model.segments.map((s) => s.id).sort());
-  await expect(page.locator(`${f} .cx-or-tag`)).toHaveCount(model.eras.length);
+  await expect(page.locator(`${f} .cx-svg text`).filter({ hasText: /^\d+$/ })).toHaveCount(0); // no numbers on the orbits (CHI8, author 2026-12-30)
   await expect(page.locator(`${f} .cx-full .cx-or.sun`)).toHaveCount(2);
-  // The orbit numbers keep clear of the header and of the lens block in the opening view.
   const texts = [await box(page, '.chi-head .chi-open-1'), await box(page, '.cx-lens-copy'), await box(page, '.cx-wheel')];
-  for (const t of await page.locator(`${f} .cx-or-tag`).all()) {
-    const b = (await t.boundingBox())!;
-    for (const o of texts) expect(b.x + b.width <= o.x || o.x + o.width <= b.x || b.y + b.height <= o.y || o.y + o.height <= b.y).toBe(true);
-  }
   // A click near a planet that no text covers opens its card.
   const spot = await page.evaluate((sel) => {
     const svg = document.querySelector(`${sel} .cx-svg`)!;
@@ -218,9 +213,9 @@ test('CHI7-8 · Orbite is a solar system: one planet per entry, chosen with the 
   await page.locator(`${f} .cx-svg`).focus();
   await page.keyboard.press('Escape');
   await expect(page.locator('.cx-card')).toBeHidden();
-  for (const [k, e] of model.eras.entries()) {
+  for (const e of model.eras) {
     await page.keyboard.press('ArrowUp');
-    await expect(info).toContainText(`Era ${k + 1} «${e.title}»`);
+    await expect(info).toContainText(`Era «${e.title}»`);
   }
   // Whichever entry is chosen, its planet stands clear of the page's texts.
   await page.keyboard.press('Escape');

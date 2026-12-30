@@ -79,7 +79,7 @@ function figure(fig: HTMLElement) {
   // The bounding sphere is a loose fit for a flat floor: C starts closer.
   const baseZoom = form === 'sentiero' ? 1.55 : 1;
   // CHI5: the block starts as in the approved mockup (azimuth 34°, tilt 62°).
-  const v: ViewState = { rot: form === 'strati' ? -11 : 0, tiltOff: (form === 'strati' ? 62 : form === 'elica' ? 50 : 58) - ISO, zoom: baseZoom, panX: 0, panY: 0 };
+  const v: ViewState = { rot: form === 'strati' ? -11 : 0, tiltOff: (form === 'strati' ? 62 : form === 'elica' ? 34 : 58) - ISO, zoom: baseZoom, panX: 0, panY: 0 };
   let fit = 1;
   // CHI3D-9: the stage size is cached (read on resize and when the view is shown), never measured inside a frame: a
   // getBoundingClientRect after the paths are rewritten forces a layout every frame.
@@ -119,7 +119,7 @@ function figure(fig: HTMLElement) {
     const { w, h } = size();
     if (clear && onPage && w >= WIDE) return form === 'elica' ? { x: w * 0.475, y: h * 0.51 } : card && !card.hidden ? { x: w * 0.38, y: h * 0.6 } : { x: w * 0.48, y: h * 0.52 };
     // CHI8-3: where the solar system stands, searched together with the shape of its orbits (shapes.ts, ORBITS).
-    if (onPage && form === 'elica') return w >= ROOMY ? { x: w * 0.4, y: h * 0.678 } : { x: w * 0.334, y: h * 0.642 };
+    if (onPage && form === 'elica') return w >= ROOMY ? { x: w * 0.369, y: h * 0.615 } : { x: w * 0.386, y: h * 0.655 };
     // CHI7: the header lies top left and the lens block bottom right, so the form stands between them, left of the middle (the wheel above the texts).
     if (onPage && w >= WIDE) return card && !card.hidden ? { x: w * 0.4, y: h * 0.6 } : { x: w * 0.44, y: h * 0.52 };
     return w >= WIDE ? { x: w * 0.3, y: h / 2 } : { x: w / 2, y: (h + BAND) / 2 };
@@ -192,7 +192,6 @@ function figure(fig: HTMLElement) {
     let sy = closed, opened = -1; // `opened`: the orbit of the chosen thing, drawn with wider lanes (P3)
     middle = closed.centre; reach = 400;
     column = model.eras.map((e) => ({ kind: 'era', id: e.id }) as Lit); // Up/Down walk the orbits
-    const eraNo = new Map(model.eras.map((e, k) => [e.id, k + 1]));
     const toneOf = (id: string) => 'k-' + segOf.get(id)!.kind; // the kinds' colours of Strati (--st-k-*)
     const grad = (id: string, stops: [string, string][], focus = false) => {
       const g = eng.mk('radialGradient', { id, ...(focus ? { cx: '0.35', cy: '0.32', r: '0.7' } : {}) }, eng.defs);
@@ -249,19 +248,13 @@ function figure(fig: HTMLElement) {
 
     const pool = items.map(() => mkPath('cx-or')), idx = items.map((_, i) => i), depth = new Float64Array(items.length);
     const lastC = items.map(() => ''), lastF = items.map(() => ''), lastD = items.map(() => ''), lastI = items.map(() => ''), lastE = items.map(() => '');
-    // Screen points of the last frame, for hit testing: planets first, then trails, orbit numbers and orbits.
+    // Screen points of the last frame, for hit testing: planets first, then trails and orbits.
     const planetXY = new Map<string, [number, number]>();
     const scr: [number, number, number][][] = items.map(() => []);
-    // The number of each orbit, on a bare stretch of it: chosen once in the opening view, then it rides on its orbit.
-    const tagF: number[] = [];
-    const tags = sy.orbits.map((o, k) => {
-      const g = eng.mk('g', { class: 'cx-or-tag', 'data-era': o.era }, gFull);
-      eng.mk('circle', { r: 11 }, g);
-      eng.mk('text', { 'text-anchor': 'middle', y: 5 }, g).textContent = String(k + 1);
-      return g;
-    });
-    const tagXY: [number, number][] = [];
-    const chooseTags = (P: Project) => {
+    // Where the label of each orbit points: a bare stretch of it, chosen once in the opening view. No numbers on the orbits
+    // (author 2026-12-30: «confondono perché non hanno un riferimento visibile immediato»): an orbit answers with its era.
+    const spot: number[] = [];
+    const chooseSpots = (P: Project) => {
       const rings = sy.orbits.map((o) => o.lanes[0].map(P)), u = markSize(), taken: [number, number][] = [...planetXY.values()], stars = sy.suns.map(P);
       rings.forEach((ring, k) => {
         let best = 0, score = -Infinity;
@@ -273,7 +266,7 @@ function figure(fig: HTMLElement) {
           rings.forEach((r, i) => { if (i !== k) for (let n = 0; n < r.length; n += 3) d = Math.min(d, Math.hypot(r[n][0] - x, r[n][1] - y) * 1.6); });
           if (d > score) { score = d; best = j; }
         }
-        tagF[k] = best;
+        spot[k] = best;
         taken.push([ring[best][0], ring[best][1]]);
       });
     };
@@ -335,13 +328,7 @@ function figure(fig: HTMLElement) {
         if (lastI[j] !== '') { delete pool[j].dataset.id; lastI[j] = ''; }
         if (lastE[j] !== '') { delete pool[j].dataset.era; lastE[j] = ''; }
       }
-      if (!tagF.length) chooseTags(P);
-      tags.forEach((g, k) => {
-        const q = P(sy.orbits[k].lanes[0][tagF[k]]);
-        tagXY[k] = [q[0], q[1]];
-        g.setAttribute('transform', `translate(${f1(q[0])} ${f1(q[1])})`);
-        g.classList.toggle('zone', litEra === sy.orbits[k].era);
-      });
+      if (!spot.length) chooseSpots(P);
     };
     // In flight (CHI3D-9): the same system with few elements: every orbit in one path, the trails in one path per kind
     // at an even width, the planets, the sun; no depth order and no fading. At rest the full drawing takes over.
@@ -391,15 +378,14 @@ function figure(fig: HTMLElement) {
         return best;
       };
       const marked = [...planetXY].map(([id, p]) => [{ kind: 'seg', id }, p] as [Lit, [number, number]]), u = markSize();
-      return near(marked, 8) ?? near(tagXY.map((p, k) => [column[k], p]), 11)
+      return near(marked, 8)
         ?? near(marked.filter(([l]) => suns.includes(l.id)), SUN * u + 3) ?? near(marked, 22)
-        ?? along('trail', 7) ?? near(tagXY.map((p, k) => [column[k], p]), 22) ?? along('ring', 6);
+        ?? along('trail', 7) ?? along('ring', 8);
     };
-    eraLabel = (id) => `Era ${eraNo.get(id)}`;
     const pointOf = (l: Lit): P3 | null => {
       if (l.kind === 'seg') return sy.planets.get(l.id)?.p ?? sy.suns[suns.indexOf(l.id)] ?? null;
       const k = sy.orbits.findIndex((o) => o.era === l.id);
-      return k < 0 ? null : sy.orbits[k].lanes[0][tagF[k] ?? 0];
+      return k < 0 ? null : sy.orbits[k].lanes[0][spot[k] ?? 0];
     };
     anchorOf = (P, l) => { const w = pointOf(l); if (!w) return null; const q = P(w); return [q[0], q[1]]; };
     // The camera leans towards the chosen planet, keeping the sun and the other orbits in the picture: as little as it
@@ -925,7 +911,7 @@ function figure(fig: HTMLElement) {
   const fitNow = () => {
     measure(); const { w, h } = size();
     let r = w >= WIDE ? Math.min(w * 0.36, h * 0.46) : Math.min(w * 0.46, (h - BAND) * 0.46);
-    fit = (r / radius) * (form === 'elica' && onPage ? (w >= ROOMY ? 1.13 : 0.78) : 1);
+    fit = (r / radius) * (form === 'elica' && onPage ? (w >= ROOMY ? 0.95 : 0.83) : 1);
   };
   const refit = () => { readCard(); fitNow(); if (performance.now() < introUntil) eng.fly(cam(), false); else eng.jump(cam()); };
   const input = attachViewInput({

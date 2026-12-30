@@ -250,15 +250,16 @@ export interface Orbit { era: string; k: number; at(f: number, lane: number): P3
  *  (degrees), p: where on the ellipse the era begins (0–1 of its length). DECORATIVE, all but the order of the orbits. */
 export interface OrbitShape { a: number; e: number; i: number; O: number; w: number; p: number }
 
-/** CHI8 (author 2026-12-30: «molto vicine tra loro e si confondono»): seven ellipses on seven planes (author 2026-12-28:
- *  «ellittiche, non sullo stesso piano e diverse tra loro»), a few degrees apart so that they stay evenly spaced on screen.
- *  Orientation and beginning were searched so that in the opening view no two planets touch and none lies under a text. */
+/** CHI8 (author 2026-12-30: «molto vicine tra loro e si confondono», then «aumenta il tilt tra loro rispetto i due soli»):
+ *  seven ellipses on seven planes, 18–37° from the plane of the suns, 24–56° from its neighbours'.
+ *  All shapes were searched so that in the opening view no two planets touch, none lies under a text no orbit is
+ *  seen on edge (its parallel trails would merge) and orbits cross rather than run along each other. */
 export const ORBITS: OrbitShape[] = [
-  { a: 72, e: 0.19, i: 0, O: 0, w: 44, p: 0.313 }, { a: 134, e: 0.18, i: 5.8, O: 0, w: 357, p: 0.039 }, { a: 190, e: 0.16, i: 5.8, O: 60, w: 280, p: 0.58 },
-  { a: 224, e: 0.18, i: 5.8, O: 120, w: 162, p: 0.88 }, { a: 294, e: 0.11, i: 5.8, O: 180, w: 250, p: 0.042 }, { a: 339, e: 0.13, i: 5.8, O: 240, w: 104, p: 0.096 },
-  { a: 390, e: 0.13, i: 5.8, O: 300, w: 65, p: 0.433 },
+  { a: 94, e: 0.12, i: 19, O: 341, w: 205, p: 0.097 }, { a: 146, e: 0.13, i: 37, O: 167, w: 24, p: 0.333 }, { a: 168, e: 0.12, i: 27, O: 248, w: 233, p: 0.728 },
+  { a: 226, e: 0.14, i: 18, O: 141, w: 37, p: 0.734 }, { a: 314, e: 0.12, i: 35, O: 96, w: 10, p: 0.546 }, { a: 334, e: 0.19, i: 31, O: 51, w: 233, p: 0.659 },
+  { a: 387, e: 0.17, i: 33, O: 359, w: 10, p: 0.315 },
 ];
-export const SISTEMA = { gap: 13.4, ring: 96, step: 1 / 90, minF: 0.004, apart: 61, suns: 31, sunTurn: 71, open: 13, orbits: ORBITS };
+export const SISTEMA = { gap: 12.6, ring: 96, step: 1 / 90, minF: 0.004, apart: 47, suns: 31, sunTurn: 115, open: 13, orbits: ORBITS };
 
 /**
  * A · Orbite, the solar system (CHI7-8, author 2026-12-28; CHI8, 2026-12-30: two suns). One elliptical orbit per era
