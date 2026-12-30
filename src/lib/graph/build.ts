@@ -1,12 +1,10 @@
 // Builds the Esplora dataset at BUILD time: graph, metrics, deterministic layout, reading order.
 import Graph from 'graphology';
-import pagerank from 'graphology-metrics/centrality/pagerank.js';
-import betweenness from 'graphology-metrics/centrality/betweenness.js';
-import louvain from 'graphology-communities-louvain';
 import forceAtlas2 from 'graphology-layout-forceatlas2';
 import { getPublishedPosts, getConcepts, LEVEL_LABEL, KIND_LABEL } from '../posts';
 import { measure, type TextMeasures } from '../readability';
 import { mulberry32, topoOrder, adamicAdar, type Adj } from './algo';
+import { betweenness, compile, groups, pagerank } from './lab';
 import { buildEdges, postNode, conceptNode, type Edge } from './edges';
 import { PREREQUISITE_TYPES, LAYOUT_SEED, VIEW, MIN_NODES_FOR_METRICS } from './config';
 
@@ -88,24 +86,10 @@ export async function buildMap(): Promise<MapData> {
   }
   const readOrder = new Map(topo.order.map((id, i) => [id, i + 1]));
 
-  // 3. Graph + metrics. Strength = 1/distance (PageRank, Louvain, layout); distance for betweenness.
-  const strength = new Graph({ type: 'undirected' });
-  const dist = new Graph({ type: 'undirected' });
-  for (const id of ids) {
-    strength.addNode(id);
-    dist.addNode(id);
-  }
-  for (const e of edges) {
-    strength.addEdge(e.a, e.b, { weight: 1 / e.distance });
-    dist.addEdge(e.a, e.b, { weight: e.distance });
-  }
-  const hasEdges = edges.length > 0;
-  const zero = () => Object.fromEntries(ids.map((i) => [i, 0]));
-  const pr = hasEdges ? pagerank(strength, { getEdgeWeight: 'weight' }) : zero();
-  const bc = hasEdges ? betweenness(dist, { getEdgeWeight: 'weight' }) : zero();
-  const comm: Record<string, number> = hasEdges
-    ? louvain(strength, { getEdgeWeight: 'weight', rng: mulberry32(LAYOUT_SEED) })
-    : Object.fromEntries(ids.map((id, i) => [id, i]));
+  // 3. Metrics: the same code the browser runs for the reader's experiments (lab.ts, spec EX2a, EX2-1).
+  const g = compile(ids, edges);
+  const named = (v: number[]) => Object.fromEntries(ids.map((id, i) => [id, v[i]]));
+  const pr = named(edges.length ? pagerank(g) : ids.map(() => 0)), bc = named(betweenness(g)), comm = named(groups(g));
   const prN = norm(pr);
   const bcN = norm(bc);
 

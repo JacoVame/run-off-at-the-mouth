@@ -1,6 +1,6 @@
 # Phase spec: EX2 · Esplora, parametric measures
 
-Status: NOT STARTED (approved by the author on 2026-12-30)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-30
+Status: IN PROGRESS (approved by the author on 2026-12-30)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-30
 
 Source, author, 2026-12-30, verbatim: «È possibile aggiungere altre misure, anche più complesse e parametriche, per la sezione Esplora? Al momento sembra un po' limitata. Adesso che stiamo aggiungendo un BE potresti aggiungere funzionalità e misure per le mappe?»
 
@@ -49,14 +49,14 @@ Out (explicitly): relations or concepts written by an algorithm (M8 only suggest
 ## Acceptance criteria for EX2a (each binary, each with a verification command or measurement)
 | # | Criterion | How to verify (command / measure) | Result | Evidence |
 |---|---|---|---|---|
-| EX2-1 | With the default parameters the browser gives the same values as the build | Unit test, difference < 1e-6; same groups | NOT-VERIFIED | |
-| EX2-2 | Each measure is checked on small graphs with a result known by hand | `node --test` | NOT-VERIFIED | |
-| EX2-3 | A parameter change redraws within 100 ms at CPU ×6 with 15 nodes; time also reported with 300 synthetic nodes | Playwright | NOT-VERIFIED | |
-| EX2-4 | «Ripristina» returns to the build's map; the parameters are in the URL, so a view can be shared | Playwright | NOT-VERIFIED | |
-| EX2-5 | Esplora stays within 40 KB gzip of JS (F4c-D6) | Build output | NOT-VERIFIED | |
-| EX2-6 | Everything works from the keyboard, and each result is also given as text or table | Playwright + axe, 3 themes | NOT-VERIFIED | |
-| EX2-7 | Each measure explains in Italian what it says and what it does not; texts approved by the author | Author's words | NOT-VERIFIED | |
-| EX2-8 | F4c, F4e and EX criteria on Esplora still hold | CI `visual` | NOT-VERIFIED | |
+| EX2-1 | With the default parameters the browser gives the same values as the build | Unit test, difference < 1e-6; same groups | PASS | `lab.ts` is the code of both. `tests/lab.test.ts`: PageRank and betweenness within 1e-6 of graphology on 40 random graphs; `lab.spec.ts` EX2-1 on the built page |
+| EX2-2 | Each measure is checked on small graphs with a result known by hand | `node --test` | PASS | `tests/lab.test.ts`, 8 tests: chain, two triangles, square, shared places, seeds |
+| EX2-3 | A parameter change redraws within 100 ms at CPU ×6 with 15 nodes; time also reported with 300 synthetic nodes | Playwright | PASS | CPU x6, median of 5, input to drawn frame: 11 nodes 52 ms (weights), 79 ms (solidity table); 150 synthetic nodes 517 and 429 ms. 300 nodes, computing time alone, no slowdown: 66 ms for all measures, 85 ms for 200 rankings. NOT-DONE for M4, M7, M8 |
+| EX2-4 | «Ripristina» returns to the build's map; the parameters are in the URL, so a view can be shared | Playwright | PASS | `lab.spec.ts` EX2-4: six changes, each reopened from its address and undone |
+| EX2-5 | Esplora stays within 40 KB gzip of JS (F4c-D6) | Build output | PASS | `check-dist.mjs`: largest page 30.25 KB |
+| EX2-6 | Everything works from the keyboard, and each result is also given as text or table | Playwright + axe, 3 themes | PASS | `lab.spec.ts` EX2-6: keyboard only; axe with every experiment open, 3 themes, 1280 and 390 px |
+| EX2-7 | Each measure explains in Italian what it says and what it does not; texts approved by the author | Author's words | NOT-VERIFIED | Texts proposed in the pane «Prova»; waiting for the author |
+| EX2-8 | F4c, F4e and EX criteria on Esplora still hold | CI `visual` | NOT-VERIFIED | Local: esplora, F4e, F4f, RV28A, fixture and fps (54 to 60) pass; waiting for CI |
 
 EX2b gets its own criteria when F3b is done.
 
@@ -66,3 +66,9 @@ All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.m
 ## Findings log (append-only, dated, never revisionist)
 - 2026-12-30: spec opened. MIS should come before M1: Gulpease and minutes would be shown as heights, so they must be right first.
 - 2026-12-30: approved, author verbatim: «Approvo le tre spec con le scelte consigliate, parti da CHI8». Decisions as recommended: D1: M1, M2, M3, M5, M6 first, then M4, M7, M8; D2 not now; D3 no; D4 in the «Prova» panel.
+- 2026-12-30: first part built (M1, M2, M3, M5, M6). The evidence above covers these five; M4, M7 and M8 are still to do.
+- 2026-12-30: the «Prova» panel of D4 was hidden whenever the 3D scene ran, and its controls answered to no code. It is now a pane of the scene, with a «Prova» button in the toolbar (new: otherwise the pane is four page turns away). One experiment open at a time; `EX-2` in `esplora.spec.ts` now expects two buttons, still none for rotation or zoom.
+- 2026-12-30: the build now runs the same code as the browser. The groups found have a higher modularity than before (0.292 against 0.284): one essay, «Il vuoto ha un brutto carattere», changes group and colour. PageRank moves by at most 0.00002.
+- 2026-12-30: today only `analogo` (6 links) and `cita` (2) are written; 15 links of 23 come from shared tags. The sliders of the unused types are disabled and say so.
+- 2026-12-30: with distances varying up to x1.5, 4 essays of 11 keep their place at least 8 times in 10; the first does 94% of the times.
+- 2026-12-30: the floor has 169 cells (13 x 13): above that `snapToLattice` throws and the scene does not start. EX2-3's 300 nodes are therefore timed without the scene.
