@@ -1,0 +1,25 @@
+cells,variant,processes,geometry,integration_s,full_copies_s
+1000,original,1,1x1,6.712,0.289
+1000,original,2,1x2,0.830,0.237
+1000,original,2,2x1,3.535,0.274
+1000,right loop order,1,1x1,0.785,0.279
+1000,right loop order,2,1x2,0.518,0.247
+1000,right loop order,2,2x1,0.576,0.282
+1000,local copies,1,1x1,6.665,
+1000,local copies,2,1x2,0.724,
+1000,local copies,2,2x1,3.430,
+1000,both,1,1x1,0.778,
+1000,both,2,1x2,0.401,
+1000,both,2,2x1,0.468,
+2000,original,1,1x1,32.648,2.254
+2000,original,2,1x2,14.200,1.774
+2000,original,2,2x1,17.510,2.178
+2000,right loop order,1,1x1,4.077,1.169
+2000,right loop order,2,1x2,2.516,1.209
+2000,right loop order,2,2x1,2.493,1.264
+2000,local copies,1,1x1,32.336,
+2000,local copies,2,1x2,13.322,
+2000,local copies,2,2x1,16.532,
+2000,both,1,1x1,3.464,
+2000,both,2,1x2,1.577,
+2000,both,2,2x1,1.706,
