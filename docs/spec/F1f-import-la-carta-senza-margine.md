@@ -28,9 +28,9 @@ The authoring session measured the last column on a scratch copy of eb9dca4, wit
 - «Lascia le figure così, non applicare la patch» (on F1f-F2): the figures stay as they are, the patch is not applied. F1f-F2 is closed.
 
 ## At publication
-1. Done 2026-12-30: `draft: false`, `publishedAt: 2026-12-31`. From 2026-12-31 (Europe/Rome): activate the `concepts` line kept as a comment.
-2. Drop the `_` prefix from the three files in `src/content/concepts/`.
-3. Regenerate the visual references on CI.
+1. Done 2026-12-30: `draft: false`, `publishedAt: 2026-12-31`. From 2026-12-31 (Europe/Rome): activate the `concepts` line kept as a comment. Done 2026-12-31.
+2. Done 2026-12-31. Drop the `_` prefix from the three files in `src/content/concepts/`.
+3. Done 2026-12-31 (5ef8684). Regenerate the visual references on CI.
 4. The daily deploy is suspended (author, 2026-12-07) and `OFFLINE` is present: the post goes live only after the author removes `OFFLINE` and a deploy runs on or after 2026-12-31.
 
 ## Findings log (append-only, dated, never revisionist)
@@ -49,3 +49,4 @@ The authoring session measured the last column on a scratch copy of eb9dca4, wit
 - 2026-12-30 (F1f-F4): first real concepts: «Buco nero», «Falsificabilità», «Potenza del continuo». `getConcepts()` publishes every concept, even when the only post about it is a draft: with the files active, Esplora shows three diamonds with «0 articoli», `/c/` pages without posts are built and F4c-30 fails at 390 and 820 px (its first cube is an empty concept). With the post published, all pass. Until publication the files keep the `_` prefix, which the loader skips. A lasting fix, hiding concepts that no published post is about, is code and belongs to the engineering session.
 - 2026-12-30 (F1f-F5): the bundle's instructions say that the daily deploy publishes the post on its date. That deploy has been suspended since 2026-12-07: see «At publication».
 - 2026-12-30 (F1f-F6): new date 2026-12-31, on the author's request. Until midnight in Rome a normal build still hides the post, so the concepts and the visual references wait for that moment: before it, the concepts would show «0 articoli» (F1f-F4) and new references would not contain the post. The merge waits too, otherwise the references on `main` would become stale at midnight. The preview artifact already shows the state of 2026-12-31 (`PUBLISH_AS_OF=2026-12-31`, concepts active): 22 pages crawled from the home, no broken link and no console error. `OFFLINE` untouched.
+- 2026-12-31 (F1f-F7): post visible and concepts active. `main` merged in, with the essay «Chi aspetta chi» of another session: 13 posts, 16 cubes. `check-dist` OK on 24 pages, 141 unit tests; Esplora, «Prova», F4e, F4f, Leggi, reader and RV28A: 152 passed, 0 failed, locally. References regenerated on CI (5ef8684): 24 changed (home, Leggi, Esplora, 404) and one new, the social image; looked at, only the new essay and its concepts differ. `OFFLINE` untouched.
