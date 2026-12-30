@@ -52,7 +52,7 @@ Out (explicitly): the CV data in `voci.yaml` (author's); the geometry of Strati 
 | CHI8-7 | Two suns, reachable by pointer and keyboard, with approved text only | Playwright; author's review | PASS | CHI8-7 in `chi8.spec.ts`; author 2026-12-30: «Approvo frasi e titoli» |
 | CHI8-8 | Time stays honest: position along the orbit and trail length are unchanged by P3 and P4 | `chi.test.ts` on `sistema()` | PASS | `tests/chi.test.ts` CHI8-8 (`npm test`: 125 pass, 0 fail) |
 | CHI8-9 | CHI3D, CHI4 and CHI7 criteria hold, ≥ 45 fps per lens | CI `visual` + `fps` | NOT-VERIFIED | Local: chi3d, chi4, chi6, chi7 green; Orbite median 55.5 fps after the larger tilts, Strati 56.5. Waiting for CI |
-| CHI8-10 | The author approves the result in the 3 themes | Author's words | NOT-VERIFIED | |
+| CHI8-10 | The author approves the result in the 3 themes | Author's words | PASS | Author 2026-12-30: «Approvo la vista, unisci la #73 quando la CI è verde» |
 | CHI8-11 | The planets move along their orbits, the farther the slower (Kepler's third law); durations and order never change; they stop for a hovered or chosen mark, with motion off, in a hidden tab | Unit test; Playwright | PASS | CHI8-11 in `tests/chi.test.ts` and `chi8.spec.ts` |
 | CHI8-12 | The two suns differ in size and colour | Playwright | PASS | CHI8-12 in `chi8.spec.ts` |
 | CHI8-13 | Every card shows its whole text without scroll, inside the stage, at 6 window sizes; the reader can move it and change its width, which is remembered | Playwright | PASS | CHI8-13 in `chi8.spec.ts` |

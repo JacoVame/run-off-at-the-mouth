@@ -576,6 +576,7 @@ Richieste successive dell'autore (2026-12-28): scheda «sospesa» in vetro smeri
 - 2026-12-30: implementazione completa. Prove nella spec: CHI8-1…6 e CHI8-8 superati. Restano `NOT-DONE` CHI8-7 (testi dei soli e frase della lente, proposti dall'agente e da approvare), CHI8-9 (attesa della CI) e CHI8-10 (approvazione dell'autore nei 3 temi).
 - 2026-12-30: l'autore approva frasi e titoli (CHI8-7 superato) e chiede piani più inclinati e niente numeri sulle orbite. Fatto: le orbite vicine distano 24–56° (prima circa 6°). Restano `NOT-DONE` CHI8-9 e CHI8-10.
 - 2026-12-30: su richiesta dell'autore gli eventi si muovono lungo le orbite (più lontani dai soli, più lenti, terza legge di Keplero), i due soli sono diversi per dimensione e colore, e le schede mostrano sempre tutto il testo, senza scroll, e si possono allargare (CHI8-11, 12, 13 superati). Restano `NOT-DONE` CHI8-9 e CHI8-10.
+- 2026-12-30: l'autore approva la vista (CHI8-10 superato): «Approvo la vista, unisci la #73 quando la CI è verde». Resta `NOT-DONE` CHI8-9, in attesa della CI.
 
 ### MIS · Revisione delle misure sui testi — `NON INIZIATA` (spec approvata dall'autore il 2026-12-30)
 **Obiettivo:** ogni numero mostrato su un testo (parole, minuti, Gulpease) è corretto sui nostri saggi e dichiara che cosa misura; se ne aggiungono altri solo se dicono qualcosa al lettore. Spec: `docs/spec/MIS-misure-testi.md`, 6 criteri, tutti `NOT-DONE`.
