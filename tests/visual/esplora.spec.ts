@@ -83,7 +83,7 @@ for (const theme of THEMES) {
       const curved = [...document.querySelectorAll('.x-link .x-stroke')].every((p) => (p.getAttribute('d')!.match(/L/g) ?? []).length >= 20);
       return { lines: op('.x-line'), quads: [...document.querySelectorAll('.x-quad')].reduce((n, e) => n + (e.getAttribute('d')!.match(/M/g) ?? []).length, 0), // quads of one opacity share a path
         floorPaths: document.querySelectorAll('.x-quad, .x-line').length, authored: st('.x-link.authored .x-stroke'), tag: st('.x-link.tag .x-stroke'),
-        halo: document.querySelectorAll('.x-link.authored .x-halo').length, curved };
+        halo: document.querySelectorAll('.x-halos .x-halo').length, curved };
     });
     // Borderless: the mesh fades to (almost) nothing at its edge, opaque in the middle.
     expect(Math.min(...m.lines)).toBeLessThan(0.05);
