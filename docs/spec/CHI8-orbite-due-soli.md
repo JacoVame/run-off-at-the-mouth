@@ -1,6 +1,6 @@
 # Phase spec: CHI8 · Orbite, legible and clickable, with two suns
 
-Status: NOT STARTED (spec waiting for the author's approval)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-30
+Status: IN PROGRESS (approved by the author on 2026-12-30)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-30
 
 Source, author, 2026-12-30, verbatim: «la vista Orbite in "Chi sono" non va bene. Le Orbite sono molto vicine tra loro e si confondono, il click è complicato e spesso non si riesce, ci sono più eventi per orbita a volte non distinguibi, i pannelli dei testi non si spostano, i tooltip a volte sono fuori schermo, i segmenti curvi che uniscono eventi e pannelli a volte sono sfalsati all'inizio. I "soli" devono essere 2, il primo è la programmazione col vic20, il secondo è il 1995.»
 
@@ -59,3 +59,4 @@ All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.m
 
 ## Findings log (append-only, dated, never revisionist)
 - 2026-12-30: spec opened with the measurements above. The existing CHI7-8 tests open the page directly on Orbite, so none of them crosses a lens change: that is why CI stayed green.
+- 2026-12-30: approved, author verbatim: «Approvo le tre spec con le scelte consigliate, parti da CHI8». Decisions as recommended: D2 (a), D3 only the sun, D4 yes. D1: no year given, so the VIC-20 sun shows «a dodici anni» with no year until the author gives one. D5: the agent proposes the wording, the author approves it (CHI8-7, CHI8-10).

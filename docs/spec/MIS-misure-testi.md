@@ -1,6 +1,6 @@
 # Phase spec: MIS · Review of the measures on the texts
 
-Status: NOT STARTED (spec waiting for the author's approval)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-30
+Status: NOT STARTED (approved by the author on 2026-12-30)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-30
 
 Source, author, 2026-12-30, verbatim: «aggiungi invece una fase di review per le misure sui testi». Read here as: the numbers computed from the essays (words, minutes, Gulpease), not the sizes of the text on the page. MIS-D1 confirms it.
 
@@ -48,3 +48,4 @@ All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.m
 
 ## Findings log (append-only, dated, never revisionist)
 - 2026-12-30: spec opened.
+- 2026-12-30: approved, author verbatim: «Approvo le tre spec con le scelte consigliate, parti da CHI8». Decisions as recommended: D1 yes, D2 no, D3 the first four, D4 Esplora only.
