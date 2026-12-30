@@ -1,7 +1,9 @@
 // Esplora, pane «Prova» (spec EX2a): the reader's experiments on the map. This file owns the controls, the address and
 // the results as text; the measures are in lib/graph/lab.ts and the scene stays in explore3d.ts.
-import { COLOURS, HEIGHTS, WEIGHT_KEYS, compute, defaults, fromQuery, loss, ranking, solidity, toQuery, valuesOf, type Height, type LabEdge, type LabNode, type LabResult, type LabState } from '../lib/graph/lab';
+import { COLOURS, HEIGHTS, WEIGHT_KEYS, compute, defaults, dropLate, fromQuery, isLate, loss, ranking, solidity, toQuery, valuesOf, type Height, type LabEdge, type LabNode, type LabResult, type LabState } from '../lib/graph/lab';
 
+/** [essay, essay, closeness of the words, the words that weigh most] (lib/graph/words.ts). */
+export type LabWords = [string, string, number, string[]][];
 export interface LabItem extends LabNode { kind: 'post' | 'concept'; title: string; label: string; publishedAt: number | null }
 export interface Lab {
   state: LabState;
@@ -22,17 +24,17 @@ const show: Record<Height, (x: number) => string> = {
 };
 const many = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`;
 
-export function attachLab(pane: HTMLElement, legend: HTMLElement | null, nodes: LabItem[], edges: LabEdge[], onChange: () => void): Lab {
-  const ids = nodes.map((n) => n.id), byId = new Map(nodes.map((n) => [n.id, n]));
+export function attachLab(pane: HTMLElement, legend: HTMLElement | null, nodes: LabItem[], edges: LabEdge[], words: LabWords, onChange: () => void): Lab {
+  const byId = new Map(nodes.map((n) => [n.id, n]));
   const $ = <T extends HTMLElement>(s: string) => pane.querySelector(s) as T;
   const title = (id: string) => `«${byId.get(id)!.title}»`;
   const levels = [...new Set(nodes.filter((n) => n.kind === 'post').map((n) => n.label))].sort();
-  const dates = nodes.filter((n) => n.publishedAt !== null).map((n) => n.publishedAt!), first = Math.min(...dates), span = Math.max(1, Math.max(...dates) - first);
+  const dates = [...new Set(nodes.filter((n) => n.publishedAt !== null).map((n) => n.publishedAt!))].sort((a, b) => a - b), first = Math.min(...dates), span = Math.max(1, Math.max(...dates) - first);
   const byDate = (t: number) => `color-mix(in oklab, var(--hi) ${Math.round(((t - first) / span) * 100)}%, var(--struct))`;
   const ctl = (k: string) => $<HTMLInputElement & HTMLSelectElement>(`[data-lab="${k}"]`);
 
   const lab: Lab = {
-    state: fromQuery(location.search, ids),
+    state: fromQuery(location.search, nodes),
     res: null as unknown as LabResult,
     tall(id) {
       const x = lab.res.value.get(id);
@@ -51,8 +53,9 @@ export function attachLab(pane: HTMLElement, legend: HTMLElement | null, nodes: 
 
   const el = (tag: string, text = '', cls = '') => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e; };
   const dot = (c: string) => { const d = el('span', '', 'x3d-dot'); d.style.background = c; d.setAttribute('aria-hidden', 'true'); return d; };
+  const day = (t: number) => new Date(t).toLocaleDateString('it-IT', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/Rome' });
   const colourText = (n: LabItem) => (lab.state.colour === 'gruppo' ? 'gruppo ' + ((lab.res.group.get(n.id) ?? 0) + 1) : n.kind === 'concept' ? 'concetto' : lab.state.colour === 'livello' ? n.label
-    : new Date(n.publishedAt!).toLocaleDateString('it-IT', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/Rome' }));
+    : day(n.publishedAt!));
 
   /** The controls say what the state is (first load, reset, or a control that switched another one). */
   function controls() {
@@ -61,9 +64,14 @@ export function attachLab(pane: HTMLElement, legend: HTMLElement | null, nodes: 
     for (const k of WEIGHT_KEYS) { ctl('w-' + k).value = String(s.weights[k]); $(`[data-out="w-${k}"]`).textContent = String(s.weights[k]).replace('.', ','); }
     ctl('tags').checked = s.tags; ctl('from').value = s.from ?? ''; ctl('without').value = s.without ?? '';
     ctl('back').value = String(s.back); ctl('back').disabled = !s.from; $('[data-out="back"]').textContent = Math.round(s.back * 100) + '%';
+    ctl('resolution').value = String(s.resolution); $('[data-out="resolution"]').textContent = String(s.resolution).replace('.', ',');
+    const at = ctl('until'); at.max = String(dates.length); at.value = String(s.until === null ? dates.length : dates.indexOf(s.until) + 1);
+    const when = s.until === null ? 'oggi' : day(s.until); $('[data-out="until"]').textContent = when; at.setAttribute('aria-valuetext', when);
+    for (const k of ['from', 'without']) for (const o of pane.querySelectorAll<HTMLOptionElement>(`[data-lab="${k}"] option`)) o.disabled = isLate(s, byId.get(o.value));
+    ctl('words').value = String(s.words); $('[data-out="words"]').textContent = it(s.words, 2);
     ctl('shake').value = String(s.shake); $('[data-out="shake"]').textContent = s.shake ? 'fino a × ' + it(1 + s.shake) : 'spento';
     pane.querySelectorAll<HTMLElement>('[data-of]').forEach((p) => { p.hidden = p.dataset.of !== s.height; });
-    const on: Record<string, boolean> = { show: s.height !== 'pagerank' || s.colour !== 'gruppo', weights: !s.tags || WEIGHT_KEYS.some((k) => s.weights[k] !== defaults().weights[k]), from: !!s.from, without: !!s.without, shake: s.shake > 0 };
+    const on: Record<string, boolean> = { show: s.height !== 'pagerank' || s.colour !== 'gruppo', weights: !s.tags || WEIGHT_KEYS.some((k) => s.weights[k] !== defaults().weights[k]), from: !!s.from, without: !!s.without, shake: s.shake > 0, groups: s.resolution !== 1, until: s.until !== null, words: s.words !== defaults().words };
     pane.querySelectorAll<HTMLElement>('[data-on]').forEach((m) => { m.hidden = !on[m.dataset.on!]; });
     $<HTMLButtonElement>('[data-lab-reset]').disabled = !lab.changed();
   }
@@ -74,11 +82,11 @@ export function attachLab(pane: HTMLElement, legend: HTMLElement | null, nodes: 
     // Compared with the untouched map on the same measure, without the essay taken away.
     plainOf[s.height] ??= valuesOf(nodes, edges, { ...defaults(), height: s.height });
     const plain = new Map(plainOf[s.height]);
-    if (s.without) plain.delete(s.without);
+    for (const id of plain.keys()) if (!r.value.has(id)) plain.delete(id);
     const was = ranking(plain), list = [...r.rank].sort((a, b) => a[1] - b[1]);
     const moved = list.filter(([id, k]) => was.get(id) !== k).length, firsts = list.filter(([, k]) => k === 1).map(([id]) => title(id));
     const say = [`Altezza: ${NAME[s.height]}.`, `Al primo posto: ${firsts.slice(0, 3).join(', ')}${firsts.length > 3 ? ` e altri ${firsts.length - 3}` : ''}.`];
-    if (toQuery({ ...s, shake: 0, height: 'pagerank', colour: 'gruppo' })) say.push(moved ? `${many(moved, 'cambia', 'cambiano')} posto, su ${list.length}.` : 'Nessuno cambia posto.');
+    if (toQuery({ ...s, shake: 0, height: 'pagerank', colour: 'gruppo', resolution: 1, words: defaults().words })) say.push(moved ? `${many(moved, 'cambia', 'cambiano')} posto, su ${list.length}.` : 'Nessuno cambia posto.');
     $('[data-lab-say]').textContent = say.join(' ');
 
     const gone = $('[data-lab-loss]'); gone.textContent = '';
@@ -95,6 +103,30 @@ export function attachLab(pane: HTMLElement, legend: HTMLElement | null, nodes: 
         gone.append(ul);
       }
     }
+
+    const teams = $('[data-lab-groups]'), by = new Map<number, string[]>(); teams.textContent = '';
+    for (const [id, g] of r.group) by.set(g, [...(by.get(g) ?? []), byId.get(id)!.title]);
+    teams.append(el('p', `${many(by.size, 'gruppo', 'gruppi')}:`));
+    const ol = el('ol');
+    for (const [g, names] of [...by].sort((a, b) => a[0] - b[0])) { const li = el('li'); li.append(dot(GROUP[g % GROUP.length]), names.join(', ')); ol.append(li); }
+    teams.append(ol);
+
+    const count = $('[data-lab-until]'), posts = [...r.value.keys()].filter((id) => byId.get(id)!.kind === 'post').length;
+    count.textContent = `${many(posts, 'articolo', 'articoli')}, ${many(r.edges.length, 'legame', 'legami')}, ${many(by.size, 'gruppo', 'gruppi')}.`;
+
+    const pairs = $('[data-lab-words]'); pairs.textContent = '';
+    const linked = new Map(edges.map((e) => [[e.a, e.b].sort().join('|'), e])), of = (p: LabWords[number]) => linked.get([p[0], p[1]].sort().join('|'));
+    const onMap = words.filter((p) => r.value.has(p[0]) && r.value.has(p[1]));
+    const list3 = (head: string, none: string, all: LabWords) => {
+      pairs.append(el('h3', head));
+      if (!all.length) { pairs.append(el('p', none)); return; }
+      const ul = el('ul');
+      for (const p of all.slice(0, 6)) ul.append(el('li', `${title(p[0])} – ${title(p[1])}: ${it(p[2], 2)}${of(p)?.derived ? ', con tag in comune' : ''}${p[3].length ? ` (${p[3].join(', ')})` : ''}`));
+      pairs.append(ul);
+      if (all.length > 6) pairs.append(el('p', `E ${many(all.length - 6, 'altra coppia', 'altre coppie')}.`));
+    };
+    list3('Parole simili, nessun legame scritto da me', 'Nessuna coppia, a questa soglia.', onMap.filter((p) => p[2] >= s.words && (of(p)?.derived ?? true)));
+    list3('Legame scritto da me, parole diverse', 'Nessuna coppia, a questa soglia.', onMap.filter((p) => p[2] < s.words && of(p)?.derived === false).reverse());
 
     const fixed = s.height === 'gulpease' || s.height === 'minuti', hold = s.shake && !fixed ? solidity(nodes, edges, s) : null, held = $('[data-lab-hold]');
     held.textContent = '';
@@ -149,8 +181,11 @@ export function attachLab(pane: HTMLElement, legend: HTMLElement | null, nodes: 
     else if (k === 'without') { s.without = c.value || null; if (s.without && s.from === s.without) { s.from = null; s.back = defaults().back; } }
     else if (k === 'back') s.back = +c.value;
     else if (k === 'shake') s.shake = +c.value;
+    else if (k === 'resolution') { s.resolution = +c.value; s.colour = 'gruppo'; }
+    else if (k === 'until') { s.until = +c.value >= dates.length ? null : dates[+c.value - 1]; dropLate(s, nodes); }
+    else if (k === 'words') s.words = +c.value;
     else s.weights[k.slice(2) as (typeof WEIGHT_KEYS)[number]] = +c.value;
-    update(false, k !== 'shake'); // shaking the weights says how firm the ranking is: the map stays as it is
+    update(false, k !== 'shake' && k !== 'words'); // these two only write text: the map stays as it is
   });
   $('[data-lab-reset]').addEventListener('click', () => { lab.state = defaults(); update(); pane.querySelector<HTMLElement>('summary')!.focus(); });
   update(true);

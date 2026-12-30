@@ -162,11 +162,17 @@ export interface LabState {
   from: string | null; // M3: PageRank seen from this node
   back: number; // M3: probability of going back to it at each step
   without: string | null; // M5: this node is taken away
+  resolution: number; // M4: Louvain, below 1 = fewer and larger groups, above 1 = more and smaller
+  until: number | null; // M7: only what was published by then (ms); null = today
+  words: number; // M8: from this closeness up, two texts count as similar
   shake: number; // M6: how much each weight varies, 0 = off, 0.5 = up to half as much again (or as little)
 }
 export const BACK = 0.15;
-export const defaults = (): LabState => ({ height: 'pagerank', colour: 'gruppo', weights: { ...DEFAULT_WEIGHTS }, tags: true, from: null, back: BACK, without: null, shake: 0 });
-export interface LabNode { id: string; gulpease: number | null; minutes: number | null }
+export const WORDS = 0.07;
+export const RESOLUTION_RANGE = { min: 0.25, max: 3, step: 0.25 } as const;
+export const WORDS_RANGE = { min: 0.02, max: 0.14, step: 0.01 } as const;
+export const defaults = (): LabState => ({ height: 'pagerank', colour: 'gruppo', weights: { ...DEFAULT_WEIGHTS }, tags: true, from: null, back: BACK, without: null, resolution: 1, until: null, words: WORDS, shake: 0 });
+export interface LabNode { id: string; gulpease: number | null; minutes: number | null; publishedAt?: number | null }
 
 export interface LabResult {
   edges: { a: string; b: string; type: string; distance: number; derived: boolean }[]; // those that still count
@@ -187,8 +193,23 @@ export function ranking(value: Map<string, number | null>): Map<string, number> 
   return new Map(ids.flatMap((id, i) => (p[i] === null ? [] : [[id, p[i]] as [string, number]])).sort((a, b) => a[1] - b[1]));
 }
 
-const linksOf = (edges: LabEdge[], s: LabState, w = s.weights) =>
-  edges.filter((e) => (s.tags || !e.derived) && e.a !== s.without && e.b !== s.without).map((e) => ({ a: e.a, b: e.b, type: e.type, derived: e.derived, distance: reweigh(e, w) }));
+/** The nodes on the map: those already published at the chosen date, without the one taken away. A concept is there as
+ *  soon as something published leads to it. */
+export function present<N extends LabNode>(all: N[], edges: LabEdge[], s: LabState): N[] {
+  let on = new Set(all.map((n) => n.id));
+  if (s.until !== null) {
+    on = new Set(all.filter((n) => n.publishedAt != null && n.publishedAt <= s.until!).map((n) => n.id));
+    const undated = new Set(all.filter((n) => n.publishedAt == null).map((n) => n.id));
+    for (let grew = true; grew; ) {
+      grew = false;
+      for (const e of edges) for (const [a, b] of [[e.a, e.b], [e.b, e.a]]) if (on.has(a) && undated.has(b) && !on.has(b)) { on.add(b); grew = true; }
+    }
+  }
+  return all.filter((n) => on.has(n.id) && n.id !== s.without);
+}
+const usable = (edges: LabEdge[], s: LabState, on: Set<string>) => edges.filter((e) => (s.tags || !e.derived) && on.has(e.a) && on.has(e.b));
+const linksOf = (edges: LabEdge[], s: LabState, on: Set<string>, w = s.weights) =>
+  usable(edges, s, on).map((e) => ({ a: e.a, b: e.b, type: e.type, derived: e.derived, distance: reweigh(e, w) }));
 
 function measureBy(s: LabState, nodes: LabNode[], g: G, start?: number[]): (number | null)[] {
   switch (s.height) {
@@ -203,13 +224,13 @@ function measureBy(s: LabState, nodes: LabNode[], g: G, start?: number[]): (numb
 
 /** The chosen measure alone, without groups and bridge: what a comparison needs. */
 export function valuesOf(all: LabNode[], edges: LabEdge[], s: LabState): Map<string, number | null> {
-  const nodes = all.filter((n) => n.id !== s.without), ids = nodes.map((n) => n.id), v = measureBy(s, nodes, compile(ids, linksOf(edges, s)));
+  const nodes = present(all, edges, s), ids = nodes.map((n) => n.id), v = measureBy(s, nodes, compile(ids, linksOf(edges, s, new Set(ids))));
   return new Map(ids.map((id, i) => [id, v[i]]));
 }
 
 export function compute(all: LabNode[], edges: LabEdge[], s: LabState): LabResult {
-  const nodes = all.filter((n) => n.id !== s.without), ids = nodes.map((n) => n.id), kept = linksOf(edges, s), g = compile(ids, kept);
-  const val = measureBy(s, nodes, g), grp = groups(g), bt = s.height === 'ponte' ? (val as number[]) : betweenness(g);
+  const nodes = present(all, edges, s), ids = nodes.map((n) => n.id), kept = linksOf(edges, s, new Set(ids)), g = compile(ids, kept);
+  const val = measureBy(s, nodes, g), grp = groups(g, s.resolution), bt = s.height === 'ponte' ? (val as number[]) : betweenness(g);
   const value = new Map(ids.map((id, i) => [id, val[i]])), top = bt.indexOf(Math.max(0, ...bt));
   return { edges: kept, value, rank: ranking(value), group: new Map(ids.map((id, i) => [id, grp[i]])), bridge: bt[top] > 0 ? ids[top] : null };
 }
@@ -217,8 +238,8 @@ export function compute(all: LabNode[], edges: LabEdge[], s: LabState): LabResul
 /** M5: what taking `s.without` away does to the others. */
 export interface Loss { pieces: string[][]; pairs: number; longer: { a: string; b: string; before: number; after: number }[]; cut: number }
 export function loss(all: LabNode[], edges: LabEdge[], s: LabState): Loss {
-  const ids = all.map((n) => n.id), rest = ids.filter((id) => id !== s.without);
-  const before = distances(compile(ids, linksOf(edges, { ...s, without: null }))), after = distances(compile(rest, linksOf(edges, s)));
+  const ids = present(all, edges, { ...s, without: null }).map((n) => n.id), rest = ids.filter((id) => id !== s.without);
+  const before = distances(compile(ids, linksOf(edges, s, new Set(ids)))), after = distances(compile(rest, linksOf(edges, s, new Set(rest))));
   const longer: Loss['longer'] = []; let pairs = 0, cut = 0;
   rest.forEach((a, i) => rest.forEach((b, j) => {
     if (j <= i) return;
@@ -238,9 +259,9 @@ export function loss(all: LabNode[], edges: LabEdge[], s: LabState): Loss {
 export const RUNS = 200;
 export interface Hold { same: number; min: number; max: number } // share of runs on today's place; best and worst place
 export function solidity(all: LabNode[], edges: LabEdge[], s: LabState, runs = RUNS): Map<string, Hold> {
-  const nodes = all.filter((n) => n.id !== s.without), ids = nodes.map((n) => n.id), rnd = mulberry32(LAYOUT_SEED);
+  const nodes = present(all, edges, s), ids = nodes.map((n) => n.id), rnd = mulberry32(LAYOUT_SEED);
   // Only the distances change from one run to the next: the lists are built once and refilled.
-  const kept = linksOf(edges, s), src = edges.filter((e) => (s.tags || !e.derived) && e.a !== s.without && e.b !== s.without), g = compile(ids, kept);
+  const on = new Set(ids), src = usable(edges, s, on), g = compile(ids, linksOf(edges, s, on));
   const at = new Map(ids.map((id, i) => [id, i])), next = ids.map(() => 0), cells = src.map((e) => [e.a, e.b].map((id) => { const i = at.get(id)!; return g[i][next[i]++]; }));
   const today = measureBy(s, nodes, g), start = s.height === 'pagerank' ? (today as number[]) : undefined;
   const base = places(today), hold = base.map((r): Hold | null => (r === null ? null : { same: 0, min: r, max: r }));
@@ -262,12 +283,24 @@ export function toQuery(s: LabState): string {
   if (!s.tags) q.push('senza-tag=1');
   if (s.from) q.push('da=' + encodeURIComponent(s.from.slice(2)), 'ritorno=' + s.back);
   if (s.without) q.push('senza=' + encodeURIComponent(s.without.slice(2)));
+  if (s.resolution !== d.resolution) q.push('gruppi=' + s.resolution);
+  if (s.until !== null) q.push('al=' + new Date(s.until).toISOString().slice(0, 10));
+  if (s.words !== d.words) q.push('parole=' + s.words);
   if (s.shake) q.push('scossa=' + s.shake);
   return q.join('&');
 }
 /** Reads an address back. Anything unknown or out of range is ignored: a link can be old, or written by hand. */
-export function fromQuery(search: string, ids: string[]): LabState {
-  const s = defaults(), q = new URLSearchParams(search);
+/** Not yet published at the chosen date (M7). */
+export const isLate = (s: LabState, n?: LabNode) => s.until !== null && n?.publishedAt != null && n.publishedAt > s.until;
+/** An essay not yet out can be neither the starting point nor the one taken away. */
+export function dropLate(s: LabState, nodes: LabNode[]): void {
+  const late = (id: string | null) => isLate(s, nodes.find((n) => n.id === id));
+  if (late(s.without)) s.without = null;
+  if (late(s.from)) { s.from = null; s.back = BACK; }
+}
+
+export function fromQuery(search: string, nodes: LabNode[]): LabState {
+  const ids = nodes.map((n) => n.id), s = defaults(), q = new URLSearchParams(search);
   const num = (k: string, lo: number, hi: number, or: number) => { const v = q.get(k), n = Number(v); return v !== null && v !== '' && n >= lo && n <= hi ? n : or; };
   const node = (k: string) => ids.find((id) => id.startsWith('p:') && id.slice(2) === q.get(k)) ?? null;
   s.height = HEIGHTS.find((h) => h === q.get('altezza')) ?? s.height;
@@ -279,5 +312,11 @@ export function fromQuery(search: string, ids: string[]): LabState {
   if (s.from === s.without) s.from = null;
   if (s.from) { s.back = num('ritorno', 0.05, 0.6, s.back); s.height = 'pagerank'; }
   s.shake = num('scossa', 0, 1, 0);
+  s.resolution = num('gruppi', RESOLUTION_RANGE.min, RESOLUTION_RANGE.max, 1);
+  s.words = num('parole', WORDS_RANGE.min, WORDS_RANGE.max, WORDS);
+  // A day: the last publication by its end. Before the first essay, or from the last one on, it means nothing: today.
+  const day = Date.parse((q.get('al') ?? '') + 'T23:59:59.999Z'), dates = nodes.flatMap((n) => (n.publishedAt != null ? [n.publishedAt] : [])), by = dates.filter((t) => t <= day);
+  if (by.length && by.length < dates.length) s.until = Math.max(...by);
+  dropLate(s, nodes);
   return s;
 }

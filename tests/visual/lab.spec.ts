@@ -3,7 +3,7 @@ import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { compute, defaults } from '../../src/lib/graph/lab.ts';
 
-type Data = { nodes: { id: string; kind: string; title: string; pagerank: number; betweenness: number; community: number; gulpease: number | null; minutes: number | null }[]; edges: { a: string; b: string; type: string; distance: number; derived: boolean }[] };
+type Data = { nodes: { id: string; kind: string; title: string; pagerank: number; betweenness: number; community: number; gulpease: number | null; minutes: number | null; publishedAt: number | null }[]; words: [string, string, number, string[]][]; edges: { a: string; b: string; type: string; distance: number; derived: boolean }[] };
 const pane = '[data-lab-pane]';
 async function open(page: Page, query = '', o: { theme?: string; w?: number; h?: number } = {}) {
   await page.setViewportSize({ width: o.w ?? 1280, height: o.h ?? 900 });
@@ -39,6 +39,8 @@ test('EX2-4 · each experiment changes the map and the address; the address give
     ['Le mie ipotesi', () => page.locator('[data-lab="tags"]').uncheck(), /senza-tag=1/],
     ['Visto da qui', () => page.locator('[data-lab="from"]').selectOption(post[0].id), /da=/],
     ['Togli un articolo', () => page.locator('[data-lab="without"]').selectOption(post[1].id), /senza=/],
+    ['Gruppi', () => set(page, 'resolution', '2'), /gruppi=2/],
+    ['Nel tempo', () => set(page, 'until', '5'), /al=2026-/],
   ];
   for (const [name, act, url] of steps) {
     if (!(await box(page, name).getAttribute('open').then((v) => v !== null))) await box(page, name).locator('summary').click();
@@ -74,6 +76,49 @@ test('EX2 M5, M2 · an essay taken away lies flat and loses its links; without t
   await expect(page.locator('[data-lab-loss]')).toContainText('Pezzi separati: prima');
   await open(page, '?senza-tag=1');
   expect(await page.locator('.x-link.tag').evaluateAll((l) => l.every((x) => (x as SVGElement).style.display === 'none'))).toBe(true);
+});
+
+test('EX2 M7 · at a date: later essays are gone from the scene, the choices and the text; back to today, all return', async ({ page }) => {
+  await open(page); await openPane(page);
+  const d = await data(page), start = await scene(page), post = d.nodes.filter((n) => n.kind === 'post').sort((a, b) => a.publishedAt! - b.publishedAt!);
+  const first = post[0], last = post[post.length - 1], cube = (id: string) => page.locator(`.x-cube[data-id="${id}"]`);
+  await box(page, 'Nel tempo').locator('summary').click();
+  await set(page, 'until', '4');
+  await expect(page.locator('[data-lab-until]')).toHaveText(/^4 articoli, /);
+  await expect(cube(first.id)).toBeVisible(); await expect(cube(last.id)).toBeHidden();
+  await expect(page.locator('[data-lab-table] tbody tr')).toHaveCount(4);
+  await expect(page.locator(`[data-lab="without"] option[value="${last.id}"]`)).toHaveJSProperty('disabled', true);
+  await page.locator('[data-lab="until"]').fill(String(await page.locator('[data-lab="until"]').getAttribute('max')));
+  await expect(cube(last.id)).toBeVisible();
+  expect(await scene(page)).toEqual(start);
+  expect(new URL(page.url()).search).toBe('');
+});
+
+test('EX2 M4 · more groups to the right, and the text lists every essay once', async ({ page }) => {
+  await open(page); await openPane(page); await box(page, 'Gruppi').locator('summary').click();
+  const list = page.locator('[data-lab-groups] li'), n = (await data(page)).nodes.length, seen: number[] = [];
+  for (const v of ['0.25', '1', '3']) {
+    await set(page, 'resolution', v);
+    await expect(page.locator('[data-out="resolution"]')).toHaveText(v.replace('.', ','));
+    await page.waitForTimeout(300); // the text follows the scene by 120 ms
+    seen.push(await list.count());
+    expect((await page.locator('[data-lab-table] tbody tr').count())).toBe(n);
+  }
+  expect(seen[0]).toBeLessThan(seen[1]); expect(seen[1]).toBeLessThan(seen[2]);
+});
+
+test('EX2 M8 · pairs above and below the threshold, against the links written by hand; the map stays', async ({ page }) => {
+  await open(page); await openPane(page); await box(page, 'Parole in comune').locator('summary').click();
+  const start = await scene(page), d = await data(page), hand = new Set(d.edges.filter((e) => !e.derived).map((e) => [e.a, e.b].sort().join()));
+  const written = (w: Data['words'][number]) => hand.has([w[0], w[1]].sort().join()), lists = page.locator('[data-lab-words]');
+  for (const v of [0.05, 0.09]) {
+    await set(page, 'words', String(v));
+    await expect(page).toHaveURL(new RegExp('parole=' + v));
+    const alike = d.words.filter((w) => w[2] >= v && !written(w)).length, apart = d.words.filter((w) => w[2] < v && written(w)).length;
+    const shown = await lists.evaluate((el) => [...el.querySelectorAll('h3')].map((h) => { let c = 0; for (let x = h.nextElementSibling; x && x.tagName !== 'H3'; x = x.nextElementSibling) c += x.tagName === 'UL' ? x.children.length : /^E (\d+)/.test(x.textContent!) ? +x.textContent!.match(/\d+/)![0] : 0; return c; }));
+    expect(shown).toEqual([alike, apart]);
+  }
+  expect(await scene(page)).toEqual(start);
 });
 
 test('EX2-6 · from the keyboard: the button, an experiment, a slider, the reset; the result is text', async ({ page }) => {
