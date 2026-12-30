@@ -76,10 +76,10 @@ export const LENTI_INTRO: Testo = {
 export const LENTI: { stato: Stato; lenti: Record<'elica' | 'strati' | 'sentiero', Lente> } = {
   stato: 'approvato',
   lenti: {
-    elica: {
+    elica: { // CHI8-D5: «i soli sono due» and «ai due soli» are the agent's proposal, to be approved by the author (CHI8-7)
       nome: 'Orbite',
-      frase: 'Gli anni si contano in orbite: un giro della Terra intorno al Sole. Qui a girare intorno al Sole sono le ere: ognuna ha la sua orbita, e nessuna somiglia a un’altra.',
-      riga: 'Ogni era è un’orbita, la più antica vicino al Sole, e un giro intero la copre tutta. Ogni voce è un pianeta: la scia è lunga quanto è durata, e ciò che è accaduto in parallelo le corre di fianco.',
+      frase: 'Gli anni si contano in orbite: un giro della Terra intorno al Sole. Qui i soli sono due, il VIC-20 e il 1995, e a girarci intorno sono le ere: ognuna ha la sua orbita, e nessuna somiglia a un’altra.',
+      riga: 'Ogni era è un’orbita, la più antica vicino ai due soli, e un giro intero la copre tutta. Ogni voce è un pianeta: la scia è lunga quanto è durata, e ciò che è accaduto in parallelo le corre di fianco.',
     },
     strati: {
       nome: 'Strati',
@@ -116,3 +116,20 @@ export const OLTRE_GUIDA: Testo = {
     'Altezze e durate sono musica, non misure: nessuna nota vale più di un’altra. Il passaggio su una nota accende la sua sezione, un clic la fa suonare e ne mostra la voce. «Suona» fa partire il tema che nasce da qui: la battuta, poi la sua progressione, l’inversione e il retrogrado, con lo stesso ritmo. Sotto, le stesse voci come testo.',
   ],
 };
+
+/**
+ * CHI8 (author 2026-12-30: «I "soli" devono essere 2, il primo è la programmazione col vic20, il secondo è il 1995»).
+ * Each sun's card holds only a sentence already approved in APERTURA, cut from it word for word. No year for the VIC-20:
+ * the approved text says «a dodici anni» and the author has given none (CHI8-D1). `voce`: the timeline entry that the sun
+ * stands for in Orbite, so that the same fact is not drawn twice (CHI8-D3).
+ */
+const taglia = (testo: string, re: RegExp): string => {
+  const m = testo.match(re);
+  if (!m) throw new Error(`chi: the sentence ${re} is no longer in APERTURA`);
+  return m[0];
+};
+export interface Sole { id: string; titolo: string; quando: string; testo: string; voce?: string }
+export const SOLI: [Sole, Sole] = [
+  { id: 'sole-vic20', titolo: 'La programmazione, col VIC-20', quando: 'a dodici anni', testo: taglia(APERTURA.paragrafi[0], /^Ho cominciato a programmare .*?l’8088\./) },
+  { id: 'sole-1995', titolo: 'Il diploma', quando: '1995', testo: taglia(APERTURA.paragrafi[1], /^Nel 1995 .*?A\. Volta\./), voce: 'diploma-tecnico' },
+];

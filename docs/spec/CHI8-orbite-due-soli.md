@@ -43,15 +43,15 @@ Out (explicitly): the CV data in `voci.yaml` (author's); the geometry of Strati 
 ## Acceptance criteria (each binary, each with a verification command or measurement)
 | # | Criterion | How to verify (command / measure) | Result | Evidence |
 |---|---|---|---|---|
-| CHI8-1 | After any lens change the SVG `viewBox` equals the stage size, for the three lenses, with motion on and off | Playwright: 6 ordered lens pairs × 2 motion settings | NOT-VERIFIED | |
-| CHI8-2 | A click on the centre of every planet and of both suns not covered by page texts opens its own card, starting from each lens, at 1280×800, 1440×900, 1920×1080 | Playwright, 100% right entry | NOT-VERIFIED | |
-| CHI8-3 | In the opening view no two planets are closer than 24 px (centres), and none lies under page texts or buttons | Playwright, same sizes plus 820×700 | NOT-VERIFIED | |
-| CHI8-4 | Labels are entirely inside the stage and cover no wheel, button or card | Playwright: every entry, four sizes | NOT-VERIFIED | |
-| CHI8-5 | The tether starts 15 ± 1 px from the ring's centre and ends on the card's edge: at rest, in flight, after a lens change, a resize and a card drag | Playwright | NOT-VERIFIED | |
-| CHI8-6 | The card can be dragged and moved from the keyboard, stays inside the stage, remembers its place | Playwright, as F4e-6/7 | NOT-VERIFIED | |
-| CHI8-7 | Two suns, reachable by pointer and keyboard, with approved text only | Playwright; author's review | NOT-VERIFIED | |
-| CHI8-8 | Time stays honest: position along the orbit and trail length are unchanged by P3 and P4 | `chi.test.ts` on `sistema()` | NOT-VERIFIED | |
-| CHI8-9 | CHI3D, CHI4 and CHI7 criteria hold, ≥ 45 fps per lens | CI `visual` + `fps` | NOT-VERIFIED | |
+| CHI8-1 | After any lens change the SVG `viewBox` equals the stage size, for the three lenses, with motion on and off | Playwright: 6 ordered lens pairs × 2 motion settings | PASS | `tests/visual/chi8.spec.ts` CHI8-1, 2 of 2, local 2026-12-30; without the fix it fails: 17.4 px off (Orbite, motion on) |
+| CHI8-2 | A click on the centre of every planet and of both suns not covered by page texts opens its own card, starting from each lens, at 1280×800, 1440×900, 1920×1080 | Playwright, 100% right entry | PASS | CHI8-2, 9 of 9 (3 lenses × 3 sizes): 25 of 25 marks open their own card each time; none is covered by a text. Before: 1 of 29 coming from another lens |
+| CHI8-3 | In the opening view no two planets are closer than 24 px (centres), and none lies under page texts or buttons | Playwright, same sizes plus 820×700 | PASS | CHI8-3 at 6 sizes (also 1366×768, 1024×768): no mark covered, every pair ≥ 24 px |
+| CHI8-4 | Labels are entirely inside the stage and cover no wheel, button or card | Playwright: every entry, four sizes | PASS | CHI8-4 at 4 sizes, with no card and with a card open |
+| CHI8-5 | The tether starts 15 ± 1 px from the ring's centre and ends on the card's edge: at rest, in flight, after a lens change, a resize and a card drag | Playwright | PASS | CHI8-5: in flight ×6, at rest, after a resize, while dragged, by keyboard, after a reload |
+| CHI8-6 | The card can be dragged and moved from the keyboard, stays inside the stage, remembers its place | Playwright, as F4e-6/7 | PASS | CHI8-6: drag, stop at the edge, Alt+arrows, place kept after a reload |
+| CHI8-7 | Two suns, reachable by pointer and keyboard, with approved text only | Playwright; author's review | NOT-VERIFIED | CHI8-7 passes (pointer, arrow keys, list; the cards hold sentences of APERTURA word for word). Missing: the author on the titles, the dates shown and the two edited sentences of the lens (D5) |
+| CHI8-8 | Time stays honest: position along the orbit and trail length are unchanged by P3 and P4 | `chi.test.ts` on `sistema()` | PASS | `tests/chi.test.ts` CHI8-8 (`npm test`: 125 pass, 0 fail) |
+| CHI8-9 | CHI3D, CHI4 and CHI7 criteria hold, ≥ 45 fps per lens | CI `visual` + `fps` | NOT-VERIFIED | Local: chi3d, chi4, chi6, chi7 green; Orbite median 55.5 fps, Strati 56.5. Waiting for CI |
 | CHI8-10 | The author approves the result in the 3 themes | Author's words | NOT-VERIFIED | |
 
 ## Definition of Done gate
@@ -60,3 +60,11 @@ All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.m
 ## Findings log (append-only, dated, never revisionist)
 - 2026-12-30: spec opened with the measurements above. The existing CHI7-8 tests open the page directly on Orbite, so none of them crosses a lens change: that is why CI stayed green.
 - 2026-12-30: approved, author verbatim: «Approvo le tre spec con le scelte consigliate, parti da CHI8». Decisions as recommended: D2 (a), D3 only the sun, D4 yes. D1: no year given, so the VIC-20 sun shows «a dodici anni» with no year until the author gives one. D5: the agent proposes the wording, the author approves it (CHI8-7, CHI8-10).
+- 2026-12-30: P1. `measure()` read the transformed box of the SVG during the lens entrance (rotate and scale). It now reads the laid-out size.
+- 2026-12-30: P3, P4. Shape, orientation and beginning of the seven orbits, and where the system stands, were searched by computer (simulated annealing on the page's measured text boxes, at six sizes and at today's date, +2.5 and +6.5 months, because the build date moves the planets of open entries). Closest pair of planets, measured on the page: 50.9 px at 1280×800, 48.7 at 1366×768, 57.9 at 1440×900, 70.6 at 1920×1080, 33.6 at 1024×768, 30.2 at 820×700 (suns included: 25.1 at least, the two suns at 820×700); before, 5.0 px. The shapes are decorative; what carries meaning (order of the orbits, place and length along them) is not touched by the search.
+- 2026-12-30: P4 moves a planet at most five lanes, enough for two entries that end together on one orbit, not for four. The real entries are guarded by CHI8-3: a new entry may need a new search.
+- 2026-12-30: smaller tilts (P3) lower the CHI7-8 unit threshold: planes at least 5° apart, it was about 8°. The author's words of 2026-12-28 («non sullo stesso piano e diverse tra loro») still hold.
+- 2026-12-30: CHI3D-1 and CHI7-8 tests updated for D3 and D4: Orbite draws 23 entries and two suns, not 29 roles.
+- 2026-12-30: test finding: Playwright's `locator.click()` on an element that moves retries and scrolls the page (420 px), so points measured before are wrong. `chi8.spec.ts` presses by coordinates.
+- 2026-12-30: test finding: CHI7-11 failed once on CI (PR #70): it read the scene's place before the next frame redrew it. It now polls, same threshold.
+- 2026-12-30: D5, agent's proposal, on the page for the author's review: «Qui i soli sono due, il VIC-20 e il 1995, e a girarci intorno sono le ere» and «la più antica vicino ai due soli». Card titles, also proposed: «La programmazione, col VIC-20» («a dodici anni») and «Il diploma» («1995»).

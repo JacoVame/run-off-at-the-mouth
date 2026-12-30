@@ -250,17 +250,17 @@ test('CHI7-8: Orbite, the solar system: one tilted ellipse per era, all differen
   const dist = (p: number[], q: number[]) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
   const len = (ps: number[][]) => ps.slice(1).reduce((n, p, i) => n + dist(p, ps[i]), 0);
   assert.deepEqual(s.orbits.map((o) => o.era), m.eras.map((x) => x.id));
-  // Elliptical (distance from the sun varies), outwards with time, on planes of their own.
-  const far = s.orbits.map((o) => Math.max(...o.lanes[0].map((p) => dist(p, s.sun)))), near = s.orbits.map((o) => Math.min(...o.lanes[0].map((p) => dist(p, s.sun))));
+  // Elliptical (distance from the sun varies), outwards with time, on planes of their own: at least 5° apart (CHI8, P3: smaller tilts than CHI7-8's).
+  const far = s.orbits.map((o) => Math.max(...o.lanes[0].map((p) => dist(p, s.centre)))), near = s.orbits.map((o) => Math.min(...o.lanes[0].map((p) => dist(p, s.centre))));
   s.orbits.forEach((_, k) => assert.ok(far[k] > near[k] * 1.2, `orbit ${k} is an ellipse with the sun at a focus`));
   assert.deepEqual(far, [...far].sort((x, y) => x - y));
   const normal = (o: (typeof s.orbits)[number]) => {
-    const u = o.lanes[0][0].map((v, i) => v - s.sun[i]), w = o.lanes[0][20].map((v, i) => v - s.sun[i]);
+    const u = o.lanes[0][0].map((v, i) => v - s.centre[i]), w = o.lanes[0][20].map((v, i) => v - s.centre[i]);
     const n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], l = Math.hypot(...n);
     return n.map((v) => v / l);
   };
   const ns = s.orbits.map(normal);
-  for (let i = 0; i < ns.length; i++) for (let j = i + 1; j < ns.length; j++) assert.ok(Math.abs(ns[i].reduce((t, v, k) => t + v * ns[j][k], 0)) < 0.99, `orbits ${i} and ${j} are not coplanar`);
+  for (let i = 0; i < ns.length; i++) for (let j = i + 1; j < ns.length; j++) assert.ok(Math.abs(ns[i].reduce((t, v, k) => t + v * ns[j][k], 0)) < Math.cos(Math.PI / 36), `orbits ${i} and ${j} are not coplanar`);
   // Equal times, equal lengths along an orbit.
   const o = s.orbits[1], arc = (f0: number, f1: number) => len(Array.from({ length: 41 }, (_, j) => o.at(f0 + ((f1 - f0) * j) / 40, 0)));
   assert.ok(Math.abs(arc(0.05, 0.15) / arc(0.6, 0.7) - 1) < 0.01);
@@ -274,4 +274,33 @@ test('CHI7-8: Orbite, the solar system: one tilted ellipse per era, all differen
   assert.deepEqual(s.trails.get('across')!.map((p) => p.era), ['a', 'b'], 'an entry that runs on follows the next orbit');
   // Concurrent entries never share a lane of an orbit.
   for (const p of s.trails.get('across')!) for (const q of s.trails.get('beside')!) if (p.era === q.era) assert.notEqual(p.lane, q.lane);
+});
+
+test('CHI8-8: Orbite, one planet per entry; opening an orbit or moving planets apart never changes time or trails', async () => {
+  const { sistema, SISTEMA } = await import('../src/lib/chi/shapes.ts');
+  const { perEntry } = await import('../src/lib/chi/timeline.ts');
+  const eras: Era[] = [{ id: 'a', title: 'A', start: '2000', end: '2009' }, { id: 'b', title: 'B', start: '2010', end: 'oggi' }];
+  const data: Entry[] = [
+    e({ id: 'job', kind: 'lavoro', start: '2001', end: '2012', roles: [{ title: 'r1', start: '2001', end: '2005' }, { title: 'r2', start: '2006', end: '2012' }] }),
+    ...['p', 'q'].map((id) => e({ id, kind: 'studio', start: '2003', end: '2008' })), // two planets at the same instant
+    e({ id: 'sun', kind: 'studio', start: '2000', end: '2001' }),
+  ];
+  const full = buildModel(data, eras, TODAY), m = perEntry(full, data, ['sun']);
+  assert.deepEqual(m.segments.map((g) => g.id).sort(), ['job', 'p', 'q']);
+  assert.deepEqual([m.first, m.last], [2000 * 12, full.last], 'the same span of time');
+  const job = m.segments.find((g) => g.id === 'job')!, roles = full.segments.filter((g) => g.entry === 'job');
+  assert.equal(job.t0, roles[0].t0); assert.equal(job.t1, roles[1].t1);
+  const closed = sistema(m), dist = (p: number[], q: number[]) => Math.hypot(...p.map((v, i) => v - q[i]));
+  for (const s of [closed, sistema(m, 0), sistema(m, 1)]) {
+    for (const g of m.segments) {
+      const now = s.trails.get(g.id)!, was = closed.trails.get(g.id)!;
+      assert.deepEqual(now.map((p) => [p.era, p.f0, p.f1]), was.map((p) => [p.era, p.f0, p.f1]), `${g.id}: same stretch of time`);
+      const at = s.planets.get(g.id)!;
+      assert.equal(at.f, now.at(-1)!.f1, `${g.id}: the planet stands at the end of its trail`);
+      assert.deepEqual(at.p, s.orbits[at.k].at(at.f, at.lane + at.off), 'moved across the lanes only');
+    }
+    const ps = [...s.planets.values()];
+    for (const [i, a] of ps.entries()) for (const b of ps.slice(0, i)) if (a.k === b.k) assert.ok(dist(a.p, b.p) >= SISTEMA.apart - 1e-9, 'planets do not touch');
+  }
+  assert.equal(closed.suns.length, 2);
 });

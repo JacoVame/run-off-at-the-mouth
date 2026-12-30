@@ -55,10 +55,10 @@ export interface Movable {
 /**
  * A panel that sits at its CSS position until the reader moves it, then at the moved position. `key` names the
  * remembered position; `handles` decides which presses can start a drag (default: any press on the panel except on
- * sliders and text fields, which need their own drag).
+ * sliders and text fields, which need their own drag). `moved` runs after every change of place.
  */
 export function movable(panel: HTMLElement, stage: HTMLElement, key: string,
-  handles: (target: Element) => boolean = (t) => !t.closest('input, select, textarea')): Movable {
+  handles: (target: Element) => boolean = (t) => !t.closest('input, select, textarea'), moved: () => void = () => {}): Movable {
   let pos: { fx: number; fy: number } | null = null;
   try {
     const v = JSON.parse(localStorage.getItem(key) || 'null');
@@ -74,6 +74,7 @@ export function movable(panel: HTMLElement, stage: HTMLElement, key: string,
     panel.style.left = cx + 'px'; panel.style.top = cy + 'px'; panel.style.right = 'auto'; panel.style.bottom = 'auto';
     // A stage not laid out yet (hidden, size 0) must not overwrite the remembered fractions.
     pos = { fx: W ? cx / W : pos?.fx ?? 0, fy: H ? cy / H : pos?.fy ?? 0 };
+    moved();
   }
   function save() { try { if (pos) localStorage.setItem(key, JSON.stringify({ fx: +pos.fx.toFixed(4), fy: +pos.fy.toFixed(4) })); } catch { /* storage unavailable */ } }
   function reapply() {

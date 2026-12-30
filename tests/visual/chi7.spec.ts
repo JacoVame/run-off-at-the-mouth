@@ -96,7 +96,7 @@ test('CHI7-11 · each fixed text can be minimized by its arrow, remembered; the 
     await expect(lente).toHaveAttribute('aria-expanded', 'false');
     await expect(page.locator('.cx-wheel')).toBeVisible();
     await expect(page.locator('.cx-lens-mini')).toHaveText(lens === 'elica' ? 'Orbite' : 'Strati');
-    expect(await mid()).toBeGreaterThan(x0 + 20);
+    await expect.poll(mid).toBeGreaterThan(x0 + 20); // drawn on the next frame: read at once, it was the old place (CI, 2026-12-30)
     const wh = await box(page, '.cx-wheel'), menu = await box(page, '.cx-menu');
     expect(wh.y + wh.height).toBeLessThanOrEqual(menu.y);
     // The wheel still changes lens, and the name follows.
@@ -191,11 +191,11 @@ test('CHI7-5 · the signature reads «I testi sono firmati Jacob Vame», on one 
 test('CHI7-8 · Orbite is a solar system: one planet per entry, chosen with the mouse; Up and Down walk the orbits', async ({ page }) => {
   await open(page, { lens: 'elica' });
   const f = 'figure.cx-form[data-form="elica"]', info = page.locator(`${f} .cx-info`);
-  const model = await page.evaluate(() => JSON.parse(document.querySelector('.cx-data')!.textContent!).model as { segments: { id: string }[]; eras: { id: string; title: string }[] });
+  const { orbits: model, suns } = await page.evaluate(() => JSON.parse(document.querySelector('.cx-data')!.textContent!)) as { suns: string[]; orbits: { segments: { id: string }[]; eras: { id: string; title: string }[] } }; // CHI8: one planet per entry, two suns
   const planets = await page.locator(`${f} .cx-full .cx-or.pl`).evaluateAll((es) => es.map((e) => (e as SVGElement).dataset.id).filter(Boolean));
   expect([...planets].sort()).toEqual(model.segments.map((s) => s.id).sort());
   await expect(page.locator(`${f} .cx-or-tag`)).toHaveCount(model.eras.length);
-  await expect(page.locator(`${f} .cx-full .cx-or.sun`)).toHaveCount(1);
+  await expect(page.locator(`${f} .cx-full .cx-or.sun`)).toHaveCount(2);
   // The orbit numbers keep clear of the header and of the lens block in the opening view.
   const texts = [await box(page, '.chi-head .chi-open-1'), await box(page, '.cx-lens-copy'), await box(page, '.cx-wheel')];
   for (const t of await page.locator(`${f} .cx-or-tag`).all()) {
@@ -224,7 +224,7 @@ test('CHI7-8 · Orbite is a solar system: one planet per entry, chosen with the 
   }
   // Whichever entry is chosen, its planet stands clear of the page's texts.
   await page.keyboard.press('Escape');
-  for (const s of model.segments) {
+  for (const s of [...suns.map((id) => ({ id })), ...model.segments]) {
     await page.keyboard.press('ArrowRight');
     await expect(page.locator('.cx-card')).toHaveAttribute('data-id', s.id);
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
