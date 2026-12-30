@@ -26,13 +26,18 @@ test('CHI3D-1 · every lens draws the confirmed entries of the text timeline, in
   const model = await page.evaluate(() => JSON.parse(document.querySelector('.cx-data')!.textContent!).model.segments as { id: string; m0: number }[]);
   expect(model.length).toBe(textCount);
   expect(model.map((s) => s.m0)).toEqual([...model.map((s) => s.m0)].sort((a, b) => a - b));
+  // CHI8 (author 2026-12-30): Orbite draws one planet per entry, not per role, and the diploma as one of its two suns.
+  const { suns, orbits } = await page.evaluate(() => { const d = JSON.parse(document.querySelector('.cx-data')!.textContent!); return { suns: d.suns as string[], orbits: d.orbits.segments as { id: string; entry: string }[] }; });
+  const entries = [...new Set(model.map((s) => (s as unknown as { entry: string }).entry))];
+  expect([...orbits.map((s) => s.entry), 'diploma-tecnico'].sort()).toEqual([...entries].sort());
   for (const id of LENSES) {
     await page.locator(`.cx-lens[data-form="${id}"]`).click();
     await expect(page.locator(fig(id))).toBeVisible();
     const drawn = await page.evaluate((sel) => new Set([...document.querySelectorAll<SVGElement>(`${sel} .cx-svg [data-id]`)].map((e) => e.dataset.id).filter(Boolean)).size, fig(id));
     const list = await page.locator(`${fig(id)} .cx-list button`).evaluateAll((bs) => bs.map((b) => (b as HTMLElement).dataset.id));
-    expect(drawn, id).toBe(textCount);
-    expect(list, id).toEqual(model.map((s) => s.id));
+    const want = id === 'elica' ? [...suns, ...orbits.map((s) => s.id)] : model.map((s) => s.id);
+    expect(drawn, id).toBe(want.length);
+    expect(list, id).toEqual(want);
   }
 });
 

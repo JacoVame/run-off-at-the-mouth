@@ -7,6 +7,7 @@
 // patch highlighted; rotate, tilt, pan and zoom by mouse and touch, no sliders and no panels.
 import { createEngine, f1, ISO, type P3, type Project } from './engine3d';
 import { attachViewInput, type ViewState } from './gestures3d';
+import { movable, type Movable } from './movable';
 import { box, projector, SPAN, type Camera } from '../lib/graph/stage';
 import { sentieroCurvo, sistema } from '../lib/chi/shapes';
 import { blocco, D, H, W } from '../lib/chi/blocco';
@@ -15,18 +16,16 @@ import type { Segment, TimelineModel } from '../lib/chi/timeline';
 interface Info { id: string; label: string; when: string; era: string; check: boolean }
 interface EraInfo { id: string; title: string; when: string }
 interface Scar { quando: string; righe: [string, string] }
-interface Data { model: TimelineModel; info: Info[]; eras: EraInfo[]; scars?: Record<string, Scar> }
+interface Data { model: TimelineModel; /** CHI8: one segment per entry, for Orbite */ orbits?: TimelineModel; /** ids of the two suns */ suns?: string[]; info: Info[]; eras: EraInfo[]; scars?: Record<string, Scar> }
 
 const root = document.documentElement;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const moving = () => root.dataset.motion !== 'off' && !reduce.matches;
 const app = document.querySelector<HTMLElement>('[data-cx]');
 const data: Data = app ? JSON.parse(app.querySelector('.cx-data')!.textContent!) : { model: { segments: [], eras: [], lanes: 0, first: 0, last: 0 }, info: [], eras: [] };
-const { model } = data;
 const infoOf = new Map(data.info.map((i) => [i.id, i]));
 const eraOf = new Map(data.eras.map((e) => [e.id, e]));
-const segOf = new Map(model.segments.map((s) => [s.id, s]));
-const order = model.segments.map((s) => s.id);
+const segOf = new Map([...data.model.segments, ...(data.orbits?.segments ?? [])].map((s) => [s.id, s]));
 /** CHI4: on /chi/ the stage is the page's first screen and a chosen entry opens a card tied to it (as in «Leggi»). */
 const onPage = app?.dataset.cx === 'page';
 const card = onPage ? app!.querySelector<HTMLElement>('.cx-card') : null;
@@ -35,6 +34,9 @@ const tether = onPage ? app!.querySelector<SVGSVGElement>('.cx-tether') : null;
 const tPath = tether?.querySelector('path') ?? null;
 /** The card's box in the root's pixels, read when it opens and on resize, never inside a frame (CHI3D-9). */
 let cardBox: { l: number; t: number; r: number; b: number } | null = null;
+let cardMove: Movable | null = null; // CHI8-6: the card's place, once the reader has moved it
+/** CHI8-13: the reader's own width of the card, in px; 0 = automatic. */
+const cardWidth = { get: () => { try { return Number(localStorage.getItem('chi-scheda-w')) || 0; } catch { return 0; } }, set: (x: number) => { try { if (x) localStorage.setItem('chi-scheda-w', String(Math.round(x))); else localStorage.removeItem('chi-scheda-w'); } catch { /* storage off */ } } };
 const readCard = () => {
   if (!card || card.hidden) { cardBox = null; return; }
   const a = app!.getBoundingClientRect(), b = card.getBoundingClientRect();
@@ -43,6 +45,10 @@ const readCard = () => {
 
 /** Stage layout: wide stages keep their right side for the label; narrow ones keep a band on top. */
 const WIDE = 600, BAND = 46, GAP = 22;
+/** CHI8: from this width Orbite stands between the page's two texts; below it, under the header's. */
+const ROOMY = 1100;
+/** CHI8-11: how long the innermost orbit takes to turn once, in ms; the others follow Kepler's third law. */
+const YEAR = 60_000;
 /** How much closer the camera comes to a chosen thing. */
 const PICKED = onPage ? 1.15 : 1.3;
 
@@ -68,13 +74,16 @@ const bothMin = () => onPage && root.classList.contains('cx-min-testa') && root.
 /** Wire one figure: engine, form, hover/selection label, gestures and keys, chronological list. */
 function figure(fig: HTMLElement) {
   const form = fig.dataset.form!;
+  // CHI8: Orbite has one planet per entry and two suns; the other lenses keep one mark per role.
+  const model = form === 'elica' && data.orbits ? data.orbits : data.model, suns = form === 'elica' ? data.suns ?? [] : [];
+  const order = [...suns, ...model.segments.map((s) => s.id)];
   const stage = fig.querySelector<HTMLElement>('.cx-stage')!;
   const svg = fig.querySelector<SVGSVGElement>('svg.cx-svg')!;
   const live = fig.querySelector<HTMLElement>('.cx-info')!;
   // The bounding sphere is a loose fit for a flat floor: C starts closer.
-  const baseZoom = form === 'sentiero' ? 1.55 : form === 'elica' ? 1.22 : 1;
+  const baseZoom = form === 'sentiero' ? 1.55 : 1;
   // CHI5: the block starts as in the approved mockup (azimuth 34°, tilt 62°).
-  const v: ViewState = { rot: form === 'strati' ? -11 : form === 'elica' ? -65 : 0, tiltOff: (form === 'strati' ? 62 : 58) - ISO, zoom: baseZoom, panX: 0, panY: 0 };
+  const v: ViewState = { rot: form === 'strati' ? -11 : 0, tiltOff: (form === 'strati' ? 62 : form === 'elica' ? 34 : 58) - ISO, zoom: baseZoom, panX: 0, panY: 0 };
   let fit = 1;
   // CHI3D-9: the stage size is cached (read on resize and when the view is shown), never measured inside a frame: a
   // getBoundingClientRect after the paths are rewritten forces a layout every frame.
@@ -84,10 +93,28 @@ function figure(fig: HTMLElement) {
   let freeL = 0;
   const head = onPage ? document.querySelector<HTMLElement>('.chi-head') : null;
   /** The page's texts over the stage (header, lens block), in stage pixels: marks and labels keep clear of them. */
-  let texts: { l: number; t: number; r: number; b: number }[] = [];
+  interface Rect { l: number; t: number; r: number; b: number }
+  let texts: Rect[] = [];
+  /** CHI8-4: the controls a label never covers: the wheel, the round buttons, the view pad. */
+  let controls: Rect[] = [];
+  /** Radius of the ring round the chosen mark. */
+  /** The mark (planet or sun) whose disc is at this point, if any. */
+  let markAt: (x: number, y: number) => Lit | null = () => null;
+  let ringOf: (id: string) => number = () => 13;
+  function readControls() {
+    const r = (app ?? fig).getBoundingClientRect(), pad = fig.querySelector<HTMLElement>('.x3d-pad');
+    controls = onPage ? [...document.querySelectorAll('.cx-wheel, .cx-menu, [data-cx-fold]')].filter((e) => e.getClientRects().length).map((e) => { const b = e.getBoundingClientRect(); return { l: b.left - r.left, t: b.top - r.top, r: b.right - r.left, b: b.bottom - r.top }; }) : [];
+    if (pad && pad.offsetWidth) controls.push({ l: pad.offsetLeft, t: pad.offsetTop, r: pad.offsetLeft + pad.offsetWidth, b: pad.offsetTop + pad.offsetHeight });
+  }
   const measure = () => {
-    const r = svg.getBoundingClientRect(); box0 = { w: Math.max(1, r.width), h: Math.max(1, r.height) };
+    // CHI8-1: the laid-out size, not getBoundingClientRect: a lens change measures while the entrance still turns and
+    // scales the figure, and that box left the scene drawn at 88%, away from the pointer and from the tether.
+    const cs = getComputedStyle(svg), r = (onPage ? app! : svg).getBoundingClientRect(); // on the page the root, never transformed, shares the stage's origin
+    box0 = { w: Math.max(1, parseFloat(cs.width) || 0), h: Math.max(1, parseFloat(cs.height) || 0) };
     texts = onPage ? [...(head?.children ?? []), ...app!.querySelectorAll('.cx-lens-copy, .cx-lens-mini, .cx-wheel-row .cx-fold, .cx-wheel, .cx-menu')].filter((e) => e.getClientRects().length).map((e) => { const b = e.getBoundingClientRect(); return { l: b.left - r.left, t: b.top - r.top, r: b.right - r.left, b: b.bottom - r.top }; }) : [];
+    // The pad belongs to the figure, which the entrance transforms: its laid-out place in the stage.
+    const pad = fig.querySelector<HTMLElement>('.x3d-pad');
+    readControls();
     if (head) freeL = Math.max(0, ...[...head.children].map((c) => c.getBoundingClientRect().right)) - r.left;
   };
   const size = () => box0;
@@ -103,8 +130,8 @@ function figure(fig: HTMLElement) {
   const homeAt = (clear: boolean) => {
     const { w, h } = size();
     if (clear && onPage && w >= WIDE) return form === 'elica' ? { x: w * 0.475, y: h * 0.51 } : card && !card.hidden ? { x: w * 0.38, y: h * 0.6 } : { x: w * 0.48, y: h * 0.52 };
-    // CHI7-8: the solar system lies lower left, so that its sun and inner orbits stay clear of both texts.
-    if (onPage && form === 'elica' && w >= WIDE) return { x: w * 0.43, y: h * 0.58 };
+    // CHI8-3: where the solar system stands, searched together with the shape of its orbits (shapes.ts, ORBITS).
+    if (onPage && form === 'elica') return w >= ROOMY ? { x: w * 0.369, y: h * 0.615 } : { x: w * 0.386, y: h * 0.655 };
     // CHI7: the header lies top left and the lens block bottom right, so the form stands between them, left of the middle (the wheel above the texts).
     if (onPage && w >= WIDE) return card && !card.hidden ? { x: w * 0.4, y: h * 0.6 } : { x: w * 0.44, y: h * 0.52 };
     return w >= WIDE ? { x: w * 0.3, y: h / 2 } : { x: w / 2, y: (h + BAND) / 2 };
@@ -121,6 +148,8 @@ function figure(fig: HTMLElement) {
   let pickAt: ((x: number, y: number) => Lit | null) | null = null; // CHI7-8: nearest mark, in stage pixels
   let eraLabel: (id: string) => string = () => 'Era';
   let anchorOf: (P: Project, l: Lit) => [number, number] | null = () => null;
+  let arrange: (l: Lit | null) => void = () => {}; // CHI8 (P3): the chosen orbit opens
+  let middle: P3 | null = null, reach = 0; // CHI8: a form with a centre and a radius of its own
   // CHI3D-9 (author 2026-12-18: «procedi con il disegno semplificato in movimento»): during a camera tween the full
   // drawing (group cx-full) is hidden and a sketch of a few lines (group cx-sketch) is drawn instead; the last frame of
   // the tween and every frame at rest draw the full picture. During the tween the full group is moved off the stage with
@@ -171,9 +200,10 @@ function figure(fig: HTMLElement) {
     // an entry is a planet with a trail as long as its duration (geometry and honesty rule in shapes.ts, `sistema`).
     // Orbits, trails, planets and sun share one painter's order, far to near, rewritten every frame into a pool of paths
     // whose class says what an item is and how strong it is (farther = fainter, seven steps towards the background).
-    const sy = sistema(model);
+    const [closed, geo] = [sistema(model), new Map<number, ReturnType<typeof sistema>>()];
+    let sy = closed, opened = -1; // `opened`: the orbit of the chosen thing, drawn with wider lanes (P3)
+    middle = closed.centre; reach = 400;
     column = model.eras.map((e) => ({ kind: 'era', id: e.id }) as Lit); // Up/Down walk the orbits
-    const eraNo = new Map(model.eras.map((e, k) => [e.id, k + 1]));
     const toneOf = (id: string) => 'k-' + segOf.get(id)!.kind; // the kinds' colours of Strati (--st-k-*)
     const grad = (id: string, stops: [string, string][], focus = false) => {
       const g = eng.mk('radialGradient', { id, ...(focus ? { cx: '0.35', cy: '0.32', r: '0.7' } : {}) }, eng.defs);
@@ -183,12 +213,17 @@ function figure(fig: HTMLElement) {
       const base = `color-mix(in srgb, var(${v}) ${[42, 78, 100][q]}%, var(--bg))`;
       grad(`or-${t}-${q}`, [['0', `stop-color:color-mix(in srgb, ${base} 40%, #fff)`], ['0.45', `stop-color:${base}`], ['1', `stop-color:color-mix(in srgb, ${base} 50%, #000)`]], true);
     }
-    grad('or-sun', [['0', 'stop-color:#fff6cf'], ['0.55', 'stop-color:#ffd04a'], ['1', 'stop-color:#f08a1c']]);
-    grad('or-halo', [['0.17', 'stop-color:#ffb52e;stop-opacity:.55'], ['1', 'stop-color:#ffb52e;stop-opacity:0']]);
+    // CHI8-12 (author 2026-12-30: «diversi in dimensione e colore»): the VIC-20 is a large warm star, 1995 a small blue one.
+    grad('or-sun-0', [['0', 'stop-color:#fff1c2'], ['0.5', 'stop-color:#ffc53d'], ['1', 'stop-color:#ea6a12']]);
+    grad('or-sun-1', [['0', 'stop-color:#ffffff'], ['0.45', 'stop-color:#a9d4ff'], ['1', 'stop-color:#2f7fe6']]);
+    grad('or-halo-0', [['0.17', 'stop-color:#ffa52e;stop-opacity:.55'], ['1', 'stop-color:#ffa52e;stop-opacity:0']]);
+    grad('or-halo-1', [['0.17', 'stop-color:#6db4ff;stop-opacity:.6'], ['1', 'stop-color:#6db4ff;stop-opacity:0']]);
 
-    type Item = { kind: 'ring' | 'trail' | 'planet' | 'sun'; id: string; era: string; pts: P3[]; /** place along the trail, 0–1 */ a: number; b: number; minor: boolean };
-    const items: Item[] = [{ kind: 'sun', id: '', era: '', pts: [sy.sun], a: 0, b: 0, minor: false }];
+    type Item = { kind: 'ring' | 'trail' | 'planet' | 'sun' | 'stem' | 'notch'; id: string; era: string; pts: P3[]; /** place along the trail, 0–1 */ a: number; b: number; minor: boolean };
     const RING = 6, TRAIL = 4; // segments of a polyline per painted piece
+    // The marks of one arrangement. Opening an orbit moves points only: same marks, same order (`arrange`).
+    const marks = (sy: ReturnType<typeof sistema>): Item[] => {
+    const items: Item[] = sy.suns.map((p, k) => ({ kind: 'sun', id: suns[k] ?? '', era: '', pts: [p], a: 0, b: 0, minor: false }));
     // An orbit is drawn only where no trail runs over it: a trail is a widened stretch of the same line.
     const runs = [...sy.trails.values()].flat();
     for (const o of sy.orbits) o.lanes.forEach((ring, l) => {
@@ -210,42 +245,48 @@ function figure(fig: HTMLElement) {
         items.push({ kind: 'trail', id: s.id, era: p.era, pts: q, a: done / total, b: (done + q.length - 1) / total, minor: false });
         done += q.length - 1;
       }
-      items.push({ kind: 'planet', id: s.id, era: parts[parts.length - 1].era, pts: [sy.place(s)], a: 1, b: 1, minor: false });
+      const at = sy.planets.get(s.id)!, era = parts[parts.length - 1].era;
+      items.push({ kind: 'stem', id: s.id, era, pts: [sy.orbits[at.k].at(at.f, at.lane), at.p], a: 1, b: 1, minor: false }); // no length where the planet stands on its trail
+      // CHI8-D4: where a later role of the entry begins, a notch across its trail.
+      for (const r of data.model.segments) if (r.entry === s.entry && r.id !== s.id && r.t0 > s.t0 + 1e-9) {
+        const p = parts.find((q) => r.t0 < model.eras[q.k].t1 - 1e-9) ?? parts[parts.length - 1], e = model.eras[p.k], f = (r.t0 - e.t0) / (e.t1 - e.t0);
+        items.push({ kind: 'notch', id: s.id, era: p.era, pts: [sy.orbits[p.k].at(f, p.lane - 0.42), sy.orbits[p.k].at(f, p.lane + 0.42)], a: 1, b: 1, minor: false });
+      }
+      items.push({ kind: 'planet', id: s.id, era, pts: [at.p], a: 1, b: 1, minor: false });
     }
-    const halo = eng.mk('circle', { class: 'cx-or-halo', fill: 'url(#or-halo)' }, gFull);
+    return items;
+    };
+    const items = marks(closed);
+    const halos = sy.suns.map((_, k) => eng.mk('circle', { class: 'cx-or-halo', fill: `url(#or-halo-${k})` }, gFull));
     for (const o of sy.orbits) for (let j = 0; j < o.lanes[0].length; j += 6) pts.push(o.lanes[o.lanes.length - 1][j]);
-    const far = Math.max(...pts.map((p) => Math.hypot(p[0] - sy.sun[0], p[1] - sy.sun[1], p[2])));
+    const far = Math.max(...pts.map((p) => Math.hypot(p[0] - sy.centre[0], p[1] - sy.centre[1], p[2])));
 
     const pool = items.map(() => mkPath('cx-or')), idx = items.map((_, i) => i), depth = new Float64Array(items.length);
     const lastC = items.map(() => ''), lastF = items.map(() => ''), lastD = items.map(() => ''), lastI = items.map(() => ''), lastE = items.map(() => '');
-    // Screen points of the last frame, for hit testing: planets first, then trails, orbit numbers and orbits.
+    // Screen points of the last frame, for hit testing: planets first, then trails and orbits.
     const planetXY = new Map<string, [number, number]>();
     const scr: [number, number, number][][] = items.map(() => []);
-    // The number of each orbit, on a bare stretch of it: chosen once in the opening view, then it rides on its orbit.
-    const tagF: number[] = [];
-    const tags = sy.orbits.map((o, k) => {
-      const g = eng.mk('g', { class: 'cx-or-tag', 'data-era': o.era }, gFull);
-      eng.mk('circle', { r: 11 }, g);
-      eng.mk('text', { 'text-anchor': 'middle', y: 5 }, g).textContent = String(k + 1);
-      return g;
-    });
-    const tagXY: [number, number][] = [];
-    const chooseTags = (P: Project) => {
-      const rings = sy.orbits.map((o) => o.lanes[0].map(P)), sun = P(sy.sun), taken: [number, number][] = [...planetXY.values()];
+    // Where the label of each orbit points: a bare stretch of it, chosen once in the opening view. No numbers on the orbits
+    // (author 2026-12-30: «confondono perché non hanno un riferimento visibile immediato»): an orbit answers with its era.
+    const spot: number[] = [];
+    const chooseSpots = (P: Project) => {
+      const rings = sy.orbits.map((o) => o.lanes[0].map(P)), u = markSize(), taken: [number, number][] = [...planetXY.values()], stars = sy.suns.map(P);
       rings.forEach((ring, k) => {
         let best = 0, score = -Infinity;
         for (let j = 0; j < ring.length - 1; j += 2) {
           const [x, y] = ring[j];
-          let d = Math.min(60, Math.hypot(x - sun[0], y - sun[1]) - 25);
+          let d = Math.min(60, ...stars.map((q) => Math.hypot(x - q[0], y - q[1]) - SUN[0] * u));
           if (x < 24 || y < 24 || x > box0.w - 24 || y > box0.h - 24 || texts.some((b) => x > b.l - 24 && x < b.r + 24 && y > b.t - 24 && y < b.b + 24)) d -= 1000;
           for (const q of taken) d = Math.min(d, Math.hypot(q[0] - x, q[1] - y));
           rings.forEach((r, i) => { if (i !== k) for (let n = 0; n < r.length; n += 3) d = Math.min(d, Math.hypot(r[n][0] - x, r[n][1] - y) * 1.6); });
           if (d > score) { score = d; best = j; }
         }
-        tagF[k] = best;
+        spot[k] = best;
         taken.push([ring[best][0], ring[best][1]]);
       });
     };
+    const SUN = [19, 11]; // radii of the two suns
+    ringOf = (id) => Math.max(13, (SUN[suns.indexOf(id)] ?? 0) * markSize() + 4);
     const markSize = () => Math.max(0.75, Math.min(1.7, fit * v.zoom * 1.1)); // marks grow a little with the zoom
     overlay = (P) => {
       const lit = shown(), litEra = eraOfLit(lit), one = lit?.kind === 'seg' ? lit.id : null;
@@ -254,21 +295,21 @@ function figure(fig: HTMLElement) {
         const it = items[n], q = scr[n];
         let z = 0;
         for (let k = 0; k < it.pts.length; k++) { q[k] = P(it.pts[k]); z += q[k][2]; }
-        depth[n] = z / it.pts.length + (it.kind === 'planet' ? 14 : it.kind === 'ring' ? -2 : 0);
-        if (it.kind === 'planet') planetXY.set(it.id, [q[0][0], q[0][1]]);
+        depth[n] = z / it.pts.length + (it.kind === 'planet' ? 14 : it.kind === 'notch' ? 6 : it.kind === 'ring' ? -2 : 0);
+        if (it.kind === 'planet' || it.kind === 'sun') planetXY.set(it.id, [q[0][0], q[0][1]]);
       }
-      const sun = scr[0][0];
-      halo.setAttribute('cx', f1(sun[0])); halo.setAttribute('cy', f1(sun[1])); halo.setAttribute('r', f1(45 * u));
+      halos.forEach((el, k) => { const q = P(sy.suns[k]); el.setAttribute('cx', f1(q[0])); el.setAttribute('cy', f1(q[1])); el.setAttribute('r', f1(SUN[k] * 3 * u)); });
       idx.sort((a, b) => depth[a] - depth[b]);
       let slot = -1, run = '', d = '';
       const flush = () => { if (slot >= 0 && lastD[slot] !== d) { pool[slot].setAttribute('d', d); lastD[slot] = d; } };
       const disc = (x: number, y: number, r0: number) => { const r = Math.round(r0 * 5) / 5; return `M${f1(x - r)} ${f1(y)}a${f1(r)} ${f1(r)} 0 1 0 ${f1(2 * r)} 0a${f1(r)} ${f1(r)} 0 1 0 ${f1(-2 * r)} 0Z`; };
       for (const n of idx) {
         const it = items[n], q = scr[n], near = 0.35 + 0.65 * Math.min(1, Math.max(0, (depth[n] + far * 0.8) / (far * 1.6)));
-        const hot = it.id !== '' && it.id === one, dim = (one && !hot) || (!one && litEra && it.era !== litEra) ? 0.45 : 1; // the rest steps back
+        const hot = it.id !== '' && it.id === one, dim = it.kind === 'sun' || hot ? 1 : one ? (opened >= 0 && it.era === sy.orbits[opened].era ? 0.75 : 0.4) : litEra && it.era !== litEra ? 0.4 : 1; // the rest steps back, less on the open orbit
         let cls = 'cx-or ', piece = '', fill = '';
-        if (it.kind === 'sun') { cls += 'sun'; piece = disc(q[0][0], q[0][1], 15 * u); }
-        else if (it.kind === 'planet') { cls += 'pl'; fill = `url(#or-${hot ? 'hi' : toneOf(it.id)}-${dim < 1 ? 0 : near > 0.68 || hot ? 2 : 1})`; piece = disc(q[0][0], q[0][1], (hot ? 8.5 : 6) * u); }
+        if (it.kind === 'sun') { const k = suns.indexOf(it.id); cls += `sun${k ? ' second' : ''}${hot ? ' hot' : ''}`; piece = disc(q[0][0], q[0][1], SUN[k] * u); }
+        else if (it.kind === 'stem' || it.kind === 'notch') { cls += `${it.kind} ${hot ? 'hi' : toneOf(it.id)}`; piece = line(q); }
+        else if (it.kind === 'planet') { cls += 'pl'; fill = `url(#or-${hot ? 'hi' : toneOf(it.id)}-${dim < 0.7 ? 0 : dim < 1 ? 1 : near > 0.68 || hot ? 2 : 1})`; piece = disc(q[0][0], q[0][1], (hot ? 8.5 : 6) * u); }
         else if (it.kind === 'ring') {
           cls += `ring s${Math.max(1, Math.round(near * (it.minor ? 0.4 : 0.75) * 6))}${it.era === litEra ? ' zone' : ''}${it.minor ? ' minor' : ''}`;
           piece = line(q);
@@ -302,34 +343,76 @@ function figure(fig: HTMLElement) {
         if (lastI[j] !== '') { delete pool[j].dataset.id; lastI[j] = ''; }
         if (lastE[j] !== '') { delete pool[j].dataset.era; lastE[j] = ''; }
       }
-      if (!tagF.length) chooseTags(P);
-      tags.forEach((g, k) => {
-        const q = P(sy.orbits[k].lanes[0][tagF[k]]);
-        tagXY[k] = [q[0], q[1]];
-        g.setAttribute('transform', `translate(${f1(q[0])} ${f1(q[1])})`);
-        g.classList.toggle('zone', litEra === sy.orbits[k].era);
-      });
+      if (!spot.length) chooseSpots(P);
     };
     // In flight (CHI3D-9): the same system with few elements: every orbit in one path, the trails in one path per kind
     // at an even width, the planets, the sun; no depth order and no fading. At rest the full drawing takes over.
     const every = (q: P3[], n: number) => q.filter((_, i) => i % n === 0 || i === q.length - 1);
-    const skRings = sy.orbits.map((o) => every(o.lanes[0], 3));
+    let skRings = sy.orbits.map((o) => every(o.lanes[0], 3));
     const skKinds = [...new Set(model.segments.map((s) => s.kind))].map((k) => ({
-      el: mkPath(`cx-or-sk k-${k}`, gSketch), trails: model.segments.filter((s) => s.kind === k).flatMap((s) => sy.trails.get(s.id)!.map((p) => every(p.pts, 3))),
+      el: mkPath(`cx-or-sk k-${k}`, gSketch), kind: k, trails: [] as P3[][],
     }));
-    const skSun = eng.mk('circle', { class: 'cx-or sun' }, gSketch);
+    const skTrails = () => { for (const k of skKinds) k.trails = model.segments.filter((s) => s.kind === k.kind).flatMap((s) => sy.trails.get(s.id)!.map((p) => every(p.pts, 3))); };
+    skTrails();
+    arrange = (l) => {
+      const k = !l ? -1 : l.kind === 'era' ? sy.orbits.findIndex((o) => o.era === l.id) : sy.planets.get(l.id)?.k ?? -1;
+      if (k === opened) return;
+      opened = k;
+      if (k >= 0 && !geo.has(k)) geo.set(k, sistema(model, k));
+      sy = k < 0 ? closed : geo.get(k)!;
+      place();
+    };
+    /** Every mark where the orbits have turned to. */
+    const phase = closed.rate.map(() => 0);
+    const place = () => {
+      sy.turn(phase);
+      const next = marks(sy);
+      items.forEach((it, n) => { it.pts = next[n].pts; });
+      skRings = sy.orbits.map((o) => every(o.lanes[0], 3));
+      skTrails();
+    };
+    // CHI8-11: the orbits turn, each at its own speed, while nobody is reading: a label, a card, a drag or a flight stop
+    // them, and so do the site's motion switch, reduced motion, a hidden tab and a scene out of the window.
+    let speed = 0, raf = 0, last = 0, inView = true, cost = 10;
+    const after = new MessageChannel(); // its message comes once the frame is laid out and painted
+    let began = 0;
+    after.port1.onmessage = () => { cost += (Math.min(200, performance.now() - began) - cost) * 0.2; };
+    new IntersectionObserver((e) => { inView = e[e.length - 1].isIntersecting; }).observe(svg);
+    const wanted = () => moving() && !fig.hidden && !document.hidden && inView && !selected && !hover && !held && !wasFlying && performance.now() > shownAt + 2000; // the entrance ends first, then the orbits start
+    const step = (now: number) => {
+      raf = 0;
+      const on = wanted(), dt = Math.min(300, now - last);
+      if (!moving() || wasFlying) { speed = 0; return; }
+      // 20 times a second (the marks move a few pixels a second); on a slow machine less often, so that the movement
+      // takes about a quarter of its time at most.
+      if (dt >= Math.max(48, Math.min(250, cost * 4))) {
+        last = now; began = performance.now();
+        speed += ((on ? 1 : 0) - speed) * Math.min(1, dt / 250); // it starts and stops softly
+        if (!on && speed < 0.02) { speed = 0; return; }
+        closed.rate.forEach((r, k) => { phase[k] = (phase[k] + (r * speed * dt) / YEAR) % 1; });
+        place();
+        eng.draw();
+        after.port2.postMessage(0);
+      }
+      raf = requestAnimationFrame(step);
+    };
+    let shownAt = performance.now();
+    new MutationObserver(() => { if (!fig.hidden) shownAt = performance.now(); }).observe(fig, { attributes: true, attributeFilter: ['hidden'] });
+    if (onPage) setInterval(() => { if (!raf && wanted()) { last = performance.now(); raf = requestAnimationFrame(step); } }, 300);
+    const skSuns = sy.suns.map((_, k) => eng.mk('circle', { class: `cx-or sun${k ? ' second' : ''}` }, gSketch));
     const skLit = mkPath('cx-or-sk hi', gSketch);
-    const skDots = model.segments.map((s) => ({ id: s.id, w: sy.place(s), el: eng.mk('circle', { class: 'cx-or', fill: `url(#or-${toneOf(s.id)}-1)` }, gSketch) }));
+    const skDots = model.segments.map((s) => ({ id: s.id, el: eng.mk('circle', { class: 'cx-or', fill: `url(#or-${toneOf(s.id)}-1)` }, gSketch) }));
     sketch = (P) => {
       const u = markSize(), lit = shown(), one = lit?.kind === 'seg' ? lit.id : null;
       sk.setAttribute('d', skRings.map((q) => line(q.map(P))).join(''));
       for (const k of skKinds) k.el.setAttribute('d', k.trails.map((q) => line(q.map(P))).join(''));
-      skLit.setAttribute('d', one ? sy.trails.get(one)!.map((p) => line(every(p.pts, 3).map(P))).join('') : '');
-      const put = (el: Element, w: P3, r: number) => { const q = P(w); el.setAttribute('cx', f1(q[0])); el.setAttribute('cy', f1(q[1])); el.setAttribute('r', f1(r)); };
-      put(skSun, sy.sun, 15 * u);
-      for (const d of skDots) put(d.el, d.w, 6 * u);
+      skLit.setAttribute('d', one && sy.trails.has(one) ? sy.trails.get(one)!.map((p) => line(every(p.pts, 3).map(P))).join('') : '');
+      const put = (el: Element, id: string, w: P3, r: number) => { const q = P(w); planetXY.set(id, [q[0], q[1]]); el.setAttribute('cx', f1(q[0])); el.setAttribute('cy', f1(q[1])); el.setAttribute('r', f1(r)); };
+      skSuns.forEach((el, k) => put(el, suns[k], sy.suns[k], SUN[k] * u));
+      for (const d of skDots) put(d.el, d.id, sy.planets.get(d.id)!.p, 6 * u);
     };
     // Small marks and thin lines: the pointer takes the nearest planet within reach, then a trail, then an orbit.
+    markAt = (x, y) => { const m = [...planetXY].map(([id, q]) => ({ id, e: Math.hypot(q[0] - x, q[1] - y) })).sort((a, b) => a.e - b.e)[0]; return m && m.e < 12 ? { kind: 'seg', id: m.id } : null; };
     pickAt = (x, y) => {
       const near = (list: Iterable<[Lit, [number, number]]>, r: number) => { let best: Lit | null = null; for (const [l, p] of list) { const e = Math.hypot(p[0] - x, p[1] - y); if (e < r) { r = e; best = l; } } return best; };
       const along = (kind: Item['kind'], r: number) => {
@@ -344,15 +427,15 @@ function figure(fig: HTMLElement) {
         });
         return best;
       };
-      return near(tagXY.map((p, k) => [column[k], p]), 11)
-        ?? near([...planetXY].map(([id, p]) => [{ kind: 'seg', id }, p]), 20)
-        ?? along('trail', 7) ?? near(tagXY.map((p, k) => [column[k], p]), 22) ?? along('ring', 6);
+      const marked = [...planetXY].map(([id, p]) => [{ kind: 'seg', id }, p] as [Lit, [number, number]]), u = markSize();
+      return near(marked, 8)
+        ?? suns.map((id, k) => near(marked.filter(([l]) => l.id === id), SUN[k] * u + 3)).find(Boolean) ?? near(marked, 22)
+        ?? along('trail', 7) ?? along('ring', 8);
     };
-    eraLabel = (id) => `Era ${eraNo.get(id)}`;
     const pointOf = (l: Lit): P3 | null => {
-      if (l.kind === 'seg') { const s = segOf.get(l.id); return s ? sy.place(s) : null; }
+      if (l.kind === 'seg') return sy.planets.get(l.id)?.p ?? sy.suns[suns.indexOf(l.id)] ?? null;
       const k = sy.orbits.findIndex((o) => o.era === l.id);
-      return k < 0 ? null : sy.orbits[k].lanes[0][tagF[k] ?? 0];
+      return k < 0 ? null : sy.orbits[k].lanes[0][spot[k] ?? 0];
     };
     anchorOf = (P, l) => { const w = pointOf(l); if (!w) return null; const q = P(w); return [q[0], q[1]]; };
     // The camera leans towards the chosen planet, keeping the sun and the other orbits in the picture: as little as it
@@ -362,7 +445,7 @@ function figure(fig: HTMLElement) {
       const w = pointOf(l);
       if (!w) return null;
       const { x, y } = home(), M = 26;
-      const lean = (a: number) => [0, 1, 2].map((k) => sy.sun[k] + (w[k] - sy.sun[k]) * a) as P3;
+      const lean = (a: number) => [0, 1, 2].map((k) => sy.centre[k] + (w[k] - sy.centre[k]) * a) as P3;
       for (const a of [0.35, 0.5, 0.65, 0.8]) {
         const f = lean(a), q = projector({ az: 45 + v.rot, tilt: ISO + v.tiltOff, zoom: fit * baseZoom * PICKED, fx: f[0], fy: f[1], fz: f[2], focal: 4200 })(w[0], w[1], w[2]);
         if (![...texts, ...(cardBox ? [cardBox] : [])].some((b) => x + q[0] > b.l - M && x + q[0] < b.r + M && y + q[1] > b.t - M && y + q[1] < b.b + M)) return { p: f };
@@ -697,8 +780,9 @@ function figure(fig: HTMLElement) {
   }
   function select(l: Lit | null) {
     selected = l;
+    arrange(l);
     if (onPage) openCard(l?.kind === 'seg' ? l.id : null);
-    if (l?.kind === 'seg') { const i = infoOf.get(l.id)!; live.textContent = `${i.label} · ${i.when} · era «${i.era}»${i.check ? ' · da verificare' : ''}`; }
+    if (l?.kind === 'seg') { const i = infoOf.get(l.id)!; live.textContent = `${i.label} · ${i.when}${i.era ? ` · era «${i.era}»` : ''}${i.check ? ' · da verificare' : ''}`; }
     else if (l?.kind === 'scar') { const c = data.scars?.[l.id]; live.textContent = c ? `Cicatrice · ${c.quando} · ${c.righe.join(' ')}` : ''; }
     else if (l) { const e = eraOf.get(l.id)!; live.textContent = `${eraLabel(l.id)} «${e.title}» · ${e.when}`; }
     else live.textContent = '';
@@ -707,6 +791,7 @@ function figure(fig: HTMLElement) {
     focus = f ? f.p : null;
     if (f?.az !== undefined) { const target = f.az - 45; v.rot = target + 360 * Math.round((v.rot - target) / 360); }
     v.zoom = baseZoom * (f ? PICKED : 1); v.panX = 0; v.panY = 0;
+    if (l) clearCard(l);
     if (l) play();
     refresh();
     eng.fly(cam(), false);
@@ -717,6 +802,14 @@ function figure(fig: HTMLElement) {
     if (!same(l, hover)) { hover = l; if (pickAt) svg.style.cursor = l ? 'pointer' : ''; refresh(); }
   });
   svg.addEventListener('pointerdown', () => { held = true; });
+  // CHI8-11: on its way a planet passes behind the page's texts; a click there still reaches it. Links, buttons, the card
+  // and a selection of text keep theirs.
+  if (onPage) document.addEventListener('click', (ev) => {
+    const t = ev.target as Element;
+    if (fig.hidden || svg.contains(t) || t.closest('a, button, input, .cx-card, .x3d-pad, .cx-wheel, .cx-menu') || !(app!.contains(t) || head?.contains(t)) || !getSelection()?.isCollapsed) return;
+    const r = svg.getBoundingClientRect(), l = markAt(ev.clientX - r.left, ev.clientY - r.top);
+    if (l) select(l);
+  });
   svg.addEventListener('pointerleave', () => { if (hover) { hover = null; refresh(); } });
   svg.addEventListener('click', (ev) => { if (input.gestured()) return; const l = litAt(ev); select(same(l, selected) ? null : l); });
   fig.querySelectorAll<HTMLButtonElement>('.cx-list button').forEach((b) => b.addEventListener('click', () => select({ kind: 'seg', id: b.dataset.id! })));
@@ -749,6 +842,51 @@ function figure(fig: HTMLElement) {
     card.hidden = false;
     card.dataset.id = id!;
     svg.classList.add('has-sel');
+    fitCard();
+  }
+  /** A large card may cover the mark it belongs to: the view moves by as little as it takes to bring it out, so ring and
+   *  tether are always seen. Where the card takes the whole width there is no room, and nothing moves. */
+  function clearCard(l: Lit) {
+    if (!cardBox || l.kind !== 'seg') return;
+    const vt = view(), pj = projector(cam()), c = cardBox, M = 44, a = anchorOf((q) => { const u = pj(q[0], q[1], q[2]); return [vt.ox + u[0], vt.oy + u[1], u[2]]; }, l);
+    if (!a || a[0] < c.l - 24 || a[0] > c.r + 24 || a[1] < c.t - 24 || a[1] > c.b + 24) return;
+    const to = ([[c.l - M, a[1]], [c.r + M, a[1]], [a[0], c.t - M], [a[0], c.b + M]] as [number, number][])
+      .filter(([x, y]) => x > 16 && x < vt.vw - 16 && y > 16 && y < vt.vh - 16 && !controls.some((b) => x > b.l - 14 && x < b.r + 14 && y > b.t - 14 && y < b.b + 14))
+      .sort((p, q) => Math.hypot(p[0] - a[0], p[1] - a[1]) - Math.hypot(q[0] - a[0], q[1] - a[1]))[0];
+    if (to) { v.panX += to[0] - a[0]; v.panY += to[1] - a[1]; }
+  }
+  /** CHI8-13 (author 2026-12-30: «appaiono tagliati e troppo stretti»): the card is as tall as its text, never cut. The
+   *  reader's width and place win; else the narrowest width that leaves the controls and the middle of the scene free. */
+  function fitCard() {
+    if (!card || card.hidden || fig.hidden) return;
+    readControls(); // the lens's text may have changed height since the last measure, and the wheel with it
+    const { w, h } = size(), top = w - 24, tall = () => card.offsetHeight > h - 16;
+    const setW = (x: number) => { card.style.width = `${Math.round(Math.min(top, x))}px`; };
+    const own = cardWidth.get(), widths = [480, 560, 640, 720, 800, 900, 1040, 1200].filter((x) => x < top);
+    widths.push(top);
+    if (own || cardMove?.moved()) {
+      let x = own || widths[0];
+      for (setW(x); tall() && x < top; setW(x)) x += 24;
+    }
+    if (cardMove?.moved()) { cardMove.reapply(); readCard(); return; }
+    const c0 = home(), keep: Rect = { l: c0.x - 90, t: c0.y - 80, r: c0.x + 90, b: c0.y + 80 }, edge = w - Math.max(20, w / 2 - 492);
+    let best = Infinity, free = false, at = { x: 8, y: 8, W: own || widths[widths.length - 1] };
+    for (const W of own ? [parseFloat(card.style.width)] : widths) {
+      if (free) break; // a wider one would only cover more: each width tried costs a layout
+      setW(W);
+      const ch = card.offsetHeight;
+      if (tall()) continue;
+      const over = (x: number, y: number, b: Rect) => Math.max(0, Math.min(x + W, b.r + 8) - Math.max(x, b.l - 8)) * Math.max(0, Math.min(y + ch, b.b + 8) - Math.max(y, b.t - 8));
+      const x1 = Math.max(8, Math.min(edge, w - 8) - W);
+      for (let x = x1; x >= 8; x -= 16) for (let y = 12; y <= Math.max(12, h - ch - 8); y += 12) {
+        const far = (x1 - x) * 0.6 + y * 0.3 + (W - widths[0]) * 0.8;
+        if (far >= best) break; // further down only gets worse
+        const hit = controls.reduce((n, b) => n + over(x, y, b), 0) * 4 + over(x, y, keep) * 2;
+        if (hit + far < best) { best = hit + far; at = { x, y, W }; free = !hit; }
+      }
+    }
+    setW(at.W);
+    Object.assign(card.style, { left: `${at.x}px`, top: `${at.y}px`, right: 'auto', bottom: 'auto' });
     readCard();
   }
   const ringBack = eng.mk('circle', { class: 'cx-ring-back', r: 13 }, eng.gFront) as SVGCircleElement;
@@ -759,7 +897,7 @@ function figure(fig: HTMLElement) {
     const a = selected?.kind === 'seg' ? anchorOf(P, selected) : null;
     ring.style.display = ringBack.style.display = a ? '' : 'none';
     if (!a) { tether!.classList.remove('on'); return; }
-    for (const c of [ring, ringBack]) { c.setAttribute('cx', f1(a[0])); c.setAttribute('cy', f1(a[1])); }
+    for (const c of [ring, ringBack]) { c.setAttribute('cx', f1(a[0])); c.setAttribute('cy', f1(a[1])); c.setAttribute('r', f1(ringOf(selected!.id))); }
     if (!cardBox) { tether!.classList.remove('on'); return; }
     // A soft line from the ring to the nearest point of the card's edge (stage and root share their origin).
     const { l, t, r, b } = cardBox;
@@ -778,7 +916,8 @@ function figure(fig: HTMLElement) {
   const back = eng.mk('rect', { class: 'cx-tipback', rx: 4 }, tip);
   const text = eng.mk('text', { class: 'cx-tiptext' }, tip);
   // Five lines: up to two bold (the label, split at « · » when one line does not fit beside the form), three details.
-  const lines = ['cx-t1', 'cx-t1', 'cx-t2', 'cx-t2', 'cx-t2'].map((cls) => eng.mk('tspan', { class: cls }, text) as SVGTSpanElement);
+  // CHI8-4: a third bold line for the labels that would not fit in the stage otherwise.
+  const lines = ['cx-t1', 'cx-t1', 'cx-t1', 'cx-t2', 'cx-t2', 'cx-t2'].map((cls) => eng.mk('tspan', { class: cls }, text) as SVGTSpanElement);
   // Text widths are cached per class and string: measuring inside a frame would force a layout too.
   const widths = new Map<string, number>();
   const textWidth = (t: SVGTSpanElement) => {
@@ -806,7 +945,7 @@ function figure(fig: HTMLElement) {
     if (!lit || !a) { tip.style.display = 'none'; return; }
     tip.style.display = '';
     let head: string, details: string[];
-    if (lit.kind === 'seg') { const i = infoOf.get(lit.id)!; head = i.label; details = [i.when, `era «${i.era}»`, i.check ? 'da verificare' : '']; }
+    if (lit.kind === 'seg') { const i = infoOf.get(lit.id)!; head = i.label; details = [i.when, i.era ? `era «${i.era}»` : '', i.check ? 'da verificare' : '']; }
     else if (lit.kind === 'scar') { const c = data.scars?.[lit.id]; head = c ? `Cicatrice · ${c.quando}` : 'Cicatrice'; details = c ? wrap(c.righe.join(' '), 36, 3) : ['', '', '']; }
     else { const e = eraOf.get(lit.id)!; head = `${eraLabel(lit.id)} · ${e.title}`; details = [e.when, '', '']; }
     let x0 = Infinity, x1 = -Infinity;
@@ -814,7 +953,7 @@ function figure(fig: HTMLElement) {
     const { w, h } = size();
     x0 = Math.max(0, x0); x1 = Math.min(w, x1);
     const fill = (hd: string[]) => {
-      const all = [hd[0], hd[1] ?? '', ...details];
+      const all = [hd[0], hd[1] ?? '', hd[2] ?? '', ...details];
       // Only changes reach the DOM: rewriting the same text every frame of a flight costs a text layout each time.
       lines.forEach((t, k) => { if (t.textContent !== all[k]) { t.textContent = all[k]; t.style.display = all[k] ? '' : 'none'; } });
       return Math.max(...lines.map((t) => textWidth(t)));
@@ -827,36 +966,57 @@ function figure(fig: HTMLElement) {
     const cut = head.indexOf(' · ');
     if (!side && cut > 0) { tw = fill([head.slice(0, cut), head.slice(cut + 3)]); side = fits(tw); }
     if (!side) tw = fill([head]);
+    if (onPage && (tw > w * 0.45 || form === 'elica')) tw = fill(wrap(head, 38, 3));
     const shownLines = lines.filter((t) => t.textContent);
     const th = (shownLines.length - 1) * 16;
     const where = side ?? 'top';
     let ty = where === 'top' ? 18 : Math.min(h - 8 - th, Math.max(18, a[1] - th / 2));
-    const tx = where === 'right' ? Math.min(x1 + GAP, w * 0.9 - tw - 8) : where === 'left' ? x0 - GAP : Math.min(w - tw - 8, Math.max(8, a[0] - tw / 2));
+    let tx = where === 'right' ? Math.min(x1 + GAP, w * 0.9 - tw - 8) : where === 'left' ? x0 - GAP : Math.min(w - tw - 8, Math.max(8, a[0] - tw / 2));
     // CHI7: beside the form the label may meet the lens block (bottom right): it stays above it.
     if (where === 'right') for (const b of texts) if (b.t > h * 0.3 && tx < b.r + 12 && tx + tw > b.l - 12 && ty + th > b.t - 12 && ty < b.b) ty = Math.max(18, Math.min(ty, b.t - th - 16));
-    text.setAttribute('text-anchor', where === 'left' ? 'end' : 'start');
+    // CHI8-4: the label stays whole in the stage and covers no control and no card. Orbite's stands beside its planet;
+    // the other lenses keep theirs beside the form, and take a place around the mark only when that one is not free.
+    let end: [number, number] = where === 'right' ? [tx - 6, ty - 4] : where === 'left' ? [tx + 6, ty - 4] : [a[0], ty + th + 8];
+    if (where === 'left') tx -= tw;
+    if (onPage) {
+      const bw = tw + 12, bh = th + 24, hard = cardBox ? [...controls, cardBox] : controls;
+      const over = (x: number, y: number, b: Rect, m: number) => Math.max(0, Math.min(x + bw, b.r + m) - Math.max(x, b.l - m)) * Math.max(0, Math.min(y + bh, b.b + m) - Math.max(y, b.t - m));
+      const cost = (x: number, y: number) => {
+        let c = hard.reduce((n, b) => n + over(x, y, b, 6) * 50, 0) + texts.reduce((n, b) => n + over(x, y, b, 4), 0);
+        if (x < 4 || y < 4 || x + bw > w - 4 || y + bh > h - 4) c += 1e7;
+        return c + over(x, y, { l: a[0] - 9, t: a[1] - 9, r: a[0] + 9, b: a[1] + 9 }, 0) * 20; // nor its own mark
+      };
+      let best = form === 'elica' ? Infinity : cost(tx - 6, ty - 16);
+      if (best > 0) {
+        // The scene fades out towards its edges (the mask of .cx-stage): the label keeps to where it can be read.
+        const ex = w * 0.07, ey = h * 0.06, clampX = (x: number) => Math.max(ex, Math.min(w - bw - ex, x)), clampY = (y: number) => Math.max(ey, Math.min(h - bh - ey, y));
+        for (const gap of [24, 60, 110, 180, 260]) for (const [dx, dy] of [[1, 0], [-1, 0], [0, -1], [0, 1], [1, -1], [-1, -1], [1, 1], [-1, 1]]) {
+          const x = clampX(a[0] + dx * (gap + bw / 2) - bw / 2), y = clampY(a[1] + dy * (gap + bh / 2) - bh / 2), k = cost(x, y) + (form === 'elica' ? gap * 0.01 : 0);
+          if (k < best - 1e-6) { best = k; tx = x + 6; ty = y + 16; end = [Math.max(x, Math.min(x + bw, a[0])), Math.max(y, Math.min(y + bh, a[1]))]; }
+        }
+      }
+    }
     shownLines.forEach((t, k) => { t.setAttribute('x', f1(tx)); t.setAttribute('y', f1(ty + k * 16)); });
     // The box behind the text from the cached widths (getBBox would force a layout every frame): the first baseline
     // is ty, lines are 16 px apart, a 0.9rem line rises about 12 px above its baseline and descends about 4.
-    const bb = { x: where === 'left' ? tx - tw : tx, y: ty - 12, width: tw, height: th + 16 };
+    const bb = { x: tx, y: ty - 12, width: tw, height: th + 16 };
     back.setAttribute('x', f1(bb.x - 6)); back.setAttribute('y', f1(bb.y - 4)); back.setAttribute('width', f1(bb.width + 12)); back.setAttribute('height', f1(bb.height + 8));
-    const end = where === 'right' ? [tx - 6, ty - 4] : where === 'left' ? [tx + 6, ty - 4] : [a[0], ty + th + 8];
     lead.setAttribute('d', `M${f1(a[0])} ${f1(a[1])}L${f1(end[0])} ${f1(end[1])}`);
     dot.setAttribute('cx', f1(a[0])); dot.setAttribute('cy', f1(a[1]));
   }
 
   // ---- Camera: focus on the centre of the form, zoom so its bounding sphere fits; gestures and keys from gestures3d.
   const lo = [0, 1, 2].map((k) => Math.min(...pts.map((p) => p[k]))), hi = [0, 1, 2].map((k) => Math.max(...pts.map((p) => p[k])));
-  const c = lo.map((x, k) => (x + hi[k]) / 2);
-  const radius = Math.max(...pts.map((p) => Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2])));
+  const c = middle ?? lo.map((x, k) => (x + hi[k]) / 2);
+  const radius = reach || Math.max(...pts.map((p) => Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2])));
   const cam = (): Camera => { const f = focus ?? c; return { az: 45 + v.rot, tilt: ISO + v.tiltOff, zoom: fit * v.zoom, fx: f[0], fy: f[1], fz: f[2], focal: form === 'strati' ? 1e9 : 4200 }; };
   let introUntil = 0; // while the entrance flies, a resize (the panel just shown) retargets the flight instead of cutting it
   const fitNow = () => {
     measure(); const { w, h } = size();
     let r = w >= WIDE ? Math.min(w * 0.36, h * 0.46) : Math.min(w * 0.46, (h - BAND) * 0.46);
-    fit = r / radius;
+    fit = (r / radius) * (form === 'elica' && onPage ? (w >= ROOMY ? 0.95 : 0.83) : 1);
   };
-  const refit = () => { readCard(); fitNow(); if (performance.now() < introUntil) eng.fly(cam(), false); else eng.jump(cam()); };
+  const refit = () => { fitNow(); fitCard(); if (performance.now() < introUntil) eng.fly(cam(), false); else eng.jump(cam()); };
   const input = attachViewInput({
     stage, svg, pad: fig.querySelector<HTMLElement>('.x3d-pad'), v, lim: { zmin: 0.5, zmax: 4, tmin: 15, tmax: 88 },
     centre: () => { const r = svg.getBoundingClientRect(), h0 = home(); return { x: r.left + h0.x, y: r.top + h0.y }; },
@@ -864,6 +1024,9 @@ function figure(fig: HTMLElement) {
     touch: 'one', wheel: 'ctrl', primary: 'orbit',
   });
   new ResizeObserver(refit).observe(svg);
+  const padEl = fig.querySelector<HTMLElement>('.x3d-pad');
+  if (onPage && padEl) new ResizeObserver(() => measure()).observe(padEl); // open or closed
+  if (onPage && padEl) padEl.addEventListener('pointerup', () => requestAnimationFrame(measure)); // dragged elsewhere
   refit();
   /** Entrance: the first time the view is shown the camera arrives turning and closing in (skipped with motion off).
    *  On a lens change it does not: the lens's defocus is the transition, and a camera flight under it halved the frame
@@ -871,11 +1034,15 @@ function figure(fig: HTMLElement) {
   let foldRun = 0;
   return {
     close() { if (selected) select(null); },
+    /** CHI8-5: the card was moved: the tether follows it. */
+    retie() { readCard(); eng.draw(); },
+    /** CHI8-13: the reader changed the card's width, or gave it back. */
+    refit() { fitCard(); eng.draw(); },
     /** CHI7-11: a text was minimized or brought back: read the free room again and glide to the new home. */
     refold() {
       const run = ++foldRun, to = bothMin() ? 1 : 0, from = free, t0 = performance.now();
       if (fig.hidden || from === to || !moving()) { free = to; refit(); return; }
-      measure(); readCard();
+      measure(); fitCard();
       const step = (now: number) => {
         if (run !== foldRun) return;
         const p = Math.min(1, (now - t0) / 350);
@@ -907,7 +1074,7 @@ if (app) lensView(app);
 function lensView(app: HTMLElement) {
 const always = app.dataset.cx === 'always';
 const figs = [...app.querySelectorAll<HTMLElement>('figure.cx-form')];
-let intros: Map<string, { intro(sweep?: boolean): void; close(): void; refold(): void }> | null = null; // engines start the first time the view is shown
+let intros: Map<string, { intro(sweep?: boolean): void; close(): void; refold(): void; retie(): void; refit(): void }> | null = null; // engines start the first time the view is shown
 const lenses = [...app.querySelectorAll<HTMLButtonElement>('.cx-wheel [role="radio"]')];
 const rot = app.querySelector<HTMLElement>('.cx-wheel-rot')!;
 const lensN = app.querySelector('.cx-lens-n')!, lensName = app.querySelector('.cx-lens-name')!, lensLine = app.querySelector('.cx-lens-line')!, lensFrase = app.querySelector('.cx-lens-frase')!;
@@ -1000,7 +1167,34 @@ const closeCard = () => {
   intros.get(current)!.close();
   figs.find((f) => f.dataset.form === current)?.querySelector<SVGSVGElement>('.cx-svg')?.focus();
 };
+// CHI8-6: the card moves by drag and with Alt+arrows, as the panels of Esplora (F4e-6/7), and remembers its place.
+if (card) cardMove = movable(card, app, 'chi-scheda', (t) => !t.closest('a, button'), () => { if (!card.hidden) intros?.get(current)?.retie(); });
 card?.querySelector('.cx-close')?.addEventListener('click', closeCard);
+// CHI8-13: the grip changes the width (the height is the text's); arrows do the same, a double click gives it back.
+const grip = card?.querySelector<HTMLButtonElement>('.cx-grip');
+if (card && grip) {
+  const widen = (x: number) => {
+    const a = app.getBoundingClientRect(), b = card.getBoundingClientRect(), W = Math.max(256, Math.min(a.width - 24, x));
+    cardWidth.set(W);
+    card.style.width = `${W}px`;
+    cardMove!.moveTo(b.left - a.left, b.top - a.top); // it stays where it is, or moves in from the stage's edge
+    intros?.get(current)?.refit(); // and gets wider again if its text would not fit
+  };
+  grip.addEventListener('pointerdown', (ev) => {
+    if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+    const x0 = ev.clientX, w0 = card.offsetWidth;
+    let on = false;
+    grip.setPointerCapture(ev.pointerId);
+    const move = (e: PointerEvent) => { if (!on && Math.abs(e.clientX - x0) < 4) return; on = true; widen(w0 + e.clientX - x0); };
+    const up = () => { grip.removeEventListener('pointermove', move); grip.removeEventListener('pointerup', up); grip.removeEventListener('pointercancel', up); };
+    grip.addEventListener('pointermove', move); grip.addEventListener('pointerup', up); grip.addEventListener('pointercancel', up);
+  });
+  grip.addEventListener('keydown', (ev) => {
+    const d = ev.altKey ? 0 : ev.key === 'ArrowRight' ? 1 : ev.key === 'ArrowLeft' ? -1 : 0;
+    if (d) { ev.preventDefault(); widen(card.offsetWidth + d * (ev.shiftKey ? 64 : 16)); }
+  });
+  grip.addEventListener('dblclick', () => { cardWidth.set(0); cardMove!.reset(); intros?.get(current)?.refit(); });
+}
 card?.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { ev.preventDefault(); closeCard(); } });
 // The site header can wrap: the first screen is sized under its measured height (CHI4-1).
 const hdr = document.querySelector<HTMLElement>('header.site');
@@ -1087,14 +1281,13 @@ for (const b of onPage ? document.querySelectorAll<HTMLButtonElement>('[data-cx-
   b.addEventListener('click', () => {
     store.set(`chi-min-${k}`, root.classList.toggle(cls) ? '1' : '0');
     label();
-    if (lensBlock) app.style.setProperty('--cx-lens-h', `${lensBlock.offsetHeight}px`); // the open card takes the freed room at once
     if (intros) for (const f of intros.values()) f.refold();
   });
 }
 // The panel opens under the header, and the entry's card stays above the lens block: both read their sizes here.
 const chiHead = onPage ? document.querySelector<HTMLElement>('.chi-head') : null;
 if (chiHead) new ResizeObserver(() => root.style.setProperty('--chi-head-h', `${chiHead.offsetHeight}px`)).observe(chiHead);
-if (lensBlock) new ResizeObserver(() => { app.style.setProperty('--cx-lens-h', `${lensBlock.offsetHeight}px`); readCard(); }).observe(lensBlock);
+if (lensBlock) new ResizeObserver(() => intros?.get(current)?.refit()).observe(lensBlock);
 mq.addEventListener('change', apply);
 apply();
 }

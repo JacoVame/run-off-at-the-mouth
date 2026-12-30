@@ -246,24 +246,31 @@ export function sentieroCurvo(m: TimelineModel, o = { size: 900, maxH: 170, minH
 /** One stretch of an entry's trail: the era whose orbit it lies on, its orbit's index and its points, oldest first. */
 export interface TrailPiece { era: string; k: number; lane: number; f0: number; f1: number; pts: P3[] }
 export interface Orbit { era: string; k: number; at(f: number, lane: number): P3; lanes: P3[][] }
+/** Shape and tilt of one orbit. a: half major axis, e: eccentricity, i: inclination, O: ascending node, w: periapsis
+ *  (degrees), p: where on the ellipse the era begins (0–1 of its length). DECORATIVE, all but the order of the orbits. */
+export interface OrbitShape { a: number; e: number; i: number; O: number; w: number; p: number }
 
-/** Shape and tilt of each orbit, chosen by hand so that the seven read apart (author 2026-12-28: «ellittiche, non sullo
- *  stesso piano e diverse tra loro, come fosse un vero sistema solare»). DECORATIVE: only the order from the sun is data.
- *  a: half major axis, e: eccentricity, i: inclination, O: ascending node, w: periapsis (degrees). */
-const ORBITS = [
-  { a: 62, e: 0.28, i: 16, O: 20, w: 40 }, { a: 104, e: 0.16, i: -24, O: 80, w: 200 }, { a: 150, e: 0.3, i: 12, O: 150, w: 100 },
-  { a: 204, e: 0.14, i: 26, O: 30, w: 300 }, { a: 258, e: 0.24, i: -14, O: 100, w: 20 }, { a: 316, e: 0.1, i: 20, O: 170, w: 160 },
-  { a: 376, e: 0.2, i: -20, O: 55, w: 250 },
+/** CHI8 (author 2026-12-30: «molto vicine tra loro e si confondono», then «aumenta il tilt tra loro rispetto i due soli»):
+ *  seven ellipses on seven planes, 18–37° from the plane of the suns, 24–56° from its neighbours'.
+ *  All shapes were searched so that in the opening view no two planets touch, none lies under a text no orbit is
+ *  seen on edge (its parallel trails would merge) and orbits cross rather than run along each other. */
+export const ORBITS: OrbitShape[] = [
+  { a: 94, e: 0.12, i: 19, O: 341, w: 205, p: 0.097 }, { a: 146, e: 0.13, i: 37, O: 167, w: 24, p: 0.333 }, { a: 168, e: 0.12, i: 27, O: 248, w: 233, p: 0.728 },
+  { a: 226, e: 0.14, i: 18, O: 141, w: 37, p: 0.734 }, { a: 314, e: 0.12, i: 35, O: 96, w: 10, p: 0.546 }, { a: 334, e: 0.19, i: 31, O: 51, w: 233, p: 0.659 },
+  { a: 387, e: 0.17, i: 33, O: 359, w: 10, p: 0.315 },
 ];
+export const SISTEMA = { gap: 12.6, ring: 96, step: 1 / 90, minF: 0.004, apart: 47, suns: 62, sunShare: 0.38, sunTurn: 115, open: 13, orbits: ORBITS };
 
 /**
- * A · Orbite, the solar system (CHI7-8, author 2026-12-28). One elliptical orbit per era, the oldest nearest the sun, the
- * sun at a focus. A full orbit is the whole era and equal times cover equal lengths along it (so not Kepler's second
- * law: here length is duration). An entry is a planet at its end, with a trail as long as its duration; an entry that
- * runs on into the next eras goes on along their orbits, so its trail is never cut. Entries that overlap in time ride on
- * parallel ellipses (`gap` apart): concurrency.
+ * A · Orbite, the solar system (CHI7-8, author 2026-12-28; CHI8, 2026-12-30: two suns). One elliptical orbit per era
+ * around a double star, the oldest nearest, the pair's middle at a focus. A full orbit is the whole era and equal times
+ * cover equal lengths along it (so not Kepler's second law: here length is duration). An entry is a planet at its end,
+ * with a trail as long as its duration; an entry that runs on into the next eras goes on along their orbits, so its trail
+ * is never cut. Entries that overlap in time ride on parallel ellipses (`gap` apart): concurrency. Planets that would
+ * touch are moved apart ACROSS the lanes (`off`, in lanes, with a stem from the trail's end), never along: the place
+ * along the orbit is time. `opened`: that orbit's lanes are wider and the outer orbits make room.
  */
-export function sistema(m: TimelineModel, o = { gap: 9, ring: 96, step: 1 / 90, minF: 0.004 }) {
+export function sistema(m: TimelineModel, opened = -1, o = SISTEMA) {
   const rad = (d: number) => (d * Math.PI) / 180, M = 720;
   // The eras an entry lies in; one that falls in none (a gap between eras) goes to the nearest.
   const erasOf = (s: Segment): number[] => {
@@ -271,16 +278,19 @@ export function sistema(m: TimelineModel, o = { gap: 9, ring: 96, step: 1 / 90, 
     return hit.length ? hit : m.eras.length ? [eraPosition(m.eras, s.t0).i] : [];
   };
   const inEra = m.eras.map((_, k) => [...new Set(m.segments.filter((s) => erasOf(s).includes(k)).map((s) => s.lane))].sort((a, b) => a - b));
+  const phase = m.eras.map(() => 0); // how far each orbit has turned, in orbits (`turn`)
+  const size = m.eras.map((_, k) => o.orbits[k % o.orbits.length].a + Math.floor(k / o.orbits.length) * 340);
   const orbits: Orbit[] = m.eras.map((era, k) => {
-    const n = ORBITS.length, b = ORBITS[k % n], grow = Math.floor(k / n) * 340;
+    const n = o.orbits.length, b = o.orbits[k % n], gap = o.gap + (k === opened ? o.open : 0);
+    const grow = Math.floor(k / n) * 340 + (opened >= 0 && k > opened ? (inEra[opened].length - 1) * o.open : 0);
     const [cw, sw, ci, si, cO, sO] = [Math.cos(rad(b.w)), Math.sin(rad(b.w)), Math.cos(rad(b.i)), Math.sin(rad(b.i)), Math.cos(rad(b.O)), Math.sin(rad(b.O))];
     const flat = new Map<number, { raw: [number, number][]; len: number[] }>();
     const ellipse = (lane: number) => {
       let r = flat.get(lane);
       if (!r) {
-        const a = b.a + grow + lane * o.gap, q = a * Math.sqrt(1 - b.e * b.e), raw: [number, number][] = [], len = [0];
+        const a = b.a + grow + lane * gap, q = a * Math.sqrt(1 - b.e * b.e), raw: [number, number][] = [], len = [0];
         for (let j = 0; j <= M; j++) {
-          const u = (2 * Math.PI * j) / M;
+          const u = 2 * Math.PI * (j / M + b.p);
           raw.push([a * Math.cos(u) - a * b.e, q * Math.sin(u)]);
           if (j) len.push(len[j - 1] + Math.hypot(raw[j][0] - raw[j - 1][0], raw[j][1] - raw[j - 1][1]));
         }
@@ -289,7 +299,7 @@ export function sistema(m: TimelineModel, o = { gap: 9, ring: 96, step: 1 / 90, 
       return r;
     };
     const at = (f: number, lane: number): P3 => {
-      const { raw, len } = ellipse(lane), L = Math.min(1, Math.max(0, f)) * len[M];
+      const { raw, len } = ellipse(lane), g0 = Math.min(1, Math.max(0, f)) + phase[k], L = (g0 > 1 ? g0 - 1 : g0) * len[M];
       let lo = 0, hi = M;
       while (hi - lo > 1) { const c = (lo + hi) >> 1; if (len[c] <= L) lo = c; else hi = c; }
       const g = (L - len[lo]) / (len[hi] - len[lo]);
@@ -309,7 +319,28 @@ export function sistema(m: TimelineModel, o = { gap: 9, ring: 96, step: 1 / 90, 
       return { era: e.id, k, lane, f0, f1, pts: Array.from({ length: n + 1 }, (_, j) => orbits[k].at(f0 + ((f1 - f0) * j) / n, lane)) };
     }));
   }
-  const place = (s: Segment): P3 => trails.get(s.id)?.at(-1)?.pts.at(-1) ?? [C, C, 0];
+  // The planets, outermost lane last: one that would come closer than `apart` to another moves outwards in half lanes,
+  // five at most (farther it would stand on the next orbit): enough for two that end together. The real entries: CHI8-3.
+  const planets = new Map<string, { k: number; f: number; lane: number; off: number; p: P3 }>();
+  const ends = m.segments.map((s) => ({ id: s.id, e: trails.get(s.id)!.at(-1) })).filter((x) => x.e).sort((a, b) => a.e!.k - b.e!.k || a.e!.lane - b.e!.lane || a.e!.f1 - b.e!.f1);
+  for (const { id, e } of ends) {
+    const { k, f1: f, lane } = e!, near = [...planets.values()].filter((q) => q.k === k);
+    let off = 0, p = orbits[k].at(f, lane);
+    while (off < 5 && near.some((q) => Math.hypot(q.p[0] - p[0], q.p[1] - p[1], q.p[2] - p[2]) < o.apart)) { off += 0.5; p = orbits[k].at(f, lane + off); }
+    planets.set(id, { k, f, lane, off, p });
+  }
+  const place = (s: Segment): P3 => planets.get(s.id)?.p ?? [C, C, 0];
   const spine = (t: number): P3 => { const { i, f } = eraPosition(m.eras, t); return orbits[i]?.at(f, 0) ?? [C, C, 0]; };
-  return { id: 'sistema', sun: [C, C, 0] as P3, orbits, trails, place, spine };
+  // CHI8 (author 2026-12-30: «far muovere gli eventi lungo le proprie Orbite»): an orbit turns as one, its trails, notches
+  // and planets together, so durations and order never change; only the point where the era begins moves, which was free.
+  // `rate`: orbits per orbit of the innermost, by Kepler's third law, period² ∝ (half major axis)³: the farther, the slower.
+  const rate = size.map((a) => (size[0] / a) ** 1.5);
+  const turn = (by: readonly number[]) => {
+    by.forEach((f, k) => { phase[k] = ((f % 1) + 1) % 1; });
+    for (const parts of trails.values()) for (const p of parts) p.pts = p.pts.map((_, j, all) => orbits[p.k].at(p.f0 + ((p.f1 - p.f0) * j) / (all.length - 1), p.lane));
+    for (const q of planets.values()) q.p = orbits[q.k].at(q.f, q.lane + q.off);
+  };
+  // The two suns, as a real double star: the larger one stays nearer to the middle of the pair.
+  const [ux, uy] = [Math.cos(rad(o.sunTurn)) * o.suns, Math.sin(rad(o.sunTurn)) * o.suns], far = 1 - o.sunShare;
+  return { id: 'sistema', centre: [C, C, 0] as P3, suns: [[C - ux * o.sunShare, C - uy * o.sunShare, 0], [C + ux * far, C + uy * far, 0]] as P3[], rate, turn, orbits, trails, planets, place, spine };
 }
