@@ -10,10 +10,7 @@ relates:
   - { to: un-giro-completo, type: analogo }
   - { to: il-telecomando-di-syndrome, type: analogo }
   - { to: migliore-di-chi, type: analogo }
-concepts: []
-# From 2026-12-31, replace the line above with the next one and drop the "_" from the three files in
-# src/content/concepts/ (finding F1f-F4: a concept without published posts would show on the map with «0 articoli»).
-# concepts: [buco-nero, falsificabilita, potenza-del-continuo]
+concepts: [buco-nero, falsificabilita, potenza-del-continuo]
 ---
 
 *Una cartografa inventata, un cielo vero e una domanda: se abitassimo dentro un buco nero, che cosa resterebbe in piedi?*
