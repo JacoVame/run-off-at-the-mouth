@@ -123,6 +123,12 @@ export function buildModel(entries: Entry[], eras: Era[], today: Date = new Date
   };
 }
 
+/** CHI8 (P2, author 2026-12-30): the same timeline with one segment per entry, whatever its roles; `skip` leaves entries out. */
+export function perEntry(m: TimelineModel, entries: Entry[], skip: readonly string[] = []): TimelineModel {
+  const today = new Date(Date.UTC(Math.floor(m.last / 12), m.last % 12, 1));
+  return buildModel(entries.filter((e) => !skip.includes(e.id)).map(({ roles: _, ...e }) => e), m.eras.map(({ id, title, start, end }) => ({ id, title, start, end })), today);
+}
+
 export interface Views {
   esperienza: Entry[]; formazione: Entry[]; ricerca: Entry[]; progetti: Entry[];
   certificazioni: { entry: Entry; areas: { area: string; items: Item[] }[] }[];

@@ -866,7 +866,7 @@ test('EX-1 · no «Pannelli» button: a cube opens the panels, a click on the em
 
 test('EX-2 · the toolbar has no rotation or zoom buttons; the view pad has zoom − and +', async ({ page }) => {
   await open(page, { closed: true });
-  await expect(page.locator('.x3d-tools button:visible')).toHaveCount(1); // «Cammino» («Vista d'insieme» only after a choice)
+  await expect(page.locator('.x3d-tools button:visible')).toHaveText(['Cammino: no', 'Prova']); // «Prova» since EX2a; «Vista d'insieme» only after a choice
   await page.click('.x3d-pad-toggle');
   for (const k of ['zout', 'zin']) await expect(page.locator(`.x3d-pad [data-cam="${k}"]`)).toBeVisible();
   const z = async () => Number(await page.locator('.x3d-stage').getAttribute('data-zoom'));
@@ -916,4 +916,18 @@ test('EX-4 · the cubes stand on a 13 × 13 lattice', async ({ page }) => {
   expect(Math.max(...xs, ...ys)).toBeLessThanOrEqual(12);
   expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(8); // the layout spreads over the larger lattice
   await expect(page.locator('.x-cube')).toHaveCount(d.nodes.length); // no filler cubes
+});
+
+test('MIS · the pane «Testi» lists every article with its measures, and a line for each measure', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/esplora/', { waitUntil: 'networkidle' });
+  const pane = page.locator('.x3d-pane[data-pane-src="texts"]'), order = page.locator('.x3d-pane[data-pane-src="order"] tbody tr');
+  await expect(pane.locator('tbody tr')).toHaveCount(await order.count());
+  expect(await pane.locator('dt').count()).toBe(5);
+  for (const t of await pane.locator('dd').allTextContents()) expect(t).toMatch(/Non dice|nostra stima/);
+  for (const row of await pane.locator('tbody tr').all()) {
+    const c = await row.locator('td').allTextContents();
+    expect(c).toHaveLength(5);
+    expect(Number(c[0])).toBeGreaterThan(30); expect(c[1]).toMatch(/^\d+,\d$/); expect(c[3]).toMatch(/^\d+%$/);
+  }
 });

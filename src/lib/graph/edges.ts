@@ -15,6 +15,7 @@ export interface Edge {
   a: string; // node id (posts and concepts share one id space via prefix, see nodeId)
   b: string;
   type: string; // relation type | 'about' | 'tag'
+  alt?: string[]; // other relations written between the same two: under other weights one of them may be the closest (EX2)
   distance: number;
   derived: boolean; // not written by the author
   note?: string;
@@ -47,7 +48,10 @@ export function buildEdges(posts: PostIn[], concepts: ConceptIn[]): { edges: Edg
   const put = (e: Edge) => {
     const k = key(e.a, e.b);
     const prev = map.get(k);
-    if (!prev || e.distance < prev.distance) map.set(k, e);
+    if (!prev) { map.set(k, e); return; }
+    const [win, lose] = e.distance < prev.distance ? [e, prev] : [prev, e];
+    const alt = [...new Set([lose.type, ...(prev.alt ?? [])])].filter((t) => t !== win.type);
+    map.set(k, alt.length ? { ...win, alt } : win);
   };
 
   for (const p of posts) {

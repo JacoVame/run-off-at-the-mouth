@@ -3,11 +3,13 @@ import Base from '../../layouts/Base.astro';
 import ViewPad from '../../components/ViewPad.astro';
 import '../../styles/scene3d.css';
 import { buildMap } from '../../lib/graph/build';
+import { SECONDS, WORDS_PER_MINUTE } from '../../lib/readability';
 import { RELATION_DISTANCE, TAG_DISTANCE_BASE, ABOUT_DISTANCE, MIN_NODES_FOR_METRICS, VIEW } from '../../lib/graph/config';
 import { SPREAD_DEFAULTS } from '../../lib/graph/algo';
+import { RESOLUTION_RANGE, RUNS, WORDS_RANGE, WEIGHT_KEYS, WEIGHT_RANGE, type Height } from '../../lib/graph/lab';
 
 const map = await buildMap();
-const { nodes, edges, stats, suggestions, view } = map;
+const { nodes, edges, stats, suggestions, words, view } = map;
 const byId = new Map(nodes.map((n) => [n.id, n]));
 const COLORS = ['var(--face1)', 'var(--face2)', 'var(--face3)', 'var(--link)', 'var(--hi)', 'var(--struct)'];
 const color = (c: number) => COLORS[c % COLORS.length];
@@ -43,12 +45,40 @@ const statsLine = [
   plural(stats.communities, 'gruppo', 'gruppi'),
   ...(stats.orphans.length > 0 ? [`isolati: ${stats.orphans.map((o) => byId.get(o)!.title).join(', ')}`] : []),
 ].join(' · ');
-const json = JSON.stringify({ nodes, edges, spread: SPREAD_DEFAULTS, view: { w: view.w, h: view.h, pad: VIEW.pad }, meaningful: M }).replace(/</g, '\\u003c');
+const json = JSON.stringify({ nodes: nodes.map(({ measures: _, ...n }) => n), edges, words, spread: SPREAD_DEFAULTS, view: { w: view.w, h: view.h, pad: VIEW.pad }, meaningful: M }).replace(/</g, '\\u003c');
 // F4e-9 (author 2026-12-08): the legend is a list on the left of the scene.
 const legend = [
   ...(M ? ['altezza = PageRank', 'colore = gruppo', 'bordo che vibra = ponte'] : [plural(stats.posts, 'articolo', 'articoli'), `le misure compaiono da ${MIN_NODES_FOR_METRICS} nodi`]),
   'linea accesa = legame scritto da me', 'linea tenue = tag in comune',
 ];
+const it1 = (x: number) => x.toFixed(1).replace('.', ',');
+const pct = (x: number) => `${Math.round(x * 100)}%`;
+// MIS-5: one line for each measure, what it says and what it does not. Proposal: the author approves the wording.
+const TEXT_LINES: [string, string][] = [
+  ['Gulpease', 'Quanto sono corte frasi e parole, da 0 a 100: più è alto, più il testo scorre. Non dice se le idee sono facili.'],
+  ['Più fitta', 'La sezione con il Gulpease più basso, cioè dove il passo rallenta. Non dice che sia scritta male.'],
+  ['Parole per frase', 'La lunghezza media delle frasi, e quella della più lunga: il ritmo. Non dice se una frase lunga è confusa.'],
+  ['Varietà', 'Su cento parole di fila, quante sono diverse tra loro. Non dice se sono rare o precise.'],
+  ['Oltre la prosa', 'La parte del tempo di lettura che va a figure, tabelle, formule e codice. I secondi per ciascuna sono una nostra stima.'],
+];
+// EX2-7: what each experiment says and what it does not. Proposal: the author approves the wording.
+const HEIGHT_TEXT: [Height, string, string][] = [
+  ['pagerank', 'PageRank', 'Quanto spesso ci arriva chi passeggia a caso lungo i legami. Non dice se è l\'articolo migliore.'],
+  ['ponte', 'Ponte', 'Quanti cammini più brevi passano di qui. Zero vuol dire che nessuno è costretto a passarci, non che sia inutile.'],
+  ['vicinanza', 'Vicinanza', 'Quanto è vicino, in media, a tutti gli altri. Non dice quanti legami ha.'],
+  ['legami', 'Numero di legami', 'Quanti legami ha, tutti uguali: uno scritto da me vale come un tag in comune.'],
+  ['gulpease', 'Gulpease', 'Quanto sono corte frasi e parole. Non dice se le idee sono facili.'],
+  ['minuti', 'Minuti di lettura', 'Quanto è lungo da leggere, secondo la nostra stima. Non dice quanto ci metterai tu.'],
+];
+const LAB_TEXT = {
+  weights: 'Ogni tipo di legame ha una distanza che ho scelto io: più è bassa, più i due articoli sono vicini. Spostale e guarda se la classifica cambia. Non esiste un valore giusto.',
+  from: 'Il PageRank di chi parte sempre dallo stesso articolo e ogni tanto ci ritorna. Dice che cosa gli sta intorno, non che cosa ti piacerà.',
+  without: 'Che cosa succede se un articolo sparisce: chi resta isolato, quali cammini si allungano. Dice quanto regge la mappa, non quanto vale il testo.',
+  groups: 'Quanto fini sono i gruppi: a sinistra pochi e grandi, a destra tanti e piccoli. Non esiste il numero giusto: guarda chi resta insieme quando sposti il cursore.',
+  until: 'La mappa con i soli articoli già usciti a quella data. I legami sono quelli di oggi, tra gli articoli che c\'erano: non dice come la vedevo allora.',
+  words: 'Quanto si somigliano le parole di due testi, da 0 a 1. Due testi possono usare le stesse parole e dire cose diverse. Qui il calcolo propone: i legami li scrivo io.',
+  shake: `Rifaccio la classifica ${RUNS} volte, ogni volta con distanze cambiate a caso. Chi tiene il posto non dipende dalle mie scelte. Non dice se i legami che ho scritto sono quelli giusti.`,
+};
 ---
 
 <Base scene="x3d" title="Esplora" description="La mappa delle idee: come gli articoli si richiamano, quali reggono gli altri, da dove conviene partire.">
@@ -116,22 +146,6 @@ const legend = [
             </figure>
 
             {M && <aside class="panel" aria-live="polite">
-              <div class="js-only tools">
-                <h2>Prova</h2>
-                <fieldset>
-                  <legend>Cammino più breve</legend>
-                  <label>Da <select id="path-from"><option value="">—</option><optgroup label="Articoli">{postNodes.map((n) => <option value={n.id}>{n.title}</option>)}</optgroup>{conceptNodes.length > 0 && <optgroup label="Concetti">{conceptNodes.map((n) => <option value={n.id}>{n.title}</option>)}</optgroup>}</select></label>
-                  <label>A <select id="path-to"><option value="">—</option><optgroup label="Articoli">{postNodes.map((n) => <option value={n.id}>{n.title}</option>)}</optgroup>{conceptNodes.length > 0 && <optgroup label="Concetti">{conceptNodes.map((n) => <option value={n.id}>{n.title}</option>)}</optgroup>}</select></label>
-                  <p id="path-out" class="out"></p>
-                </fieldset>
-                <fieldset>
-                  <legend>Propagazione dell'attenzione</legend>
-                  <p class="hint">Clicca un nodo: l'attivazione si diffonde ai vicini.</p>
-                  <label>Persistenza <input id="p-decay" type="range" min="0.2" max="0.9" step="0.05" value={SPREAD_DEFAULTS.decay} /> <output id="o-decay">{SPREAD_DEFAULTS.decay}</output></label>
-                  <label>Passi <input id="p-steps" type="range" min="1" max="5" step="1" value={SPREAD_DEFAULTS.steps} /> <output id="o-steps">{SPREAD_DEFAULTS.steps}</output></label>
-                  <div id="sel-out" class="out"></div>
-                </fieldset>
-              </div>
               <noscript><p class="hint">Cammino più breve e propagazione richiedono JavaScript. L'elenco qui sotto no.</p></noscript>
             </aside>}
           </div>
@@ -153,7 +167,6 @@ const legend = [
                   <th scope="col">Articolo</th>
                   <th scope="col">Livello</th>
                   <th scope="col">Min</th>
-                  <th scope="col" title="Indice Gulpease, 0-100: più alto = frasi e parole più corte">Gulpease</th>
                   {M && <th scope="col" title="Quanto è raggiunto dagli altri, 0-1">PageRank</th>}
                   {M && <th scope="col" title="Quanto fa da ponte tra gruppi, 0-1">Ponte</th>}
                   {M && <th scope="col">Gruppo</th>}
@@ -166,7 +179,6 @@ const legend = [
                     <th scope="row"><a href={n.href}>{n.title}</a></th>
                     <td>{n.label}</td>
                     <td>{n.minutes}</td>
-                    <td>{n.gulpease ?? '—'}</td>
                     {M && <td>{n.pagerank.toFixed(2)}</td>}
                     {M && <td>{n.betweenness.toFixed(2)}</td>}
                     {M && <td><span class="dot" style={`background:${color(n.community)}`}></span> {n.community + 1}</td>}
@@ -175,6 +187,46 @@ const legend = [
               </tbody>
             </table>
           </div>
+
+          <section class="measure" data-pane="texts">
+            <h2>Come sono scritti i testi</h2>
+            <p>Numeri contati sulla prosa: fuori titoli, didascalie, tabelle, codice, formule e fonti. Nessuno dice se un testo è bello, o vero.</p>
+          </section>
+          <div class="table-wrap" data-pane="texts">
+            <table class="texts">
+              <caption class="sr-only">Misure sul testo di ogni articolo</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Articolo</th>
+                  <th scope="col">Gulpease</th>
+                  <th scope="col">Parole per frase</th>
+                  <th scope="col">Frase più lunga</th>
+                  <th scope="col">Varietà</th>
+                  <th scope="col">Oltre la prosa</th>
+                </tr>
+              </thead>
+              <tbody>
+                {postNodes.map((n) => {
+                  const m = n.measures!, hard = [...m.sections].sort((a, b) => a.index - b.index)[0];
+                  return (
+                    <tr>
+                      <th scope="row"><a href={n.href}>{n.title}</a>{hard && <span class="hard">Più fitta: «{hard.title || 'Apertura'}», {hard.index}</span>}</th>
+                      <td>{n.gulpease ?? '—'}</td>
+                      <td>{it1(m.sentence.mean)}</td>
+                      <td>{m.sentence.longest}</td>
+                      <td>{m.variety === null ? '—' : pct(m.variety)}</td>
+                      <td>{pct(m.technical)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <section class="measure" data-pane="texts">
+            <dl class="defs">
+              {TEXT_LINES.map(([t, d]) => <><dt>{t}</dt><dd>{d}</dd></>)}
+            </dl>
+          </section>
 
           {conceptNodes.length > 0 && (
             <>
@@ -267,7 +319,10 @@ const legend = [
         <ul>
           <li><strong>PageRank</strong> (Brin e Page, 1998) sul grafo pesato con forza = 1 ÷ distanza: un articolo conta se lo raggiungono articoli che contano.</li>
           <li><strong>Intermediazione</strong> (Brandes, 2001) sulle distanze: quanti cammini minimi passano da un articolo; alta = fa da ponte.</li>
-          <li><strong>Gruppi</strong>: modularità di Louvain (Blondel et al., 2008), con generatore casuale a seme fisso.</li>
+          <li><strong>Vicinanza</strong> (Wasserman e Faust, 1994): 1 ÷ distanza media da chi si può raggiungere, ridotta se una parte della mappa non è raggiungibile.</li>
+          <li><strong>Gruppi</strong>: modularità di Louvain (Blondel et al., 2008): tra 8 giri con ordini diversi, a seme fisso, vince il più alto.</li>
+          <li><strong>Parole in comune</strong>: TF-IDF (Salton e Buckley, 1988) e coseno sulla prosa, senza fonti: una parola pesa di più se è rara negli altri articoli, e niente se la usano tutti. Conta le forme, non i lemmi.</li>
+          <li><strong>Prova</strong>: le stesse misure, rifatte nel vostro browser. «Quanto è solido?» divide o moltiplica ogni distanza per un fattore a caso, al massimo 1 + la variazione scelta, con seme fisso.</li>
           <li><strong>Disposizione</strong>: ForceAtlas2 (Jacomy et al., 2014), 300 iterazioni a seme fisso. Le posizioni non hanno unità: contano le vicinanze, non le coordinate. Nella vista 3D ogni posizione è agganciata alla casella libera più vicina di un reticolo 13×13; il rilievo del pavimento è solo decorativo e non misura nulla.</li>
           <li><strong>Cammino più breve</strong>: Dijkstra (1959) sulle distanze.</li>
           <li>
@@ -275,7 +330,9 @@ const legend = [
             a ogni passo un nodo trasmette la frazione <em>persistenza</em> della sua attivazione, divisa tra i vicini in
             proporzione alla forza del legame. Più legami ha un concetto, meno ne arriva a ciascuno. Valori iniziali: persistenza {SPREAD_DEFAULTS.decay}, {SPREAD_DEFAULTS.steps} passi.
           </li>
-          <li><strong>Gulpease</strong> (GULP, 1988): 89 + 300 × frasi/parole − 10 × lettere/parole, da 0 a 100; codice e formule sono esclusi dal conteggio e sotto le 100 parole non si calcola.</li>
+          <li><strong>Gulpease</strong> (Lucisano e Piemontese, 1988): 89 + 300 × frasi/parole − 10 × lettere/parole, da 0 a 100. Conta solo la prosa; sotto le 100 parole, anche in una sezione, non si calcola.</li>
+          <li><strong>Varietà</strong>: MATTR (Covington e McFall, 2010) su finestre di 100 parole, contando le forme e non i lemmi: «vado» e «andare» sono due.</li>
+          <li><strong>Minuti</strong>: {WORDS_PER_MINUTE} parole al minuto, fonti escluse. In italiano una meta-analisi (Brysbaert, 2019) trova 182 parole al minuto a voce alta e 285 in silenzio: siamo prudenti. Per il resto il tempo è una nostra ipotesi, non una misura: {SECONDS.figure} secondi per figura, {SECONDS.table} per tabella, {SECONDS.formula} per formula a sé, {SECONDS.codeLine} per riga di codice.</li>
           <li><strong>Ordine di lettura</strong>: ordinamento topologico di Kahn (1962); un ciclo di prerequisiti blocca la pubblicazione.</li>
         </ul>
         <h3>Cosa NON dicono</h3>
@@ -297,6 +354,7 @@ const legend = [
               opens the panels, a click on the empty scene hides them. */}
           <button type="button" class="x3d-btn" data-act="path" aria-pressed="false">Cammino: no</button>
           <button type="button" class="x3d-btn" data-act="reset" aria-label="Vista d'insieme" hidden>↺<span class="x3d-wide" aria-hidden="true"> Vista d'insieme</span></button>
+          {M && <button type="button" class="x3d-btn" data-act="lab">Prova</button>}
           <span class="x3d-hint" aria-live="polite"></span>
         </div>
         <div class="x3d-stage" data-nomenu>
@@ -332,6 +390,89 @@ const legend = [
           <div class="x3d-pane" data-title="Da dove cominciare" data-pane-src="order" hidden></div>
           <div class="x3d-pane" data-title="Relazioni" data-pane-src="relations" hidden></div>
           {conceptNodes.length > 0 && <div class="x3d-pane" data-title="Concetti" data-pane-src="concepts" hidden></div>}
+          <div class="x3d-pane" data-title="Testi" data-pane-src="texts" hidden></div>
+          {M && (
+            <div class="x3d-pane" data-title="Prova" data-lab-pane aria-live="off" hidden>
+              <h2>Prova</h2>
+              <p>Cambia un'ipotesi e guarda che cosa resta in piedi. I cubi non si spostano: cambiano altezze, colori e legami.</p>
+              <p class="x3d-say" role="status" data-lab-say></p>
+              <p><button type="button" class="x3d-btn" data-lab-reset disabled>Ripristina</button></p>
+              <details name="x3d-lab" open>
+                <summary>Che cosa mostra la mappa <span class="x3d-on" data-on="show" hidden>modificato</span></summary>
+                <label>Altezza dei cubi
+                  <select data-lab="height">{HEIGHT_TEXT.map(([k, name]) => <option value={k}>{name}</option>)}</select>
+                </label>
+                {HEIGHT_TEXT.map(([k, , line]) => <p class="x3d-note" data-of={k} hidden>{line}</p>)}
+                <label>Colore dei cubi
+                  <select data-lab="colour"><option value="gruppo">Gruppo</option><option value="livello">Livello</option><option value="data">Data</option></select>
+                </label>
+              </details>
+              <details name="x3d-lab">
+                <summary>Le mie ipotesi <span class="x3d-on" data-on="weights" hidden>modificate</span></summary>
+                <p class="x3d-note">{LAB_TEXT.weights}</p>
+                {WEIGHT_KEYS.map((k) => {
+                  const n = edges.filter((e) => (k === 'tag' ? e.derived : e.type === k || e.alt?.includes(k))).length;
+                  return (
+                    <label class="x3d-range">{k === 'tag' ? 'tag in comune' : k} <small>({n === 0 ? 'nessun legame, per ora' : plural(n, 'legame', 'legami')})</small> <output data-out={`w-${k}`}></output>
+                      <input type="range" data-lab={`w-${k}`} min={WEIGHT_RANGE.min} max={WEIGHT_RANGE.max} step={WEIGHT_RANGE.step} disabled={n === 0} />
+                    </label>
+                  );
+                })}
+                <label class="x3d-check"><input type="checkbox" data-lab="tags" /> Conta anche i tag in comune</label>
+              </details>
+              <details name="x3d-lab">
+                <summary>Visto da qui <span class="x3d-on" data-on="from" hidden>attivo</span></summary>
+                <p class="x3d-note">{LAB_TEXT.from}</p>
+                <label>Articolo di partenza
+                  <select data-lab="from"><option value="">nessuno</option>{postNodes.map((n) => <option value={n.id}>{n.title}</option>)}</select>
+                </label>
+                <label class="x3d-range">Ritorno alla partenza <output data-out="back"></output>
+                  <input type="range" data-lab="back" min="0.05" max="0.6" step="0.05" />
+                </label>
+              </details>
+              <details name="x3d-lab">
+                <summary>Togli un articolo <span class="x3d-on" data-on="without" hidden>attivo</span></summary>
+                <p class="x3d-note">{LAB_TEXT.without}</p>
+                <label>Articolo da togliere
+                  <select data-lab="without"><option value="">nessuno</option>{postNodes.map((n) => <option value={n.id}>{n.title}</option>)}</select>
+                </label>
+                <div data-lab-loss></div>
+              </details>
+              <details name="x3d-lab">
+                <summary>Gruppi <span class="x3d-on" data-on="groups" hidden>modificati</span></summary>
+                <p class="x3d-note">{LAB_TEXT.groups}</p>
+                <label class="x3d-range">Finezza <output data-out="resolution"></output>
+                  <input type="range" data-lab="resolution" min={RESOLUTION_RANGE.min} max={RESOLUTION_RANGE.max} step={RESOLUTION_RANGE.step} />
+                </label>
+                <div data-lab-groups></div>
+              </details>
+              <details name="x3d-lab">
+                <summary>Nel tempo <span class="x3d-on" data-on="until" hidden>attivo</span></summary>
+                <p class="x3d-note">{LAB_TEXT.until}</p>
+                <label class="x3d-range">Fino al <output data-out="until"></output>
+                  <input type="range" data-lab="until" min="1" step="1" />
+                </label>
+                <p data-lab-until></p>
+              </details>
+              <details name="x3d-lab">
+                <summary>Parole in comune <span class="x3d-on" data-on="words" hidden>modificate</span></summary>
+                <p class="x3d-note">{LAB_TEXT.words}</p>
+                <label class="x3d-range">Simili da <output data-out="words"></output>
+                  <input type="range" data-lab="words" min={WORDS_RANGE.min} max={WORDS_RANGE.max} step={WORDS_RANGE.step} />
+                </label>
+                <div data-lab-words></div>
+              </details>
+              <details name="x3d-lab">
+                <summary>Quanto è solido? <span class="x3d-on" data-on="shake" hidden>attivo</span></summary>
+                <p class="x3d-note">{LAB_TEXT.shake}</p>
+                <label class="x3d-range">Variazione delle distanze <output data-out="shake"></output>
+                  <input type="range" data-lab="shake" min="0" max="1" step="0.1" />
+                </label>
+                <div data-lab-hold></div>
+              </details>
+              <div class="x3d-rank"><table data-lab-table><caption>Classifica</caption></table></div>
+            </div>
+          )}
           <div class="x3d-pane" data-title="Metodo" data-pane-src="method" hidden></div>
         </div>
         <div class="x3d-pnav">
@@ -378,6 +519,13 @@ const legend = [
   .hint { color: var(--muted); font-size: 0.85rem; margin: 0; }
   .note { border-left: 3px solid var(--hi); padding-left: 0.75rem; color: var(--muted); }
   .table-wrap { overflow-x: auto; }
+  .defs { margin: 0.75rem 0; font-size: 0.9rem; }
+  .defs dt { font-weight: 600; }
+  .defs dd { margin: 0 0 0.5rem; color: var(--muted); }
+  .texts thead th { white-space: normal; vertical-align: bottom; }
+  .texts tbody th { min-width: 10rem; }
+  .texts th, .texts td { padding-inline: 0.35rem; }
+  .hard { display: block; font-weight: 400; font-size: 0.8rem; color: var(--muted); }
   table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
   th, td { text-align: left; padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--rule); white-space: nowrap; }
   tbody th { font-weight: 600; white-space: normal; }
@@ -477,6 +625,36 @@ const legend = [
   .x3d-leaf th, .x3d-leaf td { padding: 0.3rem 0.4rem; }
   .x3d-kicker { margin: 0 0 0.3rem; font: 0.7rem var(--mono); text-transform: uppercase; letter-spacing: 0.1em; color: var(--hi); }
   .x3d-open { display: inline-block; margin: 0.2rem 0 0.8rem; }
+  /* «Prova» (EX2a): one experiment open at a time. */
+  [data-lab-pane] details { border-top: 1px solid var(--rule); padding: 0.2rem 0 0.5rem; }
+  [data-lab-pane] summary { cursor: pointer; min-height: 2.75rem; display: flex; align-items: center; gap: 0.5rem; font-weight: 600; }
+  [data-lab-pane] summary::before { content: '+'; font-family: var(--mono); color: var(--link); width: 1ch; }
+  [data-lab-pane] details[open] > summary::before { content: '−'; }
+  [data-lab-pane] summary:focus-visible { outline: 2px solid var(--hi); outline-offset: 2px; }
+  [data-lab-pane] h3 { font-size: 0.95rem; margin: 0.9rem 0 0.3rem; }
+  [data-lab-pane] :is(ol, ul) { margin: 0.3rem 0; padding-left: 1.3rem; }
+  .x3d-on { font: 0.7rem var(--mono); color: var(--hi); }
+  .x3d-on[hidden], .x3d-note[hidden] { display: none; }
+  [data-lab-pane] label { display: grid; gap: 0.25rem; font-size: 0.9rem; margin: 0.6rem 0; }
+  [data-lab-pane] select { font: inherit; min-height: 2.75rem; width: 100%; min-width: 0; background: var(--bg); color: var(--fg); border: 1px solid var(--rule); border-radius: 0.4rem; padding: 0.35rem; text-overflow: ellipsis; }
+  [data-lab-pane] .x3d-range { grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 0.4rem; align-items: baseline; }
+  [data-lab-pane] .x3d-range small { color: var(--muted); }
+  [data-lab-pane] .x3d-range output { font: 0.8rem var(--mono); grid-column: 3; }
+  [data-lab-pane] .x3d-range input { grid-column: 1 / -1; width: 100%; min-height: 1.75rem; accent-color: var(--link); }
+  [data-lab-pane] .x3d-check { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; }
+  .x3d-leaf .x3d-note { color: var(--muted); font-size: 0.88rem; margin: 0.3rem 0; }
+  .x3d-say { border-left: 3px solid var(--hi); padding-left: 0.7rem; }
+  .x3d-btn:disabled { opacity: 0.55; cursor: default; }
+  .x3d-btn.on { border-color: var(--hi); }
+  .x3d-rank { overflow-x: auto; border-top: 1px solid var(--rule); padding-top: 0.6rem; }
+  .x3d-rank table { border-collapse: collapse; width: 100%; }
+  .x3d-rank caption { text-align: left; font-weight: 600; font-size: 0.95rem; padding-bottom: 0.3rem; }
+  .x3d-rank tbody th { overflow-wrap: anywhere; }
+  .x3d-rank td span { display: block; white-space: nowrap; color: var(--muted); }
+  .x3d-rank :is(th, td) { text-align: left; vertical-align: top; border-bottom: 1px solid var(--rule); }
+  .x3d-rank thead th { color: var(--muted); font-weight: 600; font-size: 0.72rem; }
+  .x3d-sub { display: block; font-weight: 400; font-size: 0.75rem; color: var(--muted); }
+  .x3d-dot { display: inline-block; width: 0.6rem; height: 0.6rem; border-radius: 50%; margin-right: 0.3rem; border: 1px solid var(--rule); vertical-align: baseline; }
   .x3d-pnav { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
   .x3d-pnav-label { font: 0.75rem var(--mono); color: var(--muted); text-align: center; }
   /* Below 980 px (F4c-30): the map takes the space; panels open on request as a sheet over it, levers start folded.

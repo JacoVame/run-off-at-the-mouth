@@ -1,0 +1,135 @@
+{
+ "riemann-e-le-macchine": [
+  {
+   "text": "I numeri primi sono quelli divisibili solo per 1 e per sé stessi: 2, 3, 5, 7, 11, 13, 17… Sono gli atomi dell'aritmetica, perché ogni numero intero si scompone in modo unico in un prodotto di primi (60 = 2·2·3·5, e non c'è altro modo di farlo).",
+   "words": 47,
+   "sentences": 2
+  },
+  {
+   "text": "Il guaio è che compaiono senza un orario. Fra 1 e 100 ce ne sono 25; fra 1.000.001 e 1.000.100 appena 6. Sembrano lanciati a caso.",
+   "words": 26,
+   "sentences": 3
+  },
+  {
+   "text": "Gauss, il contatore compulsivo. Si racconta che a quindici anni Carl Friedrich Gauss ricevette in regalo un libro di tavole dei logaritmi. Invece di usarlo per i compiti, si mise a contare i primi. Lo confessò lui stesso, da vecchio, in una lettera all'astronomo Encke del 1849: per anni, quando aveva un quarto d'ora libero, lo passava a contare i primi in un blocco di mille numeri. Arrivò così fino a circa tre milioni. A mano. Per hobby.",
+   "words": 78,
+   "sentences": 7
+  },
+  {
+   "text": "Dopo tutto quel contare, Gauss notò una regolarità: intorno a un numero grande x, la «probabilità» che un numero sia primo vale circa 1 diviso il logaritmo naturale di x. Intorno a 1000 circa un numero su 7 è primo; intorno a un milione, uno su 14; intorno a un miliardo, uno su 21. I primi si diradano, ma lentamente e con regolarità.",
+   "words": 63,
+   "sentences": 3
+  },
+  {
+   "text": "Se chiamiamo π(x) il numero di primi fino a x (il π qui non c'entra con il cerchio, è solo un nome), Gauss propose due stime: una semplice, x / ln x, e una più raffinata, che somma quella probabilità punto per punto:",
+   "words": 42,
+   "sentences": 1
+  },
+  {
+   "text": "Guardate l'ultima riga: fino a mille miliardi, Li(x) sbaglia di circa 38.000 su quasi 38 miliardi. Un errore di una parte su un milione. Questa è la regolarità nascosta: i primi sono caotici da vicino e quasi perfettamente ordinati da lontano. Nel 1896 Hadamard e de la Vallée Poussin dimostrarono, indipendentemente e nello stesso anno, che il rapporto tra π(x) e Li(x) tende a 1: il Teorema dei numeri primi.",
+   "words": 70,
+   "sentences": 4
+  }
+ ],
+ "p-uguale-np": [
+  {
+   "text": "Prendi un sudoku già compilato. Per controllarlo scorri righe, colonne e riquadri, e in un minuto sai se va bene. Riempirlo partendo dalla griglia vuota ti costa di più: sulla 9×9 te la cavi, ma su una griglia 100×100 i tentativi possibili superano la tua pazienza e quella di qualunque computer.",
+   "words": 51,
+   "sentences": 3
+  },
+  {
+   "text": "Il problema sta tutto in questa asimmetria fra controllare una soluzione e trovarla.",
+   "words": 13,
+   "sentences": 1
+  },
+  {
+   "text": "I teorici dell’informatica l’hanno resa precisa con due classi:",
+   "words": 9,
+   "sentences": 1
+  },
+  {
+   "text": "P raccoglie i problemi che un algoritmo risolve in tempo polinomiale, con un numero di passi che cresce come n, n², n³, dove n è la dimensione dell’input. Ordinare una lista, trovare il percorso più breve su una mappa, moltiplicare due numeri.",
+   "words": 42,
+   "sentences": 2
+  },
+  {
+   "text": "NP raccoglie i problemi la cui soluzione, quando qualcuno te la porge, verifichi in tempo polinomiale. Il sudoku, l’orario di una scuola che rispetti tutti i vincoli, il giro più corto fra cento città, la chiave di un messaggio cifrato.",
+   "words": 40,
+   "sentences": 2
+  },
+  {
+   "text": "P sta dentro NP: se sai risolvere un problema, sai anche controllarlo. La domanda riguarda il verso opposto. Se P = NP, ogni soluzione che controlli in fretta la puoi anche trovare in fretta. Potresti meccanizzare l’intuizione, e chi riconosce un capolavoro saprebbe anche scriverlo.",
+   "words": 44,
+   "sentences": 4
+  },
+  {
+   "text": "La lettera a un uomo che stava morendo. Il 20 marzo 1956 Kurt Gödel scrisse a John von Neumann, già malato del tumore che lo avrebbe ucciso l’anno dopo. Dopo qualche frase gentile sulla malattia, Gödel gli poneva un problema: quanto tempo impiega una macchina a decidere se un enunciato matematico ha una dimostrazione lunga al massimo n simboli? Se il tempo crescesse come n o n², scriveva, le macchine potrebbero sostituire del tutto il lavoro mentale del matematico sulle domande a risposta sì/no. Gödel poneva la domanda P contro NP quindici anni prima che qualcuno le desse un nome. Non sappiamo se von Neumann abbia risposto, e gli storici hanno ritrovato la lettera alla fine degli anni ‘80.",
+   "words": 119,
+   "sentences": 6
+  }
+ ],
+ "un-giro-completo": [
+  {
+   "text": "Se Sylar uscisse sul balcone alle 07:28 del suo sesto compleanno, ritroverebbe il quadro intero: Orione basso a ovest, le stesse figure, le stesse distanze. A occhio nudo, in sei anni, il cielo non è cambiato.",
+   "words": 36,
+   "sentences": 2
+  },
+  {
+   "text": "L’occhio umano però ha una soglia, circa un primo d’arco, un sessantesimo di grado. Sotto quella soglia il cielo si è mosso parecchio.",
+   "words": 23,
+   "sentences": 2
+  },
+  {
+   "text": "L’asse della Terra descrive un cono lento, come una trottola stanca, e chiude il giro in circa 25.800 anni. Gli astronomi chiamano questo moto precessione degli equinozi e lo misurano in 50 secondi d’arco l’anno. Nei sei anni di Sylar fa poco più di 5 primi, un sesto della Luna piena. Le stelle hanno tenuto le loro distanze reciproche. Si è spostata la griglia delle coordinate, come un foglio millimetrato che scivola sotto un disegno fermo.",
+   "words": 76,
+   "sentences": 5
+  },
+  {
+   "text": "Polaris, nel frattempo, si è avvicinata al polo celeste di un primo e mezzo. Arriverà a meno di mezzo grado intorno al 2100 e poi riprenderà ad allontanarsi. Nel 2100 Sylar avrà quasi ottant’anni, e potrebbe vederla da lì.",
+   "words": 39,
+   "sentences": 3
+  },
+  {
+   "text": "Anche le stelle camminano. La più veloce si chiama stella di Barnard, sta nell’Ofiuco e percorre poco più di 10 secondi d’arco l’anno. In sei anni ha fatto un primo d’arco, la stessa misura della soglia dell’occhio. Il movimento più rapido del cielo stellato, nella vita di Sylar, è largo quanto il dettaglio più piccolo che lui riesca a distinguere. Considero questo numero la misura onesta di un bambino davanti al cosmo.",
+   "words": 72,
+   "sentences": 5
+  },
+  {
+   "text": "Il quadro, intanto, ha perso il passo. Dal 3 dicembre 2020 al 3 dicembre 2026 sono passati 2191 giorni, con un 29 febbraio in mezzo, e alla stessa ora il cielo risulta ruotato di quasi mezzo grado. Per ritrovare la configurazione stampata, quella mattina avrei dovuto guardare alle 07:30.",
+   "words": 49,
+   "sentences": 3
+  },
+  {
+   "text": "La Luna si allontana dalla Terra di 3,8 centimetri l’anno, spinta dalle maree. Dalla nascita di Sylar ha guadagnato 23 centimetri, quanto il suo avambraccio.",
+   "words": 25,
+   "sentences": 2
+  }
+ ],
+ "il-bottone-dellascensore": [
+  {
+   "text": "Secondo: la risposta non conta. Nel 2013 qualcuno chiese sulla lista del gruppo di lavoro HTTP se un metodo idempotente dovesse restituire sempre lo stesso codice di risposta. Julian Reschke rispose che no, l’«effetto» non è pensato per coprire la risposta. In pratica: un secondo DELETE può restituire 404 perché la risorsa è già sparita, ed essere comunque idempotente, perché lo stato finale è identico. Lo stato, non la risposta.",
+   "words": 70,
+   "sentences": 5
+  },
+  {
+   "text": "Terzo: la definizione era già più ambiziosa. L’RFC 2616 dava la definizione anche per le sequenze: una sequenza è idempotente se la sua esecuzione completa produce un risultato che non cambia rieseguendo tutto o una parte. È la versione per i flussi di lavoro, quella che serve a chi ha più di una chiamata nel mezzo.",
+   "words": 56,
+   "sentences": 3
+  },
+  {
+   "text": "Sulla stessa idea poggia oggi una proposta in corso: l’header Idempotency-Key. La bozza IETF che lo definisce, nella versione 07 dell’ottobre 2025, lo descrive come un modo per rendere tollerabili ai guasti metodi non idempotenti come POST e PATCH: il client genera un valore unico, e il server lo usa per riconoscere i tentativi successivi. Al momento in cui scrivo è ancora una bozza.",
+   "words": 64,
+   "sentences": 3
+  },
+  {
+   "text": "Qui il paragone con Java e con Rust non regge sulla sintassi, perché l’idempotenza è una proprietà del progetto: nessuno dei due ha un tipo «idempotente» che il compilatore controlli. Regge, però, su un dettaglio piccolo e onesto, che ho provato. Un insieme, in tutti e due, si comporta come l’ascensore:",
+   "words": 51,
+   "sentences": 3
+  },
+  {
+   "text": "Aggiungere due volte lo stesso elemento lascia lo stato uguale (size=1) ma la risposta cambia: true, poi false. È il DELETE che risponde 404, in miniatura, in due linguaggi che non si parlano. Quando due ecosistemi indipendenti arrivano alla stessa forma, di solito vuol dire che la forma è della cosa e non delle persone. Chiedere quale linguaggio sia «più idempotente» non ha senso, e trovo che sia la risposta più utile: l’idempotenza vive nel contratto tra chi chiama e chi risponde, e i contratti si scrivono, si testano e si rispettano, ma non si compilano. Il linguaggio può al massimo darci strumenti per non romperli per distrazione, come l’atomicità di un’operazione o il vincolo di un indice.",
+   "words": 118,
+   "sentences": 5
+  }
+ ]
+}
