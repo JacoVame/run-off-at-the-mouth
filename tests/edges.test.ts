@@ -50,3 +50,12 @@ test('niente concetti scritti: il grafo è identico al comportamento precedente'
   assert.equal(edges.length, 1);
   assert.equal(edges[0].distance, RELATION_DISTANCE.cita);
 });
+
+test('two relations on the same pair: the closest is the link, the other is kept in alt (EX2)', () => {
+  const p = (id: string, relates: { to: string; type: 'cita' | 'estende' }[]) => ({ id, tags: ['x'], concepts: [], relates });
+  for (const [x, y] of [['cita', 'estende'], ['estende', 'cita']] as const) {
+    const { edges } = buildEdges([p('a', [{ to: 'b', type: x }]), p('b', [{ to: 'a', type: y }])], []);
+    assert.equal(edges.length, 1);
+    assert.deepEqual([edges[0].type, edges[0].distance, edges[0].alt], ['estende', 1, ['cita']]);
+  }
+});

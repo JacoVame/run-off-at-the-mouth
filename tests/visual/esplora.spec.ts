@@ -866,7 +866,7 @@ test('EX-1 · no «Pannelli» button: a cube opens the panels, a click on the em
 
 test('EX-2 · the toolbar has no rotation or zoom buttons; the view pad has zoom − and +', async ({ page }) => {
   await open(page, { closed: true });
-  await expect(page.locator('.x3d-tools button:visible')).toHaveCount(1); // «Cammino» («Vista d'insieme» only after a choice)
+  await expect(page.locator('.x3d-tools button:visible')).toHaveText(['Cammino: no', 'Prova']); // «Prova» since EX2a; «Vista d'insieme» only after a choice
   await page.click('.x3d-pad-toggle');
   for (const k of ['zout', 'zin']) await expect(page.locator(`.x3d-pad [data-cam="${k}"]`)).toBeVisible();
   const z = async () => Number(await page.locator('.x3d-stage').getAttribute('data-zoom'));

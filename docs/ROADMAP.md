@@ -584,8 +584,9 @@ Richieste successive dell'autore (2026-12-28): scheda «sospesa» in vetro smeri
 - 2026-12-30: calcolo rifatto e verificato contro un conteggio a mano su 4 passaggi (scarto 0%, prima fino al 20%); quattro misure nuove nel pannello «Testi» di Esplora. Metodo e tabella prima/dopo in `docs/verifiche/2026-12-30-misure-testi.md`. Superati MIS-1, 2, 3, 4 e 6; resta `NOT-DONE` MIS-5 (approvazione delle righe di spiegazione).
 - 2026-12-30: MIS-5 superato. L'autore: «Approvo le cinque righe, unisci la #74 quando la CI è verde». PR #74.
 
-### EX2 · Esplora, misure parametriche — `NON INIZIATA` (spec approvata dall'autore il 2026-12-30)
+### EX2 · Esplora, misure parametriche — `IN CORSO` (spec approvata dall'autore il 2026-12-30)
 **Obiettivo:** il lettore sceglie che cosa misura la mappa, cambia le ipotesi e vede che cosa regge. EX2a gira nel browser e non dipende dal backend; EX2b usa i dati del backend, dopo F3a e F3b. Spec: `docs/spec/EX2-esplora-misure.md`, 8 criteri per EX2a, tutti `NOT-DONE`. Meglio dopo MIS.
+- 2026-12-30: prima parte di EX2a nel pannello «Prova» di Esplora: altezza e colore dei cubi a scelta, distanze dei legami modificabili, «Visto da qui», «Togli un articolo», «Quanto è solido?». Superati EX2-1…6 per queste cinque misure. Restano `NOT-DONE` EX2-7 (testi da approvare), EX2-8 (attesa della CI), le misure M4, M7 e M8 e tutta EX2b.
 
 ### F3 · Interazione — `NON INIZIATA`
 **Obiettivo:** reazioni e commenti pre-moderati funzionano, con restore del DB provato.

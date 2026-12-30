@@ -7,16 +7,16 @@
 import { dragHandle } from './movable';
 import { dijkstra, pathTo, spreadActivation, type Adj } from '../lib/graph/algo';
 import { CELL, XGRID, linkCurve, relief, snapToLattice, displayActivation, type Camera } from '../lib/graph/stage';
+import { attachLab } from './exploreLab';
 import { createEngine, ISO } from './engine3d';
 import { attachViewInput, type ViewState } from './gestures3d';
 import { attachPanelWheel } from './panelWheel';
 import { curlEndNow, curlOpen, curlRun, dragFollow, dragRelease, type Curl, type CurlDrag, type Dir } from './curl';
 
 interface N { id: string; kind: 'post' | 'concept'; href: string; title: string; label: string; minutes: number | null; readOrder: number | null; publishedAt: number | null; postCount: number; pagerank: number; betweenness: number; community: number; x: number; y: number }
-interface E { a: string; b: string; type: string; distance: number; derived: boolean }
+interface E { a: string; b: string; type: string; distance: number; derived: boolean; alt?: string[] }
 interface Data { nodes: N[]; edges: E[]; spread: { decay: number; steps: number; threshold: number }; view: { w: number; h: number; pad: number }; meaningful: boolean }
 
-const GROUP = ['var(--face1)', 'var(--face2)', 'var(--face3)', 'var(--link)', 'var(--hi)', 'var(--struct)'];
 const ZMIN = 0.55, ZMAX = 2.8;
 // Tilt bounds (F4c-48): the floor is always seen from above, never edge-on or from below. Degrees from top-down.
 const TMIN = 25, TMAX = 75;
@@ -32,18 +32,25 @@ function init(app: HTMLElement, data: Data) {
   root.classList.add('x3d');
   const { nodes, edges, spread, meaningful: M } = data;
   const byId = new Map(nodes.map((n) => [n.id, n]));
-  const adj: Adj = new Map(nodes.map((n) => [n.id, []]));
-  for (const e of edges) { adj.get(e.a)!.push({ to: e.b, w: e.distance }); adj.get(e.b)!.push({ to: e.a, w: e.distance }); }
+  // The experiments (EX2a): the state in the address, the measures under it, and the links that still count.
+  const labPane = app.querySelector<HTMLElement>('[data-lab-pane]');
+  const lab = labPane && attachLab(labPane, app.querySelector<HTMLElement>('.x3d-legend'), nodes, edges, () => relab());
+  const adj: Adj = new Map();
+  function relink() {
+    adj.clear();
+    for (const n of nodes) adj.set(n.id, []);
+    for (const e of lab ? lab.res.edges : edges) { adj.get(e.a)!.push({ to: e.b, w: e.distance }); adj.get(e.b)!.push({ to: e.a, w: e.distance }); }
+  }
+  relink();
   const cells = snapToLattice(nodes, data.view, XGRID);
   // X3: the bridge is the node with the highest betweenness, only when the metrics mean something and one exists.
-  const top = nodes.reduce((b, n) => (n.betweenness > b.betweenness ? n : b), nodes[0]);
-  const bridge = M && top.betweenness > 0 ? top : null;
+  const bridge = M && lab?.res.bridge ? byId.get(lab.res.bridge)! : null;
   const $ = <T extends Element = HTMLElement>(s: string) => app.querySelector(s) as T;
   const stage = $('.x3d-stage'), svg = $<SVGSVGElement>('.x3d-svg');
   const leafEl = $('.x3d-leaf'), pnavLabel = $('.x3d-pnav-label');
   const decay = $<HTMLInputElement>('#x-decay'), steps = $<HTMLInputElement>('#x-steps');
   const pad = $('.x3d-pad');
-  const hint = $('.x3d-hint'), resetBtn = $<HTMLButtonElement>('[data-act="reset"]'), pathBtn = $<HTMLButtonElement>('[data-act="path"]');
+  const hint = $('.x3d-hint'), resetBtn = $<HTMLButtonElement>('[data-act="reset"]'), pathBtn = $<HTMLButtonElement>('[data-act="path"]'), labBtn = app.querySelector<HTMLButtonElement>('[data-act="lab"]');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)'); // one live query, read per frame
   const moving = () => root.dataset.motion !== 'off' && !reduce.matches;
   const narrow = matchMedia('(max-width: 61.24em)');
@@ -99,7 +106,9 @@ function init(app: HTMLElement, data: Data) {
   let pathMode = false, pa: string | null = null, pb: string | null = null, path: string[] = [];
   let act: Map<string, number> | null = null;
 
-  const baseH = (n: N) => (M ? 30 + n.pagerank * 110 : 60);
+  // The chosen measure (PageRank until the reader says otherwise). Flat: the measure says nothing about this node, or the
+  // reader took it away.
+  const baseH = (n: N) => { if (!lab) return 60; const t = lab.tall(n.id); return t === null ? 6 : 30 + t * 110; };
   // With no selection the levers still act, from the start cube: the most recent article (author 2026-12-07, F4c-44).
   const start = nodes.filter((n) => n.publishedAt != null).sort((a, b) => b.publishedAt! - a.publishedAt! || (a.id < b.id ? -1 : 1))[0]?.id ?? null;
   function targets() {
@@ -123,7 +132,8 @@ function init(app: HTMLElement, data: Data) {
       c.b.setAttribute('aria-pressed', String(selected === c.n.id || (pathMode && (pa === c.n.id || pb === c.n.id))));
       c.g.classList.toggle('hot', (!pathMode && selected === c.n.id) || onPath || (pathMode && pa === c.n.id));
       c.g.classList.toggle('origin', !pathMode && !selected && start === c.n.id);
-      c.g.style.setProperty('--top', M ? GROUP[c.n.community % GROUP.length] : 'var(--face2)');
+      if (lab?.state.without === c.n.id) { c.to = 6; c.o = 0.25; c.g.dataset.h = '6.00'; }
+      c.g.style.setProperty('--top', lab ? lab.colour(c.n.id) : 'var(--face2)');
       c.g.style.opacity = String(c.o);
     }
   }
@@ -148,6 +158,23 @@ function init(app: HTMLElement, data: Data) {
       return { az: 45 + v.rot - 18, tilt: tiltOf(60), zoom: k * 1.35, fx: x, fy: y, fz: relief(x, y) + c.to / 2, focal: 1500 };
     }
     return { az: 45 + v.rot, tilt: tiltOf(ISO), zoom: k, fx: SPAN / 2, fy: SPAN / 2, fz: 0, focal: 4200 };
+  }
+  // An experiment changed: links, bridge and path follow it, and the view goes back to the whole map.
+  function relab() {
+    relink(); scene();
+    selected = null;
+    if (pa && pb) { path = pathTo(dijkstra(adj, pa, pb), pa, pb) ?? []; litPath(); }
+    retarget(); ui();
+  }
+  function scene() {
+    if (!lab) return;
+    const kept = new Set(lab.res.edges.map((e) => e.a + '|' + e.b));
+    for (const l of links) l.g.style.display = kept.has(l.e.a + '|' + l.e.b) ? '' : 'none';
+    const now = lab.res.bridge ? cubeOf.get(lab.res.bridge)! : null, ring = cubes.find((c) => c.ring)?.ring ?? (now && mk('path', { class: 'x-bridge', pathLength: 1 }, now.g));
+    for (const c of cubes) c.ring = null;
+    if (now) { now.ring = ring; now.g.append(ring!); } else ring?.remove();
+    labBtn?.classList.toggle('on', lab.changed());
+    if (labBtn) labBtn.textContent = lab.changed() ? 'Prova: attiva' : 'Prova';
   }
   function retarget(heights = true) {
     targets();
@@ -233,6 +260,7 @@ function init(app: HTMLElement, data: Data) {
     else if (a === 'sheet-close') { sheet(false); return backToMap(); }
     else if (a === 'wide') return widen(!app.classList.contains('wide'));
     else if (a === 'levers') return toggleLevers();
+    else if (a === 'lab') return showPanel(panes.indexOf(labPane!));
     else if (a === 'pad') return; // the view pad handles its own toggle
     else return;
     retarget(a === 'reset' || a === 'path');
@@ -400,6 +428,10 @@ function init(app: HTMLElement, data: Data) {
         const l = leafEl.cloneNode(true) as HTMLElement;
         if (d < 0) render(from);
         [l, ...l.querySelectorAll('[id]')].forEach((e) => e.removeAttribute('id'));
+        // A copy does not carry a select's choice, and an open <details> with a name would close when put in the page.
+        l.querySelectorAll('details[name]').forEach((e) => e.removeAttribute('name'));
+        const real = leafEl.querySelectorAll('select');
+        l.querySelectorAll('select').forEach((e, i) => { e.value = real[i].value; });
         l.removeAttribute('aria-live');
         return l;
       },
@@ -421,7 +453,7 @@ function init(app: HTMLElement, data: Data) {
   // (elsewhere it selects text); vertical moves scroll the panel.
   let drag: { x: number; y: number; id: number; lead: number; d: CurlDrag | null; dead?: boolean } | null = null;
   const edge = (x: number) => { const r = leafEl.getBoundingClientRect(); return x > r.right - r.width * 0.2 || x < r.left + r.width * 0.2; };
-  const noTake = (t: EventTarget | null) => !!(t as Element).closest?.('a, button, input, select, summary, table, pre');
+  const noTake = (t: EventTarget | null) => !!(t as Element).closest?.('a, button, input, select, label, summary, table, pre');
   leafEl.addEventListener('pointerdown', (ev) => {
     if (curl || !moving() || !ev.isPrimary || (ev.pointerType === 'mouse' && ev.button !== 0) || noTake(ev.target)) return;
     if (ev.pointerType === 'mouse') { if (!edge(ev.clientX)) return; ev.preventDefault(); }
@@ -508,6 +540,7 @@ function init(app: HTMLElement, data: Data) {
   showPanel(0, true);
   ui();
   mode();
+  scene();
   targets();
   Object.assign(eng.cam, camTarget()); // start at the overview: the engine's default camera centres a 9 x 9 floor
   retarget();
