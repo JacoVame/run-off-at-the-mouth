@@ -72,3 +72,4 @@ All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.m
 - 2026-12-30: today only `analogo` (6 links) and `cita` (2) are written; 15 links of 23 come from shared tags. The sliders of the unused types are disabled and say so.
 - 2026-12-30: with distances varying up to x1.5, 4 essays of 11 keep their place at least 8 times in 10; the first does 94% of the times.
 - 2026-12-30: the floor has 169 cells (13 x 13): above that `snapToLattice` throws and the scene does not start. EX2-3's 300 nodes are therefore timed without the scene.
+- 2026-12-30: visual references redone on CI (eee56ec). In Esplora only the toolbar and one cube differ, in the 3 themes at 1280 and 390 px; in Leggi a few pixels of the header.
