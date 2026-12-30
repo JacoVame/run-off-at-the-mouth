@@ -64,6 +64,8 @@ La più seria è quella del capitolo 6 (Dataflow): il testo spiegava la misura a
 | Legame | Quasi nessuno di quei tamburi ha una forma, un ritmo, un'onda. Sono rumore. | Quasi tutti quei tamburi sono rumore, senza una forma né un ritmo. | Terna più frammento finale |
 | 5 | var sum = Vector512.Load(down + j) + Vector512.Load(c + j + 1) + Vector512.Load(up + j)         + Vector512.Load(c + j - 1) - (four * m); | var sum = Vector512.Load(down + j) + Vector512.Load(c + j + 1)         + Vector512.Load(up + j) + Vector512.Load(c + j - 1)         - (four * m); | Solo a capo: la riga usciva dal riquadro. Operazioni e ordine identici |
 
+**Aggiunta dopo la revisione della PR:** «Un studioso» diventa «Uno studioso» (cap. 2), un refuso del testo di partenza che la passata non aveva visto.
+
 **Lasciato com'è, perché è la tua voce:** «Era scesa.», «Funziona, nessuno si blocca.», «E non suona.», «Un operaio che non spreca ne vale due.», la chiusa sui legami.
 
 **Le cinque frasi in prima persona**, riviste con l'autore il 30 dicembre. Restano come sono «Mi sembrava una distinzione netta», «me compreso» e «la rilettura e le critiche sono soltanto mie». Cambiano le altre due:
