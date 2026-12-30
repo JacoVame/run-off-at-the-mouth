@@ -3,6 +3,7 @@ import Base from '../../layouts/Base.astro';
 import ViewPad from '../../components/ViewPad.astro';
 import '../../styles/scene3d.css';
 import { buildMap } from '../../lib/graph/build';
+import { SECONDS, WORDS_PER_MINUTE } from '../../lib/readability';
 import { RELATION_DISTANCE, TAG_DISTANCE_BASE, ABOUT_DISTANCE, MIN_NODES_FOR_METRICS, VIEW } from '../../lib/graph/config';
 import { SPREAD_DEFAULTS } from '../../lib/graph/algo';
 
@@ -43,11 +44,21 @@ const statsLine = [
   plural(stats.communities, 'gruppo', 'gruppi'),
   ...(stats.orphans.length > 0 ? [`isolati: ${stats.orphans.map((o) => byId.get(o)!.title).join(', ')}`] : []),
 ].join(' · ');
-const json = JSON.stringify({ nodes, edges, spread: SPREAD_DEFAULTS, view: { w: view.w, h: view.h, pad: VIEW.pad }, meaningful: M }).replace(/</g, '\\u003c');
+const json = JSON.stringify({ nodes: nodes.map(({ measures: _, ...n }) => n), edges, spread: SPREAD_DEFAULTS, view: { w: view.w, h: view.h, pad: VIEW.pad }, meaningful: M }).replace(/</g, '\\u003c');
 // F4e-9 (author 2026-12-08): the legend is a list on the left of the scene.
 const legend = [
   ...(M ? ['altezza = PageRank', 'colore = gruppo', 'bordo che vibra = ponte'] : [plural(stats.posts, 'articolo', 'articoli'), `le misure compaiono da ${MIN_NODES_FOR_METRICS} nodi`]),
   'linea accesa = legame scritto da me', 'linea tenue = tag in comune',
+];
+const it1 = (x: number) => x.toFixed(1).replace('.', ',');
+const pct = (x: number) => `${Math.round(x * 100)}%`;
+// MIS-5: one line for each measure, what it says and what it does not. Proposal: the author approves the wording.
+const TEXT_LINES: [string, string][] = [
+  ['Gulpease', 'Quanto sono corte frasi e parole, da 0 a 100: più è alto, più il testo scorre. Non dice se le idee sono facili.'],
+  ['Più fitta', 'La sezione con il Gulpease più basso, cioè dove il passo rallenta. Non dice che sia scritta male.'],
+  ['Parole per frase', 'La lunghezza media delle frasi, e quella della più lunga: il ritmo. Non dice se una frase lunga è confusa.'],
+  ['Varietà', 'Su cento parole di fila, quante sono diverse tra loro. Non dice se sono rare o precise.'],
+  ['Oltre la prosa', 'La parte del tempo di lettura che va a figure, tabelle, formule e codice. I secondi per ciascuna sono una nostra stima.'],
 ];
 ---
 
@@ -153,7 +164,6 @@ const legend = [
                   <th scope="col">Articolo</th>
                   <th scope="col">Livello</th>
                   <th scope="col">Min</th>
-                  <th scope="col" title="Indice Gulpease, 0-100: più alto = frasi e parole più corte">Gulpease</th>
                   {M && <th scope="col" title="Quanto è raggiunto dagli altri, 0-1">PageRank</th>}
                   {M && <th scope="col" title="Quanto fa da ponte tra gruppi, 0-1">Ponte</th>}
                   {M && <th scope="col">Gruppo</th>}
@@ -166,7 +176,6 @@ const legend = [
                     <th scope="row"><a href={n.href}>{n.title}</a></th>
                     <td>{n.label}</td>
                     <td>{n.minutes}</td>
-                    <td>{n.gulpease ?? '—'}</td>
                     {M && <td>{n.pagerank.toFixed(2)}</td>}
                     {M && <td>{n.betweenness.toFixed(2)}</td>}
                     {M && <td><span class="dot" style={`background:${color(n.community)}`}></span> {n.community + 1}</td>}
@@ -175,6 +184,46 @@ const legend = [
               </tbody>
             </table>
           </div>
+
+          <section class="measure" data-pane="texts">
+            <h2>Come sono scritti i testi</h2>
+            <p>Numeri contati sulla prosa: fuori titoli, didascalie, tabelle, codice, formule e fonti. Nessuno dice se un testo è bello, o vero.</p>
+          </section>
+          <div class="table-wrap" data-pane="texts">
+            <table class="texts">
+              <caption class="sr-only">Misure sul testo di ogni articolo</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Articolo</th>
+                  <th scope="col">Gulpease</th>
+                  <th scope="col">Parole per frase</th>
+                  <th scope="col">Frase più lunga</th>
+                  <th scope="col">Varietà</th>
+                  <th scope="col">Oltre la prosa</th>
+                </tr>
+              </thead>
+              <tbody>
+                {postNodes.map((n) => {
+                  const m = n.measures!, hard = [...m.sections].sort((a, b) => a.index - b.index)[0];
+                  return (
+                    <tr>
+                      <th scope="row"><a href={n.href}>{n.title}</a>{hard && <span class="hard">Più fitta: «{hard.title || 'Apertura'}», {hard.index}</span>}</th>
+                      <td>{n.gulpease ?? '—'}</td>
+                      <td>{it1(m.sentence.mean)}</td>
+                      <td>{m.sentence.longest}</td>
+                      <td>{m.variety === null ? '—' : pct(m.variety)}</td>
+                      <td>{pct(m.technical)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <section class="measure" data-pane="texts">
+            <dl class="defs">
+              {TEXT_LINES.map(([t, d]) => <><dt>{t}</dt><dd>{d}</dd></>)}
+            </dl>
+          </section>
 
           {conceptNodes.length > 0 && (
             <>
@@ -275,7 +324,9 @@ const legend = [
             a ogni passo un nodo trasmette la frazione <em>persistenza</em> della sua attivazione, divisa tra i vicini in
             proporzione alla forza del legame. Più legami ha un concetto, meno ne arriva a ciascuno. Valori iniziali: persistenza {SPREAD_DEFAULTS.decay}, {SPREAD_DEFAULTS.steps} passi.
           </li>
-          <li><strong>Gulpease</strong> (GULP, 1988): 89 + 300 × frasi/parole − 10 × lettere/parole, da 0 a 100; codice e formule sono esclusi dal conteggio e sotto le 100 parole non si calcola.</li>
+          <li><strong>Gulpease</strong> (Lucisano e Piemontese, 1988): 89 + 300 × frasi/parole − 10 × lettere/parole, da 0 a 100. Conta solo la prosa; sotto le 100 parole, anche in una sezione, non si calcola.</li>
+          <li><strong>Varietà</strong>: MATTR (Covington e McFall, 2010) su finestre di 100 parole, contando le forme e non i lemmi: «vado» e «andare» sono due.</li>
+          <li><strong>Minuti</strong>: {WORDS_PER_MINUTE} parole al minuto, fonti escluse. In italiano una meta-analisi (Brysbaert, 2019) trova 182 parole al minuto a voce alta e 285 in silenzio: siamo prudenti. Per il resto il tempo è una nostra ipotesi, non una misura: {SECONDS.figure} secondi per figura, {SECONDS.table} per tabella, {SECONDS.formula} per formula a sé, {SECONDS.codeLine} per riga di codice.</li>
           <li><strong>Ordine di lettura</strong>: ordinamento topologico di Kahn (1962); un ciclo di prerequisiti blocca la pubblicazione.</li>
         </ul>
         <h3>Cosa NON dicono</h3>
@@ -332,6 +383,7 @@ const legend = [
           <div class="x3d-pane" data-title="Da dove cominciare" data-pane-src="order" hidden></div>
           <div class="x3d-pane" data-title="Relazioni" data-pane-src="relations" hidden></div>
           {conceptNodes.length > 0 && <div class="x3d-pane" data-title="Concetti" data-pane-src="concepts" hidden></div>}
+          <div class="x3d-pane" data-title="Testi" data-pane-src="texts" hidden></div>
           <div class="x3d-pane" data-title="Metodo" data-pane-src="method" hidden></div>
         </div>
         <div class="x3d-pnav">
@@ -378,6 +430,13 @@ const legend = [
   .hint { color: var(--muted); font-size: 0.85rem; margin: 0; }
   .note { border-left: 3px solid var(--hi); padding-left: 0.75rem; color: var(--muted); }
   .table-wrap { overflow-x: auto; }
+  .defs { margin: 0.75rem 0; font-size: 0.9rem; }
+  .defs dt { font-weight: 600; }
+  .defs dd { margin: 0 0 0.5rem; color: var(--muted); }
+  .texts thead th { white-space: normal; vertical-align: bottom; }
+  .texts tbody th { min-width: 10rem; }
+  .texts th, .texts td { padding-inline: 0.35rem; }
+  .hard { display: block; font-weight: 400; font-size: 0.8rem; color: var(--muted); }
   table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
   th, td { text-align: left; padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--rule); white-space: nowrap; }
   tbody th { font-weight: 600; white-space: normal; }

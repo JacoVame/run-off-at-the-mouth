@@ -917,3 +917,17 @@ test('EX-4 · the cubes stand on a 13 × 13 lattice', async ({ page }) => {
   expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(8); // the layout spreads over the larger lattice
   await expect(page.locator('.x-cube')).toHaveCount(d.nodes.length); // no filler cubes
 });
+
+test('MIS · the pane «Testi» lists every article with its measures, and a line for each measure', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/esplora/', { waitUntil: 'networkidle' });
+  const pane = page.locator('.x3d-pane[data-pane-src="texts"]'), order = page.locator('.x3d-pane[data-pane-src="order"] tbody tr');
+  await expect(pane.locator('tbody tr')).toHaveCount(await order.count());
+  expect(await pane.locator('dt').count()).toBe(5);
+  for (const t of await pane.locator('dd').allTextContents()) expect(t).toMatch(/Non dice|nostra stima/);
+  for (const row of await pane.locator('tbody tr').all()) {
+    const c = await row.locator('td').allTextContents();
+    expect(c).toHaveLength(5);
+    expect(Number(c[0])).toBeGreaterThan(30); expect(c[1]).toMatch(/^\d+,\d$/); expect(c[3]).toMatch(/^\d+%$/);
+  }
+});
