@@ -96,7 +96,8 @@ test('CHI7-11 · each fixed text can be minimized by its arrow, remembered; the 
     await expect(lente).toHaveAttribute('aria-expanded', 'false');
     await expect(page.locator('.cx-wheel')).toBeVisible();
     await expect(page.locator('.cx-lens-mini')).toHaveText(lens === 'elica' ? 'Orbite' : 'Strati');
-    await expect.poll(mid).toBeGreaterThan(x0 + 20); // drawn on the next frame: read at once, it was the old place (CI, 2026-12-30)
+    // The scene glides to the middle over 350 ms (chiLenti.ts refold): poll, a single read can land mid-glide.
+    await expect.poll(mid).toBeGreaterThan(x0 + 20);
     const wh = await box(page, '.cx-wheel'), menu = await box(page, '.cx-menu');
     expect(wh.y + wh.height).toBeLessThanOrEqual(menu.y);
     // The wheel still changes lens, and the name follows.

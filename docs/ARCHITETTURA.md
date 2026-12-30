@@ -76,6 +76,8 @@ flowchart LR
 
 Cloudflare Workers non esegue C#: per questo il backend .NET sta su VPS e non "serverless gratuito".
 
+> **Nota 2026-12-30 (fase F3, spec `docs/spec/F3-backend.md`):** l'autore ha scelto di portare tutto il backend su Cloudflare, in TypeScript, nello stesso Worker che serve il sito statico («Si aprila e decidiamo tutto passo passo: opzione A»). Per F3 **D4, D5 e D7 sono superate**: D1 (SQLite gestito, Time Travel) al posto di SQLite WAL + Litestream, nessun VPS, Worker TypeScript al posto di .NET 10 Minimal API. D3 (same-origin) e D6 (Cloudflare davanti, Turnstile) restano valide. Accesso admin con Cloudflare Access al posto delle passkey; copie notturne di D1 su R2; misure con Workers Logs e Analytics Engine, senza cookie e senza script di terzi. La tabella sopra resta com'era, come progetto storico. Le dieci decisioni sono F3-D1…D10 nella spec.
+
 ---
 
 ## 3. Front-end + UI/UX
