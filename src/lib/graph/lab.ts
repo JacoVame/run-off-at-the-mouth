@@ -34,8 +34,8 @@ export function compile(ids: string[], edges: { a: string; b: string; distance: 
 }
 
 /** PageRank (Brin and Page, 1998), link strength = 1 / distance. With `from`, every restart goes back to that node
- *  (personalised PageRank): the map as seen from there. */
-export function pagerank(g: G, o: { from?: number; back?: number } = {}): number[] {
+ *  (personalised PageRank): the map as seen from there. `start` = a nearby answer, to get there in fewer steps. */
+export function pagerank(g: G, o: { from?: number; back?: number; start?: number[] } = {}): number[] {
   const n = g.length, alpha = 1 - (o.back ?? 0.15), seat = new Float64Array(n);
   if (o.from === undefined) seat.fill(1 / n); else seat[o.from] = 1;
   // Flat lists: from, to and the share of the walk that takes each link. «Quanto è solido?» runs this 200 times.
@@ -47,7 +47,7 @@ export function pagerank(g: G, o: { from?: number; back?: number } = {}): number
     for (const e of l) { a.push(i); b.push(e[0]); share.push(alpha / e[1] / out); }
   });
   const A = Int32Array.from(a), B = Int32Array.from(b), W = Float64Array.from(share);
-  let x = seat.slice(), y = new Float64Array(n);
+  let x = o.start ? Float64Array.from(o.start) : seat.slice(), y = new Float64Array(n);
   for (let it = 0; it < 500; it++) {
     let still = 1 - alpha, err = 0;
     for (const i of loose) still += alpha * x[i];
@@ -176,20 +176,23 @@ export interface LabResult {
   bridge: string | null;
 }
 
-/** Places from the highest down; equal values (within rounding) share one. */
-export function ranking(value: Map<string, number | null>): Map<string, number> {
-  const v = [...value].filter((x): x is [string, number] => x[1] !== null).sort((a, b) => b[1] - a[1]);
-  const out = new Map<string, number>();
-  v.forEach(([id, x], i) => out.set(id, i && Math.abs(v[i - 1][1] - x) < 1e-9 ? out.get(v[i - 1][0])! : i + 1));
+/** Places from the highest down, 1 = highest; equal values (within rounding) share one; null has none. */
+function places(v: (number | null)[]): (number | null)[] {
+  const order = v.flatMap((x, i) => (x === null ? [] : [i])).sort((a, b) => v[b]! - v[a]!), out: (number | null)[] = v.map(() => null);
+  order.forEach((i, k) => { out[i] = k && Math.abs(v[order[k - 1]]! - v[i]!) < 1e-9 ? out[order[k - 1]] : k + 1; });
   return out;
+}
+export function ranking(value: Map<string, number | null>): Map<string, number> {
+  const ids = [...value.keys()], p = places([...value.values()]);
+  return new Map(ids.flatMap((id, i) => (p[i] === null ? [] : [[id, p[i]] as [string, number]])).sort((a, b) => a[1] - b[1]));
 }
 
 const linksOf = (edges: LabEdge[], s: LabState, w = s.weights) =>
   edges.filter((e) => (s.tags || !e.derived) && e.a !== s.without && e.b !== s.without).map((e) => ({ a: e.a, b: e.b, type: e.type, derived: e.derived, distance: reweigh(e, w) }));
 
-function measureBy(s: LabState, nodes: LabNode[], g: G): (number | null)[] {
+function measureBy(s: LabState, nodes: LabNode[], g: G, start?: number[]): (number | null)[] {
   switch (s.height) {
-    case 'pagerank': { const i = nodes.findIndex((n) => n.id === s.from); return pagerank(g, i < 0 ? {} : { from: i, back: s.back }); }
+    case 'pagerank': { const i = nodes.findIndex((n) => n.id === s.from); return pagerank(g, i < 0 ? { start } : { from: i, back: s.back, start }); }
     case 'ponte': return betweenness(g);
     case 'vicinanza': return closeness(g);
     case 'legami': return g.map((l) => l.length);
@@ -236,14 +239,18 @@ export const RUNS = 200;
 export interface Hold { same: number; min: number; max: number } // share of runs on today's place; best and worst place
 export function solidity(all: LabNode[], edges: LabEdge[], s: LabState, runs = RUNS): Map<string, Hold> {
   const nodes = all.filter((n) => n.id !== s.without), ids = nodes.map((n) => n.id), rnd = mulberry32(LAYOUT_SEED);
-  const rank = (w: Weights) => ranking(new Map(measureBy(s, nodes, compile(ids, linksOf(edges, s, w))).map((v, i) => [ids[i], v])));
-  const base = rank(s.weights), out = new Map([...base].map(([id, r]) => [id, { same: 0, min: r, max: r }]));
+  // Only the distances change from one run to the next: the lists are built once and refilled.
+  const kept = linksOf(edges, s), src = edges.filter((e) => (s.tags || !e.derived) && e.a !== s.without && e.b !== s.without), g = compile(ids, kept);
+  const at = new Map(ids.map((id, i) => [id, i])), next = ids.map(() => 0), cells = src.map((e) => [e.a, e.b].map((id) => { const i = at.get(id)!; return g[i][next[i]++]; }));
+  const today = measureBy(s, nodes, g), start = s.height === 'pagerank' ? (today as number[]) : undefined;
+  const base = places(today), hold = base.map((r): Hold | null => (r === null ? null : { same: 0, min: r, max: r }));
   for (let k = 0; k < runs; k++) {
     const w = { ...s.weights };
     for (const key of WEIGHT_KEYS) w[key] *= (1 + s.shake) ** (2 * rnd() - 1);
-    for (const [id, r] of rank(w)) { const h = out.get(id)!; if (r === base.get(id)) h.same += 1 / runs; h.min = Math.min(h.min, r); h.max = Math.max(h.max, r); }
+    src.forEach((e, i) => { const d = reweigh(e, w); for (const c of cells[i]) c[1] = d; });
+    places(measureBy(s, nodes, g, start)).forEach((r, i) => { const h = hold[i]; if (!h || r === null) return; if (r === base[i]) h.same += 1 / runs; h.min = Math.min(h.min, r); h.max = Math.max(h.max, r); });
   }
-  return out;
+  return new Map(ids.flatMap((id, i) => (hold[i] ? [[id, hold[i]] as [string, Hold]] : [])));
 }
 
 /** Only what differs from the defaults goes in the address, so a view can be shared and the plain page keeps a plain URL. */

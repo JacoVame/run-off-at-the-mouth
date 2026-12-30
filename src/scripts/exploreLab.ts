@@ -115,7 +115,10 @@ export function attachLab(pane: HTMLElement, legend: HTMLElement | null, nodes: 
     const thead = el('thead'); thead.append(head);
     t.replaceChildren(t.caption!, thead, body);
 
-    if (legend) {
+    // The legend lies over the scene: written only when it says something new, or the whole scene is painted again.
+    const key = [s.height, s.colour, s.from].join();
+    if (legend && legend.dataset.key !== key) {
+      legend.dataset.key = key;
       const [a, b] = legend.children;
       a.textContent = `altezza = ${NAME[s.height]}${s.from ? ' visto da un articolo' : ''}${SPREAD.includes(s.height) ? ' (dal più basso al più alto)' : ''}`;
       b.textContent = `colore = ${s.colour}`;
