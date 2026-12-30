@@ -86,7 +86,10 @@ function figure(fig: HTMLElement) {
   /** The page's texts over the stage (header, lens block), in stage pixels: marks and labels keep clear of them. */
   let texts: { l: number; t: number; r: number; b: number }[] = [];
   const measure = () => {
-    const r = svg.getBoundingClientRect(); box0 = { w: Math.max(1, r.width), h: Math.max(1, r.height) };
+    // CHI8-1: the laid-out size, not getBoundingClientRect: a lens change measures while the entrance still turns and
+    // scales the figure, and that box left the scene drawn at 88%, away from the pointer and from the tether.
+    const cs = getComputedStyle(svg), r = (onPage ? app! : svg).getBoundingClientRect(); // on the page the root, never transformed, shares the stage's origin
+    box0 = { w: Math.max(1, parseFloat(cs.width) || 0), h: Math.max(1, parseFloat(cs.height) || 0) };
     texts = onPage ? [...(head?.children ?? []), ...app!.querySelectorAll('.cx-lens-copy, .cx-lens-mini, .cx-wheel-row .cx-fold, .cx-wheel, .cx-menu')].filter((e) => e.getClientRects().length).map((e) => { const b = e.getBoundingClientRect(); return { l: b.left - r.left, t: b.top - r.top, r: b.right - r.left, b: b.bottom - r.top }; }) : [];
     if (head) freeL = Math.max(0, ...[...head.children].map((c) => c.getBoundingClientRect().right)) - r.left;
   };
