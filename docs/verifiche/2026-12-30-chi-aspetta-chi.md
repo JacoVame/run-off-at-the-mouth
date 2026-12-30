@@ -135,6 +135,6 @@ A 390 px il lettore riduce le figure 2 e 6 a francobolli, in parte sotto la lent
 
 ## 8. Ancora aperto
 
-- [ ] Pubblicare la pagina del tamburo, a cui rimanda la figura del capitolo 7.
-- [ ] `draft: false`, poi il workflow *Update visual references*.
+- [x] Pagina del tamburo, a cui rimanda la figura del capitolo 7: [online](https://jacovame.github.io/who-waits-for-whom/) dal 30 dicembre.
+- [x] `draft: false` e riferimenti visivi rigenerati in CI. Il sito resta offline per scelta dell'autore.
 - [ ] Relazioni, che lascio vuote. Ne propongo una: `migliore-di-chi`, `analogo`. Là due menti «ognuna decide con il proprio orologio […] senza aspettare l'altra», e tutti e due i saggi chiudono su «più potenti del continuo».
