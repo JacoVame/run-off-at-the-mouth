@@ -7,6 +7,7 @@ import gBetweenness from 'graphology-metrics/centrality/betweenness.js';
 import gLouvain from 'graphology-communities-louvain';
 import { mulberry32 } from '../src/lib/graph/algo.ts';
 import { betweenness, closeness, compile, compute, defaults, fromQuery, groups, loss, modularity, pagerank, ranking, reweigh, solidity, toQuery, type LabEdge } from '../src/lib/graph/lab.ts';
+import { closeness as closeWords, terms } from '../src/lib/graph/words.ts';
 
 const near = (a: number[], b: number[], eps = 1e-9) => { assert.equal(a.length, b.length); a.forEach((x, i) => assert.ok(Math.abs(x - b[i]) < eps, `${i}: ${x} vs ${b[i]}`)); };
 const E = (a: string, b: string, type = 'analogo', distance = 2, derived = false): LabEdge => ({ a: 'p:' + a, b: 'p:' + b, type, distance, derived });
@@ -84,10 +85,37 @@ test('EX2-2: solidity: no shake holds everything, the same seed repeats, places 
 });
 
 test('EX2-4: the address keeps the state, says nothing by default and ignores nonsense', () => {
-  const ids = nodes('abcd').map((n) => n.id);
+  const all = nodes('abcd').map((n, i) => ({ ...n, publishedAt: Date.UTC(2026, 10, 1 + i) }));
   assert.equal(toQuery(defaults()), '');
-  const s = { ...defaults(), colour: 'data' as const, tags: false, from: 'p:a', back: 0.3, without: 'p:b', shake: 0.5, weights: { ...defaults().weights, cita: 6.5 } };
-  assert.deepEqual(fromQuery('?' + toQuery(s), ids), s);
-  assert.deepEqual(fromQuery('?altezza=boh&cita=99&analogo=x&da=zz&scossa=-1&senza=', ids), defaults());
+  const s = { ...defaults(), colour: 'data' as const, tags: false, from: 'p:a', back: 0.3, without: 'p:b', shake: 0.5, resolution: 1.5, until: Date.UTC(2026, 10, 3), words: 0.1, weights: { ...defaults().weights, cita: 6.5 } };
+  assert.deepEqual(fromQuery('?' + toQuery(s), all), s);
+  assert.deepEqual(fromQuery('?altezza=boh&cita=99&analogo=x&da=zz&scossa=-1&senza=&gruppi=9&parole=1&al=ieri', all), defaults());
+  for (const al of ['2026-10-01', '2026-11-04', '2030-01-01']) assert.equal(fromQuery('?al=' + al, all).until, null);
   assert.deepEqual([...ranking(new Map([['x', 1], ['y', null], ['z', 3]]))], [['z', 1], ['x', 2]]);
+});
+
+test('EX2-2: M7, at a date only what was out counts; a concept arrives with the first essay that leads to it', () => {
+  const all = [...nodes('abcd').map((n, i) => ({ ...n, publishedAt: i + 1 })), { id: 'c:x', gulpease: null, minutes: null, publishedAt: null }];
+  const es = [...chain, { a: 'p:c', b: 'c:x', type: 'about', distance: 1.5, derived: false }], at = (until: number | null) => compute(all, es, { ...defaults(), height: 'legami', until });
+  assert.deepEqual([...at(2).value], [['p:a', 1], ['p:b', 1]]);
+  assert.deepEqual([...at(3).value], [['p:a', 1], ['p:b', 2], ['p:c', 2], ['c:x', 1]]);
+  assert.equal(at(null).edges.length, 4);
+  assert.equal(at(1).value.size, 1);
+  assert.equal(loss(all, es, { ...defaults(), until: 3, without: 'p:b' }).pairs, 3);
+});
+
+test('M7: an essay not yet out is neither the start nor the one taken away', () => {
+  const all = nodes('abc').map((n, i) => ({ ...n, publishedAt: Date.UTC(2026, 10, 1 + i) }));
+  assert.deepEqual(fromQuery('?al=2026-11-02&da=c&ritorno=0.5&senza=c', all), { ...defaults(), until: Date.UTC(2026, 10, 2) });
+  assert.equal(fromQuery('?al=2026-11-02&senza=b', all).without, 'p:b');
+});
+
+test('EX2-2: M8, TF-IDF and cosine by hand', () => {
+  // «tutti» is everywhere: idf 0. a = {rosso, mela}, b = {rosso, pera}: idf ln(3/2) for rosso, ln 3 for the others.
+  const [ab, ac, bc] = closeWords([['tutti', 'rosso', 'mela'], ['tutti', 'rosso', 'pera'], ['tutti', 'verde']]);
+  const x = Math.log(1.5) ** 2, y = Math.log(3) ** 2;
+  assert.ok(Math.abs(ab.sim - x / (x + y)) < 1e-12);
+  assert.deepEqual([ab.shared, ac.sim, bc.sim], [['rosso'], 0, 0]);
+  assert.ok(Math.abs(closeWords([['mela', 'mela'], ['mela'], ['pera']])[0].sim - 1) < 1e-12);
+  assert.deepEqual(terms("L'ascensore dell'hotel è GIÀ qui.\n\n```\ncodice()\n```\n\n## Fonti\n\nRossi"), ['ascensore', 'hotel', 'già', 'qui']);
 });

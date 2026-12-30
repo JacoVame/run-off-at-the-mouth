@@ -23,7 +23,7 @@ test('EX2-3 · a change redraws within 100 ms at CPU x6', async ({ page }) => {
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 });
     const t = await page.evaluate(async () => {
       const out: Record<string, number> = {}, frame = () => new Promise((r) => requestAnimationFrame(() => { const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0); }));
-      for (const [k, vals] of [['w-analogo', ['5', '2.5', '6', '3', '4']], ['shake', ['0.3', '0.6', '0.9', '0.5', '0.2']]] as const) {
+      for (const [k, vals] of [['w-analogo', ['5', '2.5', '6', '3', '4']], ['resolution', ['2', '0.5', '3', '1.5', '1']], ['until', ['5', '7', '3', '8', '6']], ['words', ['0.05', '0.1', '0.03', '0.12', '0.07']], ['shake', ['0.3', '0.6', '0.9', '0.5', '0.2']]] as const) {
         const el = document.querySelector<HTMLInputElement>(`[data-lab="${k}"]`)!, all: number[] = [];
         for (const v of vals) {
           await new Promise((r) => setTimeout(r, 400)); await frame(); // the previous change is over, text included
@@ -31,7 +31,7 @@ test('EX2-3 · a change redraws within 100 ms at CPU x6', async ({ page }) => {
           el.value = v;
           const a = performance.now();
           el.dispatchEvent(new Event('input', { bubbles: true }));
-          if (k === 'shake') await seen;
+          if (k === 'shake' || k === 'words') await seen; // these two only write text
           await frame();
           all.push(performance.now() - a);
         }

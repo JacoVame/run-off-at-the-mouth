@@ -6,10 +6,10 @@ import { buildMap } from '../../lib/graph/build';
 import { SECONDS, WORDS_PER_MINUTE } from '../../lib/readability';
 import { RELATION_DISTANCE, TAG_DISTANCE_BASE, ABOUT_DISTANCE, MIN_NODES_FOR_METRICS, VIEW } from '../../lib/graph/config';
 import { SPREAD_DEFAULTS } from '../../lib/graph/algo';
-import { RUNS, WEIGHT_KEYS, WEIGHT_RANGE, type Height } from '../../lib/graph/lab';
+import { RESOLUTION_RANGE, RUNS, WORDS_RANGE, WEIGHT_KEYS, WEIGHT_RANGE, type Height } from '../../lib/graph/lab';
 
 const map = await buildMap();
-const { nodes, edges, stats, suggestions, view } = map;
+const { nodes, edges, stats, suggestions, words, view } = map;
 const byId = new Map(nodes.map((n) => [n.id, n]));
 const COLORS = ['var(--face1)', 'var(--face2)', 'var(--face3)', 'var(--link)', 'var(--hi)', 'var(--struct)'];
 const color = (c: number) => COLORS[c % COLORS.length];
@@ -45,7 +45,7 @@ const statsLine = [
   plural(stats.communities, 'gruppo', 'gruppi'),
   ...(stats.orphans.length > 0 ? [`isolati: ${stats.orphans.map((o) => byId.get(o)!.title).join(', ')}`] : []),
 ].join(' · ');
-const json = JSON.stringify({ nodes: nodes.map(({ measures: _, ...n }) => n), edges, spread: SPREAD_DEFAULTS, view: { w: view.w, h: view.h, pad: VIEW.pad }, meaningful: M }).replace(/</g, '\\u003c');
+const json = JSON.stringify({ nodes: nodes.map(({ measures: _, ...n }) => n), edges, words, spread: SPREAD_DEFAULTS, view: { w: view.w, h: view.h, pad: VIEW.pad }, meaningful: M }).replace(/</g, '\\u003c');
 // F4e-9 (author 2026-12-08): the legend is a list on the left of the scene.
 const legend = [
   ...(M ? ['altezza = PageRank', 'colore = gruppo', 'bordo che vibra = ponte'] : [plural(stats.posts, 'articolo', 'articoli'), `le misure compaiono da ${MIN_NODES_FOR_METRICS} nodi`]),
@@ -74,6 +74,9 @@ const LAB_TEXT = {
   weights: 'Ogni tipo di legame ha una distanza che ho scelto io: più è bassa, più i due articoli sono vicini. Spostale e guarda se la classifica cambia. Non esiste un valore giusto.',
   from: 'Il PageRank di chi parte sempre dallo stesso articolo e ogni tanto ci ritorna. Dice che cosa gli sta intorno, non che cosa ti piacerà.',
   without: 'Che cosa succede se un articolo sparisce: chi resta isolato, quali cammini si allungano. Dice quanto regge la mappa, non quanto vale il testo.',
+  groups: 'Quanto fini sono i gruppi: a sinistra pochi e grandi, a destra tanti e piccoli. Non esiste il numero giusto: guarda chi resta insieme quando sposti il cursore.',
+  until: 'La mappa con i soli articoli già usciti a quella data. I legami sono quelli di oggi, tra gli articoli che c\'erano: non dice come la vedevo allora.',
+  words: 'Quanto si somigliano le parole di due testi, da 0 a 1. Due testi possono usare le stesse parole e dire cose diverse. Qui il calcolo propone: i legami li scrivo io.',
   shake: `Rifaccio la classifica ${RUNS} volte, ogni volta con distanze cambiate a caso. Chi tiene il posto non dipende dalle mie scelte. Non dice se i legami che ho scritto sono quelli giusti.`,
 };
 ---
@@ -318,6 +321,7 @@ const LAB_TEXT = {
           <li><strong>Intermediazione</strong> (Brandes, 2001) sulle distanze: quanti cammini minimi passano da un articolo; alta = fa da ponte.</li>
           <li><strong>Vicinanza</strong> (Wasserman e Faust, 1994): 1 ÷ distanza media da chi si può raggiungere, ridotta se una parte della mappa non è raggiungibile.</li>
           <li><strong>Gruppi</strong>: modularità di Louvain (Blondel et al., 2008): tra 8 giri con ordini diversi, a seme fisso, vince il più alto.</li>
+          <li><strong>Parole in comune</strong>: TF-IDF (Salton e Buckley, 1988) e coseno sulla prosa, senza fonti: una parola pesa di più se è rara negli altri articoli, e niente se la usano tutti. Conta le forme, non i lemmi.</li>
           <li><strong>Prova</strong>: le stesse misure, rifatte nel vostro browser. «Quanto è solido?» divide o moltiplica ogni distanza per un fattore a caso, al massimo 1 + la variazione scelta, con seme fisso.</li>
           <li><strong>Disposizione</strong>: ForceAtlas2 (Jacomy et al., 2014), 300 iterazioni a seme fisso. Le posizioni non hanno unità: contano le vicinanze, non le coordinate. Nella vista 3D ogni posizione è agganciata alla casella libera più vicina di un reticolo 13×13; il rilievo del pavimento è solo decorativo e non misura nulla.</li>
           <li><strong>Cammino più breve</strong>: Dijkstra (1959) sulle distanze.</li>
@@ -433,6 +437,30 @@ const LAB_TEXT = {
                   <select data-lab="without"><option value="">nessuno</option>{postNodes.map((n) => <option value={n.id}>{n.title}</option>)}</select>
                 </label>
                 <div data-lab-loss></div>
+              </details>
+              <details name="x3d-lab">
+                <summary>Gruppi <span class="x3d-on" data-on="groups" hidden>modificati</span></summary>
+                <p class="x3d-note">{LAB_TEXT.groups}</p>
+                <label class="x3d-range">Finezza <output data-out="resolution"></output>
+                  <input type="range" data-lab="resolution" min={RESOLUTION_RANGE.min} max={RESOLUTION_RANGE.max} step={RESOLUTION_RANGE.step} />
+                </label>
+                <div data-lab-groups></div>
+              </details>
+              <details name="x3d-lab">
+                <summary>Nel tempo <span class="x3d-on" data-on="until" hidden>attivo</span></summary>
+                <p class="x3d-note">{LAB_TEXT.until}</p>
+                <label class="x3d-range">Fino al <output data-out="until"></output>
+                  <input type="range" data-lab="until" min="1" step="1" />
+                </label>
+                <p data-lab-until></p>
+              </details>
+              <details name="x3d-lab">
+                <summary>Parole in comune <span class="x3d-on" data-on="words" hidden>modificate</span></summary>
+                <p class="x3d-note">{LAB_TEXT.words}</p>
+                <label class="x3d-range">Simili da <output data-out="words"></output>
+                  <input type="range" data-lab="words" min={WORDS_RANGE.min} max={WORDS_RANGE.max} step={WORDS_RANGE.step} />
+                </label>
+                <div data-lab-words></div>
               </details>
               <details name="x3d-lab">
                 <summary>Quanto è solido? <span class="x3d-on" data-on="shake" hidden>attivo</span></summary>
@@ -603,6 +631,8 @@ const LAB_TEXT = {
   [data-lab-pane] summary::before { content: '+'; font-family: var(--mono); color: var(--link); width: 1ch; }
   [data-lab-pane] details[open] > summary::before { content: '−'; }
   [data-lab-pane] summary:focus-visible { outline: 2px solid var(--hi); outline-offset: 2px; }
+  [data-lab-pane] h3 { font-size: 0.95rem; margin: 0.9rem 0 0.3rem; }
+  [data-lab-pane] :is(ol, ul) { margin: 0.3rem 0; padding-left: 1.3rem; }
   .x3d-on { font: 0.7rem var(--mono); color: var(--hi); }
   .x3d-on[hidden], .x3d-note[hidden] { display: none; }
   [data-lab-pane] label { display: grid; gap: 0.25rem; font-size: 0.9rem; margin: 0.6rem 0; }

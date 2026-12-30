@@ -5,6 +5,7 @@ import { getPublishedPosts, getConcepts, LEVEL_LABEL, KIND_LABEL } from '../post
 import { measure, type TextMeasures } from '../readability';
 import { mulberry32, topoOrder, adamicAdar, type Adj } from './algo';
 import { betweenness, compile, groups, pagerank } from './lab';
+import { closeness as closeWords, terms } from './words';
 import { buildEdges, postNode, conceptNode, type Edge } from './edges';
 import { PREREQUISITE_TYPES, LAYOUT_SEED, VIEW, MIN_NODES_FOR_METRICS } from './config';
 
@@ -46,10 +47,13 @@ export interface Suggestion {
   b: string;
   score: number;
 }
+export type WordPair = [string, string, number, string[]];
 export interface MapData {
   nodes: MapNode[];
   edges: MapEdge[];
   stats: MapStats;
+  /** M8: [essay, essay, closeness of the words 0..1, the words that weigh most]. */
+  words: WordPair[];
   suggestions: Suggestion[]; // author-facing: pairs probably worth linking
   view: { w: number; h: number };
 }
@@ -163,6 +167,12 @@ export async function buildMap(): Promise<MapData> {
     }
   }
   const n = ids.length;
+  // 6. Closeness by vocabulary (M8): the closest 400 pairs, and every pair with a link written by hand.
+  const written = new Set(edges.filter((e) => !e.derived).map((e) => key(e.a, e.b)));
+  const words = closeWords(posts.map((p) => terms(p.body ?? ''))).sort((p, q) => q.sim - p.sim)
+    .map((p): WordPair => [postNode(posts[p.i].id), postNode(posts[p.j].id), Math.round(p.sim * 1000) / 1000, p.shared])
+    .filter(([a, b], i) => i < 400 || written.has(key(a, b)));
+
   const suggestions: Suggestion[] = [];
   for (let i = 0; i < n; i++) {
     for (let j = i + 1; j < n; j++) {
@@ -188,6 +198,7 @@ export async function buildMap(): Promise<MapData> {
       communities: commIdx.size,
       meaningful: n >= MIN_NODES_FOR_METRICS,
     },
+    words,
     suggestions: suggestions.slice(0, 5),
     view: { w: VIEW.w, h: VIEW.h },
   };

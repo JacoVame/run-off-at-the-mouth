@@ -7,7 +7,7 @@
 import { dragHandle } from './movable';
 import { dijkstra, pathTo, spreadActivation, type Adj } from '../lib/graph/algo';
 import { CELL, XGRID, linkCurve, relief, snapToLattice, displayActivation, type Camera } from '../lib/graph/stage';
-import { attachLab } from './exploreLab';
+import { attachLab, type LabWords } from './exploreLab';
 import { createEngine, ISO } from './engine3d';
 import { attachViewInput, type ViewState } from './gestures3d';
 import { attachPanelWheel } from './panelWheel';
@@ -15,7 +15,7 @@ import { curlEndNow, curlOpen, curlRun, dragFollow, dragRelease, type Curl, type
 
 interface N { id: string; kind: 'post' | 'concept'; href: string; title: string; label: string; minutes: number | null; readOrder: number | null; publishedAt: number | null; postCount: number; pagerank: number; betweenness: number; community: number; x: number; y: number }
 interface E { a: string; b: string; type: string; distance: number; derived: boolean; alt?: string[] }
-interface Data { nodes: N[]; edges: E[]; spread: { decay: number; steps: number; threshold: number }; view: { w: number; h: number; pad: number }; meaningful: boolean }
+interface Data { nodes: N[]; edges: E[]; spread: { decay: number; steps: number; threshold: number }; view: { w: number; h: number; pad: number }; words: LabWords; meaningful: boolean }
 
 const ZMIN = 0.55, ZMAX = 2.8;
 // Tilt bounds (F4c-48): the floor is always seen from above, never edge-on or from below. Degrees from top-down.
@@ -34,7 +34,7 @@ function init(app: HTMLElement, data: Data) {
   const byId = new Map(nodes.map((n) => [n.id, n]));
   // The experiments (EX2a): the state in the address, the measures under it, and the links that still count.
   const labPane = app.querySelector<HTMLElement>('[data-lab-pane]');
-  const lab = labPane && attachLab(labPane, app.querySelector<HTMLElement>('.x3d-legend'), nodes, edges, () => relab());
+  const lab = labPane && attachLab(labPane, app.querySelector<HTMLElement>('.x3d-legend'), nodes, edges, data.words, () => relab());
   const adj: Adj = new Map();
   function relink() {
     adj.clear();
@@ -42,6 +42,8 @@ function init(app: HTMLElement, data: Data) {
     for (const e of lab ? lab.res.edges : edges) { adj.get(e.a)!.push({ to: e.b, w: e.distance }); adj.get(e.b)!.push({ to: e.a, w: e.distance }); }
   }
   relink();
+  /** On the map at the chosen date (M7). An essay taken away (M5) is still there, lying flat. */
+  const here = (id: string) => !lab || lab.state.without === id || lab.res.value.has(id);
   const cells = snapToLattice(nodes, data.view, XGRID);
   // X3: the bridge is the node with the highest betweenness, only when the metrics mean something and one exists.
   const bridge = M && lab?.res.bridge ? byId.get(lab.res.bridge)! : null;
@@ -110,7 +112,8 @@ function init(app: HTMLElement, data: Data) {
   // reader took it away.
   const baseH = (n: N) => { if (!lab) return 60; const t = lab.tall(n.id); return t === null ? 6 : 30 + t * 110; };
   // With no selection the levers still act, from the start cube: the most recent article (author 2026-12-07, F4c-44).
-  const start = nodes.filter((n) => n.publishedAt != null).sort((a, b) => b.publishedAt! - a.publishedAt! || (a.id < b.id ? -1 : 1))[0]?.id ?? null;
+  const latest = () => nodes.filter((n) => n.publishedAt != null && here(n.id)).sort((a, b) => b.publishedAt! - a.publishedAt! || (a.id < b.id ? -1 : 1))[0]?.id ?? null;
+  let start = latest();
   function targets() {
     act = null;
     const src = pathMode ? null : selected ?? start;
@@ -162,7 +165,8 @@ function init(app: HTMLElement, data: Data) {
   // An experiment changed: links, bridge and path follow it, and the view goes back to the whole map.
   function relab() {
     relink(); scene();
-    selected = null;
+    selected = null; start = latest();
+    if ((pa && !here(pa)) || (pb && !here(pb))) { pa = pb = null; path = []; litPath(); }
     if (pa && pb) { path = pathTo(dijkstra(adj, pa, pb), pa, pb) ?? []; litPath(); }
     retarget(); ui();
   }
@@ -171,7 +175,7 @@ function init(app: HTMLElement, data: Data) {
     const kept = new Set(lab.res.edges.map((e) => e.a + '|' + e.b));
     for (const l of links) l.g.style.display = kept.has(l.e.a + '|' + l.e.b) ? '' : 'none';
     const now = lab.res.bridge ? cubeOf.get(lab.res.bridge)! : null, ring = cubes.find((c) => c.ring)?.ring ?? (now && mk('path', { class: 'x-bridge', pathLength: 1 }, now.g));
-    for (const c of cubes) c.ring = null;
+    for (const c of cubes) { c.ring = null; const on = here(c.n.id); c.g.style.visibility = on ? '' : 'hidden'; c.b.hidden = !on; }
     if (now) { now.ring = ring; now.g.append(ring!); } else ring?.remove();
     labBtn?.classList.toggle('on', lab.changed());
     if (labBtn) labBtn.textContent = lab.changed() ? 'Prova: attiva' : 'Prova';
@@ -246,7 +250,8 @@ function init(app: HTMLElement, data: Data) {
     const score = (o: (typeof cubes)[number]) => { const vx = +o.g.dataset.sx! - sx, vy = +o.g.dataset.sy! - sy, len = Math.hypot(vx, vy) || 1, cos = (vx * dx + vy * dy) / len; return cos > 0.35 ? len / cos : Infinity; };
     const linked = new Set((adj.get(c.n.id) ?? []).map((x) => x.to));
     const best = (list: (typeof cubes)[number][]) => list.reduce<[(typeof cubes)[number] | null, number]>((b, o) => { const s = score(o); return s < b[1] ? [o, s] : b; }, [null, Infinity])[0];
-    return best(cubes.filter((o) => linked.has(o.n.id))) ?? best(cubes.filter((o) => o !== c));
+    const seen = cubes.filter((o) => o !== c && here(o.n.id));
+    return best(seen.filter((o) => linked.has(o.n.id))) ?? best(seen);
   }
 
   app.addEventListener('click', (ev) => {
