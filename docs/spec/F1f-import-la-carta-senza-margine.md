@@ -25,6 +25,7 @@ The authoring session measured the last column on a scratch copy of eb9dca4, wit
 - «Approvo la spec F1f, relates e concepts e tag per i legami aggiungili tu, procedi con il nuovo branch». This supersedes «author only» for the relations, concepts and tags of this post.
 - «Approvo legami, tag e concetti, unisci quando la CI è verde».
 - «Metti l'articolo in draft: false, pubblicalo come 31 dicembre, aggiorna l'anteprima del sito qui e lascia offline il sito.» Supersedes the date 2027-01-04.
+- «Lascia le figure così, non applicare la patch» (on F1f-F2): the figures stay as they are, the patch is not applied. F1f-F2 is closed.
 
 ## At publication
 1. Done 2026-12-30: `draft: false`, `publishedAt: 2026-12-31`. From 2026-12-31 (Europe/Rome): activate the `concepts` line kept as a comment.
