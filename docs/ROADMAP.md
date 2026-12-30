@@ -587,6 +587,8 @@ Richieste successive dell'autore (2026-12-28): scheda «sospesa» in vetro smeri
 Stima: 7–11 gg. Prerequisiti: M1, ≥ 6 articoli. Contenuto: VPS + Cloudflare + SQLite/Litestream, spike passkey, Turnstile, privacy.
 **Gate (da architettura §7):** test su idempotenza e rate limit; coda admin funzionante; pagina privacy pubblicata; **restore provato**.
 
+*Nota 2026-12-30:* F3 riprogettata con l'autore, una decisione alla volta. Tutto su Cloudflare in TypeScript (Worker del sito, D1, R2, Analytics Engine, Turnstile, Access, Email Service), al posto di VPS + .NET + SQLite/Litestream. Tre sotto-fasi, una PR ciascuna: **F3a** base, copie, misure e contatti; **F3b** reazioni; **F3c** commenti e moderazione. Il gate sopra resta. Spec: `docs/spec/F3-backend.md`, approvata dall'autore il 2026-12-30 («Approvo la PR 71»). Dipende dalla PR #69 (H1) e dal dominio `.me` attivo.
+
 ### F4 · Rifinitura — `DONE`
 **Obiettivo:** checklist pre-lancio chiusa. Stima: 3–4 gg. Ricerca, OG image, colophon, EN opzionale.
 
@@ -724,6 +726,7 @@ Niente blocchi del copia-incolla lato client (rompono l'accessibilità e si aggi
 - **2026-12-18** — PR #49 e #45 unite su `main` su richiesta dell'autore («unisci entrambe su main, così faccio prove live»); `/chi/` pubblicata con le tre lenti. Poi, sempre su sua richiesta, il sito è messo offline per revisionare alcuni testi («puoi mettere offline il sito in modo che possa revisionare alcuni testi?»): finché esiste il file `OFFLINE` nella radice del repository, la pubblicazione su GitHub Pages carica solo una pagina «Il sito è in revisione» (anche come 404 per ogni altro indirizzo). Per tornare online: cancellare `OFFLINE` su `main`.
 
 - **2026-12-26** — CHI4, spec approvata dall'autore («Approvo, frase dopo il racconto») e implementata sulla PR #51. Due conseguenze da sapere: la ghiera delle lenti ora sta sopra la scena, in basso a sinistra (CHI3D-2 diceva «fuori dalla scena»: il test ora verifica che non copra testata, comandi e scheda); per evitare che la pagina si apra come colonna e poi salti nella scena, un piccolo script in linea sceglie la disposizione prima del primo disegno, e il controllo CHI-7 lo ammette (uno solo). Fluidità in locale a CPU ×6: prima 55–58 fps, con la scena grande 40–47, poi 47,6–51,1 mettendo la sfumatura dei bordi su un proprio livello; decide la misura sul runner.
+- **2026-12-30** — F3, decisioni dell'autore (una scheda per volta): si fa tutta la vecchia F3 (avevo raccomandato di partire dal solo modulo contatti); admin dietro Cloudflare Access; messaggi di contatto salvati in D1 e inoltrati per email; per commentare bastano nome e testo, tutto pre-moderato; le tre reazioni originali con soglia 5; «archivio» vuol dire copie notturne del database su R2 con restore provato; la ricerca resta l'indice statico; misure di salute del backend e visite anonime senza cookie né IP, tenute 3 mesi; conservazione: contatti 12 mesi, commenti rifiutati 30 giorni, hash IP 24 ore, copie 30 giorni; tre sotto-fasi. Prezzi e limiti letti in sessione su developers.cloudflare.com e www.cloudflare.com: il carico atteso sta nel piano gratuito (stima, da misurare con F3a-14).
 ---
 
 ## 5. Strumento di processo: GSD (adottato 2026-11-29)
