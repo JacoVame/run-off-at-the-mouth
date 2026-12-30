@@ -576,7 +576,7 @@ Richieste successive dell'autore (2026-12-28): scheda «sospesa» in vetro smeri
 Stima: 7–11 gg. Prerequisiti: M1, ≥ 6 articoli. Contenuto: VPS + Cloudflare + SQLite/Litestream, spike passkey, Turnstile, privacy.
 **Gate (da architettura §7):** test su idempotenza e rate limit; coda admin funzionante; pagina privacy pubblicata; **restore provato**.
 
-*Nota 2026-12-30:* F3 riprogettata con l'autore, una decisione alla volta. Tutto su Cloudflare in TypeScript (Worker del sito, D1, R2, Analytics Engine, Turnstile, Access, Email Service), al posto di VPS + .NET + SQLite/Litestream. Tre sotto-fasi, una PR ciascuna: **F3a** base, copie, misure e contatti; **F3b** reazioni; **F3c** commenti e moderazione. Il gate sopra resta. Spec: `docs/spec/F3-backend.md`, in attesa di approvazione. Dipende dalla PR #69 (H1) e dal dominio `.me` attivo.
+*Nota 2026-12-30:* F3 riprogettata con l'autore, una decisione alla volta. Tutto su Cloudflare in TypeScript (Worker del sito, D1, R2, Analytics Engine, Turnstile, Access, Email Service), al posto di VPS + .NET + SQLite/Litestream. Tre sotto-fasi, una PR ciascuna: **F3a** base, copie, misure e contatti; **F3b** reazioni; **F3c** commenti e moderazione. Il gate sopra resta. Spec: `docs/spec/F3-backend.md`, approvata dall'autore il 2026-12-30 («Approvo la PR 71»). Dipende dalla PR #69 (H1) e dal dominio `.me` attivo.
 
 ### F4 · Rifinitura — `DONE`
 **Obiettivo:** checklist pre-lancio chiusa. Stima: 3–4 gg. Ricerca, OG image, colophon, EN opzionale.

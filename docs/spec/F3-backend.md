@@ -1,6 +1,6 @@
 # Phase spec: F3 · Backend on Cloudflare (persistence, backups, metrics, contacts, reactions, comments)
 
-Status: NOT STARTED (spec waiting for the author's approval)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-30
+Status: NOT STARTED (spec approved by the author on 2026-12-30: «Approvo la PR 71»)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-30
 
 ## Objective (one sentence)
 Give the static site a small backend inside the same Cloudflare Worker that serves it, in TypeScript, so that the contact form really delivers, readers can react to and comment on articles (pre-moderated), the author moderates from `/admin`, data has tested backups, and the author can see the backend's health and anonymous page views, with no tracking cookies and no third-party calls beyond Turnstile.
@@ -114,3 +114,4 @@ All F3a criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADM
 - 2026-12-30: Spec opened. Ten decisions taken by the author one at a time (F3-D1…D10). Prices and limits read on developers.cloudflare.com and www.cloudflare.com in this session (the two hosts were allowed by the author for this).
 - 2026-12-30: The agent recommended starting with the contact form alone; the author chose the whole old F3 (F3-D1). Splitting into F3a/F3b/F3c (F3-D10) keeps each review small.
 - 2026-12-30: Measured for F3-D7 on the build of main (eb9dca4): the `/leggi/` search index (`#l-index`) holds 11 posts in 4,178 bytes (1,718 gzip), about 380 bytes per post. Linear extrapolation to 300 posts: about 114 KB uncompressed. Estimate, not a measurement at 300.
+- 2026-12-30: Spec approved by the author («Approvo la PR 71»), including F3a-12, which the agent had flagged as its own addition. F3a starts after PR #69; the four inputs F3a-I1…I4 are asked when each is needed.
