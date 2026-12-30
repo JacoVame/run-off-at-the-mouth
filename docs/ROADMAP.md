@@ -596,6 +596,7 @@ Richieste successive dell'autore (2026-12-28): scheda «sospesa» in vetro smeri
 - 2026-12-30: prima parte di EX2a nel pannello «Prova» di Esplora: altezza e colore dei cubi a scelta, distanze dei legami modificabili, «Visto da qui», «Togli un articolo», «Quanto è solido?». Superati EX2-1…6 per queste cinque misure. Restano `NOT-DONE` EX2-7 (testi da approvare), EX2-8 (attesa della CI), le misure M4, M7 e M8 e tutta EX2b.
 - 2026-12-30: testi e pulsante approvati dall'autore («Approvo»), CI verde, PR #75 unita: EX2-7 ed EX2-8 superati per la prima parte. Restano `NOT-DONE` M4, M7, M8 e tutta EX2b.
 - 2026-12-30: seconda parte di EX2a costruita (M4 gruppi più o meno fini, M7 «Nel tempo», M8 parole in comune), provata in locale. Restano aperti l'approvazione dei tre testi, la CI e tutta EX2b.
+- 2026-12-30: testi della seconda parte approvati dall'autore («Si approvo i testi»), CI verde, PR #77 unita: EX2a è completa. EX2b resta `NOT-DONE`: aspetta F3.
 
 ### F3 · Interazione — `NON INIZIATA`
 **Obiettivo:** reazioni e commenti pre-moderati funzionano, con restore del DB provato.
