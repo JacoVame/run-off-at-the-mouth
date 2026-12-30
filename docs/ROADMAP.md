@@ -579,9 +579,10 @@ Richieste successive dell'autore (2026-12-28): scheda «sospesa» in vetro smeri
 - 2026-12-30: l'autore approva la vista (CHI8-10 superato): «Approvo la vista, unisci la #73 quando la CI è verde». Resta `NOT-DONE` CHI8-9, in attesa della CI.
 - 2026-12-30: CI verde (383 e 15 prove; Orbite 57,5, Strati 56,5, Cammino 52,6 fps), CHI8-9 superato, PR #73 unita in `main` (7b3a3fa). Il sito resta offline.
 
-### MIS · Revisione delle misure sui testi — `IN CORSO` (spec approvata dall'autore il 2026-12-30)
+### MIS · Revisione delle misure sui testi — `DONE` (spec approvata dall'autore il 2026-12-30)
 **Obiettivo:** ogni numero mostrato su un testo (parole, minuti, Gulpease) è corretto sui nostri saggi e dichiara che cosa misura; se ne aggiungono altri solo se dicono qualcosa al lettore. Spec: `docs/spec/MIS-misure-testi.md`, 6 criteri, tutti `NOT-DONE`.
 - 2026-12-30: calcolo rifatto e verificato contro un conteggio a mano su 4 passaggi (scarto 0%, prima fino al 20%); quattro misure nuove nel pannello «Testi» di Esplora. Metodo e tabella prima/dopo in `docs/verifiche/2026-12-30-misure-testi.md`. Superati MIS-1, 2, 3, 4 e 6; resta `NOT-DONE` MIS-5 (approvazione delle righe di spiegazione).
+- 2026-12-30: MIS-5 superato. L'autore: «Approvo le cinque righe, unisci la #74 quando la CI è verde». PR #74.
 
 ### EX2 · Esplora, misure parametriche — `NON INIZIATA` (spec approvata dall'autore il 2026-12-30)
 **Obiettivo:** il lettore sceglie che cosa misura la mappa, cambia le ipotesi e vede che cosa regge. EX2a gira nel browser e non dipende dal backend; EX2b usa i dati del backend, dopo F3a e F3b. Spec: `docs/spec/EX2-esplora-misure.md`, 8 criteri per EX2a, tutti `NOT-DONE`. Meglio dopo MIS.

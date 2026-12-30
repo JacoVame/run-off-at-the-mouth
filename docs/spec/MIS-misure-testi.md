@@ -1,6 +1,6 @@
 # Phase spec: MIS · Review of the measures on the texts
 
-Status: IN PROGRESS (approved by the author on 2026-12-30)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-30
+Status: DONE (approved by the author on 2026-12-30)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-30
 
 Source, author, 2026-12-30, verbatim: «aggiungi invece una fase di review per le misure sui testi». Read here as: the numbers computed from the essays (words, minutes, Gulpease), not the sizes of the text on the page. MIS-D1 confirms it.
 
@@ -40,7 +40,7 @@ Out (explicitly): any change to an essay's text; pass/fail thresholds on the aut
 | MIS-2 | After the fixes the difference on those passages is ≤ 2% for words and sentences | `readability.test.ts` with the passages as fixtures | PASS | `tests/readability.test.ts`, MIS-2: difference 0% on the 4 passages; before, up to 17.5% (words) and 20% (sentences) |
 | MIS-3 | The Gulpease formula is checked against a source read in the session | Link and quotation | PASS | textstat 0.7.13, `_gulpease_index.py`: `(300 * spw) - (10 * cpw) + 89`. The 1988 paper itself was not read (hosts not reachable) |
 | MIS-4 | Before/after table for every published essay | `docs/verifiche/` | PASS | Same document, 11 published essays |
-| MIS-5 | Each measure shown has one line in Italian on what it measures and what it does not, approved by the author | Author's words | NOT-VERIFIED | Lines proposed in Esplora, pane «Testi»; waiting for the author |
+| MIS-5 | Each measure shown has one line in Italian on what it measures and what it does not, approved by the author | Author's words | PASS | Author, 2026-12-30: «Approvo le cinque righe, unisci la #74 quando la CI è verde» |
 | MIS-6 | No essay text changes | `git diff --stat src/content/posts` empty | PASS | `git diff --stat origin/main -- src/content/posts`: empty |
 
 ## Definition of Done gate
