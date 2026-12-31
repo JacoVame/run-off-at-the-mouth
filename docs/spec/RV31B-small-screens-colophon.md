@@ -72,7 +72,7 @@ All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.m
 | Contrast at least 4.5:1 in the 3 themes | `check-contrast.mjs` | OK |
 | Built site: licence, robots, feed, copy, JS ceiling, search index | `check-dist.mjs` rules 1b, 3, 4, 5, 8, 9 | OK |
 | Preview images identical in two builds | `test.yml`, step F4-O3 | NEW |
-| At least 45 fps, simulated phone, CPU ×6 | `fps.spec.ts` (`MIN_FPS`, `RATE`); RV31B-5 test ties the two numbers | NEW |
+| At least 45 fps at CPU ×6 in Home, Esplora, Leggi, «Chi sono» (the colophon is not measured) | `fps.spec.ts` (`MIN_FPS`, `RATE`); RV31B-5 test ties the two numbers | NEW |
 | Pages in the browser, 3 themes, images and accessibility | `tests/visual`, `playwright.config.ts` | OK |
 | No tracking, cookies, statistics, third-party requests | `check-dist.mjs`; F4d-11 test | OK |
 | What stays in the browser | every `localStorage` write in `src/`: `theme`, `motion`, `audio-on`, `audio-vol`, `audio-pos`, `colophon-view`, `chi-lente`, `chi-vista`, `chi-min-*`, `chi-scheda-w`, places of panels (`chi-scheda`, `l3d-card`, `x3d-levers`, `x3d-pad:*`) | CHANGED: the list was incomplete |
@@ -83,3 +83,4 @@ All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.m
 | Licence of the texts, feed, robots | `src/lib/license.ts`, `public/robots.txt` | OK |
 
 - 2026-12-31, left to the author, not written: a sentence on the use of AI (DOC-D5) and any further origin of the 7/8 theme. Not done, out of the spec's criteria: moving `graphology-metrics` and `graphology-communities-louvain` to `devDependencies`.
+- 2026-12-31, local run on the merge with RV31A: `npm test` 145/145, contrast and `check-dist` OK (JS max 30.76 KB of 40), fps project 16/16. Browser tests 379 of 410 pass; the 31 failures are all image comparisons: `chi-*-390` and `colophon-*` changed by this phase, the others (home, saggio, trucco, 404, chi-oltre, colophon3d) on local fonts. For home, 404, both essays and /chi/oltre/ the built HTML and CSS are identical to RV31A's.

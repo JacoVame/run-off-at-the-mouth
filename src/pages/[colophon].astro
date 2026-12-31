@@ -77,7 +77,7 @@ const albums = [...new Set(PLAYLIST.map((t) => `${t.artist}\u0000${t.album}`))].
       <li>Contrasto fra testo e sfondo di almeno 4,5:1 in tutti e tre i temi.</li>
       <li>Il sito costruito: licenza dichiarata, <code>robots.txt</code>, feed solo con i riassunti, nessun blocco del copia-incolla, un tetto al JavaScript di ogni pagina, l'indice di ricerca con i soli articoli pubblicati.</li>
       <li>Le immagini di anteprima: due costruzioni di fila devono dare gli stessi file, byte per byte.</li>
-      <li>La fluidità delle scene 3D: almeno {FPS.min} fotogrammi al secondo su un telefono simulato, con il processore rallentato di {FPS.rate} volte.</li>
+      <li>La fluidità delle scene 3D di Home, Esplora, Leggi e «Chi sono»: almeno {FPS.min} fotogrammi al secondo con il processore rallentato di {FPS.rate} volte.</li>
       <li>Le pagine nel browser, nei tre temi e a più larghezze, con confronto delle immagini e controlli di accessibilità:{' '}
         {CHECKS.map((c, i) => { const r = row(c.pkg); return <><span data-pkg={c.pkg} data-version={r.version}><code>{c.pkg}</code> {r.version}</span>{i < CHECKS.length - 1 ? ' e ' : '.'}</>; })}
       </li>
