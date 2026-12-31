@@ -5,35 +5,45 @@ import AxeBuilder from '@axe-core/playwright';
 // is drawn by the shared engine (`.h-cube` = article, `.x-ghost` = watermark).
 const THEMES = ['neon-viola', 'neon-corallo', 'ambra'] as const;
 
-async function open(page: Page, theme: string, width = 1280) {
+async function open(page: Page, theme: string, width = 1280, motion = 'on') {
   await page.setViewportSize({ width, height: 1000 });
-  await page.addInitScript((t) => { try { localStorage.setItem('theme', t); localStorage.setItem('motion', 'on'); } catch {} }, theme);
+  await page.addInitScript(([t, m]) => { try { localStorage.setItem('theme', t); localStorage.setItem('motion', m); } catch {} }, [theme, motion]);
   await page.goto('/', { waitUntil: 'networkidle' });
 }
 const camOf = (page: Page) => page.locator('[data-scene] .x3d-stage').getAttribute('data-cam') as Promise<string>;
 const viewOf = (page: Page) => page.locator('[data-scene]').getAttribute('data-view');
 
+// The camera takes 1.2 s for each cube, so the time grows with the articles: one test took 27.6 s of its 30 on CI. Three
+// tests per theme, each on a run of consecutive cubes: the camera of the cube before decides how much of the next one shows,
+// and out of order some show only a sliver. The count of cameras over all of them is a test of its own.
+const PARTS = 3;
 for (const theme of THEMES) {
-  test(`F4c-1 · cubes select by click and keyboard · ${theme}`, async ({ page }) => {
+  for (let part = 0; part < PARTS; part++) test(`F4c-1 · cubes select by click and keyboard · ${theme} · ${part + 1} of ${PARTS}`, async ({ page }) => {
     await open(page, theme);
     const cubes = page.locator('.h-cube');
     const n = await cubes.count();
-    expect(n).toBeGreaterThan(0);
+    expect(n).toBeGreaterThanOrEqual(PARTS * 2);
     const views = new Set<string>();
-    for (let i = 0; i < n; i++) {
+    const from = Math.floor((n * part) / PARTS), to = Math.floor((n * (part + 1)) / PARTS);
+    for (let i = from; i < to; i++) {
       const c = cubes.nth(i);
       // Even cubes by mouse, odd ones by keyboard. The mouse clicks a point where the cube is actually visible
-      // (its bounding-box centre may sit behind a taller neighbour), as a reader would.
+      // (its bounding-box centre may sit behind a taller neighbour), as a reader would; of those, the one farthest from
+      // an edge, because the camera keeps swaying slowly between the choice of the point and the click.
       if (i % 2 === 0) {
         const pt = await c.evaluate((el) => {
           // The painted cube of this button (F4c-51: the buttons carry focus and state, the SVG cubes are graphics).
           const g = document.querySelector(`.x-cube[data-n="${(el as HTMLElement).dataset.n}"]`)!;
           const r = g.querySelector('.x-top')!.getBoundingClientRect();
+          const on = (x: number, y: number) => document.elementFromPoint(x, y)?.closest('.x-cube') === g;
+          const margin = (x: number, y: number) => { let m = 0; while (m < 12 && on(x + m, y) && on(x - m, y) && on(x, y + m) && on(x, y - m)) m++; return m; };
+          let best: { x: number; y: number } | null = null, most = 0;
           for (let fy = 0.5; fy < 1; fy += 0.1) for (const fy2 of [fy, 1 - fy]) for (let fx = 0.5; fx < 1; fx += 0.1) for (const fx2 of [fx, 1 - fx]) {
             const x = r.left + r.width * fx2, y = r.top + r.height * fy2;
-            if (document.elementFromPoint(x, y)?.closest('.x-cube') === g) return { x, y };
+            const m = margin(x, y);
+            if (m > most) { most = m; best = { x, y }; }
           }
-          return null;
+          return best;
         });
         expect(pt, `cube ${i} has no visible point`).not.toBeNull();
         await page.mouse.click(pt!.x, pt!.y);
@@ -50,9 +60,21 @@ for (const theme of THEMES) {
         return g.classList.contains('hot') && !!g.querySelector('.x-top')!.getAttribute('d') && [...g.querySelectorAll<SVGElement>('.x-side')].some((s) => s.style.display !== 'none');
       })).toBe(true);
     }
-    expect(views.size).toBe(n); // one camera per article
+    expect(views.size).toBe(to - from); // one camera per article
     await page.locator('[data-scene-reset]').click();
     expect(await viewOf(page)).toBe('iso');
+  });
+  test(`F4c-1 · one camera per article, over all of them · ${theme}`, async ({ page }) => {
+    await open(page, theme, 1280, 'off'); // no flight to wait for
+    const cubes = page.locator('.h-cube'), n = await cubes.count(), views = new Set<string>();
+    for (let i = 0; i < n; i++) {
+      await cubes.nth(i).press('Enter');
+      await expect(cubes.nth(i)).toHaveAttribute('aria-pressed', 'true');
+      await page.waitForTimeout(60);
+      views.add(await camOf(page));
+    }
+    expect(n).toBeGreaterThan(0);
+    expect(views.size).toBe(n);
   });
 }
 

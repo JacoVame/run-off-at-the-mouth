@@ -229,8 +229,8 @@ for (const [w, h] of [[360, 740], [390, 844]]) for (const lens of ['elica', 'str
   });
 }
 
-test('RV31B-4 · «Leggi come testo» is there and remembered at every width', async ({ page }) => {
-  for (const [w, h] of [[320, 700], ...SMALL, [1280, 800]]) {
+for (const [w, h] of [[320, 700], ...SMALL, [1280, 800]]) {
+  test(`RV31B-4 · «Leggi come testo» is there and remembered · ${w} px`, async ({ page }) => {
     await go(page, '/colophon/', { w, h });
     await page.locator('[data-c3d-toggle]').click();
     await page.reload({ waitUntil: 'networkidle' });
@@ -248,8 +248,8 @@ test('RV31B-4 · «Leggi come testo» is there and remembered at every width', a
     await page.locator('[data-cx-toggle]').click();
     await page.reload({ waitUntil: 'networkidle' });
     expect(await has(page, 'cx3d'), `chi ${w} back`).toBe(true);
-  }
-});
+  });
+}
 
 test('RV31B-5 · the frame rate the colophon states is the one CI asks for', async ({ page }) => {
   const src = readFileSync('tests/visual/fps-median.ts', 'utf8');
