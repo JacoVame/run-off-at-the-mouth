@@ -640,7 +640,7 @@ Spec: `docs/spec/RV31C-panels.md`
 | RV31C-4 | Esc ripristina, poi chiude; il focus torna dov'era | NOT-DONE |
 | RV31C-5 | Nessuna violazione axe con i pannelli aperti e massimizzati | NOT-DONE |
 
-#### RV31D · Esplora: cambiamenti visibili e cammini — `NON INIZIATA`
+#### RV31D · Esplora: cambiamenti visibili e cammini — `IN CORSO`
 Spec: `docs/spec/RV31D-esplora-paths.md`
 
 | # | Criterio | Stato |
@@ -873,3 +873,5 @@ Adottato come ciclo di esecuzione. Installazione, verifiche fatte, limiti dell'a
 - **2026-12-31** — F1f: «La carta senza margine» visibile nelle build, con i concetti Buco nero, Falsificabilità e Potenza del continuo. Riferimenti visivi rifatti in CI (5ef8684). Il sito resta offline.
 - **2026-12-31** — Esplora: il volo verso un cubo era sceso a 44,5 fps in CI (minimo 45), perché ogni legame scritto dall'autore aveva un filtro suo per l'alone. Ora il filtro è uno solo per tutti: 56,5 fps in CI, stesso aspetto (reperto F1f-F8).
 - **2026-12-31** — RV31: l'autore approva le sei spec della sua review («Approvo le spec RV31A–F con le scelte proposte, procedi in sessioni nuove e se possibile parallele»). Il codice di RV31A arriva come patch già scritta, provata solo in locale.
+- **2026-12-31** — RV31D, decisione dell'autore («Si») che sostituisce quella del 2026-12-07 sulle altezze a riposo: a riposo le altezze restano per PageRank, ma appena si muove una leva seguono la propagazione anche senza un cubo scelto. «Vista d'insieme» riporta il PageRank.
+- **2026-12-31** — RV31D, reperto: i due cubi più lontani della mappa sono tre coppie a pari merito, a distanza 8. La pagina le elenca tutte. Il cammino più lungo senza ripassare misura 44 e tocca 12 cubi su 16.

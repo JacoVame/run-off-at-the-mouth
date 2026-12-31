@@ -1,6 +1,6 @@
 # Phase spec: RV31D · Esplora: changes you can see, and paths
 
-Status: NOT STARTED (approved by the author on 2026-12-31)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-31
+Status: IN PROGRESS (approved by the author on 2026-12-31)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-31
 
 Source, author, 2026-12-31, verbatim (project chat; items split by phase, the whole list is in RV31A):
 - «In "esplora" le variazioni dei parametri non si notano nella scena: trova un modo per amplificare i movimenti e cambiamenti della scena. Aggiungi delle colorazioni diverse per gli oggetti selezionati.»
@@ -52,3 +52,10 @@ All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.m
 
 ## Findings log (append-only, dated, never revisionist)
 - 2026-12-31: RV31D-D1: the author accepts that, once a lever is moved, the heights follow the propagation also with no cube chosen («Si»). It replaces the decision of 2026-12-07 on this point; record it in the ROADMAP.
+- 2026-12-31 (RV31D-F1): the D2 formula with the old scale (160) moved the third cube by only 10 px between 1 and 5 steps (1280 x 800). The formula is unchanged; the scale of the height became 240 (`RISE` in `stage.ts`). A hub next to the source can end above it: its share of the source's activation reaches 1.42 on today's map (persistence 0.9), so the value is not clamped.
+- 2026-12-31 (RV31D-F2): the two farthest cubes are not one pair but three, all at distance 8: «Chi aspetta chi» – «Riemann e le macchine», «Legami che non possono esistere» – «Riemann e le macchine», «Legami che non possono esistere» – «Un giro completo». The page lists them all and shows the first. The longest walk measures 44, as noted above; the one found touches 12 cubes.
+- 2026-12-31 (RV31D-F3): with «Cammino» on, the start is fixed: the chosen cube is the start, every further press is an arrival, pressing the start again frees it. It replaces «the third press starts a new path» (test F4c-15 rewritten).
+- 2026-12-31 (RV31D-F4): a longer note in the levers panel covered a cube of the map at 1280 x 800 (found by F4c-15). At rest the note is absent.
+- 2026-12-31 (RV31D-F5): frame cost against the RV31A base, same machine, CPU x6, interleaved. With a `:has()` rule on the cubes a flight cost 41.5 ms a frame against 38.6 (median of 3); with a class in its place 38.0 against 43.9 (median of 7). The container is about twice as slow as the CI runner (the base itself gives 25 to 28 fps here), so RV31D-7 is decided on CI.
+- 2026-12-31 (RV31D-F6): the weights «estende», «contraddice» and «applica» have no link on today's map: their sliders are disabled and move nothing.
+- 2026-12-31: how to add a pane (RV31E, RV31F): a `.x3d-pane` with `data-title` in `esplora/index.astro`, an `attach…` module that owns it, and, to draw over the cubes, a function pushed into `fronts` in `explore3d.ts`.

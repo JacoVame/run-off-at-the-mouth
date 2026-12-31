@@ -6,6 +6,7 @@ import { buildMap } from '../../lib/graph/build';
 import { SECONDS, WORDS_PER_MINUTE } from '../../lib/readability';
 import { RELATION_DISTANCE, TAG_DISTANCE_BASE, ABOUT_DISTANCE, MIN_NODES_FOR_METRICS, VIEW } from '../../lib/graph/config';
 import { SPREAD_DEFAULTS } from '../../lib/graph/algo';
+import { WALK_LIMIT } from '../../lib/graph/paths';
 import { RESOLUTION_RANGE, RUNS, WORDS_RANGE, WEIGHT_KEYS, WEIGHT_RANGE, type Height } from '../../lib/graph/lab';
 
 const map = await buildMap();
@@ -48,7 +49,7 @@ const statsLine = [
 const json = JSON.stringify({ nodes: nodes.map(({ measures: _, ...n }) => n), edges, words, spread: SPREAD_DEFAULTS, view: { w: view.w, h: view.h, pad: VIEW.pad }, meaningful: M }).replace(/</g, '\\u003c');
 // F4e-9 (author 2026-12-08): the legend is a list on the left of the scene.
 const legend = [
-  ...(M ? ['altezza = PageRank', 'colore = gruppo', 'bordo che vibra = ponte'] : [plural(stats.posts, 'articolo', 'articoli'), `le misure compaiono da ${MIN_NODES_FOR_METRICS} nodi`]),
+  ...(M ? ['altezza = PageRank (dal più basso al più alto)', 'colore = gruppo', 'bordo che vibra = ponte'] : [plural(stats.posts, 'articolo', 'articoli'), `le misure compaiono da ${MIN_NODES_FOR_METRICS} nodi`]),
   'linea accesa = legame scritto da me', 'linea tenue = tag in comune',
 ];
 const it1 = (x: number) => x.toFixed(1).replace('.', ',');
@@ -324,11 +325,13 @@ const LAB_TEXT = {
           <li><strong>Parole in comune</strong>: TF-IDF (Salton e Buckley, 1988) e coseno sulla prosa, senza fonti: una parola pesa di più se è rara negli altri articoli, e niente se la usano tutti. Conta le forme, non i lemmi.</li>
           <li><strong>Prova</strong>: le stesse misure, rifatte nel vostro browser. «Quanto è solido?» divide o moltiplica ogni distanza per un fattore a caso, al massimo 1 + la variazione scelta, con seme fisso.</li>
           <li><strong>Disposizione</strong>: ForceAtlas2 (Jacomy et al., 2014), 300 iterazioni a seme fisso. Le posizioni non hanno unità: contano le vicinanze, non le coordinate. Nella vista 3D ogni posizione è agganciata alla casella libera più vicina di un reticolo 13×13; il rilievo del pavimento è solo decorativo e non misura nulla.</li>
-          <li><strong>Cammino più breve</strong>: Dijkstra (1959) sulle distanze.</li>
+          <li><strong>Cammino più breve</strong>: Dijkstra (1959) sulle distanze. Da una partenza sola dà tutti i cammini insieme: formano un albero. Se due cammini sono lunghi uguale, ne mostra uno.</li>
+          <li><strong>Cammino più lungo senza ripassare</strong>: programmazione dinamica sui sottoinsiemi (Held e Karp, 1962). È un problema NP-difficile: qui il risultato è esatto, ma solo fino a {WALK_LIMIT} cubi collegati.</li>
           <li>
             <strong>Propagazione dell'attenzione</strong>: attivazione a diffusione (Collins e Loftus, 1975) con «effetto fan»:
             a ogni passo un nodo trasmette la frazione <em>persistenza</em> della sua attivazione, divisa tra i vicini in
             proporzione alla forza del legame. Più legami ha un concetto, meno ne arriva a ciascuno. Valori iniziali: persistenza {SPREAD_DEFAULTS.decay}, {SPREAD_DEFAULTS.steps} passi.
+            L'altezza di un cubo è la radice quadrata della sua quota rispetto alla partenza, così si vedono anche le quote piccole.
           </li>
           <li><strong>Gulpease</strong> (Lucisano e Piemontese, 1988): 89 + 300 × frasi/parole − 10 × lettere/parole, da 0 a 100. Conta solo la prosa; sotto le 100 parole, anche in una sezione, non si calcola.</li>
           <li><strong>Varietà</strong>: MATTR (Covington e McFall, 2010) su finestre di 100 parole, contando le forme e non i lemmi: «vado» e «andare» sono due.</li>
@@ -370,9 +373,12 @@ const LAB_TEXT = {
               <label>Persistenza <output id="o-x-decay">{SPREAD_DEFAULTS.decay}</output><input id="x-decay" type="range" min="0.2" max="0.9" step="0.05" value={SPREAD_DEFAULTS.decay} /></label>
               <label>Passi <output id="o-x-steps">{SPREAD_DEFAULTS.steps}</output><input id="x-steps" type="range" min="1" max="5" step="1" value={SPREAD_DEFAULTS.steps} /></label>
               <p class="x3d-lsrc" aria-live="polite">Parte da: <span data-lsrc></span></p>
+              <p class="x3d-lsrc" data-lnote></p>
             </div>
           </div>
           <ul class="x3d-legend" aria-label="Legenda">{legend.map((l) => <li>{l}</li>)}</ul>
+          {/* RV31D-D4 as text: which cubes a change raised or lowered. */}
+          <p class="sr-only" role="status" data-moved-say></p>
         </div>
       </section>
       <ul class="sr-only x3d-equiv" aria-label="Elenco equivalente della mappa">
@@ -391,6 +397,35 @@ const LAB_TEXT = {
           <div class="x3d-pane" data-title="Relazioni" data-pane-src="relations" hidden></div>
           {conceptNodes.length > 0 && <div class="x3d-pane" data-title="Concetti" data-pane-src="concepts" hidden></div>}
           <div class="x3d-pane" data-title="Testi" data-pane-src="texts" hidden></div>
+          {/* RV31D: the shortest paths one by one, and the three «longest». Proposal: the author approves the wording. */}
+          <div class="x3d-pane" data-title="Cammini" data-paths-pane aria-live="off" hidden>
+            <h2>Cammini</h2>
+            <p>Da un cubo parte un cammino più breve verso ogni cubo collegato, e tutti insieme fanno un albero. La partenza è la radice: è il cubo più alto, e gli altri sono tanto più alti quanto più le sono vicini. I cubi non si spostano.</p>
+            <label>Partenza
+              <select data-pt="start"><option value="">scegli un cubo</option>{[...postNodes, ...conceptNodes].map((n) => <option value={n.id}>{n.title}</option>)}</select>
+            </label>
+            <label class="x3d-check"><input type="checkbox" data-pt="tree" checked /> Disegna l'albero sulla mappa</label>
+            <div class="x3d-walk">
+              <button type="button" class="x3d-btn" data-pt-go="-1" aria-label="Cammino precedente" disabled>◀</button>
+              <span data-pt-n>—</span>
+              <button type="button" class="x3d-btn" data-pt-go="1" aria-label="Cammino successivo" disabled>▶</button>
+            </div>
+            <p class="x3d-say" role="status" data-pt-say></p>
+            <ol data-pt-way hidden></ol>
+            <h3>Il più lungo, in tre modi</h3>
+            <p class="x3d-note">Qui «lungo» si misura in distanza, non in passi.</p>
+            <p><strong>Il cubo più lontano da qui.</strong> <span data-pt-far></span></p>
+            <p><button type="button" class="x3d-btn" data-pt-go="far" disabled>Mostra il più lontano</button></p>
+            <p><strong>I due cubi più lontani della mappa.</strong> <span data-pt-pair></span></p>
+            <p><button type="button" class="x3d-btn" data-pt-go="pair" disabled>Mostra la coppia</button></p>
+            <p><strong>Il cammino più lungo senza ripassare.</strong> Tocca più strada possibile e non passa mai due volte dallo stesso cubo. È l'unico dei tre difficile da calcolare. <span role="status" data-pt-walk></span></p>
+            <p><button type="button" class="x3d-btn" data-pt-go="walk">Calcola e mostra</button></p>
+            <div class="x3d-rank" data-pt-all hidden><table>
+              <caption>Tutti i cammini da qui</caption>
+              <thead><tr><th scope="col">Arrivo</th><th scope="col">Distanza</th><th scope="col">Passi</th><th scope="col">Passa da</th></tr></thead>
+              <tbody></tbody>
+            </table></div>
+          </div>
           {M && (
             <div class="x3d-pane" data-title="Prova" data-lab-pane aria-live="off" hidden>
               <h2>Prova</h2>
@@ -576,13 +611,34 @@ const LAB_TEXT = {
   .x-link.authored .x-stroke { stroke: var(--link); stroke-width: calc(1.6px + 1.6px * var(--la, 0.625)); opacity: calc(0.5 + 0.5 * var(--la, 1)); }
   .x-halo { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke: var(--link); stroke-width: 8; opacity: calc(0.5 * var(--la, 1)); }
   .x-link.tag .x-stroke { stroke: var(--muted); stroke-width: calc(0.6px + 0.8px * var(--la, 1)); opacity: calc(0.12 + 0.28 * var(--la, 1)); }
-  .x-run { stroke: var(--hi); stroke-width: 4.5; stroke-dasharray: 1 1; stroke-dashoffset: 1; opacity: 0; }
+  .x-run { stroke: var(--mk-start); stroke-width: 4.5; stroke-dasharray: 1 1; stroke-dashoffset: 1; opacity: 0; }
   .x-link.lit .x-run { opacity: 1; animation: x-walk 0.5s ease-out var(--delay, 0s) both; }
   .x-link.lit.rev .x-run { animation-name: x-walk-rev; }
   @keyframes x-walk { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
   @keyframes x-walk-rev { from { stroke-dashoffset: -1; } to { stroke-dashoffset: 0; } }
   .x-links.dim .x-link:not(.lit) { opacity: 0.25; }
   .x-links.dim .x-halo:not(.lit) { opacity: calc(0.125 * var(--la, 1)); }
+  /* RV31D-3: five looks for the cubes a choice involves: colour, and also line and dash. A neighbour keeps its group colour. */
+  .x-cube[data-role="chosen"] .x-top { fill: var(--mk-chosen); stroke: var(--fg); stroke-width: 2; }
+  .x-cube[data-role="near"] .x-top { stroke: var(--mk-near); stroke-width: 3; }
+  .x-cube.ringed[data-role="near"] .x-top { stroke-width: 7; } /* it stays visible around the bridge's own edge */
+  .x-cube[data-role="start"] .x-top { fill: var(--mk-start); stroke: var(--fg); stroke-width: 2.5; }
+  .x-cube[data-role="end"] .x-top { fill: var(--mk-end); stroke: var(--fg); stroke-width: 2.5; stroke-dasharray: 5 3; }
+  .x-cube[data-role="path"] .x-top { fill: var(--mk-path); }
+  .x-front { pointer-events: none; }
+  .x-front path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  /* The tree (RV31D-D5): all the branches in one path; the way being looked at runs over them, on a dark edge. */
+  .x-branches { stroke: var(--mk-path); stroke-width: 1.6; opacity: 0.6; }
+  .x-way-under { stroke: var(--bg); stroke-width: 8; opacity: 0.8; }
+  .x-way { stroke: var(--mk-start); stroke-width: 4; stroke-dasharray: 1 1; animation: x-walk 1s ease-out both; }
+  .x-links.air .x-run { display: none; }
+  /* What a change moved (RV31D-D4). */
+  .x-was { stroke-width: 1.8; stroke-dasharray: 4 3; }
+  .x-was.up { stroke: var(--mk-up); }
+  .x-was.down { stroke: var(--mk-down); }
+  .x-front .x-sign { stroke: var(--bg); stroke-width: 1.5; paint-order: stroke; }
+  .x-front .x-sign.up { fill: var(--mk-up); }
+  .x-front .x-sign.down { fill: var(--mk-down); }
   .x-cube.origin .x-top { stroke: var(--hi); stroke-width: 2.2; stroke-dasharray: 5 3; }
   .x-cube path.x-bridge { fill: none; stroke: var(--hi); stroke-width: 2.5; stroke-dasharray: 0.04 0.04; animation: x-jit 0.45s steps(3) infinite; }
   @keyframes x-jit { to { stroke-dashoffset: -0.08; } }
@@ -632,17 +688,19 @@ const LAB_TEXT = {
   [data-lab-pane] summary::before { content: '+'; font-family: var(--mono); color: var(--link); width: 1ch; }
   [data-lab-pane] details[open] > summary::before { content: '−'; }
   [data-lab-pane] summary:focus-visible { outline: 2px solid var(--hi); outline-offset: 2px; }
-  [data-lab-pane] h3 { font-size: 0.95rem; margin: 0.9rem 0 0.3rem; }
-  [data-lab-pane] :is(ol, ul) { margin: 0.3rem 0; padding-left: 1.3rem; }
+  :is([data-lab-pane], [data-paths-pane]) h3 { font-size: 0.95rem; margin: 0.9rem 0 0.3rem; }
+  :is([data-lab-pane], [data-paths-pane]) :is(ol, ul) { margin: 0.3rem 0; padding-left: 1.3rem; }
+  .x3d-walk { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin: 0.6rem 0; }
+  .x3d-walk span { font: 0.85rem var(--mono); }
   .x3d-on { font: 0.7rem var(--mono); color: var(--hi); }
   .x3d-on[hidden], .x3d-note[hidden] { display: none; }
-  [data-lab-pane] label { display: grid; gap: 0.25rem; font-size: 0.9rem; margin: 0.6rem 0; }
-  [data-lab-pane] select { font: inherit; min-height: 2.75rem; width: 100%; min-width: 0; background: var(--bg); color: var(--fg); border: 1px solid var(--rule); border-radius: 0.4rem; padding: 0.35rem; text-overflow: ellipsis; }
+  :is([data-lab-pane], [data-paths-pane]) label { display: grid; gap: 0.25rem; font-size: 0.9rem; margin: 0.6rem 0; }
+  :is([data-lab-pane], [data-paths-pane]) select { font: inherit; min-height: 2.75rem; width: 100%; min-width: 0; background: var(--bg); color: var(--fg); border: 1px solid var(--rule); border-radius: 0.4rem; padding: 0.35rem; text-overflow: ellipsis; }
   [data-lab-pane] .x3d-range { grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 0.4rem; align-items: baseline; }
   [data-lab-pane] .x3d-range small { color: var(--muted); }
   [data-lab-pane] .x3d-range output { font: 0.8rem var(--mono); grid-column: 3; }
   [data-lab-pane] .x3d-range input { grid-column: 1 / -1; width: 100%; min-height: 1.75rem; accent-color: var(--link); }
-  [data-lab-pane] .x3d-check { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; }
+  :is([data-lab-pane], [data-paths-pane]) .x3d-check { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; }
   .x3d-leaf .x3d-note { color: var(--muted); font-size: 0.88rem; margin: 0.3rem 0; }
   .x3d-say { border-left: 3px solid var(--hi); padding-left: 0.7rem; }
   .x3d-btn:disabled { opacity: 0.55; cursor: default; }
@@ -651,6 +709,10 @@ const LAB_TEXT = {
   .x3d-rank table { border-collapse: collapse; width: 100%; }
   .x3d-rank caption { text-align: left; font-weight: 600; font-size: 0.95rem; padding-bottom: 0.3rem; }
   .x3d-rank tbody th { overflow-wrap: anywhere; }
+  /* The table of the paths fits the pane at every width: fixed columns, long titles hyphenated (no sideways scroll). */
+  [data-pt-all] table { table-layout: fixed; }
+  .x3d-leaf [data-pt-all] :is(th, td) { white-space: normal; hyphens: auto; overflow-wrap: break-word; text-transform: none; letter-spacing: 0; }
+  [data-pt-all] th:nth-child(1) { width: 38%; } [data-pt-all] th:nth-child(2) { width: 20%; } [data-pt-all] th:nth-child(3) { width: 14%; }
   .x3d-rank td span { display: block; white-space: nowrap; color: var(--muted); }
   .x3d-rank :is(th, td) { text-align: left; vertical-align: top; border-bottom: 1px solid var(--rule); }
   .x3d-rank thead th { color: var(--muted); font-weight: 600; font-size: 0.72rem; }
@@ -672,8 +734,8 @@ const LAB_TEXT = {
     .x3d-legend { display: none; }
     .x3d-wide { display: none; }
   }
-  @media (prefers-reduced-motion: reduce) { .x-link.lit .x-run { animation: none; stroke-dashoffset: 0; } .x-cube path.x-bridge { animation: none; } }
-  html[data-motion="off"] .x-link.lit .x-run { animation: none; stroke-dashoffset: 0; }
+  @media (prefers-reduced-motion: reduce) { .x-link.lit .x-run, .x-way { animation: none; stroke-dashoffset: 0; } .x-cube path.x-bridge { animation: none; } }
+  html[data-motion="off"] :is(.x-link.lit .x-run, .x-way) { animation: none; stroke-dashoffset: 0; }
   html[data-motion="off"] .x-cube path.x-bridge { animation: none; }
 </style>
 
