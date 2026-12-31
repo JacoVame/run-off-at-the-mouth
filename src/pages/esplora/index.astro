@@ -8,6 +8,7 @@ import { SECONDS, WORDS_PER_MINUTE } from '../../lib/readability';
 import { RELATION_DISTANCE, TAG_DISTANCE_BASE, ABOUT_DISTANCE, MIN_NODES_FOR_METRICS, VIEW } from '../../lib/graph/config';
 import { SPREAD_DEFAULTS } from '../../lib/graph/algo';
 import { WALK_LIMIT } from '../../lib/graph/paths';
+import { CYCLE_STEPS } from '../../lib/graph/spectral';
 import { RESOLUTION_RANGE, RUNS, WORDS_RANGE, WEIGHT_KEYS, WEIGHT_RANGE, type Height } from '../../lib/graph/lab';
 
 const map = await buildMap();
@@ -328,6 +329,12 @@ const LAB_TEXT = {
           <li><strong>Disposizione</strong>: ForceAtlas2 (Jacomy et al., 2014), 300 iterazioni a seme fisso. Le posizioni non hanno unità: contano le vicinanze, non le coordinate. Nella vista 3D ogni posizione è agganciata alla casella libera più vicina di un reticolo 13×13; il rilievo del pavimento è solo decorativo e non misura nulla.</li>
           <li><strong>Cammino più breve</strong>: Dijkstra (1959) sulle distanze. Da una partenza sola dà tutti i cammini insieme: formano un albero. Se due cammini sono lunghi uguale, ne mostra uno.</li>
           <li><strong>Cammino più lungo senza ripassare</strong>: programmazione dinamica sui sottoinsiemi (Held e Karp, 1962). È un problema NP-difficile: qui il risultato è esatto, ma solo fino a {WALK_LIMIT} cubi collegati.</li>
+          <li><strong>Matrice</strong>: forza = 1 ÷ distanza. Senza direzione conta ogni legame; con la direzione solo quelli scritti da me, dal testo che richiama a quello richiamato.</li>
+          <li><strong>Dove si arriva</strong>: la chiusura transitiva, con il metodo di Warshall (1962): c'è un legame, o una catena di legami.</li>
+          <li><strong>Giri</strong>: quelli indipendenti sono legami − cubi + pezzi. Quelli che non ripassano da un cubo si contano con l'algoritmo di Johnson, descritto in Blanuša, Atasu e Ienne (2023); dopo {CYCLE_STEPS.toLocaleString('it-IT')} passi il conteggio si ferma e dice «almeno».</li>
+          <li><strong>Normalizzazione</strong>: ogni forza è divisa per la radice del totale di riga e per quella del totale di colonna (Chung, 1997). Un cubo isolato resta a zero.</li>
+          <li><strong>Autovalori e autovettori</strong>: rotazioni di Jacobi. Che i segni del secondo autovettore diano due parti unite, su una mappa in un pezzo solo, viene da un teorema di Fiedler (1975).</li>
+          <li><strong>Chi richiama, chi è richiamato</strong>: la prima coppia di vettori singolari della matrice con direzione. L'idea è di Kleinberg (1999), che la usa per le pagine del web: richiama di più chi rimanda a testi molto richiamati, e viceversa.</li>
           <li>
             <strong>Propagazione dell'attenzione</strong>: attivazione a diffusione (Collins e Loftus, 1975) con «effetto fan»:
             a ogni passo un nodo trasmette la frazione <em>persistenza</em> della sua attivazione, divisa tra i vicini in
@@ -428,6 +435,47 @@ const LAB_TEXT = {
               <tbody></tbody>
             </table></div>
           </div>
+          {/* RV31E: the map as a matrix. Wording approved by the author, 2026-12-31. */}
+          {M && (
+            <div class="x3d-pane" data-title="Matrice" data-matrix-pane aria-live="off" hidden>
+              <h2>Matrice</h2>
+              <p>La stessa mappa, scritta come tabella. Ogni riga e ogni colonna è un cubo; un quadrato pieno è un legame, e più è grande più i due cubi sono vicini.</p>
+              <label>Legami
+                <select data-mx="links"><option value="all">tutti, senza direzione</option><option value="hand">solo quelli scritti da me, nel loro verso</option></select>
+              </label>
+              <div class="x-mx"><table role="grid" data-mx-grid aria-readonly="true"><caption class="sr-only">Matrice dei legami. Le frecce spostano, Invio sceglie la coppia.</caption></table></div>
+              <p class="x3d-say" role="status" data-mx-pair></p>
+              <label>Riga (da)
+                <select data-mx="row"><option value="">scegli un cubo</option>{[...postNodes, ...conceptNodes].map((n) => <option value={n.id}>{n.title}</option>)}</select>
+              </label>
+              <label>Colonna (a)
+                <select data-mx="col"><option value="">scegli un cubo</option>{[...postNodes, ...conceptNodes].map((n) => <option value={n.id}>{n.title}</option>)}</select>
+              </label>
+              <details><summary>I cubi, per numero</summary><ol data-mx-key></ol></details>
+              <h3>Dove si arriva</h3>
+              <div data-mx-closure></div>
+              <h3>I giri</h3>
+              <div data-mx-cycles></div>
+              <div data-mx-walks></div>
+              <h3>Gli autovalori</h3>
+              <p class="x3d-note">Numeri che riassumono la matrice intera, senza direzione. Parlano di come sono disposti i legami, non di quanto valgono i testi.</p>
+              <label class="x3d-check"><input type="checkbox" data-mx="norm" checked /> Normalizza</label>
+              <p class="x-mx-values" data-mx-values></p>
+              <div data-mx-spectrum></div>
+              <h3>Gli autovettori, uno per volta</h3>
+              <div class="x3d-walk">
+                <button type="button" class="x3d-btn" data-mx-go="-1" aria-label="Autovettore precedente">◀</button>
+                <span data-mx-n role="status">—</span>
+                <button type="button" class="x3d-btn" data-mx-go="1" aria-label="Autovettore successivo">▶</button>
+              </div>
+              <p data-mx-vector></p>
+              <label class="x3d-check"><input type="checkbox" data-mx="show" /> Mostralo sulla mappa</label>
+              <div class="x3d-rank"><table data-mx-parts><caption>Il numero di ogni cubo</caption><thead><tr><th scope="col">Cubo</th><th scope="col">Numero</th></tr></thead><tbody></tbody></table></div>
+              <h3>Chi richiama e chi è richiamato</h3>
+              <p class="x3d-note">Qui contano solo i legami scritti da me, nel loro verso. Sulla matrice senza direzione i valori singolari sono gli autovalori senza il segno: non direbbero niente di nuovo.</p>
+              <div data-mx-svd></div>
+            </div>
+          )}
           {M && (
             <div class="x3d-pane" data-title="Prova" data-lab-pane aria-live="off" hidden>
               <h2>Prova</h2>
@@ -696,19 +744,19 @@ const LAB_TEXT = {
   [data-lab-pane] summary::before { content: '+'; font-family: var(--mono); color: var(--link); width: 1ch; }
   [data-lab-pane] details[open] > summary::before { content: '−'; }
   [data-lab-pane] summary:focus-visible { outline: 2px solid var(--hi); outline-offset: 2px; }
-  :is([data-lab-pane], [data-paths-pane]) h3 { font-size: 0.95rem; margin: 0.9rem 0 0.3rem; }
-  :is([data-lab-pane], [data-paths-pane]) :is(ol, ul) { margin: 0.3rem 0; padding-left: 1.3rem; }
+  :is([data-lab-pane], [data-paths-pane], [data-matrix-pane]) h3 { font-size: 0.95rem; margin: 0.9rem 0 0.3rem; }
+  :is([data-lab-pane], [data-paths-pane], [data-matrix-pane]) :is(ol, ul) { margin: 0.3rem 0; padding-left: 1.3rem; }
   .x3d-walk { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin: 0.6rem 0; }
   .x3d-walk span { font: 0.85rem var(--mono); }
   .x3d-on { font: 0.7rem var(--mono); color: var(--hi); }
   .x3d-on[hidden], .x3d-note[hidden] { display: none; }
-  :is([data-lab-pane], [data-paths-pane]) label { display: grid; gap: 0.25rem; font-size: 0.9rem; margin: 0.6rem 0; }
-  :is([data-lab-pane], [data-paths-pane]) select { font: inherit; min-height: 2.75rem; width: 100%; min-width: 0; background: var(--bg); color: var(--fg); border: 1px solid var(--rule); border-radius: 0.4rem; padding: 0.35rem; text-overflow: ellipsis; }
+  :is([data-lab-pane], [data-paths-pane], [data-matrix-pane]) label { display: grid; gap: 0.25rem; font-size: 0.9rem; margin: 0.6rem 0; }
+  :is([data-lab-pane], [data-paths-pane], [data-matrix-pane]) select { font: inherit; min-height: 2.75rem; width: 100%; min-width: 0; background: var(--bg); color: var(--fg); border: 1px solid var(--rule); border-radius: 0.4rem; padding: 0.35rem; text-overflow: ellipsis; }
   [data-lab-pane] .x3d-range { grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 0.4rem; align-items: baseline; }
   [data-lab-pane] .x3d-range small { color: var(--muted); }
   [data-lab-pane] .x3d-range output { font: 0.8rem var(--mono); grid-column: 3; }
   [data-lab-pane] .x3d-range input { grid-column: 1 / -1; width: 100%; min-height: 1.75rem; accent-color: var(--link); }
-  :is([data-lab-pane], [data-paths-pane]) .x3d-check { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; }
+  :is([data-lab-pane], [data-paths-pane], [data-matrix-pane]) .x3d-check { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; }
   .x3d-leaf .x3d-note { color: var(--muted); font-size: 0.88rem; margin: 0.3rem 0; }
   .x3d-say { border-left: 3px solid var(--hi); padding-left: 0.7rem; }
   .x3d-btn:disabled { opacity: 0.55; cursor: default; }
@@ -727,6 +775,20 @@ const LAB_TEXT = {
   .x3d-rank thead th { color: var(--muted); font-weight: 600; font-size: 0.72rem; }
   .x3d-sub { display: block; font-weight: 400; font-size: 0.75rem; color: var(--muted); }
   .x3d-dot { display: inline-block; width: 0.6rem; height: 0.6rem; border-radius: 50%; margin-right: 0.3rem; border: 1px solid var(--rule); vertical-align: baseline; }
+  /* The matrix (RV31E): 16 cubes fit the narrow pane; more scroll sideways. The two selects are the large-target way in. */
+  .x-mx { overflow-x: auto; margin: 0.6rem 0; }
+  .x-mx table { border-collapse: collapse; width: 100%; table-layout: fixed; min-width: calc((var(--n, 16) + 1) * 0.9rem); }
+  .x3d-leaf .x-mx :is(th, td) { padding: 0; height: 1.15rem; text-align: center; vertical-align: middle; border: 1px solid var(--rule); font: 0.6rem/1 var(--mono); letter-spacing: 0; color: var(--muted); }
+  .x3d-leaf .x-mx th.on { color: var(--bg); background: var(--fg); }
+  .x-mx td[data-i] { cursor: pointer; }
+  .x-mx td.diag { background: var(--rule); }
+  .x-mx td i { display: block; margin: auto; width: calc(88% * var(--s, 0.7)); max-width: 1rem; aspect-ratio: 1; box-sizing: border-box; background: var(--link); }
+  .x-mx td i.via { background: none; border: 1.5px solid var(--hi); }
+  .x-mx td[aria-selected="true"] { outline: 2px solid var(--fg); outline-offset: -1px; }
+  .x-mx td:focus-visible { outline: 3px solid var(--hi); outline-offset: -1px; }
+  [data-matrix-pane] summary { cursor: pointer; min-height: 2.75rem; display: flex; align-items: center; color: var(--link); }
+  .x-mx-values { font: 0.85rem/1.6 var(--mono); }
+  .x3d-leaf [data-mx-parts] tbody th { white-space: normal; }
   .x3d-pnav { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
   .x3d-pnav-label { font: 0.75rem var(--mono); color: var(--muted); text-align: center; }
   /* Below 980 px (F4c-30): the map takes the space; panels open on request as a sheet over it, levers start folded.

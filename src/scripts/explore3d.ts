@@ -8,6 +8,7 @@ import { dragHandle } from './movable';
 import { spreadActivation, type Adj } from '../lib/graph/algo';
 import { CELL, XGRID, linkCurve, relief, shareHeight, shareOfSource, snapToLattice, type Camera } from '../lib/graph/stage';
 import { attachLab, type LabWords } from './exploreLab';
+import { attachMatrix } from './exploreMatrix';
 import { attachMoved } from './exploreMoved';
 import { attachPaths } from './explorePaths';
 import { createEngine, ISO, type EngineOptions } from './engine3d';
@@ -121,7 +122,10 @@ function init(app: HTMLElement, data: Data) {
   /** What each cube receives, as a share of the source's own activation. */
   let act: Map<string, number> | null = null;
   const pathsPane = $('[data-paths-pane]');
-  const paths = attachPaths({ pane: pathsPane, eng, nodes, adj, here, cube: (id) => cubeOf.get(id)!, onChange: () => { selected = null; litPath(); retarget(); ui(); } });
+  const paths = attachPaths({ pane: pathsPane, eng, nodes, adj, here, cube: (id) => cubeOf.get(id)!, onChange: () => { selected = null; matrix?.clear(); litPath(); retarget(); ui(); } });
+  // «Matrice» (RV31E): a pair or an eigenvector takes the map, so «Cammino» and the chosen cube step aside.
+  const matrixPane = app.querySelector<HTMLElement>('[data-matrix-pane]');
+  const matrix = matrixPane && lab && attachMatrix({ pane: matrixPane, nodes, now: () => lab.res, onChange: () => { selected = null; marks.clear(); if (paths.on) paths.toggle(null); litPath(); retarget(); ui(); } });
   const marks = attachMoved(eng, cubes, $('[data-moved-say]'));
   fronts.push(paths.front, marks.front);
 
@@ -133,7 +137,8 @@ function init(app: HTMLElement, data: Data) {
   let start = latest();
   function targets() {
     act = null;
-    const src = paths.on ? null : selected ?? start, path = paths.path, air = paths.air();
+    const mx = matrix?.view() ?? null, pair = mx && 'way' in mx ? mx.way : null, vec = mx && 'of' in mx ? mx : null;
+    const src = paths.on || mx ? null : selected ?? start, path = pair ?? paths.path, air = paths.air();
     const near = new Set(selected && !paths.on ? (adj.get(selected) ?? []).map((x) => x.to) : []);
     if (src) act = shareOfSource(spreadActivation(adj, [src], { decay: +decay.value, steps: +steps.value, threshold: spread.threshold }), src);
     // Links carry the activation too: width and brightness follow the weaker end (F4c-44).
@@ -150,18 +155,20 @@ function init(app: HTMLElement, data: Data) {
       // it replaces the decision of 2026-12-07). With a selection, or below 6 nodes, they always follow it.
       const byAct = act && (selected || levered || !M);
       // With the tree on: the root is the tallest and each cube is as high as it is close to it (RV31D-D5).
-      c.to = air ? (close === null ? 6 : 30 + close * 170) : paths.on ? baseH(c.n) + (onPath ? 40 : 0) : byAct ? shareHeight(act!.get(c.n.id) ?? 0) : baseH(c.n);
-      c.o = air ? (close === null ? 0.3 : path.length && !onPath ? 0.6 : 1) : paths.on ? (path.length && !onPath ? 0.35 : 1) : act ? ((act.get(c.n.id) ?? 0) > 0 ? 1 : selected ? 0.3 : 0.55) : 1;
+      c.to = air ? (close === null ? 6 : 30 + close * 170) : paths.on ? baseH(c.n) + (onPath ? 40 : 0) : vec ? 6 + Math.abs(vec.of(c.n.id)) * 134 : pair ? baseH(c.n) + (onPath ? 40 : 0) : byAct ? shareHeight(act!.get(c.n.id) ?? 0) : baseH(c.n);
+      c.o = air ? (close === null ? 0.3 : path.length && !onPath ? 0.6 : 1) : paths.on || pair ? (path.length && !onPath ? 0.35 : 1) : act ? ((act.get(c.n.id) ?? 0) > 0 ? 1 : selected ? 0.3 : 0.55) : 1;
       c.g.dataset.h = c.to.toFixed(2);
       c.g.dataset.act = act ? (act.get(c.n.id) ?? 0).toFixed(4) : '';
       c.b.setAttribute('aria-pressed', String(selected === c.n.id || (paths.on && (paths.start === c.n.id || paths.end === c.n.id))));
       // One look for each part a cube can play (RV31D-3): start, end, path; chosen, near.
-      const role = paths.role(c.n.id) ?? (selected === c.n.id ? 'chosen' : near.has(c.n.id) ? 'near' : '');
+      const at = pair ? pair.indexOf(c.n.id) : -1;
+      const role = at === 0 ? 'start' : at > 0 ? (at === pair!.length - 1 ? 'end' : 'path') : paths.role(c.n.id) ?? (selected === c.n.id ? 'chosen' : near.has(c.n.id) ? 'near' : '');
       if (c.g.dataset.role !== role) c.g.dataset.role = role;
       c.g.classList.toggle('ringed', !!c.ring); // a class, not :has(): the cubes are reordered in every frame
-      c.g.classList.toggle('origin', !paths.on && !selected && start === c.n.id);
+      c.g.classList.toggle('origin', !paths.on && !mx && !selected && start === c.n.id);
       if (lab?.state.without === c.n.id) { c.to = 6; c.o = 0.25; c.g.dataset.h = '6.00'; }
-      c.g.style.setProperty('--top', lab ? lab.colour(c.n.id) : 'var(--face2)');
+      const x = vec?.of(c.n.id);
+      c.g.style.setProperty('--top', x !== undefined ? (x > 0 ? 'var(--mk-up)' : x < 0 ? 'var(--mk-down)' : 'var(--muted)') : lab ? lab.colour(c.n.id) : 'var(--face2)');
       c.g.style.opacity = String(c.o);
     }
   }
@@ -191,7 +198,7 @@ function init(app: HTMLElement, data: Data) {
   function relab() {
     relink(); scene();
     selected = null; levered = false; start = latest();
-    paths.relab(); litPath();
+    paths.relab(); matrix?.relab(); litPath();
     marks.around(retarget); ui();
   }
   function scene() {
@@ -218,8 +225,10 @@ function init(app: HTMLElement, data: Data) {
 
   // ---- Interaction -----------------------------------------------------------------------------------------------
   function pick(id: string) {
-    if (paths.on) { paths.pick(id); litPath(); }
+    const other = !!matrix?.view(); matrix?.clear();
+    if (paths.on) paths.pick(id);
     else selected = id; // a cube always selects and opens (author 2026-12-28); «Vista d'insieme» deselects
+    if (paths.on || other) litPath();
     retarget();
     ui();
     // Choosing a cube opens the panels at every width (author 2026-12-28): a side column on wide screens, a sheet below 980 px.
@@ -228,7 +237,7 @@ function init(app: HTMLElement, data: Data) {
   // The path lights up segment after segment, in walking order (X2).
   // While the tree is on, the light runs in the air, along its branches: on the floor the links are only marked.
   function litPath() {
-    const path = paths.path, air = paths.air();
+    const mx = matrix?.view(), pair = mx && 'way' in mx ? mx.way : null, path = pair ?? paths.path, air = paths.air();
     links.forEach((l) => { l.lit = false; l.halo?.classList.remove('lit'); l.g.classList.remove('lit'); l.g.style.removeProperty('--delay'); });
     for (let i = 0; i < path.length - 1; i++) {
       const l = links.find((x) => (x.e.a === path[i] && x.e.b === path[i + 1]) || (x.e.b === path[i] && x.e.a === path[i + 1]));
@@ -240,21 +249,23 @@ function init(app: HTMLElement, data: Data) {
       l.g.dataset.step = String(i + 1);
     }
     links.forEach((l) => { if (!l.g.classList.contains('lit')) delete l.g.dataset.step; });
-    gLinks.classList.toggle('dim', paths.on && (air || path.length > 0));
+    gLinks.classList.toggle('dim', !!pair || (paths.on && (air || path.length > 0)));
     gLinks.classList.toggle('air', air);
   }
   const legendEl = app.querySelector<HTMLElement>('.x3d-legend');
   const lsrc = $('[data-lsrc]'), lnote = $('[data-lnote]');
   function ui() {
-    resetBtn.hidden = !selected && !levered && !paths.start && v.zoom === 1 && !v.panX && !v.panY && !v.tiltOff;
+    const mx = matrix?.view() ?? null;
+    resetBtn.hidden = !mx && !selected && !levered && !paths.start && v.zoom === 1 && !v.panX && !v.panY && !v.tiltOff;
     pathBtn.setAttribute('aria-pressed', String(paths.on));
     pathBtn.textContent = 'Cammino: ' + (paths.on ? 'sì' : 'no');
     hint.textContent = paths.on ? (!paths.start ? 'scegli il cubo di partenza' : !paths.end ? 'ora il cubo di arrivo' : '') : selected ? '' : 'tocca un cubo';
 
     // The legend steps aside while a cube or a path is chosen (author 2026-12-07): it overlaps cubes once the camera
     // closes in. Faded, not removed, so it stays in the accessibility tree.
-    legendEl?.classList.toggle('away', !!selected || !!paths.start || !pad.classList.contains('closed'));
-    const src = paths.on ? null : selected ?? start, spreads = !!src && (!!selected || levered || !M);
+    legendEl?.classList.toggle('away', !!selected || !!paths.start || (!!mx && 'way' in mx) || !pad.classList.contains('closed'));
+    const src = paths.on || mx ? null : selected ?? start, spreads = !!src && (!!selected || levered || !M);
+    lab?.lent(mx && 'of' in mx ? mx.legend : null);
     lab?.follows(spreads ? byId.get(src!)!.title : null);
     lnote.textContent = paths.on ? 'Con «Cammino» acceso le leve non cambiano le altezze.'
       : !spreads ? ''
@@ -287,9 +298,9 @@ function init(app: HTMLElement, data: Data) {
     const b = (ev.target as Element).closest<HTMLElement>('[data-act]');
     if (!b) return;
     const a = b.dataset.act;
-    if (a === 'reset') { selected = null; levered = false; marks.clear(); paths.clear(); v.zoom = 1; v.panX = v.panY = 0; v.tiltOff = 0; litPath(); showPanel(paths.on ? panes.indexOf(pathsPane) : 0, true); }
+    if (a === 'reset') { selected = null; levered = false; marks.clear(); paths.clear(); matrix?.clear(); v.zoom = 1; v.panX = v.panY = 0; v.tiltOff = 0; litPath(); showPanel(paths.on ? panes.indexOf(pathsPane) : 0, true); }
     // «Cammino»: the cube already chosen is the start (RV31D).
-    else if (a === 'path') { marks.clear(); paths.toggle(selected); selected = null; litPath(); showPanel(paths.on ? panes.indexOf(pathsPane) : 0, true); }
+    else if (a === 'path') { marks.clear(); matrix?.clear(); paths.toggle(selected); selected = null; litPath(); showPanel(paths.on ? panes.indexOf(pathsPane) : 0, true); }
     else if (a === 'pprev') return showPanel(pane - 1, false, -1);
     else if (a === 'pnext') return showPanel(pane + 1);
     else if (a === 'sheet-close') { sheet(false); return backToMap(); }
@@ -312,7 +323,7 @@ function init(app: HTMLElement, data: Data) {
   function follow() { eng.jump(camTarget()); camData(); ui(); }
 
   // F4c-43: a lever refreshes the panel in place; it never opens the sheet, turns a page or selects a cube.
-  const lever = (inp: HTMLInputElement, out: string) => inp.addEventListener('input', () => { $(out).textContent = inp.value; levered = true; marks.around(retarget); ui(); showPanel(pane, true); });
+  const lever = (inp: HTMLInputElement, out: string) => inp.addEventListener('input', () => { $(out).textContent = inp.value; levered = true; matrix?.clear(); litPath(); marks.around(retarget); ui(); showPanel(pane, true); });
   lever(decay, '#o-x-decay'); lever(steps, '#o-x-steps');
 
   // ---- Movable levers panel (F4c-29): drag by its handle with mouse or touch, arrows on the handle; kept in the stage.
@@ -431,7 +442,7 @@ function init(app: HTMLElement, data: Data) {
     pane = i;
     cubePane(panes[0]);
     panes.forEach((p, k) => { p.hidden = k !== pane; });
-    paths.shown();
+    paths.shown(); matrix?.shown();
     pnavLabel.textContent = `${panes[pane].dataset.title} · ${pane + 1}/${panes.length}`;
   }
   // F4c-46: a panel change turns the page with the reader's curl (src/scripts/curl.ts): same geometry, timing and
