@@ -177,8 +177,9 @@ test('RV31B-2 · on a phone a layer of the colophon opens over the lower part, t
   }
 });
 
-test('RV31B-3 · on a phone each lens shows its form in the stage, an entry opens its card whole, one finger scrolls the page or turns the scene', async ({ browser }) => {
-  for (const [w, h] of [[360, 740], [390, 844]]) {
+// One test per screen and lens, each on its own page: as a single test it took 22 to 27 s of its 30 on CI (RV31C-F9).
+for (const [w, h] of [[360, 740], [390, 844]]) for (const lens of ['elica', 'strati', 'sentiero']) {
+  test(`RV31B-3 · on a phone each lens shows its form in the stage, an entry opens its card whole, one finger scrolls the page or turns the scene · ${lens} · ${w} px`, async ({ browser }) => {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true }), page = await ctx.newPage();
     await page.addInitScript(() => { try { localStorage.setItem('motion', 'off'); } catch {} });
     await page.goto('/chi/', { waitUntil: 'networkidle' });
@@ -190,45 +191,43 @@ test('RV31B-3 · on a phone each lens shows its form in the stage, an entry open
       for (let k = 1; k <= 12; k++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(k / 12) }); await page.waitForTimeout(16); }
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     };
-    for (const lens of ['elica', 'strati', 'sentiero']) {
-      const f = `figure[data-form="${lens}"]`, what = `${lens} ${w}`;
-      await page.locator(`.cx-lens[data-form="${lens}"]`).click();
-      await expect(page.locator(`${f} .cx-svg`)).toBeVisible();
-      const r = await page.evaluate((f) => {
-        const s = document.querySelector(`${f} .cx-stage`)!.getBoundingClientRect();
-        const marks = [...document.querySelectorAll(f + ' :is(.cx-or.planet, .cx-or.sun, .cx-edge, .x-cube)')].map((e) => e.getBoundingClientRect()).filter((b) => b.width > 0);
-        const wheel = document.querySelector('.cx-wheel')!.getBoundingClientRect();
-        return { n: marks.length, l: Math.min(...marks.map((b) => b.left)) - s.left, t: Math.min(...marks.map((b) => b.top)) - s.top, r: s.right - Math.max(...marks.map((b) => b.right)), b: wheel.top - Math.max(...marks.map((b) => b.bottom)) };
-      }, f);
-      expect(r.n, what).toBeGreaterThan(0);
-      expect(r.l, `${what} left`).toBeGreaterThanOrEqual(-1); expect(r.r, `${what} right`).toBeGreaterThanOrEqual(-1);
-      expect(r.t, `${what} top`).toBeGreaterThanOrEqual(0); expect(r.b, `${what} above the wheel`).toBeGreaterThanOrEqual(-30);
-      const entries = page.locator(`${f} .cx-list button`), n = await entries.count();
-      for (let i = 0; i < n; i++) {
-        await entries.nth(i).evaluate((b: HTMLElement) => b.click());
-        const c = await page.evaluate(() => { const c = document.querySelector<HTMLElement>('.cx-card')!, b = c.getBoundingClientRect(); return { l: b.left, r: innerWidth - b.right, end: document.documentElement.scrollHeight - (b.bottom + scrollY), cut: c.scrollHeight > c.clientHeight + 1 || c.scrollWidth > c.clientWidth + 1 }; });
-        expect(c.cut, `${what} entry ${i}`).toBe(false);
-        expect(c.l).toBeGreaterThanOrEqual(0); expect(c.r).toBeGreaterThanOrEqual(0); expect(c.end, `${what} entry ${i} reachable`).toBeGreaterThanOrEqual(0);
-      }
-      await page.locator('.cx-close').click();
-      // One finger, on the scene: sideways turns it and leaves the page still; up and down scrolls the page.
-      const shape = () => page.evaluate((f) => [...document.querySelectorAll(f + ' .cx-full path, ' + f + ' .x-cube path')].slice(0, 80).map((e) => `${e.getAttribute('d')}${e.getAttribute('transform')}`).join(), f);
-      const before = await shape();
-      await swipe([[w / 2 + 60, 300]], -120, 0);
-      expect(await page.evaluate(() => scrollY), `${what} sideways`).toBe(0);
-      expect(await shape(), `${what} turned`).not.toBe(before);
-      const turned = await shape();
-      await swipe([[w / 2 - 50, 400], [w / 2 + 50, 400]], 0, -120); // two fingers move the drawing, not the page
-      expect(await page.evaluate(() => scrollY), `${what} two fingers`).toBe(0);
-      expect(await shape(), `${what} moved`).not.toBe(turned);
-      for (let k = 0; k < 4; k++) await swipe([[w / 2, 500]], 0, -300);
-      await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight - innerHeight - scrollY), { message: `${what} to the end` }).toBeLessThanOrEqual(1);
-      await expect(page.locator('footer.site')).toBeInViewport();
-      await page.evaluate(() => scrollTo(0, 0));
+    const f = `figure[data-form="${lens}"]`, what = `${lens} ${w}`;
+    await page.locator(`.cx-lens[data-form="${lens}"]`).click();
+    await expect(page.locator(`${f} .cx-svg`)).toBeVisible();
+    const r = await page.evaluate((f) => {
+      const s = document.querySelector(`${f} .cx-stage`)!.getBoundingClientRect();
+      const marks = [...document.querySelectorAll(f + ' :is(.cx-or.planet, .cx-or.sun, .cx-edge, .x-cube)')].map((e) => e.getBoundingClientRect()).filter((b) => b.width > 0);
+      const wheel = document.querySelector('.cx-wheel')!.getBoundingClientRect();
+      return { n: marks.length, l: Math.min(...marks.map((b) => b.left)) - s.left, t: Math.min(...marks.map((b) => b.top)) - s.top, r: s.right - Math.max(...marks.map((b) => b.right)), b: wheel.top - Math.max(...marks.map((b) => b.bottom)) };
+    }, f);
+    expect(r.n, what).toBeGreaterThan(0);
+    expect(r.l, `${what} left`).toBeGreaterThanOrEqual(-1); expect(r.r, `${what} right`).toBeGreaterThanOrEqual(-1);
+    expect(r.t, `${what} top`).toBeGreaterThanOrEqual(0); expect(r.b, `${what} above the wheel`).toBeGreaterThanOrEqual(-30);
+    const entries = page.locator(`${f} .cx-list button`), n = await entries.count();
+    for (let i = 0; i < n; i++) {
+      await entries.nth(i).evaluate((b: HTMLElement) => b.click());
+      const c = await page.evaluate(() => { const c = document.querySelector<HTMLElement>('.cx-card')!, b = c.getBoundingClientRect(); return { l: b.left, r: innerWidth - b.right, end: document.documentElement.scrollHeight - (b.bottom + scrollY), cut: c.scrollHeight > c.clientHeight + 1 || c.scrollWidth > c.clientWidth + 1 }; });
+      expect(c.cut, `${what} entry ${i}`).toBe(false);
+      expect(c.l).toBeGreaterThanOrEqual(0); expect(c.r).toBeGreaterThanOrEqual(0); expect(c.end, `${what} entry ${i} reachable`).toBeGreaterThanOrEqual(0);
     }
+    await page.locator('.cx-close').click();
+    // One finger, on the scene: sideways turns it and leaves the page still; up and down scrolls the page.
+    const shape = () => page.evaluate((f) => [...document.querySelectorAll(f + ' .cx-full path, ' + f + ' .x-cube path')].slice(0, 80).map((e) => `${e.getAttribute('d')}${e.getAttribute('transform')}`).join(), f);
+    const before = await shape();
+    await swipe([[w / 2 + 60, 300]], -120, 0);
+    expect(await page.evaluate(() => scrollY), `${what} sideways`).toBe(0);
+    expect(await shape(), `${what} turned`).not.toBe(before);
+    const turned = await shape();
+    await swipe([[w / 2 - 50, 400], [w / 2 + 50, 400]], 0, -120); // two fingers move the drawing, not the page
+    expect(await page.evaluate(() => scrollY), `${what} two fingers`).toBe(0);
+    expect(await shape(), `${what} moved`).not.toBe(turned);
+    for (let k = 0; k < 4; k++) await swipe([[w / 2, 500]], 0, -300);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight - innerHeight - scrollY), { message: `${what} to the end` }).toBeLessThanOrEqual(1);
+    await expect(page.locator('footer.site')).toBeInViewport();
+    await page.evaluate(() => scrollTo(0, 0));
     await ctx.close();
-  }
-});
+  });
+}
 
 test('RV31B-4 · «Leggi come testo» is there and remembered at every width', async ({ page }) => {
   for (const [w, h] of [[320, 700], ...SMALL, [1280, 800]]) {
