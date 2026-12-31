@@ -99,3 +99,8 @@ All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.m
   - Sentence it honestly supports, for the author to word: «Richiama di più chi rimanda a testi molto richiamati; è più richiamato chi riceve rimandi da testi che richiamano molto».
 - 2026-12-31 (part 1): state of the sources. Can be cited: Fiedler 1975, Chung (chapter 1), Kleinberg. Cannot, until the author supplies the texts: Warshall 1962 and Johnson 1975; without them the page explains closure and cycles with no citation.
 - 2026-12-31 (part 1): correction to the Kleinberg finding: «it never speaks of singular values» is wrong. The paper names the singular value decomposition once, in the conclusions, about other authors' work on large matrices, and does not link it to hubs and authorities. That link stays our deduction.
+- 2026-12-31 (part 1): Warshall, «A Theorem on Boolean Matrices», Journal of the ACM 9 (1), 1962, pp. 11–12: READ IN FULL, from the PDF the author supplied (not in the repository; address: https://dl.acm.org/doi/10.1145/321105.321107).
+  - SUPPORTS the use in the notes: the theorem (p. 11) builds the matrix that says, for each pair, whether there is a direct link or a chain of links. Its step 2 is the loop of `closure()`. The diagonal counts too: a cube reaches itself only through a chain that comes back, as in our code.
+  - The paper never says «transitive closure» nor «graph»: it speaks of matrices of 0 and 1, used for «program topology». The name is ours.
+  - NOT to be cited for speed: it says the time grows «slightly faster than the square» of the size; the page makes no claim on this.
+- 2026-12-31 (part 1): Johnson 1975 is behind a paywall, says the author, who asks for an alternative.
