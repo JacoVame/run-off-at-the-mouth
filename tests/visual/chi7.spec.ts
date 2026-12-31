@@ -44,9 +44,12 @@ test('CHI7-1 · the story stops at the stars; the dots and the photo open the re
       expect(await page.evaluate(([a, b]) => !!document.elementFromPoint(a, b)?.closest('.chi-open-more, .chi-storia-bg'), [x, y]), `${w}: ${x},${y}`).toBe(true);
     }
     await expect(panel).toHaveAttribute('aria-modal', 'true');
-    await page.keyboard.press('Tab');
-    await expect(page.locator('.chi-storia-close')).toBeFocused();
-    await page.keyboard.press('Tab');
+    // RV31C: the story has the three controls of every panel; Tab goes round them and never leaves the dialog.
+    for (const q of ['.pw-grip', '.pw-max', '.chi-storia-close', '.pw-grip']) {
+      await page.keyboard.press('Tab');
+      await expect(panel.locator(q)).toBeFocused();
+    }
+    await page.keyboard.press('Shift+Tab');
     await expect(page.locator('.chi-storia-close')).toBeFocused();
     await page.mouse.click(20, h - 20); // outside: it closes
     await expect(panel).toBeHidden();

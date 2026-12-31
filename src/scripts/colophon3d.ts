@@ -8,6 +8,7 @@
 // The panel holds copies of the section (ids and test hooks removed); the original sections stay in the DOM.
 import { curlEndNow, curlOpen, curlRun, dragFollow, dragRelease, type Curl, type CurlDrag, type Dir } from './curl';
 import { attachPanelWheel } from './panelWheel';
+import { panelWindow, type PanelWindow } from './panelWindow';
 
 const SVGNS = 'http://www.w3.org/2000/svg';
 const KEY = 'colophon-view';
@@ -64,6 +65,8 @@ export function normalised(f: (u: number, v: number) => number, n = G) {
   return (u: number, v: number) => (f(u, v) - mid) / half;
 }
 const C30 = Math.cos(Math.PI / 6), S30 = 0.5;
+/** The panel's place until the reader moves it: right, or bottom on narrow stages (fractions of the free space). */
+const HOME = { fx: 1, fy: 1 };
 
 const root = document.documentElement;
 const app = document.querySelector<HTMLElement>('[data-c3d]');
@@ -149,25 +152,29 @@ function init(app: HTMLElement, toggle: HTMLButtonElement) {
     });
   [...layers].reverse().forEach((l) => { const li = document.createElement('li'); li.append(l.btn); list.append(li); });
 
+  let win: PanelWindow | null = null; // the panel's handle, «maximize» and × (RV31C)
   let sel: Layer | null = null; // the layer shown in the panel
   let back: Layer | null = null; // a layer flying back into the stack: its slot stays empty until it lands
   let W = 0, H = 0;
 
   // ---- Geometry. The stage is the whole area with nothing chosen; with a panel beside it, the part left of it.
-  /** The panel's box: from (x, y) to the stage's bottom right corner; `stage` is the width left to the stack. */
+  /** The panel's box; `stage` is the width left to the stack, from `off`. Beside the stack the panel is as tall as the
+   *  stage and moves sideways, below 47.5rem as wide as the stage and moves up and down (RV31C); not moved, it is at the
+   *  right or at the bottom. The stack takes the side the panel leaves. */
   function panelBox() {
-    if (!beside.matches) return { x: 0, y: H - Math.min(H, Math.max(H * 0.62, 20 * rem())), w: W, stage: W };
+    const at = win?.move.at() ?? HOME;
+    if (!beside.matches) { const h = Math.min(H, Math.max(H * 0.62, 20 * rem())); return { x: 0, y: (H - h) * at.fy, w: W, h, stage: W, off: 0 }; }
     const pw = Math.min(W * 0.56, 44 * rem()), gap = 1.2 * rem();
-    return { x: W - pw, y: 0, w: pw, stage: Math.max(0, W - pw - gap) };
+    return { x: (W - pw) * at.fx, y: 0, w: pw, h: H, stage: Math.max(0, W - pw - gap), off: at.fx < 0.5 ? pw + gap : 0 };
   }
   const rem = () => parseFloat(getComputedStyle(root).fontSize) || 16;
   function geo(open: boolean): Geo {
-    const region = open ? panelBox().stage : W;
+    const pb = open ? panelBox() : null, region = pb ? pb.stage : W;
     const lw = Math.max(7 * rem(), Math.min(13 * rem(), region * 0.3)), gap = 1.2 * rem();
     const zTop = (N * THICK + (N - 1) * GAP);
     const s = Math.max(40, Math.min((region - lw - gap - 8) / (2 * C30), (H - 24) / (1 + zTop), 28 * rem()));
     const comp = lw + gap + 2 * C30 * s;
-    const x0 = Math.max(0, (region - comp) / 2);
+    const x0 = (pb ? pb.off : 0) + Math.max(0, (region - comp) / 2);
     return { cx: x0 + lw + gap + C30 * s, oy: H / 2 + (zTop * s) / 2, s, lx: x0, lw };
   }
   let g: Geo = { cx: 0, oy: 0, s: 0, lx: 0, lw: 0 };
@@ -254,7 +261,7 @@ function init(app: HTMLElement, toggle: HTMLButtonElement) {
     const GS = g;
     const i = sel ? layers.indexOf(sel) : -1;
     slot.style.display = i < 0 ? 'none' : '';
-    link.style.display = i < 0 || panel.hidden ? 'none' : '';
+    link.style.display = i < 0 || panel.hidden || win?.maxed() ? 'none' : '';
     if (i < 0) return;
     const z0 = zOf(i, GS.s), z1 = z0 + T;
     slotTop.setAttribute('d', poly([P(GS, -h, -h, z1), P(GS, h, -h, z1), P(GS, h, h, z1), P(GS, -h, h, z1)]));
@@ -264,8 +271,8 @@ function init(app: HTMLElement, toggle: HTMLButtonElement) {
     if (slot.parentNode !== gStack || slot.nextSibling !== above) gStack.insertBefore(slot, above);
     // A broken line (author 2026-12-08): from the slot's centre along the layer's plane (the x axis) to the middle of
     // its right edge, where it comes out between the slabs, then level to the panel's edge.
-    const zm = zOf(i, GS.s) + T / 2, c = slotCentre(GS, i), m = P(GS, h, 0, zm), pb = panelBox();
-    const e: Pt = beside.matches ? [pb.x, Math.max(24, Math.min(H - 24, m[1]))] : [m[0], pb.y]; // above the panel: straight down to its top edge
+    const zm = zOf(i, GS.s) + T / 2, c = slotCentre(GS, i), pb = panelBox(), left = beside.matches && pb.off > 0, m = left ? P(GS, 0, h, zm) : P(GS, h, 0, zm); // the slot's edge on the panel's side
+    const e: Pt = beside.matches ? [left ? pb.x + pb.w : pb.x, Math.max(24, Math.min(H - 24, m[1]))] : [m[0], pb.y + pb.h / 2 > m[1] ? pb.y : pb.y + pb.h]; // above or below the panel: straight to its nearer edge
     const leg = `M${f(c)}L${f(m)}`, out = `M${f(m)}L${f(e)}`;
     inLeg.setAttribute('d', leg); linkThrough.setAttribute('d', leg);
     inDot.setAttribute('cx', c[0].toFixed(1)); inDot.setAttribute('cy', c[1].toFixed(1));
@@ -329,7 +336,7 @@ function init(app: HTMLElement, toggle: HTMLButtonElement) {
     // Two phases: the slab slides sideways out of (or into) the stack as it is, then unfolds into the panel's box.
     // With the panel below the stack, it slides down instead.
     const rh = out ? from : to, pb = panelBox(), by = beside.matches;
-    const dx = by ? pb.x + 6 - Math.min(...rh.map((p) => p[0])) : 0, dy = by ? 0 : Math.max(0, pb.y + 6 - Math.min(...rh.map((p) => p[1])));
+    const dx = !by ? 0 : pb.off > 0 ? pb.x + pb.w - 6 - Math.max(...rh.map((p) => p[0])) : pb.x + 6 - Math.min(...rh.map((p) => p[0])), dy = by ? 0 : Math.max(0, pb.y + 6 - Math.min(...rh.map((p) => p[1])));
     const side = rh.map((p) => [p[0] + dx, p[1] + dy] as Pt);
     // F4f-9: each vertex runs on a quadratic Bézier from its start through the side point (as control) to its end, so
     // the path bends instead of stopping at a corner; time follows easeMove, sampled finely (linear between samples).
@@ -349,7 +356,7 @@ function init(app: HTMLElement, toggle: HTMLButtonElement) {
     const end = () => { anims.delete(a); gh.remove(); done(); };
     a.finished.then(end, end);
   }
-  const panelQuad = (): Pt[] => { const pb = panelBox(); return ring([[pb.x, pb.y], [W, pb.y], [W, H], [pb.x, H]]); };
+  const panelQuad = (): Pt[] => { const pb = panelBox(); const r = pb.x + pb.w, b = pb.y + pb.h; return ring([[pb.x, pb.y], [r, pb.y], [r, b], [pb.x, b]]); };
   function fadeIn(el: Element, delay: number) {
     if (!moving()) return;
     const a = el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FADE_MS, delay, easing: 'cubic-bezier(0.33, 0, 0.2, 1)', fill: 'backwards' });
@@ -361,6 +368,7 @@ function init(app: HTMLElement, toggle: HTMLButtonElement) {
   function select(l: Layer | null, opts: { focus?: boolean } = {}) {
     if (l === sel) return;
     finishAll();
+    if (!l) win!.restore();
     const was = sel, wasOpen = !!sel;
     // Where the mesh is now, before the stack moves: its rim as drawn, still waved (review of PR #61), not its flat plane.
     const fromQuad = l ? meshRim(l, g) : null;
@@ -385,6 +393,7 @@ function init(app: HTMLElement, toggle: HTMLButtonElement) {
       retarget(true);
       if (was) ghost(panelQuad(), ring(topQuad(geo(false), layers.indexOf(was))), false, () => { if (back === was) back = null; draw(); });
     }
+    if (win!.maxed()) finishAll(); // the stack is covered: the next section is there at once
     draw();
     if (opts.focus) (sel ?? was)?.btn.focus({ preventScroll: true });
   }
@@ -399,7 +408,12 @@ function init(app: HTMLElement, toggle: HTMLButtonElement) {
   // ---- Pages. Atoms are whole blocks (p, h3) and single list items; a list that continues on the next page is
   // reopened there (an <ol> keeps its numbering with `start`). A heading never ends a page.
   let pages: HTMLElement[] = [], page = 0;
-  function panelSize() { const pb = panelBox(); panel.style.width = pb.w.toFixed(1) + 'px'; panel.style.top = pb.y.toFixed(1) + 'px'; }
+  function panelSize() {
+    const pb = panelBox();
+    Object.assign(panel.style, { width: pb.w.toFixed(1) + 'px', height: pb.h.toFixed(1) + 'px', left: pb.x.toFixed(1) + 'px', top: pb.y.toFixed(1) + 'px', right: 'auto', bottom: 'auto' });
+  }
+  /** The panel's size changed: its pages are made again, open near the same point. */
+  function repage() { if (!sel) return; const k = pages.length ? page / pages.length : 0; panelSize(); paginate(sel); render(Math.floor(k * pages.length)); }
   const scrub = (el: Element) => { for (const e of [el, ...el.querySelectorAll('*')]) for (const a of ['id', 'data-pkg', 'data-version', 'data-track']) e.removeAttribute(a); return el; };
   function paginate(l: Layer) {
     leafEl.textContent = '';
@@ -533,8 +547,12 @@ function init(app: HTMLElement, toggle: HTMLButtonElement) {
     l.slab.addEventListener('click', () => select(l));
   });
   slot.addEventListener('click', () => select(null, { focus: true }));
-  // Below 47.5rem the panel can cover the labels and the slot: its own button closes it (hidden at the other widths).
-  panel.querySelector('.c3d-close')!.addEventListener('click', () => select(null, { focus: true }));
+  // RV31C: the panel's own controls at every width. The link follows a move; the stack changes side when it is over.
+  const closeBtn = panel.querySelector<HTMLButtonElement>('.c3d-close')!;
+  win = panelWindow({ panel, stage: app, key: 'c3d-panel', noun: 'il pannello', pronoun: 'lo', close: closeBtn, home: HOME, margin: 0,
+    open: () => !!sel && on(), moved: () => draw(), settled: () => retarget(true),
+    resized: () => { finishAll(); repage(); draw(); } });
+  closeBtn.addEventListener('click', () => select(null, { focus: true }));
   list.addEventListener('keydown', (ev) => {
     const i = layers.findIndex((l) => l.btn === document.activeElement);
     if (i < 0) return;
@@ -570,7 +588,7 @@ function init(app: HTMLElement, toggle: HTMLButtonElement) {
     root.classList.toggle('c3d', want);
     toggle.textContent = want ? 'Leggi come testo' : 'Vista a strati';
     if (want) { measure(); if (sel) { panelSize(); paginate(sel); } retarget(false); }
-    else if (was) { finishAll(); }
+    else if (was) { win!.restore(); finishAll(); }
   }
   toggle.addEventListener('click', () => {
     pref = on() ? 'text' : 'layers';
@@ -586,7 +604,7 @@ function init(app: HTMLElement, toggle: HTMLButtonElement) {
     finishAll();
     retarget(false);
     cancelAnimationFrame(rt);
-    rt = requestAnimationFrame(() => { if (sel) { const k = pages.length ? page / pages.length : 0; panelSize(); paginate(sel); render(Math.floor(k * pages.length)); } });
+    rt = requestAnimationFrame(repage);
   }).observe(app);
   // Movimento switched off mid-move: finish everything at once.
   new MutationObserver(() => { if (!moving()) { drag = null; finishAll(); draw(); } }).observe(root, { attributes: true, attributeFilter: ['data-motion'] });

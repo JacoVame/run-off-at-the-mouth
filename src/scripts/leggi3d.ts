@@ -15,11 +15,12 @@ import type { FilterDetail } from './leggiSearch';
 import type { Camera } from '../lib/graph/stage';
 import { createEngine, type P3 } from './engine3d';
 import { attachViewInput, type ViewState } from './gestures3d';
-import { movable } from './movable';
+import { panelWindow, type PanelWindow } from './panelWindow';
 
 const ZMIN = 0.55, ZMAX = 2.8, TMIN = 25, TMAX = 75;
 const TILT = 70, AZ = -10, FOCAL = 2600; // LEGGI4: the brain opens in profile, frontal lobe on the right
 const PAN_MS = 700;
+const FOOT = 68; // px: the view pad and the credit stay free under a card in a lower corner
 const LEVEL_TOP: Record<string, string> = { 'per-chiunque': 'var(--cell1)', tecnico: 'var(--cell2)', scavare: 'var(--cell3)' };
 // REACH = the bounding sphere of the brain (world units), used where the whole shape must stay in view whatever its
 // rotation (F4e-5). At zoom 1 the scale comes from the brain in profile instead: FIT = its width and height on screen
@@ -46,6 +47,8 @@ function init(app: HTMLElement) {
   const tether = stage.querySelector<SVGSVGElement>('.l3d-tether')!, tPath = tether.querySelector('path')!;
   const modeBtn = document.querySelector<HTMLButtonElement>('[data-l3d-mode]')!;
   const buttons = [...stage.querySelectorAll<HTMLButtonElement>('.l-cube')];
+
+  const narrow = matchMedia('(max-width: 40rem)');
 
   // ---- View mode: sphere (default with JS) or the server's list.
   function listMode(on: boolean) {
@@ -192,10 +195,10 @@ function init(app: HTMLElement) {
 
   // F4f-5 (author 2026-12-11): a soft line from the chosen neuron to the nearest point of the card's edge, redrawn on
   // every frame of the scene and on every move of the card. Stage pixels: the engine's SVG has the stage's size.
-  let cardBox: [number, number, number, number] | null = null;
+  let cardBox: [number, number, number, number] | null = null, win: PanelWindow | null = null;
   const retie = () => { cardBox = null; tie(); };
   function tie() {
-    if (!cellPos || card.hidden) { tether.classList.remove('on'); return; }
+    if (!cellPos || card.hidden || win?.maxed()) { tether.classList.remove('on'); return; }
     if (!cardBox) { // measured once per card position: asking on every frame forces a layout in the middle of it
       const s = stage.getBoundingClientRect(), b = card.getBoundingClientRect();
       cardBox = [b.left - s.left, b.top - s.top, b.right - s.left, b.bottom - s.top];
@@ -213,7 +216,11 @@ function init(app: HTMLElement) {
     tether.classList.add('on');
     put(stage, 'data-tether', `${f1(x0)} ${f1(y0)} ${f1(x1)} ${f1(y1)}`);
   }
-  movable(card, stage, 'l3d-card', (t) => !t.closest('input, select, textarea'));
+  // RV31C: the whole card can be dragged, as before; its bar adds the handle, «maximize» and the ×.
+  win = panelWindow({ panel: card, stage, key: 'l3d-card', noun: 'la scheda', pronoun: 'la', close: card.querySelector<HTMLButtonElement>('.l3d-close')!,
+    handles: (t) => !t.closest('input, select, textarea'), resized: retie, settled: () => { if (selected) viewTo(freeView(panBefore![2])); }, foot: () => (narrow.matches ? 8 : FOOT),
+    // On narrow stages the view pad takes the side the card leaves free.
+    moved: () => stage.classList.toggle('card-top', (win?.move.at()?.fy ?? 1) < 0.5) });
   new MutationObserver(retie).observe(card, { attributes: true, attributeFilter: ['style', 'hidden'] });
   const sizes = new ResizeObserver(retie);
   sizes.observe(card); sizes.observe(stage);
@@ -371,7 +378,6 @@ function init(app: HTMLElement) {
   // ---- Selection and card.
   type C = (typeof cells)[number];
   let selected: C | null = null, panBefore: [number, number, number] | null = null;
-  const narrow = matchMedia('(max-width: 40rem)');
   const fill = (d: DOMStringMap) => {
     const q = (k: string) => card.querySelector<HTMLElement>(`[data-f="${k}"]`)!;
     q('group').textContent = d.group!; q('level').textContent = d.level!; q('min').textContent = d.min!;
@@ -381,26 +387,33 @@ function init(app: HTMLElement) {
     (q('read') as HTMLAnchorElement).href = d.url!;
     card.style.setProperty('--lvc', LEVEL_TOP[d.lv!] ?? 'var(--cell2)');
   };
+  /** The middle of the part of the stage the card leaves free, and the zoom that keeps the whole brain in it. */
+  function freeView(zoom: number) {
+    const { w, h, k } = fit(), cr = card.getBoundingClientRect(), sr = stage.getBoundingClientRect();
+    // A card the reader moved leaves its largest side free, whichever it is (RV31C): never less than MIN px of it.
+    const l = cr.left - sr.left, t = cr.top - sr.top, r = cr.right - sr.left, b = cr.bottom - sr.top, MIN = 160;
+    const sides = [{ x: l / 2, y: h / 2, s: Math.min(l, h) }, { x: (r + w) / 2, y: h / 2, s: Math.min(w - r, h) }, { x: w / 2, y: t / 2, s: Math.min(w, t) }, { x: w / 2, y: (b + h) / 2, s: Math.min(w, h - b) }];
+    const free = win!.move.moved() ? sides.reduce((a, q) => (q.s > a.s ? q : a)) : sides[narrow.matches ? 2 : 0];
+    return { zoom: Math.min(zoom, (0.46 * Math.max(MIN, free.s)) / ((REACH + 10) * k)), panX: free.x - w / 2, panY: free.y - h / 2 };
+  }
   function select(c: C | null) {
+    if (!c) win!.restore();
     selected = c;
     for (const o of cells) { o.b.setAttribute('aria-pressed', String(o === c)); o.g.classList.toggle('hot', o === c); }
     card.hidden = !c;
     stage.classList.toggle('carded', !!c);
     if (!c) { if (panBefore) viewTo({ panX: panBefore[0], panY: panBefore[1], zoom: panBefore[2] }); panBefore = null; return; }
-    fill(c.b.dataset); cardBox = null;
+    fill(c.b.dataset); win!.move.reapply(); cardBox = null;
     if (!panBefore) panBefore = [v.panX, v.panY, v.zoom];
     // F4e-5 (author 2026-12-08): the sphere stays in the middle of the part of the stage the card leaves free and stays
     // whole; rotation and tilt turn the chosen neuron towards the reader (depth is largest where the view direction
     // (sin az·sin t, cos az·sin t, cos t) points at the neuron, so az = atan2(x, y) and t = acos(z / r), clamped).
-    const { w, h, k } = fit(), cr = card.getBoundingClientRect(), sr = stage.getBoundingClientRect();
-    const free = narrow.matches ? { x: w / 2, y: (cr.top - sr.top) / 2 } : { x: (cr.left - sr.left) / 2, y: h / 2 };
     const [x, y, z] = c.at, r = Math.hypot(x, y, z) || 1;
     const az = (Math.atan2(x, y) * 180) / Math.PI, tilt = (Math.acos(Math.max(-1, Math.min(1, z / r))) * 180) / Math.PI;
     let rot = az - AZ;
     rot = v.rot + ((((rot - v.rot) % 360) + 540) % 360) - 180; // the shorter way round
     const tiltOff = Math.min(TMAX, Math.max(TMIN, tilt)) - TILT;
-    const zoomFit = (0.46 * Math.min(2 * free.x, 2 * free.y)) / ((REACH + 10) * k);
-    viewTo({ rot, tiltOff, zoom: Math.min(v.zoom, zoomFit), panX: free.x - w / 2, panY: free.y - h / 2 });
+    viewTo({ rot, tiltOff, ...freeView(v.zoom) });
   }
   // ---- Search (F4-S, leggiSearch.ts): articles that do not match fade and leave the Tab order; a chosen one closes.
   document.addEventListener('l:filter', (ev) => {

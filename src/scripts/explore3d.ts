@@ -13,6 +13,7 @@ import { attachPaths } from './explorePaths';
 import { createEngine, ISO, type EngineOptions } from './engine3d';
 import { attachViewInput, type ViewState } from './gestures3d';
 import { attachPanelWheel } from './panelWheel';
+import { nextCorner, panelWindow } from './panelWindow';
 import { curlEndNow, curlOpen, curlRun, dragFollow, dragRelease, type Curl, type CurlDrag, type Dir } from './curl';
 
 interface N { id: string; kind: 'post' | 'concept'; href: string; title: string; label: string; minutes: number | null; readOrder: number | null; publishedAt: number | null; postCount: number; pagerank: number; betweenness: number; community: number; x: number; y: number }
@@ -172,7 +173,7 @@ function init(app: HTMLElement, data: Data) {
   function fit() {
     if (!box) {
       const r = stage.getBoundingClientRect(), pn = app.querySelector<HTMLElement>('.x3d-panels')!;
-      box = { w: r.width, h: r.height, sheet: narrow.matches && !pn.hidden ? pn.getBoundingClientRect().height : 0 };
+      box = { w: r.width, h: r.height, sheet: narrow.matches && !pn.matches('[hidden], .pw-float, .pw-on') ? pn.getBoundingClientRect().height : 0 };
     }
     const r = { width: box.w, height: box.h }, sheet = box.sheet;
     return { w: r.width, h: r.height - sheet, k: Math.min(r.width / (SPAN * (narrow.matches ? 1.3 : 1.5)), (r.height - sheet) / (SPAN * 1.02)) };
@@ -356,20 +357,17 @@ function init(app: HTMLElement, data: Data) {
     };
     const up = (e: PointerEvent) => {
       grip.removeEventListener('pointermove', move); grip.removeEventListener('pointerup', up); grip.removeEventListener('pointercancel', up);
-      if (dragged) { savedL = null; saveLevers(); } else if (e.type === 'pointerup') nextCorner();
+      if (dragged) { savedL = null; saveLevers(); } else if (e.type === 'pointerup') toCorner();
     };
     grip.addEventListener('pointermove', move); grip.addEventListener('pointerup', up); grip.addEventListener('pointercancel', up);
   });
   // Single-pointer alternative to dragging the panel (F4c-49, SC 2.5.7): a tap or click on the handle moves it to the
   // next corner of the stage, clockwise from the top left.
-  function nextCorner() {
-    const s = stage.getBoundingClientRect(), b = levers.getBoundingClientRect(), W = s.width - b.width, H = s.height - b.height;
-    const corners = [[8, 8], [W - 8, 8], [W - 8, H - 8], [8, H - 8]];
-    const here = corners.reduce((best, c, i) => (Math.hypot(c[0] - lx, c[1] - ly) < Math.hypot(corners[best][0] - lx, corners[best][1] - ly) ? i : best), 0);
-    const [x, y] = corners[(here + 1) % 4];
+  function toCorner() {
+    const s = stage.getBoundingClientRect(), b = levers.getBoundingClientRect(), [x, y] = nextCorner(lx, ly, s.width - b.width, s.height - b.height);
     moved = true; placeLevers(x, y); savedL = null; saveLevers();
   }
-  grip.addEventListener('click', (ev) => { if (ev.detail === 0) nextCorner(); }); // Enter or Space on the handle
+  grip.addEventListener('click', (ev) => { if (ev.detail === 0) toCorner(); }); // Enter or Space on the handle
   grip.addEventListener('keydown', (ev) => {
     const d = ({ ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] } as Record<string, number[]>)[ev.key];
     if (!d) return;
@@ -510,6 +508,7 @@ function init(app: HTMLElement, data: Data) {
   // («Pannelli», or choosing a cube); on wide screens they open as a side column, below 980 px as a sheet.
   function sheet(open: boolean) {
     const was = !panels.hidden;
+    if (!open) win.restore();
     panels.hidden = !open;
     box = null;
     if (open && !was) panels.querySelector<HTMLElement>('.x3d-close')?.focus({ preventScroll: true });
@@ -527,7 +526,15 @@ function init(app: HTMLElement, data: Data) {
     wideBtn.setAttribute('aria-label', name); wideBtn.title = name;
     box = null; // the stage changes size: the ResizeObserver re-fits the camera
   }
+  // RV31C-D5: the panels start docked. Moved, they float over the map, which takes the room back; «Aggancia» docks them.
+  const dock = $<HTMLButtonElement>('[data-act="dock"]');
+  const float = (on: boolean) => { if (panels.classList.toggle('pw-float', on) === dock.hidden) { dock.hidden = !on; box = null; retarget(false); } };
+  const win = panelWindow({ panel: panels, stage, key: 'x3d-panels', noun: 'i pannelli', pronoun: 'li', close: $<HTMLButtonElement>('.x3d-close'), bar: $('.x3d-phead'),
+    open: () => !panels.hidden, foot: () => 68, lift: () => float(true), resized: () => { box = null; } });
+  if (win.move.moved()) { panels.classList.add('pw-float'); dock.hidden = false; }
+  dock.addEventListener('click', () => { win.move.reset(); float(false); win.grip.focus({ preventScroll: true }); });
   function mode() {
+    win.restore();
     panels.hidden = true;
     box = null;
     toggleLevers(false); // F4f-3: the levers start closed too
