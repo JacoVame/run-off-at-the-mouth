@@ -1,6 +1,6 @@
 # Phase spec: RV31D · Esplora: changes you can see, and paths
 
-Status: IN REVIEW, PR #80 (approved by the author on 2026-12-31)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-31
+Status: DONE, PR #80 (approved by the author on 2026-12-31)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-31
 
 Source, author, 2026-12-31, verbatim (project chat; items split by phase, the whole list is in RV31A):
 - «In "esplora" le variazioni dei parametri non si notano nella scena: trova un modo per amplificare i movimenti e cambiamenti della scena. Aggiungi delle colorazioni diverse per gli oggetti selezionati.»
@@ -44,7 +44,7 @@ Out (explicitly): the measures themselves (EX2a) and the positions of the cubes 
 | RV31D-4 | From any start, every reachable cube has its path, one at a time with ◀ and ▶; distance and steps equal Dijkstra's | `rv31d.spec.ts` RV31D-4 and `tests/paths.test.ts` | PASS | CI 52932196005; three starts walked in the browser, every start in `tests/paths.test.ts` |
 | RV31D-5 | The tree has one branch fewer than its cubes, and each cube's way to the root is its shortest path | `tests/paths.test.ts` | PASS | `npm test`: by hand and on 300 random graphs |
 | RV31D-6 | The three «longest» are right on graphs worked out by hand and against brute force on random ones | `tests/paths.test.ts` | PASS | `npm test`: by hand and against brute force on 300 random graphs |
-| RV31D-7 | A flight keeps at least 45 frames per second at CPU × 6 with the tree on | `rv31-fps.spec.ts` | PASS | CI 52932196005 (58f1c32): 49.6 fps with the tree, 50.0 with the outlines |
+| RV31D-7 | A flight keeps at least 45 frames per second at CPU × 6 with the tree on | `rv31-fps.spec.ts` | PASS | CI 52935381156 (a91073d), two attempts: 56.0 and 49.0 fps with the tree, 54.0 and 53.1 with the outlines; 49.6 and 50.0 on 58f1c32. One slow run failed: RV31D-F7 |
 | RV31D-8 | Everything is also given as text and works from the keyboard; no axe violation | `rv31d.spec.ts` RV31D-8 | PASS | CI 52932196005; axe at 390 and 1280 px, 3 themes, no violation |
 
 ## Definition of Done gate
@@ -60,3 +60,5 @@ All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.m
 - 2026-12-31 (RV31D-F6): the weights «estende», «contraddice» and «applica» have no link on today's map: their sliders are disabled and move nothing.
 - 2026-12-31: how to add a pane (RV31E, RV31F): a `.x3d-pane` with `data-title` in `esplora/index.astro`, an `attach…` module that owns it, and, to draw over the cubes, a function pushed into `fronts` in `explore3d.ts`.
 - 2026-12-31: the author approves the new Italian copy («approvo i testi, con la frase sulle leve corretta»): in the levers panel, «Con «Cammino» acceso le leve non cambiano le altezze.» The merge is a separate approval, still to be asked.
+- 2026-12-31 (RV31D-F7): CI 52933818531 (d0f4f6f) red on 4 frame-rate tests: RV31D-7 with the tree 41.3 fps, the flight to a cube 40.2, the twist 43.5 (its bound is on the moves: 40, wanted more than 40), and the home, which this phase does not touch, 42.6. The runner was slow. CPU work per frame of the flight, measured locally with the two builds interleaved: 3.80 ms here, 3.89 on `main`. The margin over 45 fps is thin on a slow runner, as it is on `main`. Where the work is: 122 `d` attributes and 30 `data-sx`/`data-sy` written per frame. Not writing those two in flight saves 7.5%, but the ring of «Chi sono» and a test of RV28A read them in flight: left as it is, a lead for RV31F, which changes the engine.
+- 2026-12-31 (RV31D-F8): CI 52935381156, first attempt: RV28A-1/4/5 (essay reader) turned one page too many. A pause of more than 220 ms between two wheel events of the test makes two gestures of one; reproduced locally with a pause of 260 ms. The reader is right and is not touched by this phase; the test depends on the runner's speed. Second attempt green. To fix in its own work.
