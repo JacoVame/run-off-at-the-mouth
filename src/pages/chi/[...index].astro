@@ -187,7 +187,7 @@ const bozza = (stato: string) => (stato === 'bozza' ? '' : undefined);
   .chi-open p, .chi-sum { text-align: justify; hyphens: auto; }
   /* CHI7: the dots and the panel's close button exist only in the wide 3D view, where the story is a panel. */
   .chi-dots { display: none; }
-  :global(html:not(.cx3d)) .chi-open-more > :is(.chi-storia-close, :global(.pw-bar)) { display: none; }
+  :global(html:not(.cx3d)) .chi-storia-close, :global(html:not(.cx3d)) .chi-open-more > :global(.pw-bar) { display: none; }
   .chi-when { font-weight: normal; color: var(--muted); }
   .chi-glyph { width: 0.95rem; height: 1.05rem; vertical-align: -0.1rem; margin-right: 0.35rem; }
   .chi-glyph .g1 { fill: var(--face1); } .chi-glyph .g2 { fill: var(--face2); } .chi-glyph .g3 { fill: var(--face3); }
