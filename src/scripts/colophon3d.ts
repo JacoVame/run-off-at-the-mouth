@@ -1,6 +1,6 @@
 // Colophon 3D, «spaccato a strati» (spec docs/spec/F4d-colophon-3d.md, criteria F4d-1…15).
 // The server renders the scrolling colophon; each <h2> section sits in a [data-csec] wrapper whose value is its layer
-// (1 = bottom, author's order S1). From 47.5rem and 32em high, unless the reader chose the text, the page becomes an
+// (1 = bottom, author's order S1). From 20em × 26em (RV31B-D1, the threshold of every scene), unless the reader chose the text, the page becomes an
 // isometric stack of seven equal slabs (no size encodes any quantity). Choosing a slab moves it out of the stack and
 // turns it into the reading panel (F4d-15): its slot stays empty and faintly lit, and a luminous link joins the
 // panel's edge to the slot's centre. With nothing chosen the scene has the whole stage. Long sections are split into
@@ -11,7 +11,7 @@ import { attachPanelWheel } from './panelWheel';
 
 const SVGNS = 'http://www.w3.org/2000/svg';
 const KEY = 'colophon-view';
-const MQ = '(min-width: 47.5rem) and (min-height: 32em)';
+const MQ = '(min-width: 20em) and (min-height: 26em)';
 /** The slab's move into the panel (F4d-3: the whole change lasts at most 1.2 s). */
 // F4f-9 (author 2026-12-11: «troppo rigida/plastica … più fluido e morbido senza scatti»): one longer move on a
 // single ease-in-out curve shared by the stack and the slab, the slab's path bent through its side point instead of
@@ -82,6 +82,8 @@ interface Geo { cx: number; oy: number; s: number; lx: number; lw: number }
 
 function init(app: HTMLElement, toggle: HTMLButtonElement) {
   const mq = matchMedia(MQ);
+  // RV31B-D4: below 47.5rem the panel opens over the lower part of the stage and the stack stays where it is.
+  const beside = matchMedia('(min-width: 47.5rem)');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const moving = () => root.dataset.motion !== 'off' && !reduce.matches;
   const read = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
@@ -151,10 +153,12 @@ function init(app: HTMLElement, toggle: HTMLButtonElement) {
   let back: Layer | null = null; // a layer flying back into the stack: its slot stays empty until it lands
   let W = 0, H = 0;
 
-  // ---- Geometry. The stage is the whole area with nothing chosen; with a panel, the part left of it.
+  // ---- Geometry. The stage is the whole area with nothing chosen; with a panel beside it, the part left of it.
+  /** The panel's box: from (x, y) to the stage's bottom right corner; `stage` is the width left to the stack. */
   function panelBox() {
+    if (!beside.matches) return { x: 0, y: H - Math.min(H, Math.max(H * 0.62, 20 * rem())), w: W, stage: W };
     const pw = Math.min(W * 0.56, 44 * rem()), gap = 1.2 * rem();
-    return { x: W - pw, w: pw, stage: Math.max(0, W - pw - gap) };
+    return { x: W - pw, y: 0, w: pw, stage: Math.max(0, W - pw - gap) };
   }
   const rem = () => parseFloat(getComputedStyle(root).fontSize) || 16;
   function geo(open: boolean): Geo {
@@ -261,7 +265,7 @@ function init(app: HTMLElement, toggle: HTMLButtonElement) {
     // A broken line (author 2026-12-08): from the slot's centre along the layer's plane (the x axis) to the middle of
     // its right edge, where it comes out between the slabs, then level to the panel's edge.
     const zm = zOf(i, GS.s) + T / 2, c = slotCentre(GS, i), m = P(GS, h, 0, zm), pb = panelBox();
-    const e: Pt = [pb.x, Math.max(24, Math.min(H - 24, m[1]))];
+    const e: Pt = beside.matches ? [pb.x, Math.max(24, Math.min(H - 24, m[1]))] : [m[0], pb.y]; // above the panel: straight down to its top edge
     const leg = `M${f(c)}L${f(m)}`, out = `M${f(m)}L${f(e)}`;
     inLeg.setAttribute('d', leg); linkThrough.setAttribute('d', leg);
     inDot.setAttribute('cx', c[0].toFixed(1)); inDot.setAttribute('cy', c[1].toFixed(1));
@@ -323,8 +327,10 @@ function init(app: HTMLElement, toggle: HTMLButtonElement) {
     app.append(gh);
     const cp = (q: Pt[]) => `polygon(${q.map((p) => `${p[0].toFixed(1)}px ${p[1].toFixed(1)}px`).join(', ')})`;
     // Two phases: the slab slides sideways out of (or into) the stack as it is, then unfolds into the panel's box.
-    const rh = out ? from : to, dx = panelBox().x + 6 - Math.min(...rh.map((p) => p[0]));
-    const side = rh.map((p) => [p[0] + dx, p[1]] as Pt);
+    // With the panel below the stack, it slides down instead.
+    const rh = out ? from : to, pb = panelBox(), by = beside.matches;
+    const dx = by ? pb.x + 6 - Math.min(...rh.map((p) => p[0])) : 0, dy = by ? 0 : Math.max(0, pb.y + 6 - Math.min(...rh.map((p) => p[1])));
+    const side = rh.map((p) => [p[0] + dx, p[1] + dy] as Pt);
     // F4f-9: each vertex runs on a quadratic Bézier from its start through the side point (as control) to its end, so
     // the path bends instead of stopping at a corner; time follows easeMove, sampled finely (linear between samples).
     // CLW: leaving, the ghost rises out of the flattening mesh (opacity 0 → 0.95 while it flattens, then 0.35);
@@ -343,7 +349,7 @@ function init(app: HTMLElement, toggle: HTMLButtonElement) {
     const end = () => { anims.delete(a); gh.remove(); done(); };
     a.finished.then(end, end);
   }
-  const panelQuad = (): Pt[] => { const pb = panelBox(); return ring([[pb.x, 0], [W, 0], [W, H], [pb.x, H]]); };
+  const panelQuad = (): Pt[] => { const pb = panelBox(); return ring([[pb.x, pb.y], [W, pb.y], [W, H], [pb.x, H]]); };
   function fadeIn(el: Element, delay: number) {
     if (!moving()) return;
     const a = el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FADE_MS, delay, easing: 'cubic-bezier(0.33, 0, 0.2, 1)', fill: 'backwards' });
@@ -393,7 +399,7 @@ function init(app: HTMLElement, toggle: HTMLButtonElement) {
   // ---- Pages. Atoms are whole blocks (p, h3) and single list items; a list that continues on the next page is
   // reopened there (an <ol> keeps its numbering with `start`). A heading never ends a page.
   let pages: HTMLElement[] = [], page = 0;
-  function panelSize() { const pb = panelBox(); panel.style.width = pb.w.toFixed(1) + 'px'; }
+  function panelSize() { const pb = panelBox(); panel.style.width = pb.w.toFixed(1) + 'px'; panel.style.top = pb.y.toFixed(1) + 'px'; }
   const scrub = (el: Element) => { for (const e of [el, ...el.querySelectorAll('*')]) for (const a of ['id', 'data-pkg', 'data-version', 'data-track']) e.removeAttribute(a); return el; };
   function paginate(l: Layer) {
     leafEl.textContent = '';
@@ -432,7 +438,8 @@ function init(app: HTMLElement, toggle: HTMLButtonElement) {
       openList = null;
       carry.forEach(place);
     }
-    pg.hidden = true;
+    // A block taller than a whole page (narrow stages, large text) scrolls inside it instead of being cut.
+    for (const p of pages) { p.hidden = false; const tall = p.scrollHeight > p.clientHeight + 1; p.classList.toggle('tall', tall); if (tall) p.tabIndex = 0; p.hidden = true; }
     render(0);
   }
   /** The first atom on a page always stays, even if it is taller than the page. */
@@ -526,6 +533,8 @@ function init(app: HTMLElement, toggle: HTMLButtonElement) {
     l.slab.addEventListener('click', () => select(l));
   });
   slot.addEventListener('click', () => select(null, { focus: true }));
+  // Below 47.5rem the panel can cover the labels and the slot: its own button closes it (hidden at the other widths).
+  panel.querySelector('.c3d-close')!.addEventListener('click', () => select(null, { focus: true }));
   list.addEventListener('keydown', (ev) => {
     const i = layers.findIndex((l) => l.btn === document.activeElement);
     if (i < 0) return;

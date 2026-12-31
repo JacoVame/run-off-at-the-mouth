@@ -4,7 +4,7 @@
 // package-lock.json and the packages' own package.json, so the page cannot drift from what was actually built.
 import { readFileSync } from 'node:fs';
 import Base from '../layouts/Base.astro';
-import { CHECKS, FONTS, STACK, colophonVisible, lockedVersion } from '../lib/colophon';
+import { CHECKS, FONTS, FPS, STACK, colophonVisible, lockedVersion } from '../lib/colophon';
 import { LICENSE } from '../lib/license';
 import { PLAYLIST, licenseName, licenseUrl } from '../lib/audio';
 import { DOC_BASE, docVisible } from '../lib/doc';
@@ -25,14 +25,14 @@ const albums = [...new Set(PLAYLIST.map((t) => `${t.artist}\u0000${t.album}`))].
 ---
 
 <Base title="Colophon" description="Come è costruito questo sito: strumenti, caratteri, controlli, e quello che non c'è.">
-  <!-- F4d: from 47.5rem (and 32em high), with JS, the page opens as a stack of layers (src/scripts/colophon3d.ts) unless
+  <!-- F4d: from 20em × 26em (RV31B-D1), with JS, the page opens as a stack of layers (src/scripts/colophon3d.ts) unless
        the reader chose the text. The class is set here, before the sections are painted, so the text never flashes;
        if the script has not taken over within 4 s, the scrolling page comes back. -->
   <script is:inline>
     (function () {
       var d = document.documentElement, v = null;
       try { v = localStorage.getItem('colophon-view'); } catch (e) {}
-      if (v !== 'text' && matchMedia('(min-width: 47.5rem) and (min-height: 32em)').matches) {
+      if (v !== 'text' && matchMedia('(min-width: 20em) and (min-height: 26em)').matches) {
         d.classList.add('c3d');
         setTimeout(function () { if (!d.dataset.c3dReady) d.classList.remove('c3d'); }, 4000);
       }
@@ -48,7 +48,9 @@ const albums = [...new Set(PLAYLIST.map((t) => `${t.artist}\u0000${t.album}`))].
 
     <div class="csec" data-csec="1">
     <h2>Con cosa è costruito</h2>
-    <p>È un sito statico: le pagine sono preparate tutte prima, una volta, e il server consegna solo file. Formule, colori del codice e mappa dei legami sono calcolati durante la costruzione, non nel tuo browser.</p>
+    <p>È un sito statico: le pagine sono preparate tutte prima, una volta, e il server consegna solo file. Formule, colori del codice e posizioni nella mappa dei legami sono calcolati durante la costruzione, non nel tuo browser.</p>
+    <p>Le misure della mappa sono codice scritto per questo sito. La costruzione le calcola una volta; quando in Esplora cambi un'ipotesi, lo stesso codice le ricalcola nel tuo browser.</p>
+    <p>Le scene in 3D sono disegni SVG, senza WebGL e senza librerie: un motore scritto per questo sito muove Home, Esplora, Leggi e «Chi sono»; gli strati di questa pagina hanno un codice loro.</p>
     <ul>
       {STACK.map((s) => { const r = row(s.pkg); return <li data-pkg={s.pkg} data-version={r.version}><code>{s.pkg}</code> {r.version}: {s.role} <span class="lic">(licenza {r.licence})</span></li>; })}
     </ul>
@@ -71,9 +73,11 @@ const albums = [...new Set(PLAYLIST.map((t) => `${t.artist}\u0000${t.album}`))].
     <div class="csec" data-csec="2">
     <h2>Cosa viene controllato a ogni modifica</h2>
     <ul>
-      <li>Test automatici sulle parti di calcolo: ricerca, date di pubblicazione, leggibilità, geometria delle scene.</li>
+      <li>Test automatici sulle parti di calcolo: ricerca, date di pubblicazione, leggibilità, misure della mappa, geometria delle scene.</li>
       <li>Contrasto fra testo e sfondo di almeno 4,5:1 in tutti e tre i temi.</li>
       <li>Il sito costruito: licenza dichiarata, <code>robots.txt</code>, feed solo con i riassunti, nessun blocco del copia-incolla, un tetto al JavaScript di ogni pagina, l'indice di ricerca con i soli articoli pubblicati.</li>
+      <li>Le immagini di anteprima: due costruzioni di fila devono dare gli stessi file, byte per byte.</li>
+      <li>La fluidità delle scene 3D: almeno {FPS.min} fotogrammi al secondo su un telefono simulato, con il processore rallentato di {FPS.rate} volte.</li>
       <li>Le pagine nel browser, nei tre temi e a più larghezze, con confronto delle immagini e controlli di accessibilità:{' '}
         {CHECKS.map((c, i) => { const r = row(c.pkg); return <><span data-pkg={c.pkg} data-version={r.version}><code>{c.pkg}</code> {r.version}</span>{i < CHECKS.length - 1 ? ' e ' : '.'}</>; })}
       </li>
@@ -82,12 +86,23 @@ const albums = [...new Set(PLAYLIST.map((t) => `${t.artist}\u0000${t.album}`))].
 
     <div class="csec" data-csec="6">
     <h2>Cosa non c'è</h2>
-    <p>Niente tracciamento, niente cookie, niente statistiche, nessuna richiesta a servizi di terzi mentre leggi. Restano nel tuo browser, e solo lì, le scelte che fai: il tema, il movimento ridotto, l'audio e la posizione dei cursori in Esplora.</p>
+    <p>Niente tracciamento, niente cookie, niente statistiche, nessuna richiesta a servizi di terzi mentre leggi. </p>
+    <p>Restano nel tuo browser, e solo lì, le scelte che fai:</p>
+    <ul>
+      <li>il tema e il movimento ridotto;</li>
+      <li>la musica: se è accesa, il volume e il punto a cui sei arrivato;</li>
+      <li>questa pagina come strati o come testo;</li>
+      <li>in «Chi sono»: la lente, la vista, i testi ridotti e la larghezza della scheda;</li>
+      <li>il posto dei pannelli e dei comandi che sposti nelle scene.</li>
+    </ul>
+    <p>Le ipotesi che provi in Esplora stanno nell'indirizzo della pagina, non nella memoria del browser.</p>
+    <p>Il modulo dei contatti per ora non invia e non conserva nulla: l'invio non è ancora collegato.</p>
     </div>
 
     <div class="csec" data-csec="5">
     <h2 id="musica">Musica</h2>
     <p>Il tasto di riproduzione in alto suona, solo quando lo premi, tre album interi uno dopo l'altro, e poi ricomincia. Sono pubblicati su Free Music Archive con licenze Creative Commons. I file sono stati soltanto convertiti in formato OGG, per essere serviti da questo sito; il volume delle tracce più forti viene abbassato mentre le ascolti, senza toccare i file.</p>
+    <p>Il tema in 7/8 di <a href="/chi/oltre/">Oltre il percorso</a> è un'altra cosa: lo genera un programma scritto per questo sito, con suoni tutti sintetizzati e nessun campione.</p>
     {albums.map((a) => (
       <>
         <h3>{a.artist}, <cite>{a.album}</cite></h3>
@@ -111,6 +126,7 @@ const albums = [...new Set(PLAYLIST.map((t) => `${t.artist}\u0000${t.album}`))].
     <ol class="c3d-layers" data-nomenu></ol>
     <section class="c3d-panel" id="c3d-panel" aria-labelledby="c3d-ptitle" hidden>
       <h2 class="c3d-ptitle" id="c3d-ptitle"></h2>
+      <button type="button" class="c3d-close" aria-label="Chiudi il pannello">×</button>
       <div class="c3d-leaf"></div>
       <div class="c3d-pnav">
         <button type="button" class="c3d-btn" data-go="prev" aria-label="Pagina precedente">←</button>
@@ -134,7 +150,7 @@ const albums = [...new Set(PLAYLIST.map((t) => `${t.artist}\u0000${t.album}`))].
 </style>
 
 <style is:global>
-  /* F4d (docs/spec/F4d-colophon-3d.md): the layered view. Without JS, below 47.5rem or 32em high, or when the reader
+  /* F4d (docs/spec/F4d-colophon-3d.md): the layered view. Without JS, below 20em × 26em, or when the reader
      chose the text, html has no .c3d and the page is the scrolling one above. */
   /* Below the threshold the head is not a box at all, so the scrolling page keeps its exact spacing (F4d-6). */
   .colophon-head { display: contents; }
@@ -196,6 +212,8 @@ const albums = [...new Set(PLAYLIST.map((t) => `${t.artist}\u0000${t.album}`))].
   .c3d-ptitle { margin: 0 0 0.5rem; font-size: 1.25rem; line-height: 1.2; }
   .c3d-leaf { position: relative; flex: 1; min-height: 0; overflow: hidden; background: var(--surface); }
   .c3d-page { height: 100%; overflow: hidden; font-size: 0.92rem; }
+  .c3d-page.tall { overflow-y: auto; }
+  .c3d-page.tall:focus-visible { outline: 2px solid var(--hi); outline-offset: -2px; }
   .c3d-page[hidden] { display: none; }
   .c3d-page > :first-child { margin-top: 0; }
   .c3d-page p { margin: 0 0 0.7rem; }
@@ -212,4 +230,22 @@ const albums = [...new Set(PLAYLIST.map((t) => `${t.artist}\u0000${t.album}`))].
   .c3d-btn:hover:not(:disabled) { border-color: var(--link); }
   .c3d-btn:disabled { opacity: 0.45; cursor: default; }
   .c3d-ghost { position: absolute; inset: 0; pointer-events: none; z-index: 3; background: linear-gradient(135deg, var(--face1), color-mix(in srgb, var(--face1) 55%, var(--surface))); }
+
+  /* RV31B-D4: below 47.5rem the panel lies over the lower part of the stage (its top is set by colophon3d.ts). */
+  .c3d-close { display: none; }
+  @media not all and (min-width: 47.5rem) {
+    .c3d-close { all: unset; box-sizing: border-box; position: absolute; right: 0.3rem; top: 0.3rem; width: 2.75rem; height: 2.75rem; display: grid; place-items: center; color: var(--fg); font-size: 1.2rem; border-radius: 0.4rem; cursor: pointer; }
+    .c3d-close:focus-visible { outline: 2px solid var(--hi); }
+    .c3d-ptitle { padding-right: 2.4rem; }
+    .c3d-leaf { touch-action: pan-y pinch-zoom; }
+    .c3d-layer { font-size: 0.72rem; padding-block: 0.1rem; } /* three lines of label fit the space between two layers */
+    html.c3d-wide .colophon-head { gap: 0.5rem; }
+    html.c3d .c3d-toggle { padding: 0 0.7rem; }
+    html.c3d .colophon .lede { font-size: 0.85rem; line-height: 1.45; }
+  }
+  /* RV31B: on short windows the stage keeps the height its seven labels need, and the page scrolls. */
+  @media (max-height: 36em), (max-width: 47.49rem) and (max-height: 47em) {
+    html.c3d body { height: auto; min-height: 100vh; min-height: 100dvh; overflow: visible; }
+    html.c3d .c3d-app { min-height: 21rem; }
+  }
 </style>

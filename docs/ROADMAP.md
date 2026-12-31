@@ -617,7 +617,7 @@ Spec: `docs/spec/RV31A-fixes-home-leggi-chi.md`
 | RV31A-5 | In Orbite nessuna scia supera 1,5 px e nessuna orbita vuota 0,6 px | NOT-DONE |
 | RV31A-6 | `scripts/build-preview.mjs` produce un'anteprima che funziona da una sottocartella | NOT-DONE |
 
-#### RV31B · Scene 3D sugli schermi piccoli e colophon — `NON INIZIATA`
+#### RV31B · Scene 3D sugli schermi piccoli e colophon — `IN CORSO`
 Spec: `docs/spec/RV31B-small-screens-colophon.md`
 
 | # | Criterio | Stato |
