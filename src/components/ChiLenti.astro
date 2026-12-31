@@ -1,6 +1,6 @@
 ---
 // The «Chi sono» timeline in 3D, three lenses (spec docs/spec/CHI3D-timeline-3d.md). One component for /chi/ (where it
-// replaces the text of «Il percorso» from 47.5rem × 32em with JS, CHI3D-4) and for the preview-only examples page.
+// replaces the text of «Il percorso» from 20em × 26em with JS, CHI3D-4, RV31B-D1) and for the preview-only examples page.
 // Texts come from src/data/chi/testi.ts (LENTI_INTRO, LENTI); the forms from src/lib/chi/shapes.ts; wired by
 // src/scripts/chiLenti.ts. Without JS the whole block stays hidden (CHI3D-5).
 import ViewPad from './ViewPad.astro';
@@ -415,4 +415,26 @@ const d = FORMS.findIndex((f) => f.id === DEFAULT);
   .cx-tether { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 4; overflow: visible; }
   .cx-tether path { fill: none; stroke: var(--hi); stroke-width: 1.5; stroke-linecap: round; opacity: 0.85; }
   .cx-tether:not(.on) { display: none; }
+
+  /* RV31B-D2: where the texts share the scene's room (html.cx-tight, set by the page) only one is open at a time, so the
+     lens block can be as wide as a readable line needs; on low windows the wheel stands beside its text. */
+  :global(html.cx3d.cx-tight) [data-cx='page'] .cx-lenses { width: min(24rem, calc(100vw - 2.5rem)); }
+  @media (max-height: 42em) {
+    :global(html.cx3d.cx-tight:not(.cx-min-lente)) [data-cx='page'] .cx-lenses { flex-direction: row-reverse; align-items: flex-end; width: min(40rem, calc(100vw - 2.5rem)); }
+    :global(html.cx3d.cx-tight:not(.cx-min-lente)) [data-cx='page'] .cx-wheel-row { flex-direction: column; }
+    :global(html.cx3d.cx-tight) [data-cx='page'] .cx-lens-copy { flex: 1 1 0; width: auto; }
+  }
+  @media (max-height: 34em) { :global(html.cx3d.cx-tight) [data-cx='page'] .chi-lenti-intro { display: none; } }
+  @media not all and (min-width: 47.5rem) {
+    /* RV31B-D3: one finger up or down scrolls the page, left or right turns the scene; two fingers do the rest (chiLenti.ts). */
+    :global(html.cx3d) [data-cx='page'] .cx-stage { touch-action: pan-y; }
+    .cx-card { touch-action: pan-y pinch-zoom; z-index: 7; } /* a card longer than the stage goes on over the page, controls included */
+    :global(html.cx3d) [data-cx='page'] .cx-list-wrap[open] .cx-list { width: calc(100vw - 2.5rem); box-sizing: border-box; }
+    :global(html.cx3d) [data-cx='page'] .cx-menu-items { position: absolute; right: -3.6rem; bottom: 3.4rem; }
+  }
+  /* On a small phone the open text takes the whole stage: the other block steps aside until it is minimized again. */
+  @media (max-width: 47.49rem) and (max-height: 48em), (max-width: 22em) {
+    :global(html.cx3d.cx-tight:not(.cx-min-lente) .chi-head), :global(html.cx3d.cx-tight:not(.cx-min-testa)) [data-cx='page'] .cx-lenses { visibility: hidden; }
+  }
+  @media (max-width: 47.49rem) and (max-height: 44em), (max-width: 22em) { :global(html.cx3d.cx-tight) [data-cx='page'] .chi-lenti-intro { display: none; } }
 </style>

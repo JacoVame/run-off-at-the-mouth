@@ -45,6 +45,8 @@ const readCard = () => {
 
 /** Stage layout: wide stages keep their right side for the label; narrow ones keep a band on top. */
 const WIDE = 600, BAND = 46, GAP = 22;
+/** RV31B, phones: how much more height the wheel takes below than the minimized header above, and both together. */
+const LOW = 120, TAKEN = 320;
 /** CHI8: from this width Orbite stands between the page's two texts; below it, under the header's. */
 const ROOMY = 1100;
 /** CHI8-11: how long the innermost orbit takes to turn once, in ms; the others follow Kepler's third law. */
@@ -129,6 +131,8 @@ function figure(fig: HTMLElement) {
   };
   const homeAt = (clear: boolean) => {
     const { w, h } = size();
+    // RV31B: on a phone, between the minimized header and the wheel, whatever the lens and the texts.
+    if (onPage && w < WIDE) return { x: w / 2, y: (h - LOW) / 2 };
     if (clear && onPage && w >= WIDE) return form === 'elica' ? { x: w * 0.475, y: h * 0.51 } : card && !card.hidden ? { x: w * 0.38, y: h * 0.6 } : { x: w * 0.48, y: h * 0.52 };
     // CHI8-3: where the solar system stands, searched together with the shape of its orbits (shapes.ts, ORBITS).
     if (onPage && form === 'elica') return w >= ROOMY ? { x: w * 0.369, y: h * 0.615 } : { x: w * 0.386, y: h * 0.655 };
@@ -1016,8 +1020,8 @@ function figure(fig: HTMLElement) {
   let introUntil = 0; // while the entrance flies, a resize (the panel just shown) retargets the flight instead of cutting it
   const fitNow = () => {
     measure(); const { w, h } = size();
-    let r = w >= WIDE ? Math.min(w * 0.36, h * 0.46) : Math.min(w * 0.46, (h - BAND) * 0.46);
-    fit = (r / radius) * (form === 'elica' && onPage ? (w >= ROOMY ? 0.95 : 0.83) : 1);
+    let r = w >= WIDE ? Math.min(w * 0.36, h * 0.46) : Math.min(w * 0.46, onPage ? Math.max(90, (h - TAKEN) / 2) : (h - BAND) * 0.46);
+    fit = (r / radius) * (!onPage ? 1 : w < WIDE ? (form === 'sentiero' ? 0.78 : 1) : form === 'elica' ? (w >= ROOMY ? 0.95 : 0.83) : 1); // RV31B: on a phone the path's first and last entries stay in the stage
   };
   const refit = () => { fitNow(); fitCard(); if (performance.now() < introUntil) eng.fly(cam(), false); else eng.jump(cam()); };
   const input = attachViewInput({
@@ -1026,6 +1030,8 @@ function figure(fig: HTMLElement) {
     follow: () => { play(); eng.jump(cam()); }, step: () => { play(); eng.fly(cam(), false); },
     touch: 'one', wheel: 'ctrl', primary: 'orbit',
   });
+  // RV31B-D3: below 47.5rem one finger up or down belongs to the page (touch-action: pan-y); two fingers are the scene's.
+  if (onPage) svg.addEventListener('touchmove', (ev) => { if (ev.touches.length > 1 && ev.cancelable) ev.preventDefault(); }, { passive: false });
   new ResizeObserver(refit).observe(svg);
   const padEl = fig.querySelector<HTMLElement>('.x3d-pad');
   if (onPage && padEl) new ResizeObserver(() => measure()).observe(padEl); // open or closed
@@ -1147,10 +1153,10 @@ lenses.forEach((l, i) => {
 choose((always ? location.hash.slice(1) : store.get(LENS_KEY)) || 'strati');
 if (always) addEventListener('hashchange', () => choose(location.hash.slice(1)));
 
-// ---- Mode on /chi/ (CHI3D-4, as the colophon's F4d D3): from 47.5rem × 32em with JS the lenses are the default view of
+// ---- Mode on /chi/ (CHI3D-4, as the colophon's F4d D3): from 20em × 26em (RV31B-D1) with JS the lenses are the default view of
 // «Il percorso»; a button switches to the text and back, remembered like Movimento. The examples page always shows them.
 const root = document.documentElement;
-const mq = matchMedia('(min-width: 47.5rem) and (min-height: 32em)');
+const mq = matchMedia('(min-width: 20em) and (min-height: 26em)');
 const toggle = document.querySelector<HTMLButtonElement>('[data-cx-toggle]');
 function start() {
   if (intros) return;
@@ -1273,6 +1279,7 @@ storiaBg?.addEventListener('click', () => setStoria(false, true));
 storiaBg?.addEventListener('wheel', (ev) => ev.preventDefault(), { passive: false }); // the page behind stays still
 const lensBlock = onPage ? app.querySelector<HTMLElement>('.cx-lenses') : null;
 // CHI7-11 (author 2026-12-29): each fixed text can be minimized with its own arrow, open at first, the choice remembered.
+const foldLabels: (() => void)[] = [];
 const FOLDS: Record<string, string> = { testa: 'il testo su di me', lente: 'il testo della lente' };
 for (const b of onPage ? document.querySelectorAll<HTMLButtonElement>('[data-cx-fold]') : []) {
   const k = b.dataset.cxFold!, cls = `cx-min-${k}`;
@@ -1281,10 +1288,28 @@ for (const b of onPage ? document.querySelectorAll<HTMLButtonElement>('[data-cx-
     b.setAttribute('aria-expanded', String(!min)); b.setAttribute('aria-label', t); b.title = t;
   };
   label();
+  foldLabels.push(label);
   b.addEventListener('click', () => {
-    store.set(`chi-min-${k}`, root.classList.toggle(cls) ? '1' : '0');
-    label();
-    if (intros) for (const f of intros.values()) f.refold();
+    const min = root.classList.toggle(cls);
+    store.set(`chi-min-${k}`, min ? '1' : '0');
+    // RV31B-D2: where there is room for one text only, opening one minimizes the other.
+    if (!min && root.classList.contains('cx-tight')) for (const o of Object.keys(FOLDS)) if (o !== k) { root.classList.add(`cx-min-${o}`); store.set(`chi-min-${o}`, '1'); }
+    refolded();
+  });
+}
+function refolded() { for (const l of foldLabels) l(); if (intros) for (const f of intros.values()) f.refold(); }
+// The page's own early script decides which texts are minimized (one rule, src/pages/chi/[...index].astro).
+if (onPage) {
+  let tight = root.classList.contains('cx-tight');
+  addEventListener('resize', () => {
+    const el = root as HTMLElement & { cxFolds?: () => void }, was = [tight, bothMin()].join();
+    const keep = ['testa', 'lente'].map((k) => root.classList.contains(`cx-min-${k}`));
+    el.cxFolds?.();
+    const now = root.classList.contains('cx-tight');
+    // Inside the same layout nothing changes: with storage off the reader's choice lives in the classes only.
+    if (now === tight) ['testa', 'lente'].forEach((k, i) => root.classList.toggle(`cx-min-${k}`, keep[i]));
+    tight = now;
+    if ([tight, bothMin()].join() !== was) refolded();
   });
 }
 // The panel opens under the header, and the entry's card stays above the lens block: both read their sizes here.

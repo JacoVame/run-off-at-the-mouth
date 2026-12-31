@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 
 // «Chi sono» in 3D, three lenses, on the built site (spec docs/spec/CHI3D-timeline-3d.md): CHI3D-1 (same entries as
 // the text timeline), CHI3D-2 (the lens wheel), CHI3D-3 (one defocus per lens; none with reduced motion), CHI3D-4/5
-// (default from 47.5rem × 32em with JS, remembered switch, text otherwise), CHI3D-6 (keys and list), CHI3D-7 (view pad).
+// (default from 20em × 26em with JS, RV31B-D1, remembered switch, text otherwise), CHI3D-6 (keys and list), CHI3D-7 (view pad).
 // axe in the 3 themes runs in chi.spec.ts (CHI-9), where the 3D view is the default at 1280 px; fps in fps.spec.ts.
 const PATH = '/chi/';
 const LENSES = ['elica', 'strati', 'sentiero'] as const;
@@ -97,7 +97,7 @@ test('CHI3D-3 (changed by CHI4-11) · on /chi/ each lens comes in with its own m
   await ctx.close();
 });
 
-test('CHI3D-4/5 · lenses by default from 47.5rem × 32em with JS; the switch is remembered; text below, text without JS', async ({ page, browser }) => {
+test('CHI3D-4/5 · lenses by default from 20em × 26em with JS; the switch is remembered; text below, text without JS', async ({ page, browser }) => {
   await open(page);
   expect(await isLens(page)).toBe(true);
   await expect(page.locator('.chi-tl-text')).toBeHidden();
@@ -111,7 +111,7 @@ test('CHI3D-4/5 · lenses by default from 47.5rem × 32em with JS; the switch is
   await expect(page.locator('[data-cx-toggle]')).toHaveText('Vista a tre lenti');
   await page.reload({ waitUntil: 'networkidle' });
   expect(await isLens(page)).toBe(false);
-  for (const [w, h] of [[700, 900], [1280, 480]]) {
+  for (const [w, h] of [[300, 900], [1280, 400]]) {
     const ctx = await browser.newContext({ viewport: { width: w, height: h } });
     const p = await ctx.newPage();
     await p.goto(PATH, { waitUntil: 'networkidle' });

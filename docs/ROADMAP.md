@@ -619,17 +619,17 @@ Trovato e corretto durante la revisione (RV31A-F1): la scena della Home teneva l
 | RV31A-5 | In Orbite nessuna scia supera 1,5 px e nessuna orbita vuota 0,6 px | DONE · `rv31.spec.ts`, 3 temi |
 | RV31A-6 | `scripts/build-preview.mjs` produce un'anteprima che funziona da una sottocartella | DONE · `tests/preview.test.ts` |
 
-#### RV31B · Scene 3D sugli schermi piccoli e colophon — `NON INIZIATA`
-Spec: `docs/spec/RV31B-small-screens-colophon.md`
+#### RV31B · Scene 3D sugli schermi piccoli e colophon — `DONE` (2026-12-31)
+Spec: `docs/spec/RV31B-small-screens-colophon.md`. PR #81, CI verde su 2b172df (run 52936666407): 411 test nel browser, 16 di fluidità. Testi del colophon approvati dall'autore il 2026-12-31. Aggiunta alla scelta D2, confermata dall'autore: i testi di «Chi sono» partono ridotti anche nelle finestre basse.
 
 | # | Criterio | Stato |
 |---|---|---|
-| RV31B-1 | Colophon e «Chi sono» si aprono in 3D su telefono e foldable, senza sbordare | NOT-DONE |
-| RV31B-2 | Sul telefono uno strato del colophon si apre, si sfoglia e si richiude | NOT-DONE |
-| RV31B-3 | Sul telefono ogni lente di «Chi sono» si vede, una voce apre la scheda intera e la pagina scorre fino in fondo | NOT-DONE |
-| RV31B-4 | «Leggi come testo» è disponibile e ricordato a ogni larghezza | NOT-DONE |
-| RV31B-5 | Ogni affermazione del colophon corrisponde al codice | NOT-DONE |
-| RV31B-6 | Nessuna violazione axe sulle due pagine a 390 px, 3 temi | NOT-DONE |
+| RV31B-1 | Colophon e «Chi sono» si aprono in 3D su telefono e foldable, senza sbordare | DONE · `rv31.spec.ts`, 360, 390, 700 e 840 px |
+| RV31B-2 | Sul telefono uno strato del colophon si apre, si sfoglia e si richiude | DONE · `rv31.spec.ts`, 360, 390 e 700 px |
+| RV31B-3 | Sul telefono ogni lente di «Chi sono» si vede, una voce apre la scheda intera e la pagina scorre fino in fondo | DONE · `rv31.spec.ts`, ogni voce delle tre lenti, 360 e 390 px |
+| RV31B-4 | «Leggi come testo» è disponibile e ricordato a ogni larghezza | DONE · `rv31.spec.ts`, da 320 a 1280 px |
+| RV31B-5 | Ogni affermazione del colophon corrisponde al codice | DONE · revisione affermazione per affermazione nella spec, testi approvati dall'autore |
+| RV31B-6 | Nessuna violazione axe sulle due pagine a 390 px, 3 temi | DONE · `rv31.spec.ts`, 3 temi |
 
 #### RV31C · Pannelli che si spostano, si chiudono e si massimizzano — `NON INIZIATA`
 Spec: `docs/spec/RV31C-panels.md`
@@ -875,6 +875,7 @@ Adottato come ciclo di esecuzione. Installazione, verifiche fatte, limiti dell'a
 - **2026-12-31** — F1f: «La carta senza margine» visibile nelle build, con i concetti Buco nero, Falsificabilità e Potenza del continuo. Riferimenti visivi rifatti in CI (5ef8684). Il sito resta offline.
 - **2026-12-31** — Esplora: il volo verso un cubo era sceso a 44,5 fps in CI (minimo 45), perché ogni legame scritto dall'autore aveva un filtro suo per l'alone. Ora il filtro è uno solo per tutti: 56,5 fps in CI, stesso aspetto (reperto F1f-F8).
 - **2026-12-31** — RV31: l'autore approva le sei spec della sua review («Approvo le spec RV31A–F con le scelte proposte, procedi in sessioni nuove e se possibile parallele»). Il codice di RV31A arriva come patch già scritta, provata solo in locale.
+- **2026-12-31** — RV31B: l'autore approva i testi nuovi del colophon («Approvo tutti i testi»). Conferma anche i testi di «Chi sono» ridotti nelle finestre basse, come 840 × 700 px. La frase sull'uso dell'AI resta sua da scrivere.
 - **2026-12-31** — RV31D, decisione dell'autore («Si») che sostituisce quella del 2026-12-07 sulle altezze a riposo: a riposo le altezze restano per PageRank, ma appena si muove una leva seguono la propagazione anche senza un cubo scelto. «Vista d'insieme» riporta il PageRank.
 - **2026-12-31** — RV31D, reperto: i due cubi più lontani della mappa sono tre coppie a pari merito, a distanza 8. La pagina le elenca tutte. Il cammino più lungo senza ripassare misura 44 e tocca 12 cubi su 16.
 - **2026-12-31** — RV31D: l'autore approva i testi nuovi di Esplora («approvo i testi, con la frase sulle leve corretta»). L'unione della PR #80 aspetta il suo sì.
