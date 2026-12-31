@@ -572,9 +572,9 @@ const LAB_TEXT = {
   .x-link path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
   /* --la = activation carried by the link, 0..1 (F4c-44). Authored links stay wider and brighter than tag links at any
      activation: authored 1.6–3.2 px / 0.5–1, tag 0.6–1.4 px / 0.12–0.4. */
-  .x-link .x-stroke, .x-link .x-halo { transition: stroke-width 0.6s, opacity 0.6s; }
+  .x-link .x-stroke, .x-halo { transition: stroke-width 0.6s, opacity 0.6s; }
   .x-link.authored .x-stroke { stroke: var(--link); stroke-width: calc(1.6px + 1.6px * var(--la, 0.625)); opacity: calc(0.5 + 0.5 * var(--la, 1)); }
-  .x-link.authored .x-halo { stroke: var(--link); stroke-width: 8; opacity: calc(0.5 * var(--la, 1)); }
+  .x-halo { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke: var(--link); stroke-width: 8; opacity: calc(0.5 * var(--la, 1)); }
   .x-link.tag .x-stroke { stroke: var(--muted); stroke-width: calc(0.6px + 0.8px * var(--la, 1)); opacity: calc(0.12 + 0.28 * var(--la, 1)); }
   .x-run { stroke: var(--hi); stroke-width: 4.5; stroke-dasharray: 1 1; stroke-dashoffset: 1; opacity: 0; }
   .x-link.lit .x-run { opacity: 1; animation: x-walk 0.5s ease-out var(--delay, 0s) both; }
@@ -582,6 +582,7 @@ const LAB_TEXT = {
   @keyframes x-walk { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
   @keyframes x-walk-rev { from { stroke-dashoffset: -1; } to { stroke-dashoffset: 0; } }
   .x-links.dim .x-link:not(.lit) { opacity: 0.25; }
+  .x-links.dim .x-halo:not(.lit) { opacity: calc(0.125 * var(--la, 1)); }
   .x-cube.origin .x-top { stroke: var(--hi); stroke-width: 2.2; stroke-dasharray: 5 3; }
   .x-cube path.x-bridge { fill: none; stroke: var(--hi); stroke-width: 2.5; stroke-dasharray: 0.04 0.04; animation: x-jit 0.45s steps(3) infinite; }
   @keyframes x-jit { to { stroke-dashoffset: -0.08; } }

@@ -63,18 +63,23 @@ function init(app: HTMLElement, data: Data) {
     moving,
     grid: XGRID,
     view: () => { const { w, h } = fit(); return { vw: w, vh: box!.h, ox: w / 2 + v.panX, oy: h / 2 + v.panY }; },
-    overlay: (_P, d) => { for (const l of links) { const s = d(l.pts); l.path.setAttribute('d', s); l.run.setAttribute('d', s); if (l.halo) l.halo.setAttribute('d', s); } },
+    // Only what can be seen is written: a link an experiment switched off is skipped, and the path's light (`run`, one
+    // per link) is drawn only while lit. Turning either on is always followed by a new draw (retarget).
+    overlay: (_P, d) => { for (const l of links) { if (l.off) continue; const s = d(l.pts); l.path.setAttribute('d', s); if (l.lit) l.run.setAttribute('d', s); if (l.halo) l.halo.setAttribute('d', s); } },
   });
   const { mk, gLinks, gCubes } = eng;
 
   // Links: curves on the floor. Written by the author = lit (glow), from shared tags = faint.
+  // The glow is one blur over all the halos, under the lines: a blur per link was a quarter of a flight's frame at CPU x6
+  // and grew with every link (F1f-F8). A halo repeats the state of its link: `--la`, `lit`, hidden.
+  const gHalos = mk('g', { class: 'x-halos', filter: 'url(#x-glow)' }, gLinks);
   const links = edges.map((e) => {
     const pts = linkCurve(cells.get(e.a)!, cells.get(e.b)!, e.a + '|' + e.b);
     const g = mk('g', { class: 'x-link ' + (e.derived ? 'tag' : 'authored'), 'data-a': e.a, 'data-b': e.b }, gLinks);
-    const halo = e.derived ? null : mk('path', { class: 'x-halo', filter: 'url(#x-glow)' }, g);
+    const halo = e.derived ? null : mk('path', { class: 'x-halo' }, gHalos);
     const path = mk('path', { class: 'x-stroke' }, g);
     const run = mk('path', { class: 'x-run', pathLength: 1 }, g);
-    return { e, pts, g, halo, path, run };
+    return { e, pts, g, halo, path, run, lit: false, off: false };
   });
 
   // Cubes: one <g> per node with five faces (four sides and the top). The engine paints them far to near by reordering
@@ -120,8 +125,10 @@ function init(app: HTMLElement, data: Data) {
     if (src) act = displayActivation(spreadActivation(adj, [src], { decay: +decay.value, steps: +steps.value, threshold: spread.threshold }), src);
     // Links carry the activation too: width and brightness follow the weaker end (F4c-44).
     for (const l of links) {
-      if (act) l.g.style.setProperty('--la', Math.min(act.get(l.e.a) ?? 0, act.get(l.e.b) ?? 0).toFixed(3));
-      else l.g.style.removeProperty('--la');
+      for (const el of [l.g, l.halo]) {
+        if (act) el?.style.setProperty('--la', Math.min(act.get(l.e.a) ?? 0, act.get(l.e.b) ?? 0).toFixed(3));
+        else el?.style.removeProperty('--la');
+      }
     }
     for (const c of cubes) {
       const onPath = path.includes(c.n.id);
@@ -173,7 +180,7 @@ function init(app: HTMLElement, data: Data) {
   function scene() {
     if (!lab) return;
     const kept = new Set(lab.res.edges.map((e) => e.a + '|' + e.b));
-    for (const l of links) l.g.style.display = kept.has(l.e.a + '|' + l.e.b) ? '' : 'none';
+    for (const l of links) { l.off = !kept.has(l.e.a + '|' + l.e.b); for (const el of [l.g, l.halo]) if (el) el.style.display = l.off ? 'none' : ''; }
     const now = lab.res.bridge ? cubeOf.get(lab.res.bridge)! : null, ring = cubes.find((c) => c.ring)?.ring ?? (now && mk('path', { class: 'x-bridge', pathLength: 1 }, now.g));
     for (const c of cubes) { c.ring = null; const on = here(c.n.id); c.g.style.visibility = on ? '' : 'hidden'; c.b.hidden = !on; }
     if (now) { now.ring = ring; now.g.append(ring!); } else ring?.remove();
@@ -206,12 +213,12 @@ function init(app: HTMLElement, data: Data) {
   }
   // The path lights up segment after segment, in walking order (X2).
   function litPath() {
-    links.forEach((l) => { l.g.classList.remove('lit'); l.g.style.removeProperty('--delay'); });
+    links.forEach((l) => { l.lit = false; l.halo?.classList.remove('lit'); l.g.classList.remove('lit'); l.g.style.removeProperty('--delay'); });
     for (let i = 0; i < path.length - 1; i++) {
       const l = links.find((x) => (x.e.a === path[i] && x.e.b === path[i + 1]) || (x.e.b === path[i] && x.e.a === path[i + 1]));
       if (!l) continue;
       // Draw from the walking direction: reverse the dash when the edge is stored the other way round.
-      l.g.classList.add('lit');
+      l.lit = true; l.halo?.classList.add('lit'); l.g.classList.add('lit');
       l.g.classList.toggle('rev', l.e.a !== path[i]);
       l.g.style.setProperty('--delay', (0.25 + i * 0.5).toFixed(2) + 's');
       l.g.dataset.step = String(i + 1);

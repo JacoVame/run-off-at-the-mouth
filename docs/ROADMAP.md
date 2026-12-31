@@ -91,6 +91,13 @@ Decisioni aperte rimaste dal bundle, da non risolvere senza l'autore:
 | F1e-5 | Test visivi verdi in CI | DONE: su 3a50825 `test` e `visual` verdi (run 52245674745); riferimenti rigenerati in CI (8fa02c8) |
 | F1e-6 | I link al repository `hunter-and-prey` e alle sue pagine rispondono | DONE: repository pubblico e tre pagine a 200, cacce avviate nel browser (reperto F1e-F15) |
 
+**F1f · Importazione di «La carta senza margine» — `DONE` (2026-12-31)** (spec approvata dall'autore il 2026-12-30). Spec: `docs/spec/F1f-import-la-carta-senza-margine.md`. Revisione e fonti: `docs/verifiche/2026-12-30-la-carta-senza-margine.md`. L'articolo ha `draft: false` e data 31 dicembre 2026; il sito resta offline.
+
+| # | Criterio | Stato |
+|---|---|---|
+| F1f-1, 2, 3, 4 | Build e bozza nascosta, immagini, 3 temi a 1280 e 390 px, controlli | DONE (evidenze nella spec) |
+| F1f-5 | Nessun nuovo errore nei test visivi | DONE: CI verde su b61a178 con l'articolo visibile (400 prove visive, 16 di velocità); riferimenti rifatti in CI (5ef8684) |
+
 **F4c · Revamp UI/UX, direzione C «Tassellazione viva» — `DONE` (2026-12-07, tutte le righe con evidenza CI).** Spec: `docs/spec/F4c-ui-revamp.md`, 24 criteri approvati dall'autore il 2026-12-06. Sotto-fasi:
 - F4c-a, fondamenta: font, comando Movimento, comando Audio, token 3D, screenshot di riferimento in CI;
 - F4c-b, home;
@@ -589,6 +596,7 @@ Richieste successive dell'autore (2026-12-28): scheda «sospesa» in vetro smeri
 - 2026-12-30: prima parte di EX2a nel pannello «Prova» di Esplora: altezza e colore dei cubi a scelta, distanze dei legami modificabili, «Visto da qui», «Togli un articolo», «Quanto è solido?». Superati EX2-1…6 per queste cinque misure. Restano `NOT-DONE` EX2-7 (testi da approvare), EX2-8 (attesa della CI), le misure M4, M7 e M8 e tutta EX2b.
 - 2026-12-30: testi e pulsante approvati dall'autore («Approvo»), CI verde, PR #75 unita: EX2-7 ed EX2-8 superati per la prima parte. Restano `NOT-DONE` M4, M7, M8 e tutta EX2b.
 - 2026-12-30: seconda parte di EX2a costruita (M4 gruppi più o meno fini, M7 «Nel tempo», M8 parole in comune), provata in locale. Restano aperti l'approvazione dei tre testi, la CI e tutta EX2b.
+- 2026-12-30: testi della seconda parte approvati dall'autore («Si approvo i testi»), CI verde, PR #77 unita: EX2a è completa. EX2b resta `NOT-DONE`: aspetta F3.
 
 ### F3 · Interazione — `NON INIZIATA`
 **Obiettivo:** reazioni e commenti pre-moderati funzionano, con restore del DB provato.
@@ -777,4 +785,9 @@ Adottato come ciclo di esecuzione. Installazione, verifiche fatte, limiti dell'a
 - **2026-12-28** — F1e: l'autore approva i quattro legami, il tag «Cantor» su «P = NP», l'unione della PR #55 con il sito ancora offline e la creazione di `hunter-and-prey` («Approvo tutto, prosegui»).
 - **2026-12-28** — F1e chiusa: PR #55 unita in `main` (a11bc9c), repository `hunter-and-prey` pubblicato con le sue pagine interattive. `OFFLINE` resta: lo toglie l'autore.
 - **2026-12-28** — «Il test che deve poter fallire»: su richiesta dell'autore, due frasi aggiornate dopo aver eseguito gli esempi. C# (.NET 10.0.116, xUnit): con 2 test il mutante `>` sopravvive, con 3 viene ucciso; Stryker.NET 5.2.0: 50% e 100%. `cargo-mutants` 27.1.0: su `age >= 18` genera solo `<` (più i ritorni `true`/`false`) e non segnala il confine; su `age > 17` il mutante `>=` sopravvive.
+- **2026-12-30** — F1f: importato in bozza «La carta senza margine», con cinque figure e testo invariato. Su delega dell'autore («relates e concepts e tag per i legami aggiungili tu»): quattro legami motivati nei testi, il tag «matematica» e i primi tre concetti (Buco nero, Falsificabilità, Potenza del continuo). I concetti restano spenti fino alla pubblicazione, perché senza un articolo pubblicato comparirebbero sulla mappa con «0 articoli» (reperto F1f-F4). Per uscire il 4 gennaio non basta `draft: false`: il deploy giornaliero è sospeso e `OFFLINE` è presente. Resta aperta la scelta sulle figure piccole sul telefono (reperto F1f-F2).
+- **2026-12-30** — F1f: decisione dell'autore: «Metti l'articolo in draft: false, pubblicalo come 31 dicembre, aggiorna l'anteprima del sito qui e lascia offline il sito.» La nuova data sostituisce il 4 gennaio. Fino alla mezzanotte di Roma l'articolo resta nascosto nelle build: concetti, riferimenti visivi e unione in `main` seguono dal 31 dicembre (reperto F1f-F6). `OFFLINE` non è stato toccato.
+- **2026-12-30** — F1f: l'autore, sulle figure piccole sul telefono (F1f-F2): «Lascia le figure così, non applicare la patch». Punto chiuso.
 - **2026-12-30** — «Chi aspetta chi»: saggio rivisto (registro in `docs/verifiche/2026-12-30-chi-aspetta-chi.md`) e tolto dalle bozze su richiesta dell'autore, con data 30 dicembre e livello `tecnico` confermati. Il tamburo interattivo sta sulle pagine GitHub di `who-waits-for-whom`; nel post c'è una figura fissa con il link. Relazioni ancora vuote: proposta nel registro, §8. `OFFLINE` resta: «lascia il sito offline».
+- **2026-12-31** — F1f: «La carta senza margine» visibile nelle build, con i concetti Buco nero, Falsificabilità e Potenza del continuo. Riferimenti visivi rifatti in CI (5ef8684). Il sito resta offline.
+- **2026-12-31** — Esplora: il volo verso un cubo era sceso a 44,5 fps in CI (minimo 45), perché ogni legame scritto dall'autore aveva un filtro suo per l'alone. Ora il filtro è uno solo per tutti: 56,5 fps in CI, stesso aspetto (reperto F1f-F8).
