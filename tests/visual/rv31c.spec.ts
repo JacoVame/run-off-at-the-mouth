@@ -220,3 +220,29 @@ test('RV31C-3 · Esplora, «Matrice»: docked, floating and maximized the matrix
     await check('maximized');
   }
 });
+
+test('RV31C-2 · Esplora, «Gravità»: docked, floating and maximized its slider and boxes work and never move the panel', async ({ page }) => {
+  for (const [w, h] of [[390, 844], [1280, 800]]) {
+    await open(page, PANELS[2], w, h);
+    const pane = page.locator('[data-gravity-pane]'), slider = pane.locator('input[type="range"]').first(), power = pane.locator('input[type="checkbox"]').first();
+    for (let k = 0; k < 12 && !(await pane.isVisible()); k++) await page.locator('[data-act="pnext"]').click();
+    const check = async (what: string) => {
+      const on = await power.isChecked(), b0 = await box(page, PANELS[2].sel);
+      await power.click();
+      expect(await power.isChecked(), `${w} ${what} box`).toBe(!on);
+      await slider.scrollIntoViewIfNeeded();
+      const s = (await slider.boundingBox())!, v0 = await slider.inputValue();
+      await page.mouse.move(s.x + s.width / 2, s.y + s.height / 2); await page.mouse.down();
+      await page.mouse.move(s.x + s.width * (what === 'floating' ? 0.15 : 0.85), s.y + s.height / 2 + 30, { steps: 5 }); await page.mouse.up();
+      expect(await slider.inputValue(), `${w} ${what} slider`).not.toBe(v0);
+      expect(dist(b0, await box(page, PANELS[2].sel)), `${w} ${what} stays`).toBeLessThanOrEqual(0.5);
+      await expect(pane).toBeVisible();
+      expect(await page.locator('.x3d-leaf').evaluate((l) => l.scrollWidth - l.clientWidth), `${w} ${what} sideways`).toBeLessThanOrEqual(0);
+    };
+    await check('docked');
+    await page.locator('.x3d-panels .pw-grip').click();
+    await check('floating');
+    await page.getByRole('button', { name: 'Massimizza i pannelli' }).click();
+    await check('maximized');
+  }
+});

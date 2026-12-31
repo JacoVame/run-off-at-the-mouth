@@ -1,7 +1,7 @@
 // Esplora, what a change moved (spec RV31D-D4): after a lever or an experiment, each cube that rose or fell keeps for a
 // moment the outline of its old top, with ▲ or ▼ over it. The sign carries the meaning, the colour repeats it.
 // Four paths in all, whatever the number of cubes (F1f-F8: what is drawn in every frame must not grow with the map).
-import { CELL, MOVED, prism, relief } from '../lib/graph/stage';
+import { CELL, MOVED, prism } from '../lib/graph/stage';
 import { f1, type CubeView, type Engine, type PathOf, type Project } from './engine3d';
 
 const STAY = 2600;
@@ -41,10 +41,10 @@ export function attachMoved(eng: Engine, cubes: MovedCube[], say: HTMLElement) {
     if (!on.length) return;
     const lines = { up: '', down: '' }, signs = { up: '', down: '' };
     for (const [c, from, dir] of on) {
-      const old = prism(c.cell[0], c.cell[1], from).top, now = prism(c.cell[0], c.cell[1], Math.max(1, c.h)).top;
+      const old = prism(c.cell[0], c.cell[1], from, eng.ground).top, now = prism(c.cell[0], c.cell[1], Math.max(1, c.h), eng.ground).top;
       lines[dir] += d(old, true);
       old.forEach((p, i) => { lines[dir] += d([p, now[i]]); });
-      const x = (c.cell[0] + 0.5) * CELL, y = (c.cell[1] + 0.5) * CELL, [sx, sy] = P([x, y, relief(x, y) + Math.max(from, c.h)]), k = dir === 'up' ? 1 : -1;
+      const x = (c.cell[0] + 0.5) * CELL, y = (c.cell[1] + 0.5) * CELL, [sx, sy] = P([x, y, eng.stand(c.cell[0], c.cell[1]) + Math.max(from, c.h)]), k = dir === 'up' ? 1 : -1;
       // Above both tops, wherever the camera is: the top's own half height on screen, then a gap.
       const half = Math.max(...old.map((p) => P(p)[1])) - Math.min(...old.map((p) => P(p)[1])), cy = sy - half / 2 - 9;
       signs[dir] += `M${f1(sx - 6)} ${f1(cy + 5 * k)}L${f1(sx + 6)} ${f1(cy + 5 * k)}L${f1(sx)} ${f1(cy - 5 * k)}Z`;

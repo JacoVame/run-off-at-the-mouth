@@ -2,7 +2,7 @@
 // and the three things «longest» can mean. This file owns the choice (start, arrival), the pane and the branches in the
 // air; the calculations are in lib/graph/paths.ts and the scene stays in explore3d.ts.
 import type { Adj } from '../lib/graph/algo';
-import { CELL, relief } from '../lib/graph/stage';
+import { CELL } from '../lib/graph/stage';
 import { WALK_LIMIT, branches, farthest, farthestPairs, longestWalk, nearness, treeFrom, wayTo, type Tree } from '../lib/graph/paths';
 import type { CubeView, Engine, P3, PathOf, Project } from './engine3d';
 
@@ -39,7 +39,7 @@ export function attachPaths(o: {
   let twigs: [string, string][] = [], way: [string, string][] = [];
   function top(id: string): P3 {
     const c = o.cube(id), x = (c.cell[0] + 0.5) * CELL, y = (c.cell[1] + 0.5) * CELL;
-    return [x, y, relief(x, y) + Math.max(1, c.h)];
+    return [x, y, o.eng.stand(c.cell[0], c.cell[1]) + Math.max(1, c.h)];
   }
   function arc([a, b]: [string, string]): P3[] {
     const p = top(a), q = top(b), lift = 10 + Math.hypot(q[0] - p[0], q[1] - p[1]) * 0.12;

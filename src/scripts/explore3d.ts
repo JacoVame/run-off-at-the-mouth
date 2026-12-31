@@ -6,7 +6,8 @@
 // hides them (no «Pannelli» button); rotation and zoom only in the view pad; a «wide» toggle widens the panels. Floor, cubes and camera come from the shared engine (engine3d.ts, F4c-47).
 import { dragHandle } from './movable';
 import { spreadActivation, type Adj } from '../lib/graph/algo';
-import { CELL, XGRID, linkCurve, relief, shareHeight, shareOfSource, snapToLattice, type Camera } from '../lib/graph/stage';
+import { CELL, XGRID, linkCurve, shareHeight, shareOfSource, snapToLattice, type Camera } from '../lib/graph/stage';
+import { attachGravity } from './exploreGravity';
 import { attachLab, type LabWords } from './exploreLab';
 import { attachMatrix } from './exploreMatrix';
 import { attachMoved } from './exploreMoved';
@@ -72,7 +73,10 @@ function init(app: HTMLElement, data: Data) {
     view: () => { const { w, h } = fit(); return { vw: w, vh: box!.h, ox: w / 2 + v.panX, oy: h / 2 + v.panY }; },
     // Only what can be seen is written: a link an experiment switched off is skipped, and the path's light (`run`, one
     // per link) is drawn only while lit. Turning either on is always followed by a new draw (retarget).
-    overlay: (_P, d) => { for (const l of links) { if (l.off) continue; const s = d(l.pts); l.path.setAttribute('d', s); if (l.lit) l.run.setAttribute('d', s); if (l.halo) l.halo.setAttribute('d', s); } },
+    overlay: (_P, d) => {
+      lieDown();
+      for (const l of links) { if (l.off) continue; const s = d(l.pts); l.path.setAttribute('d', s); if (l.lit) l.run.setAttribute('d', s); if (l.halo) l.halo.setAttribute('d', s); }
+    },
   });
   const { mk, gLinks, gCubes } = eng;
 
@@ -88,6 +92,13 @@ function init(app: HTMLElement, data: Data) {
     const run = mk('path', { class: 'x-run', pathLength: 1 }, g);
     return { e, pts, g, halo, path, run, lit: false, off: false };
   });
+  // The links lie on the floor: while it changes height, and once more when it stops, they follow it (RV31F).
+  let lying = 1;
+  function lieDown() {
+    if (eng.mix === 1 && lying === 1) return;
+    for (const l of links) for (const p of l.pts) p[2] = eng.ground(p[0], p[1]) + 1.5;
+    lying = eng.mix;
+  }
 
   // Cubes: one <g> per node with five faces (four sides and the top). The engine paints them far to near by reordering
   // them in the SVG, so a painted cube cannot carry focus: the Tab order would change with the camera (WCAG 2.4.3).
@@ -126,7 +137,11 @@ function init(app: HTMLElement, data: Data) {
   // «Matrice» (RV31E): a pair or an eigenvector takes the map, so «Cammino» and the chosen cube step aside.
   const matrixPane = app.querySelector<HTMLElement>('[data-matrix-pane]');
   const matrix = matrixPane && lab && attachMatrix({ pane: matrixPane, nodes, now: () => lab.res, onChange: () => { selected = null; marks.clear(); if (paths.on) paths.toggle(null); litPath(); retarget(); ui(); } });
+  // «Gravità» (RV31F): it bends the floor under whatever the other panes show, and takes nothing from them.
+  const gravityPane = app.querySelector<HTMLElement>('[data-gravity-pane]');
+  const gravity = gravityPane && lab ? attachGravity({ pane: gravityPane, eng, nodes, cell: (id) => cells.get(id)!, measure: (id) => lab.tall(id), here: (id) => here(id) && lab.state.without !== id, onChange: () => retarget() }) : null;
   const marks = attachMoved(eng, cubes, $('[data-moved-say]'));
+  if (gravity) fronts.push(gravity.front);
   fronts.push(paths.front, marks.front);
 
   // The chosen measure (PageRank until the reader says otherwise). Flat: the measure says nothing about this node, or the
@@ -189,8 +204,8 @@ function init(app: HTMLElement, data: Data) {
   function camTarget(): Camera {
     const k = fit().k * v.zoom;
     if (selected && !paths.on) {
-      const c = cubeOf.get(selected)!, [cx, cy] = c.cell, x = (cx + 0.5) * CELL, y = (cy + 0.5) * CELL;
-      return { az: 45 + v.rot - 18, tilt: tiltOf(60), zoom: k * 1.35, fx: x, fy: y, fz: relief(x, y) + c.to / 2, focal: 1500 };
+      const c = cubeOf.get(selected)!, [cx, cy] = c.cell, z = eng.stand(cx, cy, true), x = (cx + 0.5) * CELL, y = (cy + 0.5) * CELL;
+      return { az: 45 + v.rot - 18, tilt: tiltOf(60), zoom: k * 1.35, fx: x, fy: y, fz: z + c.to / 2, focal: 1500 };
     }
     return { az: 45 + v.rot, tilt: tiltOf(ISO), zoom: k, fx: SPAN / 2, fy: SPAN / 2, fz: 0, focal: 4200 };
   }
@@ -198,7 +213,7 @@ function init(app: HTMLElement, data: Data) {
   function relab() {
     relink(); scene();
     selected = null; levered = false; start = latest();
-    paths.relab(); matrix?.relab(); litPath();
+    paths.relab(); matrix?.relab(); gravity?.relab(); litPath();
     marks.around(retarget); ui();
   }
   function scene() {
@@ -232,7 +247,10 @@ function init(app: HTMLElement, data: Data) {
     retarget();
     ui();
     // Choosing a cube opens the panels at every width (author 2026-12-28): a side column on wide screens, a sheet below 980 px.
-    showPanel(paths.on ? panes.indexOf(pathsPane) : 0);
+    // With gravity on and its pane open, that pane stays, and its slider takes the cube.
+    const weigh = !paths.on && gravity?.on && !panels.hidden && panes[pane] === gravityPane;
+    if (weigh) gravity.pick(id);
+    showPanel(paths.on ? panes.indexOf(pathsPane) : weigh ? pane : 0, !!weigh);
   }
   // The path lights up segment after segment, in walking order (X2).
   // While the tree is on, the light runs in the air, along its branches: on the floor the links are only marked.
@@ -442,7 +460,7 @@ function init(app: HTMLElement, data: Data) {
     pane = i;
     cubePane(panes[0]);
     panes.forEach((p, k) => { p.hidden = k !== pane; });
-    paths.shown(); matrix?.shown();
+    paths.shown(); matrix?.shown(); gravity?.shown();
     pnavLabel.textContent = `${panes[pane].dataset.title} · ${pane + 1}/${panes.length}`;
   }
   // F4c-46: a panel change turns the page with the reader's curl (src/scripts/curl.ts): same geometry, timing and
