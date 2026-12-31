@@ -39,7 +39,7 @@ export const CHECKS = [
   { pkg: '@axe-core/playwright', role: 'controlli di accessibilità' },
 ] as const;
 
-/** The frame-rate limit the colophon states; tests/visual/rv31.spec.ts checks it against tests/visual/fps.spec.ts. */
+/** The frame-rate limit the colophon states; tests/visual/rv31.spec.ts checks it against tests/visual/fps-median.ts. */
 export const FPS = { min: 45, rate: 6 } as const;
 
 /** Installed version of a package, from a parsed package-lock.json (lockfileVersion ≥ 2). */

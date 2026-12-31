@@ -87,3 +87,4 @@ All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.m
 - 2026-12-31, the author on the colophon copy, shown in full: «Approvo tutti i testi».
 - 2026-12-31, CI green on 2b172df (run 52936666407): 411 browser tests passed, 2 skipped, 16 frame-rate tests passed. References regenerated on CI (9efa9be). The addition to D2 (texts minimized in low windows too) still waits for the author's answer.
 - 2026-12-31, the author confirmed the addition to D2 and asked for the merge: «Confermo, unisci la PR #81 a CI verde».
+- 2026-12-31: `MIN_FPS` and `RATE` moved from `fps.spec.ts` to `tests/visual/fps-median.ts` (PR #86); the RV31B-5 test reads them there. Tried with 40 in place of 45: it still fails when the colophon and the bar differ.
