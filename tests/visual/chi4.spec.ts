@@ -226,10 +226,8 @@ test('CHI4-9 · long paragraphs justified with automatic hyphenation; lists and 
   for (const l of r.left) expect(l.split('/')[0]).toMatch(/^(start|left)$/);
 });
 
-test('CHI4-10 · the heading reads «Luca Gagliano»', async ({ page }) => {
-  await open(page);
-  await expect(page.locator('main h1')).toHaveText('Luca Gagliano');
-});
+// CHI4-10 (the author's own name as heading) and CHI7-5 (the line about the signature) were replaced by RV31A-4
+// (author 2026-12-31: «lascia solo Jacob Vame»), tests/visual/rv31.spec.ts.
 
 test('CHI4-4 · a course entry lists its courses in the panel as on the page (author 2026-12-27)', async ({ page }) => {
   // The site's own list (CHI-16): areas and lines of the Claude Academy entry, read in the text markup, which lives on

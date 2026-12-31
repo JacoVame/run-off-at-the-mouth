@@ -7,11 +7,9 @@ export type Stato = 'bozza' | 'approvato';
 export interface Testo { stato: Stato; paragrafi: string[] }
 export interface Elenco { stato: Stato; voci: string[] }
 
-/** CHI-D1 (approved 2026-12-12): the heading is the author's name; one line says the texts are signed Jacob Vame.
- *  CHI4 (author 2026-12-26, «Cambia il nome in "Luca Gagliano"»). CHI7 (author 2026-12-28): «I testi sono firmati
- *  Jacob Vame», on one line. */
-export const NOME = 'Luca Gagliano';
-export const FIRMA: Testo = { stato: 'approvato', paragrafi: ['I testi sono firmati Jacob Vame'] };
+/** The heading: the pen name alone (author 2026-12-31: «leva il mio nome, lascia solo Jacob Vame»). It replaces CHI-D1, CHI4-10
+ *  and the line «I testi sono firmati Jacob Vame» of CHI7, which said the same thing a second time. */
+export const NOME = 'Jacob Vame';
 
 /** CHI4-4: the kind of an entry, as the card over the 3D scene names it (one word per `kind` of voci.yaml). */
 export const KIND_LABEL: Record<string, string> = {

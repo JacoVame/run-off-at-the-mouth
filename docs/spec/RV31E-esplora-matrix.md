@@ -1,0 +1,63 @@
+# Phase spec: RV31E · Esplora: closure, cycles, matrix and spectrum
+
+Status: NOT STARTED (approved by the author on 2026-12-31)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-31
+
+Source, author, 2026-12-31, verbatim (project chat; items split by phase, the whole list is in RV31A):
+- «Manca la chiusura transitiva del grafo e il numero di cammini ciclici, se ci sono, e se possibile/senso normalizzare il grafo. Cosa dice la matrice delle adiacenze? La sua SVD? Cosa dice il vettore degli autovalori?»
+
+Approval: APPROVED by the author on 2026-12-31, with every proposed choice («Approvo le spec RV31A–F con le scelte proposte, procedi in sessioni nuove e se possibile parallele»). Prepared outside the repository's own project on `main` at `6b3d998` and handed over by the author. The request behind it: «scrivi le Spec, una PR per sezione o gruppo di modifiche o fix. Tutto entro oggi, dopo aver mergiato tutte le PR aggiorna l'anteprima del sito», with more reviews to follow.
+
+## Objective (one sentence)
+The reader sees the map as a matrix and reads, in plain words with today's numbers, what its closure, cycles, singular values and eigenvalues say.
+
+## Scope
+In: `src/lib/graph/spectral.ts` (new), `src/scripts/exploreMatrix.ts` (new), a «Matrice» pane, tests.
+Out (explicitly): new relations or concepts; the raw matrix in the build (it is computed in the browser from the data already in the page).
+
+## Choices made by the agent (to confirm or change in the author's review)
+| # | Choice | Why |
+|---|---|---|
+| RV31E-D1 | Two graphs, kept apart: all the links without direction, and only the links written by hand with their direction | On the first the closure is trivial (everything reaches everything in the same piece) and cycles abound; the second says what leads to what |
+| RV31E-D2 | Normalization D^-1/2 · A · D^-1/2, on or off | It makes sense: it removes the effect of having many links, and puts the eigenvalues between -1 and 1 |
+| RV31E-D3 | Eigenvectors are shown on the map, one at a time: height = size, colour = sign | An eigenvector is a value for each cube: the map is where it can be read |
+| RV31E-D4 | The SVD is read on the hand-written, directed matrix (who calls, who is called) | On a symmetric matrix the singular values are the absolute eigenvalues and say nothing new; the page says so |
+| RV31E-D5 | Cycles are counted exactly up to a limit of steps; past it the page says «almeno» | Their number can grow exponentially with the links |
+| RV31E-D6 | **Decided by the author, 2026-12-31 («In un senso solo»).** «analogo» and «contraddice» keep the stored direction, read as «chi richiama chi» | See the notes: making them two-way turns each into a cycle |
+
+## Implementation notes (computed on `main` 6b3d998, 2026-12-31; `docs/spec/reference/RV31E-numbers.py`)
+The answers to the author's questions, with today's numbers. They are the expected values for a check of the code, **not** text for the page: the page writes them from its own computation.
+
+| Question | Today | What it says, and what it does not |
+|---|---|---|
+| Closure, all links | one piece of 16: every pair is connected, 120 of 120 | Trivial: nothing to draw |
+| Closure, hand-written links with direction | 15 direct pairs, 22 reachable | 7 pairs are linked only through others |
+| Cycles with direction | 0 | The hand-written links never come back to where they started |
+| Cycles without direction | 23 independent (38 − 16 + 1), 39 triangles, 20,032 simple cycles | 23 is the number to show first; the last one grows exponentially and is a curiosity |
+| Eigenvalues of A (strength = 1 ÷ distance) | 2.713, 1.682, 0.937 … −1.638 | The first is the weight of the best connected core; alone it has no unit a reader can use |
+| Eigenvalues, normalized | 1, 0.751, 0.560, 0.201 … −0.776 | A single 1 = one piece; no −1 = the map is not two-sided (it has triangles); a drop after the third suggests about three blocks, a hint and not a proof |
+| Second eigenvector, normalized | on one side the technical articles («Il bottone dell'ascensore», «Lo stesso fiume», «Chi aspetta chi», «Il test…», «Legami…»), on the other «La carta senza margine» and its three concepts | The map's main fold |
+| Singular values of the hand-written matrix | 1.575, 0.852, 0.749, 0.357, 0.333, 0.222; rank 6; the first three hold 93 % of the squares | Who calls: «La carta senza margine» (0.96). Who is called: its three concepts (0.41 each), today because they have a single, close link |
+
+- **Direction (RV31E-D6, decided).** `buildEdges()` marks every hand-written link as directed, also «analogo» and «contraddice», which read the same both ways. As stored, direction means «the later text names the earlier one». It stays so: `buildEdges()` does not change, and the numbers above hold.
+- Normalization with isolated cubes: their row stays at zero (no division by zero).
+- Symmetric eigenproblem: cyclic Jacobi is enough for a map this size and needs no library. SVD of the directed matrix: from the eigenvectors of MᵀM, or one-sided Jacobi (better for small values).
+- An eigenvector is defined up to its sign, and up to a rotation when eigenvalues are equal (today 0 comes three times): fix the sign (largest component positive) and say on the page that equal eigenvalues have no vector of their own.
+- Compute only when the pane opens; 100 ms at CPU × 6 is the budget of EX2-3.
+- Sources to cite in «Come è calcolato», to be retrieved in the session (rule 8): Warshall 1962 (closure), Johnson 1975 (directed cycles), Fiedler 1973 (second eigenvector), Kleinberg 1999 (hubs and authorities), Chung 1997 (normalized matrix).
+
+## Acceptance criteria (each binary, each with a verification command or measurement)
+| # | Criterion | How to verify (command / measure) | Result | Evidence |
+|---|---|---|---|---|
+| RV31E-1 | Eigenvalues and eigenvectors: A·v = λ·v within 1e-8 on random matrices and on graphs with a known spectrum (path, cycle, complete, star) | `tests/spectral.test.ts` | NOT-VERIFIED | |
+| RV31E-2 | SVD: U·Σ·Vᵀ gives the matrix back within 1e-8, singular values in decreasing order | `tests/spectral.test.ts` | NOT-VERIFIED | |
+| RV31E-3 | Closure equal to a visit from each node on random directed graphs; cycles equal to brute force; independent cycles = links − cubes + pieces | `tests/spectral.test.ts` | NOT-VERIFIED | |
+| RV31E-4 | The matrix on the page has one row and one column per cube, each cell names its pair, and choosing one lights the link on the map | `rv31e.spec.ts` | NOT-VERIFIED | |
+| RV31E-5 | Every sentence with a number is written from the computed value, and changes with the experiments of «Prova» | `rv31e.spec.ts` | NOT-VERIFIED | |
+| RV31E-6 | Esplora stays within 40 KB gzip of JavaScript | `check-dist.mjs` | NOT-VERIFIED | |
+| RV31E-7 | Works from the keyboard, with a text equivalent; no axe violation, 3 themes, 390 and 1280 px | `rv31e.spec.ts` | NOT-VERIFIED | |
+
+## Definition of Done gate
+All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.md. No silent downgrades.
+
+## Findings log (append-only, dated, never revisionist)
+- 2026-12-31: RV31E-D6: the author, on the direction of «analogo» and «contraddice»: «In un senso solo».

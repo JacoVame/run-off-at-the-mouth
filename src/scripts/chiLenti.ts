@@ -221,6 +221,9 @@ function figure(fig: HTMLElement) {
 
     type Item = { kind: 'ring' | 'trail' | 'planet' | 'sun' | 'stem' | 'notch'; id: string; era: string; pts: P3[]; /** place along the trail, 0–1 */ a: number; b: number; minor: boolean };
     const RING = 6, TRAIL = 4; // segments of a polyline per painted piece
+    /** Half the width of a trail along its length, 0–1. RV31A-5 (author 2026-12-31: «le orbite degli eventi troppo spesse, confondono,
+     *  rendile molto sottili»): from 0.5 to 1.2 px across, it was 1.2 to 5; the chosen one doubles. */
+    const TRAIL_W = (t: number) => 0.25 + 0.35 * t;
     // The marks of one arrangement. Opening an orbit moves points only: same marks, same order (`arrange`).
     const marks = (sy: ReturnType<typeof sistema>): Item[] => {
     const items: Item[] = sy.suns.map((p, k) => ({ kind: 'sun', id: suns[k] ?? '', era: '', pts: [p], a: 0, b: 0, minor: false }));
@@ -319,7 +322,7 @@ function figure(fig: HTMLElement) {
           const m = q.length, L: string[] = [], R: string[] = [];
           for (let k = 0; k < m; k++) {
             const p0 = q[Math.max(0, k - 1)], p1 = q[Math.min(m - 1, k + 1)], dx = p1[0] - p0[0], dy = p1[1] - p0[1], len = Math.hypot(dx, dy) || 1;
-            const w = ((0.6 + 1.9 * (it.a + ((it.b - it.a) * k) / (m - 1))) * u * (hot ? 1.35 : 1)), lap = k === m - 1 ? 0.6 : 0;
+            const w = TRAIL_W(it.a + ((it.b - it.a) * k) / (m - 1)) * u * (hot ? 2 : 1), lap = k === m - 1 ? 0.6 : 0;
             const x = q[k][0] + (dx / len) * lap, y = q[k][1] + (dy / len) * lap, nx = (-dy / len) * w, ny = (dx / len) * w;
             L.push(f1(x + nx) + ' ' + f1(y + ny)); R.push(f1(x - nx) + ' ' + f1(y - ny));
           }

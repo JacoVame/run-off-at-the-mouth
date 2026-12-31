@@ -246,7 +246,7 @@ function init(app: HTMLElement) {
     const hit = crowd ? null : mk('circle', { class: 'l3d-hit' }, g), dendrites = [0, 1, 2].map((w) => mk('path', { class: `l3d-arm w${w}` }, g));
     const shape = growNeuron(at, n + 1, scale, !crowd);
     return {
-      g, b, n, at, pts: Float32Array.from(shape.flatMap((s) => s.p.flat())), widths: shape.map((s) => s.w), len: shape.map((s) => s.p.length), id: b.dataset.url!.replace(/^\/p\/|\/$/g, ''), arms: dendrites, hit,
+      g, b, n, at, pts: Float32Array.from(shape.flatMap((s) => s.p.flat())), widths: shape.map((s) => s.w), len: shape.map((s) => s.p.length), id: b.dataset.post!, arms: dendrites, hit,
       soma: mk('circle', { class: 'x-top' }, g), core: mk('circle', { class: 'l3d-core' }, g), disc: Number(top.match(/\d/)![0]) - 1, on: true, x: 0, y: 0, d: 0, far: '', wide: ['', '', ''],
     };
   });
@@ -411,6 +411,7 @@ function init(app: HTMLElement) {
       c.g.classList.toggle('off', !on);
     }
     drawn = ''; // the discs of a crowd show only the articles found
+    eng.kick(); // and the scene is painted again even if nothing else moves (RV31A-3)
     if (selected && !ids.has(selected.id)) select(null);
     stage.dataset.shown = String(ids.size);
   });

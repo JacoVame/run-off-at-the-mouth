@@ -598,6 +598,87 @@ Richieste successive dell'autore (2026-12-28): scheda «sospesa» in vetro smeri
 - 2026-12-30: seconda parte di EX2a costruita (M4 gruppi più o meno fini, M7 «Nel tempo», M8 parole in comune), provata in locale. Restano aperti l'approvazione dei tre testi, la CI e tutta EX2b.
 - 2026-12-30: testi della seconda parte approvati dall'autore («Si approvo i testi»), CI verde, PR #77 unita: EX2a è completa. EX2b resta `NOT-DONE`: aspetta F3.
 
+### RV31 · Review dell'autore del 31 dicembre — `IN CORSO` (sei spec approvate dall'autore il 2026-12-31, con le scelte proposte)
+Una PR per fase, ognuna in una sessione sua. Prima A; poi B e D in parallelo; C dopo B e D, perché tocca i pannelli di entrambe; E dopo D; F per ultima, perché cambia il motore condiviso. I calcoli di E e F (file nuovi, con i loro test) partono subito.
+
+Decisioni dell'autore: appena si muove una leva di Esplora le altezze seguono la propagazione anche senza un cubo scelto, e «Vista d'insieme» riporta il PageRank (sostituisce la decisione del 2026-12-07); «analogo» e «contraddice» valgono in un senso solo; i testi di «Chi sono» tengono la freccia che li minimizza.
+
+In coda, su richiesta dell'autore, fino alla fine della sua review: l'aggiornamento dell'anteprima e la PR che nasconde i concetti senza articoli pubblicati.
+
+#### RV31A · Correzioni a Home, Leggi e «Chi sono» — `IN CORSO`
+Spec: `docs/spec/RV31A-fixes-home-leggi-chi.md`
+
+| # | Criterio | Stato |
+|---|---|---|
+| RV31A-1 | Il cubo scelto in Home mostra il titolo, intero dentro la scena, a 390, 700 e 1280 px | NOT-DONE |
+| RV31A-2 | Il tooltip apre lo stesso articolo della card | NOT-DONE |
+| RV31A-3 | Dopo una ricerca in Leggi, svuotare il campo riporta tutti i neuroni, anche nell'anteprima | NOT-DONE |
+| RV31A-4 | «Chi sono» ha come titolo «Jacob Vame» e nessuna pagina contiene l'altro nome | NOT-DONE |
+| RV31A-5 | In Orbite nessuna scia supera 1,5 px e nessuna orbita vuota 0,6 px | NOT-DONE |
+| RV31A-6 | `scripts/build-preview.mjs` produce un'anteprima che funziona da una sottocartella | NOT-DONE |
+
+#### RV31B · Scene 3D sugli schermi piccoli e colophon — `NON INIZIATA`
+Spec: `docs/spec/RV31B-small-screens-colophon.md`
+
+| # | Criterio | Stato |
+|---|---|---|
+| RV31B-1 | Colophon e «Chi sono» si aprono in 3D su telefono e foldable, senza sbordare | NOT-DONE |
+| RV31B-2 | Sul telefono uno strato del colophon si apre, si sfoglia e si richiude | NOT-DONE |
+| RV31B-3 | Sul telefono ogni lente di «Chi sono» si vede, una voce apre la scheda intera e la pagina scorre fino in fondo | NOT-DONE |
+| RV31B-4 | «Leggi come testo» è disponibile e ricordato a ogni larghezza | NOT-DONE |
+| RV31B-5 | Ogni affermazione del colophon corrisponde al codice | NOT-DONE |
+| RV31B-6 | Nessuna violazione axe sulle due pagine a 390 px, 3 temi | NOT-DONE |
+
+#### RV31C · Pannelli che si spostano, si chiudono e si massimizzano — `NON INIZIATA`
+Spec: `docs/spec/RV31C-panels.md`
+
+| # | Criterio | Stato |
+|---|---|---|
+| RV31C-1 | Ogni pannello ha i tre comandi, almeno 44 × 44 px, con nomi in italiano, 3 temi | NOT-DONE |
+| RV31C-2 | Ogni pannello si sposta trascinando, con una pressione e da tastiera, senza uscire dalla scena | NOT-DONE |
+| RV31C-3 | Massimizzato copre almeno il 90% dello spazio sotto l'intestazione e non taglia il testo | NOT-DONE |
+| RV31C-4 | Esc ripristina, poi chiude; il focus torna dov'era | NOT-DONE |
+| RV31C-5 | Nessuna violazione axe con i pannelli aperti e massimizzati | NOT-DONE |
+
+#### RV31D · Esplora: cambiamenti visibili e cammini — `NON INIZIATA`
+Spec: `docs/spec/RV31D-esplora-paths.md`
+
+| # | Criterio | Stato |
+|---|---|---|
+| RV31D-1 | Ogni leva, da un estremo all'altro, cambia di almeno 15 px l'altezza di almeno 3 cubi, senza un cubo scelto | NOT-DONE |
+| RV31D-2 | Dopo un cambio, i cubi mossi, e solo quelli, mostrano sagoma e segno | NOT-DONE |
+| RV31D-3 | Scelto, partenza, arrivo, cammino e vicini hanno cinque aspetti diversi nei 3 temi | NOT-DONE |
+| RV31D-4 | Da ogni partenza si vede il cammino verso ogni cubo raggiungibile, uno per volta | NOT-DONE |
+| RV31D-5 | L'albero ha un ramo in meno dei cubi e segue i cammini minimi | NOT-DONE |
+| RV31D-6 | I tre «più lungo» sono giusti su grafi fatti a mano e contro la forza bruta | NOT-DONE |
+| RV31D-7 | Il volo resta ad almeno 45 fps a CPU ×6 con l'albero acceso | NOT-DONE |
+| RV31D-8 | Tutto anche come testo e da tastiera; nessuna violazione axe | NOT-DONE |
+
+#### RV31E · Esplora: chiusura, cicli, matrice e spettro — `NON INIZIATA`
+Spec: `docs/spec/RV31E-esplora-matrix.md`
+
+| # | Criterio | Stato |
+|---|---|---|
+| RV31E-1 | A·v = λ·v entro 1e-8 su matrici casuali e grafi con spettro noto | NOT-DONE |
+| RV31E-2 | U·Σ·Vᵀ ridà la matrice entro 1e-8, valori singolari decrescenti | NOT-DONE |
+| RV31E-3 | Chiusura e cicli uguali al calcolo diretto | NOT-DONE |
+| RV31E-4 | Una riga e una colonna per cubo; scegliere una cella accende il legame sulla mappa | NOT-DONE |
+| RV31E-5 | Ogni frase con un numero nasce dal calcolo e cambia con «Prova» | NOT-DONE |
+| RV31E-6 | Esplora resta entro 40 KB gzip di JavaScript | NOT-DONE |
+| RV31E-7 | Da tastiera e come testo; nessuna violazione axe, 3 temi, 390 e 1280 px | NOT-DONE |
+
+#### RV31F · Esplora: gravità — `NON INIZIATA`
+Spec: `docs/spec/RV31F-esplora-gravity.md`
+
+| # | Criterio | Stato |
+|---|---|---|
+| RV31F-1 | Potenziale e forze controllati a mano su due e tre corpi; forze uguali e opposte | NOT-DONE |
+| RV31F-2 | Il pavimento scende sotto ogni cubo acceso, nell'ordine delle masse, e resta fermo al bordo | NOT-DONE |
+| RV31F-3 | Spegnere un cubo o cambiare la massa cambia il pavimento entro 1 s, mai i posti | NOT-DONE |
+| RV31F-4 | Le conche si leggono separate nei 3 temi | NOT-DONE |
+| RV31F-5 | Il volo resta ad almeno 45 fps a CPU ×6 con la gravità accesa | NOT-DONE |
+| RV31F-6 | Da tastiera e come testo; nessuna violazione axe | NOT-DONE |
+
 ### F3 · Interazione — `NON INIZIATA`
 **Obiettivo:** reazioni e commenti pre-moderati funzionano, con restore del DB provato.
 Stima: 7–11 gg. Prerequisiti: M1, ≥ 6 articoli. Contenuto: VPS + Cloudflare + SQLite/Litestream, spike passkey, Turnstile, privacy.
@@ -791,3 +872,4 @@ Adottato come ciclo di esecuzione. Installazione, verifiche fatte, limiti dell'a
 - **2026-12-30** — «Chi aspetta chi»: saggio rivisto (registro in `docs/verifiche/2026-12-30-chi-aspetta-chi.md`) e tolto dalle bozze su richiesta dell'autore, con data 30 dicembre e livello `tecnico` confermati. Il tamburo interattivo sta sulle pagine GitHub di `who-waits-for-whom`; nel post c'è una figura fissa con il link. Relazioni ancora vuote: proposta nel registro, §8. `OFFLINE` resta: «lascia il sito offline».
 - **2026-12-31** — F1f: «La carta senza margine» visibile nelle build, con i concetti Buco nero, Falsificabilità e Potenza del continuo. Riferimenti visivi rifatti in CI (5ef8684). Il sito resta offline.
 - **2026-12-31** — Esplora: il volo verso un cubo era sceso a 44,5 fps in CI (minimo 45), perché ogni legame scritto dall'autore aveva un filtro suo per l'alone. Ora il filtro è uno solo per tutti: 56,5 fps in CI, stesso aspetto (reperto F1f-F8).
+- **2026-12-31** — RV31: l'autore approva le sei spec della sua review («Approvo le spec RV31A–F con le scelte proposte, procedi in sessioni nuove e se possibile parallele»). Il codice di RV31A arriva come patch già scritta, provata solo in locale.

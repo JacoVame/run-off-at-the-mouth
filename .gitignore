@@ -16,3 +16,4 @@ playwright-report/
 # Wrangler local state (H1)
 .wrangler/
 __pycache__/
+dist-preview/
