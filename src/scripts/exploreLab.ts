@@ -14,6 +14,8 @@ export interface Lab {
   changed(): boolean;
   /** The heights now show the propagation from this title, or the chosen measure again (null): the legend says which. */
   follows(source: string | null): void;
+  /** Another pane decides heights and colours (height, colour, both signs named), or nobody (null). */
+  lent(lines: [string, string] | null): void;
 }
 
 const GROUP = ['var(--face1)', 'var(--face2)', 'var(--face3)', 'var(--link)', 'var(--hi)', 'var(--struct)'];
@@ -33,7 +35,7 @@ export function attachLab(pane: HTMLElement, legend: HTMLElement | null, nodes: 
   const byDate = (t: number) => `color-mix(in oklab, var(--hi) ${Math.round(((t - first) / span) * 100)}%, var(--struct))`;
   const ctl = (k: string) => $<HTMLInputElement & HTMLSelectElement>(`[data-lab="${k}"]`);
 
-  let spreads: string | null = null;
+  let spreads: string | null = null, lent: [string, string] | null = null;
   const lab: Lab = {
     state: fromQuery(location.search, nodes),
     res: null as unknown as LabResult,
@@ -52,6 +54,7 @@ export function attachLab(pane: HTMLElement, legend: HTMLElement | null, nodes: 
     },
     changed: () => toQuery(lab.state) !== '',
     follows(source) { if (source !== spreads) { spreads = source; legendText(); } },
+    lent(lines) { lent = lines; legendText(); },
   };
 
   const el = (tag: string, text = '', cls = '') => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e; };
@@ -154,10 +157,11 @@ export function attachLab(pane: HTMLElement, legend: HTMLElement | null, nodes: 
   }
   // The legend lies over the scene: written only when it says something new, or the whole scene is painted again.
   function legendText() {
-    const s = lab.state, key = [s.height, s.colour, s.from, spreads].join();
+    const s = lab.state, key = lent ? lent.join() : [s.height, s.colour, s.from, spreads].join();
     if (legend && legend.dataset.key !== key) {
       legend.dataset.key = key;
       const [a, b] = legend.children;
+      if (lent) { a.textContent = lent[0]; b.textContent = lent[1]; b.append(' ', dot('var(--mk-up)'), 'più ', dot('var(--mk-down)'), 'meno'); return; }
       a.textContent = spreads ? `altezza = propagazione da «${spreads}»` : `altezza = ${NAME[s.height]}${s.from ? ' visto da un articolo' : ''} (dal più basso al più alto)`;
       b.textContent = `colore = ${s.colour}`;
       if (s.colour === 'livello') levels.forEach((l, i) => b.append(' ', dot(GROUP[i % GROUP.length]), l));

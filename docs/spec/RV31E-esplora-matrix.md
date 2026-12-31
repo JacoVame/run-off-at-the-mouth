@@ -1,6 +1,6 @@
 # Phase spec: RV31E · Esplora: closure, cycles, matrix and spectrum
 
-Status: IN PROGRESS (approved by the author on 2026-12-31; part 1, the calculation, done; part 2, the pane, waits for RV31D in `main`)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-31
+Status: IN PROGRESS (approved by the author on 2026-12-31; part 1, the calculation, done; part 2, the pane, in review)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-31
 
 Source, author, 2026-12-31, verbatim (project chat; items split by phase, the whole list is in RV31A):
 - «Manca la chiusura transitiva del grafo e il numero di cammini ciclici, se ci sono, e se possibile/senso normalizzare il grafo. Cosa dice la matrice delle adiacenze? La sua SVD? Cosa dice il vettore degli autovalori?»
@@ -53,10 +53,10 @@ The answers to the author's questions, with today's numbers. They are the expect
 | RV31E-1 | Eigenvalues and eigenvectors: A·v = λ·v within 1e-8 on random matrices and on graphs with a known spectrum (path, cycle, complete, star) | `tests/spectral.test.ts` | PASS | 2026-12-31, `node --test tests/spectral.test.ts`: 8 of 8 pass. 180 random symmetric matrices (dense, sparse, normalized), sizes 1 to 24; path, cycle, complete and star at n = 3, 4, 7, 12 against the closed formulas |
 | RV31E-2 | SVD: U·Σ·Vᵀ gives the matrix back within 1e-8, singular values in decreasing order | `tests/spectral.test.ts` | PASS | Same run: 60 rounds of random m × n, sparse directed and rank 1 matrices; left and right vectors orthonormal; the zero matrix and the empty one |
 | RV31E-3 | Closure equal to a visit from each node on random directed graphs; cycles equal to brute force; independent cycles = links − cubes + pieces | `tests/spectral.test.ts` | PASS | Same run: closure against a visit on 80 random directed graphs; cycles against brute force on 120 directed and 120 undirected graphs up to 7 cubes; independent cycles against a union-find count; past the limit `exact` is false and the count is a lower bound |
-| RV31E-4 | The matrix on the page has one row and one column per cube, each cell names its pair, and choosing one lights the link on the map | `rv31e.spec.ts` | NOT-VERIFIED | |
-| RV31E-5 | Every sentence with a number is written from the computed value, and changes with the experiments of «Prova» | `rv31e.spec.ts` | NOT-VERIFIED | |
-| RV31E-6 | Esplora stays within 40 KB gzip of JavaScript | `check-dist.mjs` | NOT-VERIFIED | |
-| RV31E-7 | Works from the keyboard, with a text equivalent; no axe violation, 3 themes, 390 and 1280 px | `rv31e.spec.ts` | NOT-VERIFIED | |
+| RV31E-4 | The matrix on the page has one row and one column per cube, each cell names its pair, and choosing one lights the link on the map | `rv31e.spec.ts` | PASS | `rv31e.spec.ts` RV31E-4: 16 × 16 cells in both matrices, each named and compared with the data; every hand-written link and one in nine of the others lights exactly its own link; a pair with no link lights the way between them |
+| RV31E-5 | Every sentence with a number is written from the computed value, and changes with the experiments of «Prova» | `rv31e.spec.ts` | PASS | `rv31e.spec.ts` RV31E-5: every number compared with one computed in the test, on today's map, without the tags in common, and with «cita» at distance 8 |
+| RV31E-6 | Esplora stays within 40 KB gzip of JavaScript | `check-dist.mjs` | PASS | `check-dist.mjs`: 34.36 KB gzip, the largest page (30.25 before this phase) |
+| RV31E-7 | Works from the keyboard, with a text equivalent; no axe violation, 3 themes, 390 and 1280 px | `rv31e.spec.ts` | PASS | `rv31e.spec.ts` RV31E-7: arrows, Home, End, Enter, the two selects; axe with a pair and with an eigenvector, 3 themes, 390 and 1280 px, no violation; no sideways scroll; controls at least 44 px high |
 
 ## Definition of Done gate
 All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.md. No silent downgrades.
@@ -111,3 +111,8 @@ All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.m
   - It is a second-hand description: the page may say «algoritmo di Johnson, descritto in Blanuša, Atasu e Ienne», and must not cite Johnson 1975 as read. Putting it in place of Johnson in the spec's list is the author's decision.
 - 2026-12-31: RV31E-D8: the author, on the source for the cycles: «Sì, cita l'articolo di arXiv al posto di Johnson». The list of sources in the notes is changed to match.
 - 2026-12-31 (part 1): final state of the sources for «Come è calcolato», all read as far as the use needs: Warshall 1962 (closure), Blanuša, Atasu and Ienne 2023 (simple cycles), Fiedler 1975 (second eigenvector), Kleinberg (who calls, who is called), Chung chapter 1 (normalized matrix). None is missing.
+- 2026-12-31 (part 2): RV31D is in `main` (PR #80), `main` merged into this branch. The pane sits between «Cammini» and «Prova». A pair or an eigenvector takes the map; «Cammino», a pressed cube, a lever, an experiment or «Vista d'insieme» take it back. The pair uses the looks of start, path and arrival of RV31D-3.
+- 2026-12-31 (RV31E-F1): the closure is drawn in the matrix of the hand-written links: an empty square = reached only through other cubes (7 today). On all the links it is trivial and stays a sentence.
+- 2026-12-31 (RV31E-F2): cells are smaller than 24 px, so that 16 cubes fit the pane at 390 px. The same choice is offered by two selects at least 44 px high (WCAG 2.5.8, equivalent control). With more cubes the matrix scrolls sideways.
+- 2026-12-31 (RV31E-F3): without the tags in common the map falls in two pieces and its smallest normalized eigenvalue is −1: a piece is two-sided. Found by RV31E-5; the page says so.
+- 2026-12-31 (RV31E-F4): the Italian copy of the pane and of «Come è calcolato» is a proposal, to be approved by the author in the pull request.

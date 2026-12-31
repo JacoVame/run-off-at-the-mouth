@@ -656,7 +656,7 @@ Spec: `docs/spec/RV31D-esplora-paths.md`
 | RV31D-7 | Il volo resta ad almeno 45 fps a CPU ×6 con l'albero acceso | DONE · CI 52935381156, due giri: 56,0 e 49,0 fps con l'albero, 54,0 e 53,1 con le sagome; un giro su runner lento è sceso a 41,3 (reperto RV31D-F7) |
 | RV31D-8 | Tutto anche come testo e da tastiera; nessuna violazione axe | DONE · CI 52932196005, 390 e 1280 px, 3 temi |
 
-#### RV31E · Esplora: chiusura, cicli, matrice e spettro — `NON INIZIATA`
+#### RV31E · Esplora: chiusura, cicli, matrice e spettro — `IN CORSO`
 Spec: `docs/spec/RV31E-esplora-matrix.md`
 
 | # | Criterio | Stato |
