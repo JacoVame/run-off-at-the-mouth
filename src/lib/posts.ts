@@ -1,12 +1,13 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
 import { buildDay, postDay, publicationState } from './schedule';
 import { measure } from './readability';
+import { visibleConcepts } from './graph/edges';
 
 export type Post = CollectionEntry<'posts'>;
 
 /** The single place where PUBLISH_AS_OF is read (spec F1c). Never set it in production workflows. */
 export const BUILD_DAY = buildDay(process.env.PUBLISH_AS_OF);
-const warned = new Set<string>(); // getPublishedPosts runs once per page: log each hidden relation once
+const warned = new Set<string>(); // these run once per page: log each hidden relation or concept once
 
 /**
  * Published posts, newest first: not drafts and dated on or before today in Europe/Rome (spec F1c).
@@ -85,8 +86,24 @@ export const KIND_LABEL: Record<Concept['data']['kind'], string> = {
   opera: 'Opera',
 };
 
-/** All concepts (written by the author). Integrity with posts is checked in buildEdges. */
+/**
+ * Concepts at least one visible post is about, by name (written by the author). The others have no page and no node
+ * until such a post is published (spec F2b, F2b-7), with a build log line. In dev, drafts count as visible posts.
+ * This is the only path from the collection to the pages and the graph.
+ */
 export async function getConcepts(): Promise<Concept[]> {
-  const all = await getCollection('concepts');
-  return all.sort((a, b) => a.data.name.localeCompare(b.data.name, 'it'));
+  const [all, posts] = await Promise.all([getCollection('concepts'), getPublishedPosts()]);
+  const { shown, hidden } = visibleConcepts(
+    posts.map((p) => ({ id: p.id, tags: p.data.tags, concepts: p.data.concepts, relates: p.data.relates })),
+    all.map((c) => ({ id: c.id, relates: c.data.relates })),
+  );
+  for (const id of hidden) {
+    const msg = `[concetti] "${id}" nascosto: nessun articolo pubblicato ne parla.`;
+    if (!warned.has(msg)) { warned.add(msg); console.warn(msg); }
+  }
+  const relates = new Map(shown.map((c) => [c.id, c.relates]));
+  return all
+    .filter((c) => relates.has(c.id))
+    .map((c) => ({ ...c, data: { ...c.data, relates: relates.get(c.id)! } }))
+    .sort((a, b) => a.data.name.localeCompare(b.data.name, 'it'));
 }

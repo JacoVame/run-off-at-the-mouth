@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildEdges, checkIntegrity, postNode, conceptNode, type PostIn, type ConceptIn } from '../src/lib/graph/edges.ts';
+import { buildEdges, checkIntegrity, visibleConcepts, postNode, conceptNode, type PostIn, type ConceptIn } from '../src/lib/graph/edges.ts';
 import { dijkstra, type Adj } from '../src/lib/graph/algo.ts';
 import { ABOUT_DISTANCE, RELATION_DISTANCE } from '../src/lib/graph/config.ts';
 
@@ -58,4 +58,18 @@ test('two relations on the same pair: the closest is the link, the other is kept
     assert.equal(edges.length, 1);
     assert.deepEqual([edges[0].type, edges[0].distance, edges[0].alt], ['estende', 1, ['cita']]);
   }
+});
+
+test('F2b-7: un concetto si vede solo se un articolo visibile ne parla; i legami verso un concetto nascosto spariscono', () => {
+  const concepts = [concept('k1', { relates: [{ to: 'k2', type: 'analogo' }, { to: 'k3', type: 'cita' }] }), concept('k2'), concept('k3', { relates: [{ to: 'k1', type: 'cita' }] })];
+  const { shown, hidden } = visibleConcepts([post('a', { concepts: ['k1'] }), post('b', { concepts: ['k1', 'k2'] })], concepts);
+  assert.deepEqual(shown.map((c) => [c.id, c.relates.map((r) => r.to)]), [['k1', ['k2']], ['k2', []]]);
+  assert.deepEqual(hidden, ['k3']);
+  assert.deepEqual(visibleConcepts([post('a')], concepts).shown, []);
+  assert.doesNotThrow(() => buildEdges([post('a', { concepts: ['k1'] }), post('b', { concepts: ['k2'] })], shown));
+});
+
+test('F2b-7: uno slug sbagliato rompe la build anche in un concetto nascosto', () => {
+  assert.throws(() => visibleConcepts([], [concept('x', { relates: [{ to: 'y', type: 'cita' }] })]), /"y"/);
+  assert.throws(() => visibleConcepts([post('a', { concepts: ['godel'] })], []), /godel/);
 });

@@ -41,6 +41,20 @@ export function checkIntegrity(posts: PostIn[], concepts: ConceptIn[]): void {
       if (!cids.has(r.to)) throw new Error(`[concetti] "${c.id}" punta a "${r.to}" che non esiste.`);
 }
 
+/**
+ * Concepts to show: those that at least one of `posts` is about (posts already filtered by publication).
+ * Relations to a hidden concept go with it. Integrity is checked on every concept first, so a wrong slug
+ * fails the build even in a concept nobody sees yet (spec F2b, F2b-7).
+ */
+export function visibleConcepts<C extends ConceptIn>(posts: PostIn[], concepts: C[]): { shown: C[]; hidden: string[] } {
+  checkIntegrity(posts, concepts);
+  const named = new Set(posts.flatMap((p) => p.concepts));
+  return {
+    shown: concepts.filter((c) => named.has(c.id)).map((c) => ({ ...c, relates: c.relates.filter((r) => named.has(r.to)) })),
+    hidden: concepts.filter((c) => !named.has(c.id)).map((c) => c.id),
+  };
+}
+
 export function buildEdges(posts: PostIn[], concepts: ConceptIn[]): { edges: Edge[]; authoredEdges: number } {
   checkIntegrity(posts, concepts);
   const map = new Map<string, Edge>();

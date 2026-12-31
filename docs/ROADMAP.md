@@ -605,6 +605,8 @@ Decisioni dell'autore: appena si muove una leva di Esplora le altezze seguono la
 
 In coda, su richiesta dell'autore, fino alla fine della sua review: l'aggiornamento dell'anteprima e la PR che nasconde i concetti senza articoli pubblicati.
 
+2026-12-31: l'autore ha finito la review. Anteprima aggiornata a `main` 2540341; la PR sui concetti è aperta (criterio F2b-7).
+
 #### RV31A · Correzioni a Home, Leggi e «Chi sono» — `DONE` (2026-12-31)
 Spec: `docs/spec/RV31A-fixes-home-leggi-chi.md`. PR #79, CI verde su c58b882 (run 52931187701): 403 test nel browser, 16 di fluidità, 146 unitari.
 
@@ -885,3 +887,4 @@ Adottato come ciclo di esecuzione. Installazione, verifiche fatte, limiti dell'a
 - **2026-12-31** — RV31F: Esplora ha il pannello «Gravità» (PR #85). Decisione dell'autore: un cubo di cui la misura scelta non dice niente non pesa («nessuna massa, come un cubo spento»). L'autore approva i testi.
 - **2026-12-31** — Prove di velocità, su richiesta dell'autore: tutte giudicano la misura centrale su 5, comprese le 10 che misuravano una volta sola; la soglia resta 45 fotogrammi al secondo. Se una è rossa in una PR, la CI rimisura le stesse scene anche sul ramo di base, sulla stessa macchina, e scrive il confronto nel riepilogo: la prova resta rossa, ma si capisce se è più lento il codice o la macchina. Il sito non cambia.
 - **2026-12-31** — RV31C: i pannelli si spostano, si chiudono e si massimizzano (PR #84). L'autore approva i nomi dei comandi e l'aspetto dei pannelli. Con questa le sei fasi di RV31 sono tutte in `main`.
+- **2026-12-31** — F2b-7: un concetto compare, con la sua pagina e il suo cubo in Esplora, solo quando un articolo pubblicato ne parla. Oggi non cambia niente: i tre concetti hanno tutti il loro articolo. Un collegamento sbagliato rompe la build anche in un concetto nascosto.
