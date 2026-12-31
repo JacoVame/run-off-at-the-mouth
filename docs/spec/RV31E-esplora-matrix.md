@@ -116,3 +116,4 @@ All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.m
 - 2026-12-31 (RV31E-F2): cells are smaller than 24 px, so that 16 cubes fit the pane at 390 px. The same choice is offered by two selects at least 44 px high (WCAG 2.5.8, equivalent control). With more cubes the matrix scrolls sideways.
 - 2026-12-31 (RV31E-F3): without the tags in common the map falls in two pieces and its smallest normalized eigenvalue is −1: a piece is two-sided. Found by RV31E-5; the page says so.
 - 2026-12-31 (RV31E-F4): the Italian copy of the pane and of «Come è calcolato» is a proposal, to be approved by the author in the pull request.
+- 2026-12-31: the whole Italian copy is shown to the author in the session's chat; not yet approved. As the coordinating session reports, the merge at CI green does not wait for it: corrections go in before the merge or in a small pull request after it.
