@@ -1,6 +1,6 @@
 # Phase spec: RV31B · the 3D scenes on small screens, and the colophon
 
-Status: IN PROGRESS (approved by the author on 2026-12-31)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-31
+Status: DONE (approved by the author on 2026-12-31)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-31
 
 Source, author, 2026-12-31, verbatim (project chat; items split by phase, the whole list is in RV31A):
 - «Con un foldable Samsung aperto molte scene 3D saltano, tipo "colophon" e "chi sono", renderle visibili anche su smartphone è possibile?»
@@ -86,3 +86,4 @@ All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.m
 - 2026-12-31, local run on the merge with RV31A: `npm test` 145/145, contrast and `check-dist` OK (JS max 30.76 KB of 40), fps project 16/16. Browser tests 379 of 410 pass; the 31 failures are all image comparisons: `chi-*-390` and `colophon-*` changed by this phase, the others (home, saggio, trucco, 404, chi-oltre, colophon3d) on local fonts. For home, 404, both essays and /chi/oltre/ the built HTML and CSS are identical to RV31A's.
 - 2026-12-31, the author on the colophon copy, shown in full: «Approvo tutti i testi».
 - 2026-12-31, CI green on 2b172df (run 52936666407): 411 browser tests passed, 2 skipped, 16 frame-rate tests passed. References regenerated on CI (9efa9be). The addition to D2 (texts minimized in low windows too) still waits for the author's answer.
+- 2026-12-31, the author confirmed the addition to D2 and asked for the merge: «Confermo, unisci la PR #81 a CI verde».

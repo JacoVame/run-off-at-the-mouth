@@ -619,8 +619,8 @@ Trovato e corretto durante la revisione (RV31A-F1): la scena della Home teneva l
 | RV31A-5 | In Orbite nessuna scia supera 1,5 px e nessuna orbita vuota 0,6 px | DONE · `rv31.spec.ts`, 3 temi |
 | RV31A-6 | `scripts/build-preview.mjs` produce un'anteprima che funziona da una sottocartella | DONE · `tests/preview.test.ts` |
 
-#### RV31B · Scene 3D sugli schermi piccoli e colophon — `IN CORSO`
-Spec: `docs/spec/RV31B-small-screens-colophon.md`. PR #81, CI verde su 2b172df (run 52936666407): 411 test nel browser, 16 di fluidità. Testi del colophon approvati dall'autore il 2026-12-31. Resta aperta la conferma di un'aggiunta alla scelta D2: i testi di «Chi sono» ridotti anche nelle finestre basse.
+#### RV31B · Scene 3D sugli schermi piccoli e colophon — `DONE` (2026-12-31)
+Spec: `docs/spec/RV31B-small-screens-colophon.md`. PR #81, CI verde su 2b172df (run 52936666407): 411 test nel browser, 16 di fluidità. Testi del colophon approvati dall'autore il 2026-12-31. Aggiunta alla scelta D2, confermata dall'autore: i testi di «Chi sono» partono ridotti anche nelle finestre basse.
 
 | # | Criterio | Stato |
 |---|---|---|
@@ -875,4 +875,4 @@ Adottato come ciclo di esecuzione. Installazione, verifiche fatte, limiti dell'a
 - **2026-12-31** — F1f: «La carta senza margine» visibile nelle build, con i concetti Buco nero, Falsificabilità e Potenza del continuo. Riferimenti visivi rifatti in CI (5ef8684). Il sito resta offline.
 - **2026-12-31** — Esplora: il volo verso un cubo era sceso a 44,5 fps in CI (minimo 45), perché ogni legame scritto dall'autore aveva un filtro suo per l'alone. Ora il filtro è uno solo per tutti: 56,5 fps in CI, stesso aspetto (reperto F1f-F8).
 - **2026-12-31** — RV31: l'autore approva le sei spec della sua review («Approvo le spec RV31A–F con le scelte proposte, procedi in sessioni nuove e se possibile parallele»). Il codice di RV31A arriva come patch già scritta, provata solo in locale.
-- **2026-12-31** — RV31B: l'autore approva i testi nuovi del colophon («Approvo tutti i testi»). La frase sull'uso dell'AI resta sua da scrivere.
+- **2026-12-31** — RV31B: l'autore approva i testi nuovi del colophon («Approvo tutti i testi»). Conferma anche i testi di «Chi sono» ridotti nelle finestre basse, come 840 × 700 px. La frase sull'uso dell'AI resta sua da scrivere.
