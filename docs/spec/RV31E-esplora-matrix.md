@@ -104,3 +104,7 @@ All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.m
   - The paper never says «transitive closure» nor «graph»: it speaks of matrices of 0 and 1, used for «program topology». The name is ours.
   - NOT to be cited for speed: it says the time grows «slightly faster than the square» of the size; the page makes no claim on this.
 - 2026-12-31 (part 1): Johnson 1975 is behind a paywall, says the author, who asks for an alternative.
+- 2026-12-31 (part 1; the author allowed `arxiv.org`): alternative found for Johnson 1975: J. Blanuša, K. Atasu, P. Ienne, «Fast Parallel Algorithms for Enumeration of Simple, Temporal, and Hop-Constrained Cycles», arXiv:2301.01068v3, 17 July 2023, free to read at https://arxiv.org/pdf/2301.01068. READ IN PART (abstract, introduction, section 2 on simple cycles, sections 3.1 and 3.4).
+  - SUPPORTS: the definition of a simple cycle (no cube twice except first and last); Johnson's algorithm as `simpleCycles()` runs it, with cubes blocked until one ahead of them is free again (section 3.4, p. 7); that the cycles can be far more than the cubes (introduction).
+  - NOT supported, ours: the undirected count (the paper is about directed graphs) and the limit of steps with «almeno». Both are checked against brute force in the tests.
+  - It is a second-hand description: the page may say «algoritmo di Johnson, descritto in Blanuša, Atasu e Ienne», and must not cite Johnson 1975 as read. Putting it in place of Johnson in the spec's list is the author's decision.
