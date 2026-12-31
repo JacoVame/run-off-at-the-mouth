@@ -44,8 +44,16 @@ jobs:
       - run: npx astro build
       - run: npx playwright test --trace off --project=built --project=dev-fixture
       # Frame rates (F4c-41, F4c-50, CHI3D-9) alone, one test at a time, after everything else (CHI4-11, 2026-12-26).
-      - if: success() || failure()
+      - id: fps
+        if: success() || failure()
         run: npx playwright test --trace off --project=fps --workers=1
+      # Only after a red frame rate, and it never turns the job green: the same scenes on `main` and on this build, alternated
+      # on this runner, to tell a slower page from a slower machine (scripts/fps-against.sh; table in the run's summary).
+      - if: failure() && steps.fps.outcome == 'failure' && github.event_name == 'pull_request'
+        timeout-minutes: 15
+        run: |
+          git fetch --quiet --depth=1 origin "$GITHUB_BASE_REF"
+          bash scripts/fps-against.sh "$(git rev-parse FETCH_HEAD)"
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
