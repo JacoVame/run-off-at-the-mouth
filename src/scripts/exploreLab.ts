@@ -12,12 +12,14 @@ export interface Lab {
   tall(id: string): number | null;
   colour(id: string): string;
   changed(): boolean;
+  /** The heights now show the propagation from this title, or the chosen measure again (null): the legend says which. */
+  follows(source: string | null): void;
+  /** Another pane decides heights and colours (height, colour, both signs named), or nobody (null). */
+  lent(lines: [string, string] | null): void;
 }
 
 const GROUP = ['var(--face1)', 'var(--face2)', 'var(--face3)', 'var(--link)', 'var(--hi)', 'var(--struct)'];
 const NAME: Record<Height, string> = { pagerank: 'PageRank', ponte: 'ponte', vicinanza: 'vicinanza', legami: 'numero di legami', gulpease: 'Gulpease', minuti: 'minuti di lettura' };
-/** These never get near zero: they are drawn from the lowest to the highest, and the legend says so. */
-const SPREAD: Height[] = ['vicinanza', 'gulpease'];
 const it = (x: number, d = 1) => x.toFixed(d).replace('.', ',');
 const show: Record<Height, (x: number) => string> = {
   pagerank: (x) => it(x * 100) + '%', ponte: (x) => it(x), vicinanza: (x) => it(x, 2), legami: String, gulpease: String, minuti: (x) => x + ' min',
@@ -33,13 +35,15 @@ export function attachLab(pane: HTMLElement, legend: HTMLElement | null, nodes: 
   const byDate = (t: number) => `color-mix(in oklab, var(--hi) ${Math.round(((t - first) / span) * 100)}%, var(--struct))`;
   const ctl = (k: string) => $<HTMLInputElement & HTMLSelectElement>(`[data-lab="${k}"]`);
 
+  let spreads: string | null = null, lent: [string, string] | null = null;
   const lab: Lab = {
     state: fromQuery(location.search, nodes),
     res: null as unknown as LabResult,
     tall(id) {
       const x = lab.res.value.get(id);
       if (x === null || x === undefined) return null;
-      const all = [...lab.res.value.values()].filter((v): v is number => v !== null), hi = Math.max(...all), lo = SPREAD.includes(lab.state.height) ? Math.min(...all) : 0;
+      // From the lowest to the highest value, for every measure: a small change must show (RV31D-D3). The legend says so.
+      const all = [...lab.res.value.values()].filter((v): v is number => v !== null), hi = Math.max(...all), lo = Math.min(...all);
       return hi > lo ? (x - lo) / (hi - lo) : 0;
     },
     colour(id) {
@@ -49,6 +53,8 @@ export function attachLab(pane: HTMLElement, legend: HTMLElement | null, nodes: 
       return lab.state.colour === 'livello' ? GROUP[levels.indexOf(n.label) % GROUP.length] : byDate(n.publishedAt!);
     },
     changed: () => toQuery(lab.state) !== '',
+    follows(source) { if (source !== spreads) { spreads = source; legendText(); } },
+    lent(lines) { lent = lines; legendText(); },
   };
 
   const el = (tag: string, text = '', cls = '') => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e; };
@@ -147,12 +153,16 @@ export function attachLab(pane: HTMLElement, legend: HTMLElement | null, nodes: 
     const thead = el('thead'); thead.append(head);
     t.replaceChildren(t.caption!, thead, body);
 
-    // The legend lies over the scene: written only when it says something new, or the whole scene is painted again.
-    const key = [s.height, s.colour, s.from].join();
+    legendText();
+  }
+  // The legend lies over the scene: written only when it says something new, or the whole scene is painted again.
+  function legendText() {
+    const s = lab.state, key = lent ? lent.join() : [s.height, s.colour, s.from, spreads].join();
     if (legend && legend.dataset.key !== key) {
       legend.dataset.key = key;
       const [a, b] = legend.children;
-      a.textContent = `altezza = ${NAME[s.height]}${s.from ? ' visto da un articolo' : ''}${SPREAD.includes(s.height) ? ' (dal più basso al più alto)' : ''}`;
+      if (lent) { a.textContent = lent[0]; b.textContent = lent[1]; b.append(' ', dot('var(--mk-up)'), 'più ', dot('var(--mk-down)'), 'meno'); return; }
+      a.textContent = spreads ? `altezza = propagazione da «${spreads}»` : `altezza = ${NAME[s.height]}${s.from ? ' visto da un articolo' : ''} (dal più basso al più alto)`;
       b.textContent = `colore = ${s.colour}`;
       if (s.colour === 'livello') levels.forEach((l, i) => b.append(' ', dot(GROUP[i % GROUP.length]), l));
       if (s.colour === 'data') b.append(' ', dot(byDate(first)), 'più vecchio ', dot(byDate(first + span)), 'più recente');

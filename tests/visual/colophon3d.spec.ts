@@ -223,7 +223,8 @@ test('F4d-5 · «Leggi come testo» and back, kept across reloads; storage failu
 });
 
 test.describe('F4d-6 · the scrolling page where the 3D view does not apply', () => {
-  for (const vp of [{ width: 390, height: 844 }, { width: 320, height: 700 }, { width: 640, height: 400 } /* 1280×800 at 200% */]) {
+  // RV31B-D1 (author 2026-12-31): the threshold is 20em × 26em, as in every scene; phones have the layers (rv31.spec.ts).
+  for (const vp of [{ width: 300, height: 700 }, { width: 390, height: 410 }, { width: 640, height: 400 } /* 1280×800 at 200% */]) {
     test(`${vp.width}×${vp.height}`, async ({ page }) => {
       await page.setViewportSize(vp);
       await open(page);

@@ -119,7 +119,7 @@ test('CHI7-11 · each fixed text can be minimized by its arrow, remembered; the 
 });
 
 test('CHI7-1 · without the 3D view the story reads in full and there are no dots', async ({ page, browser }) => {
-  for (const ctx of [await browser.newContext({ viewport: { width: 700, height: 900 } }), await browser.newContext({ viewport: { width: 1280, height: 900 }, javaScriptEnabled: false })]) {
+  for (const ctx of [await browser.newContext({ viewport: { width: 300, height: 900 } }), await browser.newContext({ viewport: { width: 1280, height: 900 }, javaScriptEnabled: false })]) {
     const p = await ctx.newPage();
     await p.goto(PATH, { waitUntil: 'networkidle' });
     await expect(p.locator('#chi-storia')).toBeVisible();

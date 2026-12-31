@@ -118,17 +118,20 @@ test('F4c-15 · click: the view flies to the cube; heights follow spreading acti
   const c = await page.locator(`.x-cube[data-id="${src}"]`).evaluate((e) => ({ x: +(e as HTMLElement).dataset.sx!, y: +(e as HTMLElement).dataset.sy!, w: e.ownerSVGElement!.getBoundingClientRect().width }));
   expect(Math.abs(c.x - c.w / 2)).toBeLessThan(c.w * 0.08);
   expect(z0).not.toBeNull();
-  // Path: Cammino, then two cubes; the lit links carry steps in walking order.
+  // Path (RV31D-D5 replaces «the third press starts again»): with «Cammino» the chosen cube is the start, and it stays:
+  // each further press is another arrival. The lit links carry steps in walking order.
   await page.click('[data-act="path"]');
-  const [a, b] = ['p:il-test-che-puo-fallire', 'p:riemann-e-le-macchine'];
-  await clickCube(page, a);
+  const a = src, b = 'p:riemann-e-le-macchine';
+  await clickCube(page, 'p:il-test-che-puo-fallire');
+  await expect(page.locator(`.x-cube[data-id="${a}"]`)).toHaveAttribute('data-role', 'start');
   await clickCube(page, b);
+  await expect(page.locator(`.x-cube[data-id="${a}"]`)).toHaveAttribute('data-role', 'start');
   const want = pathTo(dijkstra(adj, a, b), a, b)!;
   const lit = await page.$$eval('.x-link.lit', (els) => els.map((e) => ({ a: (e as HTMLElement).dataset.a!, b: (e as HTMLElement).dataset.b!, step: Number((e as HTMLElement).dataset.step) })).sort((x, y) => x.step - y.step));
   console.log('F4c-15 path', want.join(' → '));
   expect(lit.length).toBe(want.length - 1);
   lit.forEach((l, i) => expect([l.a, l.b].sort()).toEqual([want[i], want[i + 1]].sort()));
-  await expect(page.locator('.x3d-pane').first()).toContainText(`${want.length - 1} passi`);
+  await expect(page.locator('[data-pt-say]')).toContainText(`${want.length - 1} pass${want.length === 2 ? 'o' : 'i'}`);
 });
 
 // The most recent article: where the levers start when nothing is selected (F4c-44).
@@ -542,7 +545,8 @@ for (const [label, w, h] of [['desktop', 1280, 800], ['phone', 412, 915]] as con
   });
 }
 
-// F4c-44: the levers always act. No selection: from the most recent article, on heights (below 6 nodes) and on links.
+// F4c-44: the levers always act. No selection: from the most recent article, on links and on heights. RV31D-D1 (author
+// 2026-12-31) replaces «from 6 nodes up the heights stay PageRank»: they do until a lever moves, then follow it.
 test('F4c-44 · with no selection the levers move heights and links, from the most recent article', async ({ page }) => {
   await open(page);
   const d = await mapData(page);
@@ -556,16 +560,19 @@ test('F4c-44 · with no selection the levers move heights and links, from the mo
   const r2 = await read();
   console.log('F4c-44 heights', JSON.stringify(r1.h), '→', JSON.stringify(r2.h), 'links', r1.la.join(','), '→', r2.la.join(','));
   expect(r2.la).not.toEqual(r1.la);
-  if (d.nodes.length < 6) {
-    expect(r2.h).not.toEqual(r1.h);
-    expectMonotonic(spreadActivation(adjOf(d), [src], { decay: 0.2, steps: 1, threshold: d.spread.threshold }), r2.h);
-  }
+  const act = spreadActivation(adjOf(d), [src], { decay: 0.2, steps: 1, threshold: d.spread.threshold });
+  for (const n of d.nodes) if (!act.has(n.id)) act.set(n.id, 0);
+  expect(r2.h).not.toEqual(r1.h);
+  expectMonotonic(act, r2.h);
   // Authored links stay wider and brighter than tag links whatever the activation.
   const w = await page.evaluate(() => {
     const m = (s: string) => [...document.querySelectorAll(s)].map((e) => parseFloat(getComputedStyle(e).strokeWidth));
     return { authoredMin: Math.min(...m('.x-link.authored .x-stroke')), tagMax: Math.max(...m('.x-link.tag .x-stroke')) };
   });
   if (Number.isFinite(w.authoredMin) && Number.isFinite(w.tagMax)) expect(w.authoredMin).toBeGreaterThan(w.tagMax);
+  // «Vista d'insieme» gives the measure back.
+  await page.locator('[data-act="reset"]').click();
+  expect(await heights(page)).toEqual(r1.h);
 });
 
 // F4c-45: closed, the levers panel is a circle with an icon; one press opens it.
