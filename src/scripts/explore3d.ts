@@ -255,7 +255,7 @@ function init(app: HTMLElement, data: Data) {
     legendEl?.classList.toggle('away', !!selected || !!paths.start || !pad.classList.contains('closed'));
     const src = paths.on ? null : selected ?? start, spreads = !!src && (!!selected || levered || !M);
     lab?.follows(spreads ? byId.get(src!)!.title : null);
-    lnote.textContent = paths.on ? 'Con «Cammino» le altezze non cambiano.'
+    lnote.textContent = paths.on ? 'Con «Cammino» acceso le leve non cambiano le altezze.'
       : !spreads ? ''
       : 'Altezza = propagazione.' + (levered && !selected && M ? ' «Vista d\'insieme» la annulla.' : '');
     lnote.hidden = !lnote.textContent; // no empty line: closed in on itself the panel covers less of the map
