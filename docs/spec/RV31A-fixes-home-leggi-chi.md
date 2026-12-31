@@ -1,6 +1,6 @@
 # Phase spec: RV31A · fixes on Home, Leggi and «Chi sono»
 
-Status: IN PROGRESS (approved by the author on 2026-12-31)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-31
+Status: DONE (2026-12-31; approved by the author on the same day, merge on the author's yes)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-31
 
 Source, author, 2026-12-31, verbatim (project chat; items split by phase, the whole list is in RV31A):
 - «In "home" alla selezione di un cubo deve apparire un tooltip con il titolo perché in modalità smartphone non si avverte il cambio della card corrispondente perché sta in basso (è necessario scrollare per vederlo).»
@@ -38,12 +38,12 @@ Out (explicitly): the texts of the essays; the repository's history, where the n
 ## Acceptance criteria (each binary, each with a verification command or measurement)
 | # | Criterion | How to verify (command / measure) | Result | Evidence |
 |---|---|---|---|---|
-| RV31A-1 | Choosing a cube on the home shows its title over it, whole inside the stage, at 390, 700 and 1280 px; choosing nothing hides it | `rv31.spec.ts` RV31A-1 | PASS locally, NOT-VERIFIED on CI | Local, 2026-12-31: passed at 390, 700 and 1280 px, every article |
-| RV31A-2 | The tooltip opens the same article as the card | `rv31.spec.ts` RV31A-2 | PASS locally, NOT-VERIFIED on CI | Local, 2026-12-31: passed, same test |
-| RV31A-3 | After any search, emptying the field brings every neuron back, on the site and in the author's preview (rewritten addresses) | `rv31.spec.ts` RV31A-3, also with `data-url` rewritten as the preview does | PASS locally, NOT-VERIFIED on CI | Local, 2026-12-31: passed with both forms of the address |
-| RV31A-4 | The heading of «Chi sono» is «Jacob Vame» and the built page nowhere contains the author's other name | `rv31.spec.ts` RV31A-4 (heading); `node scripts/check-dist.mjs` (every page) | PASS locally, NOT-VERIFIED on CI | Local, 2026-12-31: passed; `grep` of the surname over the built HTML: 0 files |
-| RV31A-5 | In Orbite no trail is wider than 1.5 px and no bare orbit wider than 0.6 px at the opening view, 1280 px | `rv31.spec.ts` RV31A-5 | PASS locally, NOT-VERIFIED on CI | Local, 2026-12-31: passed in the 3 themes |
-| RV31A-6 | `scripts/build-preview.mjs` writes a preview whose pages work from a sub-folder: every rewritten address exists | `tests/preview.test.ts` | PASS locally, NOT-VERIFIED on CI | Local, 2026-12-31: `npm test` 145 of 145, `tests/preview.test.ts` included |
+| RV31A-1 | Choosing a cube on the home shows its title over it, whole inside the stage, at 390, 700 and 1280 px; choosing nothing hides it | `rv31.spec.ts` RV31A-1 | PASS | Local, 2026-12-31: passed at 390, 700 and 1280 px, every article. CI, 2026-12-31, run 52931187701 on c58b882: passed |
+| RV31A-2 | The tooltip opens the same article as the card | `rv31.spec.ts` RV31A-2 | PASS | Local, 2026-12-31: passed, same test. CI, 2026-12-31, run 52931187701 on c58b882: passed |
+| RV31A-3 | After any search, emptying the field brings every neuron back, on the site and in the author's preview (rewritten addresses) | `rv31.spec.ts` RV31A-3, also with `data-url` rewritten as the preview does | PASS | Local, 2026-12-31: passed with both forms of the address. CI, 2026-12-31, run 52931187701 on c58b882: passed |
+| RV31A-4 | The heading of «Chi sono» is «Jacob Vame» and the built page nowhere contains the author's other name | `rv31.spec.ts` RV31A-4 (heading); `node scripts/check-dist.mjs` (every page) | PASS | Local, 2026-12-31: passed; the surname as a name on no built page (see the findings: as an address it is there). CI, 2026-12-31, run 52931187701 on c58b882: passed |
+| RV31A-5 | In Orbite no trail is wider than 1.5 px and no bare orbit wider than 0.6 px at the opening view, 1280 px | `rv31.spec.ts` RV31A-5 | PASS | Local, 2026-12-31: passed in the 3 themes. CI, 2026-12-31, run 52931187701 on c58b882: passed |
+| RV31A-6 | `scripts/build-preview.mjs` writes a preview whose pages work from a sub-folder: every rewritten address exists | `tests/preview.test.ts` | PASS | Local, 2026-12-31: `npm test` 145 of 145, `tests/preview.test.ts` included. CI, 2026-12-31, run 52931187701 on c58b882: passed |
 
 ## Definition of Done gate
 All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.md. No silent downgrades.
@@ -56,3 +56,4 @@ All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.m
 - 2026-12-31 (review): **references from CI (e7ae478), 26 pictures, each explained.** «Chi sono» 15: heading, signature line, Orbite. Home 2 (viola and ambra, 1280): the old ones had caught RV31A-F1, the third theme was already right. Esplora 6: not this phase, it is b61a178 (one glow filter), merged after the last references; `main` and this branch give identical pixels locally in the 6 cases. Leggi 3: 23 to 38 pixels, noise that `main` also shows against itself.
 - 2026-12-31 (review): the tooltip never jumped and never changed side while the camera drifted for 15 s, for each of the 13 articles at 390, 700 and 1280 px. Added: `draggable="false"`, and `touch-action: pan-y` as on the scene (not tried on a real phone).
 - 2026-12-31 (review): whole browser suite, locally: 358 passed, 2 skipped by their own condition, 44 failed. 43 are pictures (the container's fonts; F4d-13 among them), one is F4c-33, out of time with three workers and passing alone in 26.8 s. After RV31A-F1, Home, controls and `rv31.spec.ts` again: 28 passed. Frame rates, alone: 9 of 16 fail (8 below 45 fps, and EX2-3), Esplora included, which this phase does not touch: the machine is slow. Home flight, 8 interleaved runs each: 34.1 fps on this branch, 33.6 on `main` (medians). CI decides.
+- 2026-12-31: **CI green on c58b882** (run 52931187701): 403 browser tests passed, 2 skipped by their own condition; the frame-rate project 16 of 16 (home flight 57.0 fps, Orbite 56.5, Esplora flight 55.5); `npm test` 146 of 146. The local frame-rate failures were the container.
