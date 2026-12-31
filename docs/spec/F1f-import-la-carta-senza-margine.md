@@ -1,6 +1,6 @@
 # Phase spec: F1f · Import of "La carta senza margine"
 
-Status: IN PROGRESS (approved by the author on 2026-12-30)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-30
+Status: DONE 2026-12-31 (approved by the author on 2026-12-30)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-30
 
 ## Objective (one sentence)
 Import `la-carta-senza-margine` with its five figures, readable in three themes and at 390 px, as a draft until the author sets it live.
@@ -19,7 +19,7 @@ The authoring session measured the last column on a scratch copy of eb9dca4, wit
 | F1f-2 | Images present, frontmatter rules | `node scripts/check-post-assets.mjs la-carta-senza-margine` | PASS 2026-12-30 on the imported files. With the relations delegated by the author the script reports only «relates not empty», as in F1e-2 | OK |
 | F1f-3 | No overflow, broken image, formula error or console error, 3 themes × 1280 and 390 px | headless Chrome | PASS 2026-12-30: 6 of 6, 8 display formulas, none scrolls (build with `draft: false`, `PUBLISH_AS_OF=2027-01-04`) | 6 of 6 |
 | F1f-4 | Gate commands green | `npm test`, `check-contrast`, `check-dist` | PASS 2026-12-30: 124 pass, 0 fail; all pairs; OK with 11 published posts as a draft and 12 in the simulated publication | 124 pass; all pairs; OK, 12 published posts |
-| F1f-5 | No new behavioural test failure | `npm run test:visual` | NOT-DONE: CI is green on bfa1489, with the post still hidden; the references must be regenerated once the post is visible. Locally, simulated publication with relations and concepts: reader, Leggi, home, Esplora, F4e, F4f, RV28A 152 passed, 2 skipped, 0 failed. The other specs, run before relations and concepts were added, failed only on screenshots; `fps` not run locally | same failures with and without the post: F4d-13 ×3, reference screenshots rendered with local fonts. `visual.spec` and `og.spec` screenshots were not judged locally |
+| F1f-5 | No new behavioural test failure | `npm run test:visual` | PASS 2026-12-31: with the post visible and the concepts active, references regenerated on CI (5ef8684), CI green on b61a178 (job 163655367926: 400 visual and 16 fps tests passed). Before publication, locally, simulated publication with relations and concepts: reader, Leggi, home, Esplora, F4e, F4f, RV28A 152 passed, 2 skipped, 0 failed. The other specs, run before relations and concepts were added, failed only on screenshots; `fps` not run locally | same failures with and without the post: F4d-13 ×3, reference screenshots rendered with local fonts. `visual.spec` and `og.spec` screenshots were not judged locally |
 
 ## Author decisions (2026-12-30, verbatim)
 - «Approvo la spec F1f, relates e concepts e tag per i legami aggiungili tu, procedi con il nuovo branch». This supersedes «author only» for the relations, concepts and tags of this post.

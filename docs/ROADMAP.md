@@ -91,12 +91,12 @@ Decisioni aperte rimaste dal bundle, da non risolvere senza l'autore:
 | F1e-5 | Test visivi verdi in CI | DONE: su 3a50825 `test` e `visual` verdi (run 52245674745); riferimenti rigenerati in CI (8fa02c8) |
 | F1e-6 | I link al repository `hunter-and-prey` e alle sue pagine rispondono | DONE: repository pubblico e tre pagine a 200, cacce avviate nel browser (reperto F1e-F15) |
 
-**F1f · Importazione di «La carta senza margine» — `IN CORSO`** (spec approvata dall'autore il 2026-12-30). Spec: `docs/spec/F1f-import-la-carta-senza-margine.md`. Revisione e fonti: `docs/verifiche/2026-12-30-la-carta-senza-margine.md`. L'articolo ha `draft: false` e data 31 dicembre 2026; il sito resta offline.
+**F1f · Importazione di «La carta senza margine» — `DONE` (2026-12-31)** (spec approvata dall'autore il 2026-12-30). Spec: `docs/spec/F1f-import-la-carta-senza-margine.md`. Revisione e fonti: `docs/verifiche/2026-12-30-la-carta-senza-margine.md`. L'articolo ha `draft: false` e data 31 dicembre 2026; il sito resta offline.
 
 | # | Criterio | Stato |
 |---|---|---|
 | F1f-1, 2, 3, 4 | Build e bozza nascosta, immagini, 3 temi a 1280 e 390 px, controlli | DONE (evidenze nella spec) |
-| F1f-5 | Nessun nuovo errore nei test visivi | NOT-DONE: in attesa della CI |
+| F1f-5 | Nessun nuovo errore nei test visivi | DONE: CI verde su b61a178 con l'articolo visibile (400 prove visive, 16 di velocità); riferimenti rifatti in CI (5ef8684) |
 
 **F4c · Revamp UI/UX, direzione C «Tassellazione viva» — `DONE` (2026-12-07, tutte le righe con evidenza CI).** Spec: `docs/spec/F4c-ui-revamp.md`, 24 criteri approvati dall'autore il 2026-12-06. Sotto-fasi:
 - F4c-a, fondamenta: font, comando Movimento, comando Audio, token 3D, screenshot di riferimento in CI;
@@ -790,3 +790,4 @@ Adottato come ciclo di esecuzione. Installazione, verifiche fatte, limiti dell'a
 - **2026-12-30** — F1f: l'autore, sulle figure piccole sul telefono (F1f-F2): «Lascia le figure così, non applicare la patch». Punto chiuso.
 - **2026-12-30** — «Chi aspetta chi»: saggio rivisto (registro in `docs/verifiche/2026-12-30-chi-aspetta-chi.md`) e tolto dalle bozze su richiesta dell'autore, con data 30 dicembre e livello `tecnico` confermati. Il tamburo interattivo sta sulle pagine GitHub di `who-waits-for-whom`; nel post c'è una figura fissa con il link. Relazioni ancora vuote: proposta nel registro, §8. `OFFLINE` resta: «lascia il sito offline».
 - **2026-12-31** — F1f: «La carta senza margine» visibile nelle build, con i concetti Buco nero, Falsificabilità e Potenza del continuo. Riferimenti visivi rifatti in CI (5ef8684). Il sito resta offline.
+- **2026-12-31** — Esplora: il volo verso un cubo era sceso a 44,5 fps in CI (minimo 45), perché ogni legame scritto dall'autore aveva un filtro suo per l'alone. Ora il filtro è uno solo per tutti: 56,5 fps in CI, stesso aspetto (reperto F1f-F8).
