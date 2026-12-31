@@ -66,3 +66,14 @@ All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.m
 - 2026-12-31 (part 1): cost of the whole calculation in one go, in Chromium at CPU × 6, first run on a new page, no drawing. Today's map (16 cubes, 38 links), two batches of 7 runs: medians 81 and 92 ms, worst 98 and 105 ms. The 100 ms budget is met by the median but NOT by every run (3 of 14 over). The simple cycles are the largest share (about 40 ms, mostly cold code: 3 ms unthrottled once warm). A random map of 150 cubes and 371 links: median 1.07 s, of which 0.74 s for the two spectra and 0.15 s for the SVD. For part 2: draw the matrix first, compute only the spectrum that is shown (normalized or not), and count the simple cycles in a later task; well before 150 cubes the pane needs a worker.
 - 2026-12-31 (part 1): the simple cycles stop at 500,000 steps (one step = one link looked at). Today's map takes 264,088, so it is exact; the number grows fast with the links, and «almeno» will appear after a few more essays.
 - 2026-12-31 (part 1): sources (rule 8). NONE of the five was read: the session's network refuses www.dml.cz (Fiedler 1973), pi.math.cornell.edu (Kleinberg 1999), mathweb.ucsd.edu (Chung 1997), dl.acm.org (Warshall 1962) and epubs.siam.org (Johnson 1975). Only search results with their bibliographic data were seen. «Come è calcolato» must not cite them until they are read, so part 2 needs those hosts allowed or the texts from the author.
+- 2026-12-31 (part 1, second attempt on the sources, after the author allowed the five hosts). One read, four still closed:
+
+  | Source | Outcome | Address, and what happened |
+  |---|---|---|
+  | Fiedler 1973 | READ IN FULL (pp. 298–305) | https://www.dml.cz/bitstream/handle/10338.dmlcz/101168/CzechMathJ_23-1973-2_11.pdf |
+  | Kleinberg 1999 | NOT REACHABLE | https://pi.math.cornell.edu/~levine/4740/kleinberg.pdf redirects to `lionellevine.github.io`, not allowed |
+  | Chung 1997, ch. 1 | NOT REACHABLE | https://mathweb.ucsd.edu/~fan/research/cb/ch1.pdf redirects to `fanchung.ucsd.edu`, not allowed |
+  | Warshall 1962 | NOT REACHABLE | https://dl.acm.org/doi/10.1145/321105.321107 answers 403 with a bot check; stopped there, no abstract seen |
+  | Johnson 1975 | NOT REACHABLE | https://epubs.siam.org/doi/10.1137/0204007 answers 403 with a bot check; stopped there, no abstract seen |
+
+- 2026-12-31 (part 1): Fiedler 1973 does NOT support what the notes cite it for («second eigenvector»). It studies the second smallest eigenVALUE of the matrix with the valencies on the diagonal and −1 for each link, on graphs without weights: it names it «algebraic connectivity» and says it is zero if and only if the graph is not connected (p. 298). It does not read the eigenvector as a fold or a split of the graph, and it treats neither weights nor the normalized matrix. The page may cite it for connectedness, on that matrix; the map's «main fold» needs another source, to be chosen by the author.
