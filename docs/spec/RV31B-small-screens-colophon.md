@@ -38,12 +38,12 @@ Out (explicitly): «Come è fatto» (still waiting for the author); the text vie
 ## Acceptance criteria (each binary, each with a verification command or measurement)
 | # | Criterion | How to verify (command / measure) | Result | Evidence |
 |---|---|---|---|---|
-| RV31B-1 | At 360 × 740, 390 × 844, 700 × 840 and 840 × 700 px both pages open in 3D, with no horizontal overflow and no page error | `rv31.spec.ts` RV31B-1 | NOT-VERIFIED | |
-| RV31B-2 | On a phone a layer of the colophon opens, its pages turn, and closing brings the stack back | `rv31.spec.ts` RV31B-2 | NOT-VERIFIED | |
-| RV31B-3 | On a phone each lens of «Chi sono» shows its form inside the stage, an entry opens its card whole, and the page can be scrolled to its end | `rv31.spec.ts` RV31B-3 | NOT-VERIFIED | |
-| RV31B-4 | «Leggi come testo» is available and remembered at every width | `rv31.spec.ts` RV31B-4 | NOT-VERIFIED | |
-| RV31B-5 | Every statement of the colophon matches the code: what is stored in the browser, which algorithms, which checks, which third-party material | Review, statement by statement, in the findings; `check-dist.mjs` for versions and licences | NOT-VERIFIED | |
-| RV31B-6 | No axe violation on the two pages at 390 px, 3 themes | `rv31.spec.ts` RV31B-6 | NOT-VERIFIED | |
+| RV31B-1 | At 360 × 740, 390 × 844, 700 × 840 and 840 × 700 px both pages open in 3D, with no horizontal overflow and no page error | `rv31.spec.ts` RV31B-1 | PASS | `rv31.spec.ts` RV31B-1; CI [run 52936666407](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52936666407) on 2b172df |
+| RV31B-2 | On a phone a layer of the colophon opens, its pages turn, and closing brings the stack back | `rv31.spec.ts` RV31B-2 | PASS | `rv31.spec.ts` RV31B-2, also at 360 and 700 px; CI [run 52936666407](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52936666407) on 2b172df |
+| RV31B-3 | On a phone each lens of «Chi sono» shows its form inside the stage, an entry opens its card whole, and the page can be scrolled to its end | `rv31.spec.ts` RV31B-3 | PASS | `rv31.spec.ts` RV31B-3, every entry of the 3 lenses at 360 and 390 px, with real touch events; CI [run 52936666407](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52936666407) on 2b172df |
+| RV31B-4 | «Leggi come testo» is available and remembered at every width | `rv31.spec.ts` RV31B-4 | PASS | `rv31.spec.ts` RV31B-4, 320 to 1280 px; CI [run 52936666407](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52936666407) on 2b172df |
+| RV31B-5 | Every statement of the colophon matches the code: what is stored in the browser, which algorithms, which checks, which third-party material | Review, statement by statement, in the findings; `check-dist.mjs` for versions and licences | PASS | Review table in the findings; `check-dist.mjs` (17 versions = lockfile); copy approved by the author; CI [run 52936666407](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52936666407) on 2b172df |
+| RV31B-6 | No axe violation on the two pages at 390 px, 3 themes | `rv31.spec.ts` RV31B-6 | PASS | `rv31.spec.ts` RV31B-6, closed and open; CI [run 52936666407](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/52936666407) on 2b172df |
 
 ## Definition of Done gate
 All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.md. No silent downgrades.
@@ -84,3 +84,5 @@ All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.m
 
 - 2026-12-31, left to the author, not written: a sentence on the use of AI (DOC-D5) and any further origin of the 7/8 theme. Not done, out of the spec's criteria: moving `graphology-metrics` and `graphology-communities-louvain` to `devDependencies`.
 - 2026-12-31, local run on the merge with RV31A: `npm test` 145/145, contrast and `check-dist` OK (JS max 30.76 KB of 40), fps project 16/16. Browser tests 379 of 410 pass; the 31 failures are all image comparisons: `chi-*-390` and `colophon-*` changed by this phase, the others (home, saggio, trucco, 404, chi-oltre, colophon3d) on local fonts. For home, 404, both essays and /chi/oltre/ the built HTML and CSS are identical to RV31A's.
+- 2026-12-31, the author on the colophon copy, shown in full: «Approvo tutti i testi».
+- 2026-12-31, CI green on 2b172df (run 52936666407): 411 browser tests passed, 2 skipped, 16 frame-rate tests passed. References regenerated on CI (9efa9be). The addition to D2 (texts minimized in low windows too) still waits for the author's answer.
