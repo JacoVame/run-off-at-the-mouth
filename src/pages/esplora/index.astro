@@ -418,7 +418,7 @@ const LAB_TEXT = {
             <p><button type="button" class="x3d-btn" data-pt-go="far" disabled>Mostra il più lontano</button></p>
             <p><strong>I due cubi più lontani della mappa.</strong> <span data-pt-pair></span></p>
             <p><button type="button" class="x3d-btn" data-pt-go="pair" disabled>Mostra la coppia</button></p>
-            <p><strong>Il cammino più lungo senza ripassare.</strong> Tocca più strada possibile e non passa mai due volte dallo stesso cubo. È l'unico dei tre difficile da calcolare. <span role="status" data-pt-walk></span></p>
+            <p><strong>Il cammino più lungo senza ripassare.</strong> Fa più strada possibile e non passa mai due volte dallo stesso cubo. È l'unico dei tre difficile da calcolare. <span role="status" data-pt-walk></span></p>
             <p><button type="button" class="x3d-btn" data-pt-go="walk">Calcola e mostra</button></p>
             <div class="x3d-rank" data-pt-all hidden><table>
               <caption>Tutti i cammini da qui</caption>
@@ -711,8 +711,9 @@ const LAB_TEXT = {
   .x3d-rank tbody th { overflow-wrap: anywhere; }
   /* The table of the paths fits the pane at every width: fixed columns, long titles hyphenated (no sideways scroll). */
   [data-pt-all] table { table-layout: fixed; }
-  .x3d-leaf [data-pt-all] :is(th, td) { white-space: normal; hyphens: auto; overflow-wrap: break-word; text-transform: none; letter-spacing: 0; }
-  [data-pt-all] th:nth-child(1) { width: 38%; } [data-pt-all] th:nth-child(2) { width: 20%; } [data-pt-all] th:nth-child(3) { width: 14%; }
+  .x3d-leaf [data-pt-all] :is(th, td) { white-space: normal; hyphens: auto; overflow-wrap: break-word; padding-inline: 0.25rem; }
+  .x3d-leaf .x3d-rank[data-pt-all] thead th { font-size: 0.72rem; text-transform: none; letter-spacing: 0; hyphens: none; } /* over the scoped th rules */
+  [data-pt-all] th:nth-child(1) { width: 37%; } [data-pt-all] th:nth-child(2) { width: 23%; } [data-pt-all] th:nth-child(3) { width: 15%; }
   .x3d-rank td span { display: block; white-space: nowrap; color: var(--muted); }
   .x3d-rank :is(th, td) { text-align: left; vertical-align: top; border-bottom: 1px solid var(--rule); }
   .x3d-rank thead th { color: var(--muted); font-weight: 600; font-size: 0.72rem; }

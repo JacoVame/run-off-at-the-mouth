@@ -180,5 +180,8 @@ for (const theme of THEMES) for (const w of [1280, 390]) test(`RV31D-8 · axe wi
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   expect(await page.locator('.x3d-leaf').evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
+  // No column title is broken over two lines, and no cell is wider than its column.
+  expect(await page.$$eval('[data-pt-all] thead th', (l) => l.slice(0, 3).filter((e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getClientRects().length > 1; }).map((e) => e.textContent))).toEqual([]);
+  expect(await page.$$eval('[data-pt-all] :is(th, td)', (l) => l.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent))).toEqual([]);
   for (const b of await page.locator('[data-paths-pane] button').all()) { const r = (await b.boundingBox())!; expect(Math.min(r.width, r.height)).toBeGreaterThanOrEqual(44); }
 });
