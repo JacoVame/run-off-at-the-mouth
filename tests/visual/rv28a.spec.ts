@@ -1,20 +1,20 @@
 import { test, expect, type Page } from '@playwright/test';
+import { gateWheel, wheelGesture } from './wheel';
 
 // RV28A (docs/spec/RV28A-shared-gestures-home.md) on the built site: the wheel reads every paged panel through
 // (RV28A-1..5), pan steps tween like rotation (RV28A-10), the volume knob (RV28A-8).
 
 async function go(page: Page, path: string, o: { w?: number; h?: number; motion?: 'on' | 'off' } = {}) {
   await page.setViewportSize({ width: o.w ?? 1280, height: o.h ?? 900 });
+  await gateWheel(page);
   await page.addInitScript((m) => { try { localStorage.setItem('motion', m); localStorage.setItem('theme', 'neon-viola'); } catch {} }, o.motion ?? 'off');
   await page.goto(path, { waitUntil: 'networkidle' });
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(300);
 }
-/** One trackpad-like gesture: `n` wheel events 16 ms apart, decaying (inertia), then the 220 ms quiet that ends it. */
-async function gesture(page: Page, dy: number, n = 12) {
-  for (let i = 0; i < n; i++) { await page.mouse.wheel(0, dy * (1 - i / (n + 4))); await page.waitForTimeout(16); }
-  await page.waitForTimeout(320);
-}
+/** One trackpad-like gesture: `n` wheel events 16 ms apart, decaying (inertia), then the quiet that ends it (wheel.ts). */
+const gesture = (page: Page, dy: number, n = 12, timed = true) =>
+  wheelGesture(page, Array.from({ length: n }, (_, i): [number, number] => [0, dy * (1 - i / (n + 4))]), { timed });
 
 test('RV28A-1/4/5 · essay reader: page by page with the wheel, through every section and back; Ctrl+wheel turns nothing', async ({ page }) => {
   test.setTimeout(120_000);
@@ -28,7 +28,7 @@ test('RV28A-1/4/5 · essay reader: page by page with the wheel, through every se
   await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
   const { pages } = await st();
   expect(pages).toBeGreaterThan(3);
-  await page.keyboard.down('Control'); await gesture(page, 80, 4); await page.keyboard.up('Control');
+  await page.keyboard.down('Control'); await gesture(page, 80, 4, false); await page.keyboard.up('Control');
   expect((await st()).page).toBe(0);
   for (let i = 1; i < pages; i++) { await gesture(page, 80); expect((await st()).page, `forward ${i}`).toBe(i); }
   await gesture(page, 80);
