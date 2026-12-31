@@ -6,6 +6,7 @@ import PostCard from '../../components/PostCard.astro';
 import Tessellation from '../../components/Tessellation.astro';
 import ViewPad from '../../components/ViewPad.astro';
 import '../../styles/scene3d.css';
+import '../../styles/panelWindow.css';
 
 // Grouped by type (review F4b, L1): essays first, then each series; newest first inside each group. This list is the
 // page without JS and the «Elenco» view with JS. With JS the brain (spec LEGGI3; the sphere of F4c-54 before it) is the
@@ -70,7 +71,7 @@ const index: IndexEntry[] = posts.map((p) => ({
         <ViewPad noun="il cervello" />
         <div class="l3d-tip" aria-hidden="true" hidden><span></span><span></span></div>
         <p class="l3d-credit">Modello anatomico: <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/">BodyParts3D</a>, © The Database Center for Life Science, <a href="https://creativecommons.org/licenses/by/4.0/deed.it" rel="license">CC BY 4.0</a>, semplificato</p>
-        <article class="l3d-card" data-menu aria-live="polite" hidden>
+        <article class="l3d-card pw-over" data-menu aria-live="polite" hidden>
           <button type="button" class="l3d-close" aria-label="Chiudi la scheda">×</button>
           <p class="l3d-meta mono"><span class="lv-mark" aria-hidden="true"></span><span data-f="group"></span> · <span data-f="level"></span></p>
           <h2><a data-f="link" href="/"></a></h2>
@@ -165,24 +166,25 @@ const index: IndexEntry[] = posts.map((p) => ({
   .l3d-tether { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; overflow: visible; }
   .l3d-tether path { fill: none; stroke: var(--hi); stroke-width: 1.5; stroke-linecap: round; opacity: 0.8; }
   .l3d-tether:not(.on) { display: none; }
-  .l3d-card h2 { font-size: 1.3rem; line-height: 1.2; margin: 0.3rem 2rem 0.5rem 0; }
+  .l3d-card h2 { font-size: 1.3rem; line-height: 1.2; margin: 0.1rem 0 0.5rem; }
   .l3d-card p { margin: 0 0 0.5rem; }
   .l3d-desc { font-size: 0.98rem; }
   .l3d-meta { font-size: 0.75rem; color: var(--muted); display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
   .l3d-meta .lv-mark { width: 0.7rem; height: 0.7rem; background: var(--lvc, var(--cell2)); display: inline-block; }
-  .l3d-close { all: unset; box-sizing: border-box; position: absolute; right: 0.3rem; top: 0.3rem; width: 2.75rem; height: 2.75rem; display: grid; place-items: center;
-    color: var(--fg); font-size: 1.2rem; border-radius: 0.4rem; cursor: pointer; }
-  .l3d-close:focus-visible { outline: 2px solid var(--hi); }
   .l3d-stage .x3d-pad { z-index: 4; }
-  .l3d-card .l3d-meta:first-of-type { padding-right: 2.4rem; }
+  /* RV31C: the first line shares its row with the card's controls (panelWindow.css). */
+  .l3d-card .l3d-meta:first-of-type { min-height: 2.75rem; margin: -0.7rem 0 0; padding: 0 var(--pw-r, 0) 0 var(--pw-l, 0); }
+  .l3d-card.pw-on .l3d-meta:first-of-type { min-height: 0; margin-top: 0.5rem; }
   @media (max-width: 40rem) {
     .l3d-card { left: 0.5rem; right: 0.5rem; top: auto; bottom: 0.5rem; width: calc(100% - 1rem); max-height: 55%; }
     .l3d-card { padding: 0.7rem 0.9rem 0.3rem; }
+    .l3d-card:not(.pw-on) .l3d-meta:first-of-type { margin-top: -0.4rem; }
     .l3d-card h2 { font-size: 1.15rem; }
     /* The whole card must fit without scrolling (date and «Leggi» visible): the summary stops at 3 lines; the full
        text is the article's own subtitle. */
-    .l3d-desc { font-size: 0.92rem; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+    .l3d-card:not(.pw-on) .l3d-desc { font-size: 0.92rem; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
     .l3d-stage.carded .x3d-pad { bottom: auto; top: 0.5rem; } /* the card takes the bottom: the view pad moves up */
+    .l3d-stage.carded.card-top .x3d-pad { bottom: 0.5rem; top: auto; } /* and back down when the card is moved to the top (RV31C) */
     .l3d-stage.carded .l3d-credit { visibility: hidden; } /* LEGGI3 D5: the card covers the bottom; the credit returns when it closes */
     .js .l3d-bar h1 { font-size: 1.15rem; }
     .l-search { order: 3; flex-basis: 100%; max-width: none; } /* title and «Elenco» share the first row */

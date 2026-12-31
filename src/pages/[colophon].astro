@@ -3,6 +3,7 @@
 // colophonVisible() says so, see src/lib/colophon.ts. Every version and licence is read at build time from
 // package-lock.json and the packages' own package.json, so the page cannot drift from what was actually built.
 import { readFileSync } from 'node:fs';
+import '../styles/panelWindow.css';
 import Base from '../layouts/Base.astro';
 import { CHECKS, FONTS, FPS, STACK, colophonVisible, lockedVersion } from '../lib/colophon';
 import { LICENSE } from '../lib/license';
@@ -124,9 +125,9 @@ const albums = [...new Set(PLAYLIST.map((t) => `${t.artist}\u0000${t.album}`))].
   <div class="c3d-app" id="c3d" data-c3d data-noselect>
     <svg class="c3d-svg" data-nomenu aria-hidden="true" focusable="false"></svg>
     <ol class="c3d-layers" data-nomenu></ol>
-    <section class="c3d-panel" id="c3d-panel" aria-labelledby="c3d-ptitle" hidden>
-      <h2 class="c3d-ptitle" id="c3d-ptitle"></h2>
+    <section class="c3d-panel pw-over" id="c3d-panel" aria-labelledby="c3d-ptitle" hidden>
       <button type="button" class="c3d-close" aria-label="Chiudi il pannello">×</button>
+      <h2 class="c3d-ptitle" id="c3d-ptitle"></h2>
       <div class="c3d-leaf"></div>
       <div class="c3d-pnav">
         <button type="button" class="c3d-btn" data-go="prev" aria-label="Pagina precedente">←</button>
@@ -207,9 +208,12 @@ const albums = [...new Set(PLAYLIST.map((t) => `${t.artist}\u0000${t.album}`))].
   .c3d-layer:hover, .c3d-layer[aria-pressed="true"] { color: var(--hi); }
 
   .c3d-panel { position: absolute; top: 0; bottom: 0; right: 0; display: flex; flex-direction: column; box-sizing: border-box;
-    background: var(--surface); border: 1px solid var(--hi); border-radius: 0.8rem; padding: 0.9rem 1.1rem 0.5rem; z-index: 2; }
+    background: var(--surface); border: 1px solid var(--hi); border-radius: 0.8rem; padding: 0.3rem 1.1rem 0.5rem; z-index: 2; }
   .c3d-panel[hidden] { display: none; }
-  .c3d-ptitle { margin: 0 0 0.5rem; font-size: 1.25rem; line-height: 1.2; }
+  /* RV31C: the title shares its row with the panel's controls (panelWindow.css). */
+  .c3d-ptitle { display: flex; align-items: center; min-height: 2.75rem; margin: 0 0 0.2rem; padding: 0 calc(var(--pw-r, 0rem) - 0.8rem) 0 calc(var(--pw-l, 0rem) - 0.1rem); font-size: 1.25rem; line-height: 1.2; }
+  .c3d-panel.pw-on .c3d-ptitle { padding: 0; font-size: 1.5rem; }
+  .c3d-panel.pw-on .c3d-page { font-size: 1.02rem; }
   .c3d-leaf { position: relative; flex: 1; min-height: 0; overflow: hidden; background: var(--surface); }
   .c3d-page { height: 100%; overflow: hidden; font-size: 0.92rem; }
   .c3d-page.tall { overflow-y: auto; }
@@ -232,11 +236,7 @@ const albums = [...new Set(PLAYLIST.map((t) => `${t.artist}\u0000${t.album}`))].
   .c3d-ghost { position: absolute; inset: 0; pointer-events: none; z-index: 3; background: linear-gradient(135deg, var(--face1), color-mix(in srgb, var(--face1) 55%, var(--surface))); }
 
   /* RV31B-D4: below 47.5rem the panel lies over the lower part of the stage (its top is set by colophon3d.ts). */
-  .c3d-close { display: none; }
   @media not all and (min-width: 47.5rem) {
-    .c3d-close { all: unset; box-sizing: border-box; position: absolute; right: 0.3rem; top: 0.3rem; width: 2.75rem; height: 2.75rem; display: grid; place-items: center; color: var(--fg); font-size: 1.2rem; border-radius: 0.4rem; cursor: pointer; }
-    .c3d-close:focus-visible { outline: 2px solid var(--hi); }
-    .c3d-ptitle { padding-right: 2.4rem; }
     .c3d-leaf { touch-action: pan-y pinch-zoom; }
     .c3d-layer { font-size: 0.72rem; padding-block: 0.1rem; } /* three lines of label fit the space between two layers */
     html.c3d-wide .colophon-head { gap: 0.5rem; }

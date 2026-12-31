@@ -186,7 +186,8 @@ const bozza = (stato: string) => (stato === 'bozza' ? '' : undefined);
   /* CHI4-9: long paragraphs only are justified, with automatic hyphenation (the page is lang="it"). */
   .chi-open p, .chi-sum { text-align: justify; hyphens: auto; }
   /* CHI7: the dots and the panel's close button exist only in the wide 3D view, where the story is a panel. */
-  .chi-dots, .chi-storia-close { display: none; }
+  .chi-dots { display: none; }
+  :global(html:not(.cx3d)) .chi-storia-close, :global(html:not(.cx3d)) .chi-open-more > :global(.pw-bar) { display: none; }
   .chi-when { font-weight: normal; color: var(--muted); }
   .chi-glyph { width: 0.95rem; height: 1.05rem; vertical-align: -0.1rem; margin-right: 0.35rem; }
   .chi-glyph .g1 { fill: var(--face1); } .chi-glyph .g2 { fill: var(--face2); } .chi-glyph .g3 { fill: var(--face3); }
@@ -240,14 +241,15 @@ const bozza = (stato: string) => (stato === 'bozza' ? '' : undefined);
   /* Author 2026-12-29: «il pannello deve essere centrato e avanti al resto, con sfondo opaco al 90%», so that the reader is
      not distracted: the page's colour at 90% covers everything, the panel stands in the middle of the window. */
   :global(html.cx3d) .chi-open-more { position: fixed; z-index: 41; inset: 0; margin: auto; width: min(42rem, calc(100vw - 3rem)); height: fit-content; max-height: calc(100svh - 3rem); overflow: auto; overscroll-behavior: contain;
-    box-sizing: border-box; padding: 1.6rem 2rem 0.9rem; background: var(--surface); border: 1px solid var(--rule); border-radius: 0.8rem; box-shadow: 0 0.6rem 1.6rem rgba(0, 0, 0, 0.3); }
+    box-sizing: border-box; padding: 0 2rem 0.9rem; background: var(--surface); border: 1px solid var(--rule); border-radius: 0.8rem; box-shadow: 0 0.6rem 1.6rem rgba(0, 0, 0, 0.3); }
   .chi-storia-bg { display: none; }
   :global(html.cx3d) .chi-open-more.open + .chi-storia-bg { display: block; position: fixed; z-index: 40; inset: 0; background: color-mix(in srgb, var(--bg) 90%, transparent); }
   :global(html.cx3d) .chi-open-more:not(.open) { display: none; }
   :global(html.cx3d) .chi-open-more p { font-size: 1.05rem; line-height: 1.6; margin: 0 0 0.8rem; }
-  :global(html.cx3d) .chi-open-more p:first-of-type { padding-right: 2.2rem; }
-  :global(html.cx3d) .chi-storia-close { all: unset; box-sizing: border-box; position: absolute; right: 0.3rem; top: 0.3rem; width: 2.75rem; height: 2.75rem; display: grid; place-items: center; color: var(--fg); font-size: 1.2rem; border-radius: 0.4rem; cursor: pointer; }
-  :global(html.cx3d) .chi-storia-close:focus-visible { outline: 2px solid var(--hi); }
+  /* RV31C: the controls stay in sight while a long story scrolls. */
+  :global(html.cx3d) .chi-open-more { --pw-z: 41; }
+  :global(html.cx3d) .chi-open-more > :global(.pw-bar) { position: sticky; z-index: 1; top: 0; margin-inline: -1rem; padding-top: 0.3rem; background: var(--surface); }
+  :global(html.cx3d) .chi-open-more:global(.pw-on) > :global(.pw-bar) { margin-inline: 0; }
   /* The heading of the timeline stays for the outline; the switch joins the controls at the bottom left of the scene. */
   /* CHI7: in the 3D view the switch to the text lives in the scene's menu (ChiLenti.astro); the heading stays. */
   :global(html.cx3d) .chi-tl-head { position: absolute; }
@@ -259,7 +261,7 @@ const bozza = (stato: string) => (stato === 'bozza' ? '' : undefined);
   :global(html.cx3d) .chi-more > section > h2 { margin-top: 2.6rem; }
   /* RV31B: on a phone the story's panel uses the width it has. */
   @media not all and (min-width: 47.5rem) {
-    :global(html.cx3d) .chi-open-more { width: calc(100vw - 1.5rem); max-height: calc(100svh - 1.5rem); padding: 1.2rem 1.1rem 0.6rem; }
+    :global(html.cx3d) .chi-open-more { width: calc(100vw - 1.5rem); max-height: calc(100svh - 1.5rem); padding: 0 1.1rem 0.6rem; }
     :global(html.cx3d:not(.cx-min-testa)) .chi-head h1 { padding-right: 2.8rem; } /* the arrow's place */
   }
 </style>

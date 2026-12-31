@@ -2,6 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import ViewPad from '../../components/ViewPad.astro';
 import '../../styles/scene3d.css';
+import '../../styles/panelWindow.css';
 import { buildMap } from '../../lib/graph/build';
 import { SECONDS, WORDS_PER_MINUTE } from '../../lib/readability';
 import { RELATION_DISTANCE, TAG_DISTANCE_BASE, ABOUT_DISTANCE, MIN_NODES_FOR_METRICS, VIEW } from '../../lib/graph/config';
@@ -397,8 +398,9 @@ const LAB_TEXT = {
       </ul>
       <section class="x3d-panels" id="x3d-panels" aria-label="Pannelli" data-noselect hidden>
         <div class="x3d-phead">
-          <button type="button" class="x3d-btn x3d-widen" data-act="wide" aria-pressed="false" aria-label="Pannello largo" title="Pannello largo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4" /></svg></button>
-          <button type="button" class="x3d-btn x3d-close" data-act="sheet-close" aria-label="Chiudi i pannelli">×</button>
+          <button type="button" class="x3d-btn x3d-dock" data-act="dock" hidden>Aggancia</button>
+          <button type="button" class="pw-btn x3d-widen" data-act="wide" aria-pressed="false" aria-label="Pannello largo" title="Pannello largo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4" /></svg></button>
+          <button type="button" class="pw-btn x3d-close" data-act="sheet-close" aria-label="Chiudi i pannelli">×</button>
         </div>
         <div class="x3d-leaf" aria-live="polite">
           <div class="x3d-pane" data-title="Cubo"></div>
@@ -666,10 +668,16 @@ const LAB_TEXT = {
   .x3d-btn[aria-pressed="true"] { border-color: var(--hi); }
   .x3d-btn[hidden] { display: none; }
   /* F4f-3: panels start closed at every width; on wide screens the open panels take a 24rem side column. */
-  html.x3d .x3d-app:has(.x3d-panels:not([hidden])) { grid-template-columns: minmax(0, 1fr) 24rem; }
+  html.x3d .x3d-app:has(.x3d-panels:not([hidden], .pw-float)) { grid-template-columns: minmax(0, 1fr) 24rem; }
   /* «Wide» (author 2026-12-28): the open panels widen to read text and tables; the map keeps the rest. */
-  html.x3d .x3d-app.wide:has(.x3d-panels:not([hidden])) { grid-template-columns: minmax(0, 1fr) min(46rem, 55%); }
-  .x3d-phead { display: flex; justify-content: flex-end; gap: 0.4rem; }
+  html.x3d .x3d-app.wide:has(.x3d-panels:not([hidden], .pw-float)) { grid-template-columns: minmax(0, 1fr) min(46rem, 55%); }
+  /* RV31C-D5: moved, the panels float over the map (their place is set by movable.ts). */
+  .x3d-panels.pw-float { position: absolute; z-index: 4; box-sizing: content-box; width: min(24rem, calc(100% - 1.2rem - 2px)); height: min(37rem, 73%); padding: 0 0.6rem 0.5rem; /* the page inside is as wide as docked: the matrix fits it */ gap: 0.2rem;
+    background: var(--bg); border: 1px solid var(--rule); border-radius: 0.8rem; box-shadow: 0 0.6rem 1.6rem rgba(0, 0, 0, 0.3); }
+  .x3d-app.wide .x3d-panels.pw-float { width: min(46rem, calc(100% - 1.2rem - 2px)); }
+  .x3d-panels.pw-on { background: var(--bg); padding-bottom: 0.5rem; }
+  .x3d-panels.pw-on > .pw-bar { background: none; }
+  .x3d-panels.pw-on :is(.x3d-widen, .x3d-dock) { display: none; }
   .x3d-widen svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; }
   .x3d-panels[hidden] { display: none; }
   .x3d-hint { font: 0.75rem var(--mono); color: var(--muted); margin-left: 0.3rem; }
@@ -809,7 +817,7 @@ const LAB_TEXT = {
   .x3d-leaf .x-mx th.on { color: var(--bg); background: var(--fg); }
   .x-mx td[data-i] { cursor: pointer; }
   .x-mx td.diag { background: var(--rule); }
-  .x-mx td i { display: block; margin: auto; width: calc(88% * var(--s, 0.7)); max-width: 1rem; aspect-ratio: 1; box-sizing: border-box; background: var(--link); }
+  .x-mx td i { display: block; margin: auto; width: calc(88% * var(--s, 0.7)); max-width: calc(1.1rem * var(--s, 0.7)); /* the limit scales too: in wide cells the size still tells the strength (RV31C) */ aspect-ratio: 1; box-sizing: border-box; background: var(--link); }
   .x-mx td i.via { background: none; border: 1.5px solid var(--hi); }
   .x-mx td[aria-selected="true"] { outline: 2px solid var(--fg); outline-offset: -1px; }
   .x-mx td:focus-visible { outline: 3px solid var(--hi); outline-offset: -1px; }
@@ -821,14 +829,16 @@ const LAB_TEXT = {
   /* Below 980 px (F4c-30): the map takes the space; panels open on request as a sheet over it, levers start folded.
      The sheet covers at most half the stage, so the map stays usable with a cube open (author 2026-12-07). */
   @media (max-width: 61.24em) {
-    html.x3d .x3d-app, html.x3d .x3d-app:has(.x3d-panels:not([hidden])) { grid-template-columns: minmax(0, 1fr); padding-top: 0.5rem; }
+    html.x3d .x3d-app, html.x3d .x3d-app:has(.x3d-panels:not([hidden], .pw-float)) { grid-template-columns: minmax(0, 1fr); padding-top: 0.5rem; }
     .x3d-btn { padding: 0 0.6rem; }
     .x3d-hint { flex-basis: 100%; margin: 0; }
     .x3d-panels { position: absolute; left: 0; right: 0; bottom: 0; height: var(--sheet-h, 50%); z-index: 4; padding: 0.6rem 0 0.4rem;
       background: var(--bg); border-top: 1px solid var(--rule); box-shadow: 0 -0.6rem 1.4rem rgba(0, 0, 0, 0.3); }
-    .x3d-close { display: inline-block; position: absolute; right: 0; top: -3.1rem; }
+    /* The docked sheet keeps its height for the text: its controls stand on its upper edge, over the map. */
+    .x3d-panels:not(.pw-float, .pw-on) > .x3d-phead { position: absolute; right: 0; top: -3.1rem; background: var(--surface); border: 1px solid var(--rule); border-radius: 0.6rem; }
+    .x3d-panels.pw-float { left: 0; right: auto; bottom: auto; box-sizing: border-box; width: 100%; max-width: 38rem; height: var(--sheet-h, 50%); max-height: 100%; padding-inline: 0; }
+    .x3d-panels.pw-float > .x3d-leaf { border-inline: 0; border-radius: 0; }
     .x3d-widen { display: none; } /* the sheet already spans the whole width */
-    .x3d-phead { display: contents; }
     .x3d-legend { display: none; }
     .x-pull-edge { stroke-width: 4; }
     .x-pull-line { stroke-width: 1.5; }

@@ -13,10 +13,14 @@ export function dragHandle(
   place: (x: number, y: number) => void,
   done: (dragged: boolean, ev: PointerEvent) => void,
   enabled: (target: Element) => boolean = () => true,
+  lift: () => void = () => {},
 ) {
   handle.addEventListener('pointerdown', (ev) => {
     if ((ev.pointerType === 'mouse' && ev.button !== 0) || !enabled(ev.target as Element)) return;
-    const b = panel.getBoundingClientRect(), dx = ev.clientX - b.left, dy = ev.clientY - b.top, x0 = ev.clientX, y0 = ev.clientY;
+    // The pointer's place on what it pressed: `lift` may change the panel's box, and the handle stays under the pointer.
+    const held = (ev.target as Element).closest('.pw-grip') ?? panel, h = held.getBoundingClientRect();
+    const x0 = ev.clientX, y0 = ev.clientY;
+    let dx = 0, dy = 0;
     const id = ev.pointerId;
     let dragged = false;
     const move = (e: PointerEvent) => {
@@ -25,6 +29,9 @@ export function dragHandle(
       if (!dragged) {
         dragged = true;
         try { handle.setPointerCapture(id); } catch { /* pointer already gone */ }
+        lift();
+        const g = held.getBoundingClientRect(), b = panel.getBoundingClientRect();
+        dx = x0 - h.left + g.left - b.left; dy = y0 - h.top + g.top - b.top;
         panel.classList.add('dragging');
       }
       e.preventDefault();
@@ -52,10 +59,23 @@ export interface Movable {
   reapply(): void;
   /** Has the reader moved it (now or on an earlier visit)? */
   moved(): boolean;
+  /** Its place as fractions of the free space, or null while the page decides. */
+  at(): { fx: number; fy: number } | null;
   /** Put it there, inside the stage, and remember it. */
   moveTo(x: number, y: number): void;
   /** Forget the reader's position: the panel's own style decides again. */
   reset(): void;
+}
+
+export interface MovableOptions {
+  /** While false nothing moves it: no drag, no keys, no re-applied place (a maximized or closed panel). */
+  active?(): boolean;
+  /** The fraction kept along an axis with no free space, until there is some (default: the start). */
+  home?: { fx: number; fy: number };
+  /** Before the first change of place: a docked panel starts to float. */
+  lift?(): void;
+  /** A change of place is over (a drag's release, a key, a press). */
+  settled?(): void;
 }
 
 /**
@@ -64,8 +84,9 @@ export interface Movable {
  * sliders and text fields, which need their own drag). `moved` runs after every change of place.
  */
 export function movable(panel: HTMLElement, stage: HTMLElement, key: string,
-  handles: (target: Element) => boolean = (t) => !t.closest('input, select, textarea'), moved: () => void = () => {}): Movable {
+  handles: (target: Element) => boolean = (t) => !t.closest('input, select, textarea'), moved: () => void = () => {}, opts: MovableOptions = {}): Movable {
   let pos: { fx: number; fy: number } | null = null;
+  const active = () => !opts.active || opts.active(), home = opts.home ?? { fx: 0, fy: 0 };
   try {
     const v = JSON.parse(localStorage.getItem(key) || 'null');
     if (v && Number.isFinite(v.fx) && Number.isFinite(v.fy)) pos = { fx: Math.min(1, Math.max(0, v.fx)), fy: Math.min(1, Math.max(0, v.fy)) };
@@ -77,24 +98,28 @@ export function movable(panel: HTMLElement, stage: HTMLElement, key: string,
   function place(x: number, y: number) {
     const { W, H } = free();
     const cx = Math.max(0, Math.min(W, x)), cy = Math.max(0, Math.min(H, y));
-    panel.style.left = cx + 'px'; panel.style.top = cy + 'px'; panel.style.right = 'auto'; panel.style.bottom = 'auto';
+    // The bounds are the stage's; the offsets are measured from the panel's own containing block, which may be another.
+    const s = stage.getBoundingClientRect(), o = getComputedStyle(panel).position === 'fixed' ? { left: 0, top: 0 } : (panel.offsetParent ?? stage).getBoundingClientRect();
+    panel.style.left = cx + s.left - o.left + 'px'; panel.style.top = cy + s.top - o.top + 'px'; panel.style.right = 'auto'; panel.style.bottom = 'auto';
     // A stage not laid out yet (hidden, size 0) must not overwrite the remembered fractions.
-    pos = { fx: W ? cx / W : pos?.fx ?? 0, fy: H ? cy / H : pos?.fy ?? 0 };
+    pos = { fx: W ? cx / W : pos?.fx ?? home.fx, fy: H ? cy / H : pos?.fy ?? home.fy };
     moved();
   }
-  function save() { try { if (pos) localStorage.setItem(key, JSON.stringify({ fx: +pos.fx.toFixed(4), fy: +pos.fy.toFixed(4) })); } catch { /* storage unavailable */ } }
+  function save() { try { if (pos) localStorage.setItem(key, JSON.stringify({ fx: +pos.fx.toFixed(4), fy: +pos.fy.toFixed(4) })); } catch { /* storage unavailable */ } opts.settled?.(); }
   function reapply() {
-    if (!pos) return;
+    if (!pos || !active()) return;
     const s = stage.getBoundingClientRect();
     if (!s.width || !s.height) return; // not laid out yet: the ResizeObserver comes back when it is
     const { W, H } = free(); const p = pos; place(p.fx * W, p.fy * H);
   }
-  dragHandle(panel, panel, stage, place, (d) => { if (d) save(); }, handles);
+  dragHandle(panel, panel, stage, place, (d) => { if (d) save(); }, (t) => active() && handles(t), opts.lift);
   panel.addEventListener('keydown', (ev) => {
-    if (!ev.altKey || ev.ctrlKey || ev.metaKey) return;
+    // Alt+arrows anywhere in the panel; on its handle the arrows alone.
+    if (!active() || (!ev.altKey && !(ev.target as Element).closest('.pw-grip')) || ev.ctrlKey || ev.metaKey) return;
     const d = ({ ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] } as Record<string, number[]>)[ev.key];
     if (!d) return;
     ev.preventDefault(); ev.stopPropagation();
+    opts.lift?.();
     const s = stage.getBoundingClientRect(), b = panel.getBoundingClientRect(), k = ev.shiftKey ? 64 : 16;
     place(b.left - s.left + d[0] * k, b.top - s.top + d[1] * k);
     save();
@@ -105,7 +130,8 @@ export function movable(panel: HTMLElement, stage: HTMLElement, key: string,
   return {
     reapply,
     moved: () => pos !== null,
+    at: () => pos,
     moveTo: (x, y) => { place(x, y); save(); },
-    reset: () => { pos = null; try { localStorage.removeItem(key); } catch { /* storage unavailable */ } },
+    reset: () => { pos = null; for (const k of ['left', 'top', 'right', 'bottom'] as const) panel.style[k] = ''; try { localStorage.removeItem(key); } catch { /* storage unavailable */ } },
   };
 }
