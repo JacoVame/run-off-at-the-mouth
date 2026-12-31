@@ -23,6 +23,7 @@ Out (explicitly): new relations or concepts; the raw matrix in the build (it is 
 | RV31E-D4 | The SVD is read on the hand-written, directed matrix (who calls, who is called) | On a symmetric matrix the singular values are the absolute eigenvalues and say nothing new; the page says so |
 | RV31E-D5 | Cycles are counted exactly up to a limit of steps; past it the page says «almeno» | Their number can grow exponentially with the links |
 | RV31E-D6 | **Decided by the author, 2026-12-31 («In un senso solo»).** «analogo» and «contraddice» keep the stored direction, read as «chi richiama chi» | See the notes: making them two-way turns each into a cycle |
+| RV31E-D7 | **Decided by the author, 2026-12-31.** The second eigenvector cites Fiedler 1975 only; the page says neither «piega principale» nor «tre blocchi» | No source read supports the two phrases; Fiedler 1973 is about the eigenvalue |
 
 ## Implementation notes (computed on `main` 6b3d998, 2026-12-31; `docs/spec/reference/RV31E-numbers.py`)
 The answers to the author's questions, with today's numbers. They are the expected values for a check of the code, **not** text for the page: the page writes them from its own computation.
@@ -34,8 +35,8 @@ The answers to the author's questions, with today's numbers. They are the expect
 | Cycles with direction | 0 | The hand-written links never come back to where they started |
 | Cycles without direction | 23 independent (38 − 16 + 1), 39 triangles, 20,032 simple cycles | 23 is the number to show first; the last one grows exponentially and is a curiosity |
 | Eigenvalues of A (strength = 1 ÷ distance) | 2.713, 1.682, 0.937 … −1.638 | The first is the weight of the best connected core; alone it has no unit a reader can use |
-| Eigenvalues, normalized | 1, 0.751, 0.560, 0.201 … −0.776 | A single 1 = one piece; no −1 = the map is not two-sided (it has triangles); a drop after the third suggests about three blocks, a hint and not a proof |
-| Second eigenvector, normalized | on one side the technical articles («Il bottone dell'ascensore», «Lo stesso fiume», «Chi aspetta chi», «Il test…», «Legami…»), on the other «La carta senza margine» and its three concepts | The map's main fold |
+| Eigenvalues, normalized | 1, 0.751, 0.560, 0.201 … −0.776 | A single 1 = one piece; no −1 = the map is not two-sided (it has triangles) |
+| Second eigenvector, normalized | on one side the technical articles («Il bottone dell'ascensore», «Lo stesso fiume», «Chi aspetta chi», «Il test…», «Legami…»), on the other «La carta senza margine» and its three concepts | The signs split the map in two parts, each in one piece (Fiedler 1975) |
 | Singular values of the hand-written matrix | 1.575, 0.852, 0.749, 0.357, 0.333, 0.222; rank 6; the first three hold 93 % of the squares | Who calls: «La carta senza margine» (0.96). Who is called: its three concepts (0.41 each), today because they have a single, close link |
 
 - **Direction (RV31E-D6, decided).** `buildEdges()` marks every hand-written link as directed, also «analogo» and «contraddice», which read the same both ways. As stored, direction means «the later text names the earlier one». It stays so: `buildEdges()` does not change, and the numbers above hold.
@@ -43,7 +44,7 @@ The answers to the author's questions, with today's numbers. They are the expect
 - Symmetric eigenproblem: cyclic Jacobi is enough for a map this size and needs no library. SVD of the directed matrix: from the eigenvectors of MᵀM, or one-sided Jacobi (better for small values).
 - An eigenvector is defined up to its sign, and up to a rotation when eigenvalues are equal (today 0 comes three times): fix the sign (largest component positive) and say on the page that equal eigenvalues have no vector of their own.
 - Compute only when the pane opens; 100 ms at CPU × 6 is the budget of EX2-3.
-- Sources to cite in «Come è calcolato», to be retrieved in the session (rule 8): Warshall 1962 (closure), Johnson 1975 (directed cycles), Fiedler 1973 (second eigenvector), Kleinberg 1999 (hubs and authorities), Chung 1997 (normalized matrix).
+- Sources to cite in «Come è calcolato», to be retrieved in the session (rule 8): Warshall 1962 (closure), Johnson 1975 (directed cycles), Fiedler 1975 (second eigenvector), Kleinberg 1999 (hubs and authorities), Chung 1997 (normalized matrix).
 
 ## Acceptance criteria (each binary, each with a verification command or measurement)
 | # | Criterion | How to verify (command / measure) | Result | Evidence |
@@ -84,3 +85,4 @@ All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.m
   - NOT supported: that this split is the «main» one, the best one or the weakest point of the map; and that a drop in the eigenvalues suggests a number of blocks. Theorem (3,8), p. 627, says that any cut with two connected sides can come out of some choice of weights: the split depends on the distances we chose.
   - Sentence it honestly supports, for the author to word: «I segni del secondo autovettore dividono la mappa in due parti, e ciascuna resta unita al suo interno». Conditions: the map is in one piece; a cube at zero belongs to neither side; with equal eigenvalues the split is not unique.
   - Checked with `spectral.ts`: today's map splits 10 and 6 (normalized) or 11 and 5 (not normalized), each side in one piece and no cube at zero; on 500 random connected weighted graphs, both matrices, no exception.
+- 2026-12-31: RV31E-D7: the author, on the sources and the two phrases: «Solo Fiedler 1975, e togli «piega principale» e «tre blocchi»». The notes above are changed to match: the source is Fiedler 1975 and no longer 1973, and the two phrases («the map's main fold», «about three blocks») are out.
