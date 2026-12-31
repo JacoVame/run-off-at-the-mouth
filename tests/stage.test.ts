@@ -1,7 +1,7 @@
 // Esplora 3D stage geometry (spec F4c-d: F4c-14, F4c-27).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { GRID, XGRID, CELL, SPAN, MARGIN, relief, floorAlpha, snapToLattice, quad, prism, linkCurve, project, projector, buildFloor, displayActivation, facesViewer, type Camera } from '../src/lib/graph/stage.ts';
+import { GRID, XGRID, CELL, SPAN, MARGIN, relief, floorAlpha, snapToLattice, quad, prism, linkCurve, project, projector, buildFloor, shareOfSource, shareHeight, facesViewer, type Camera } from '../src/lib/graph/stage.ts';
 
 const VIEW = { w: 1000, h: 640, pad: 70 };
 // Real positions of the 5 published posts (build of 2026-12-06).
@@ -65,11 +65,13 @@ test('project: higher points are drawn higher on screen; the focus is at the cen
   assert.ok(project(cam, [270, 270, 50])[1] < y0);
 });
 
-test('displayActivation: source = 1, strongest neighbour = top, order preserved', () => {
-  const d = displayActivation(new Map([['s', 1], ['a', 0.4], ['b', 0.1], ['c', 0]]), 's');
-  assert.equal(d.get('s'), 1);
-  assert.ok(Math.abs(d.get('a')! - 0.85) < 1e-9);
-  assert.ok(d.get('a')! > d.get('b')! && d.get('b')! > d.get('c')!);
+// RV31D-D2 replaces «the strongest neighbour is always 0.85»: halving what the neighbours get must show.
+test('shareOfSource: source = 1, the others in proportion to it and not to each other; heights keep the order', () => {
+  const d = shareOfSource(new Map([['s', 2], ['a', 0.8], ['b', 0.2], ['c', 0]]), 's');
+  assert.deepEqual([...d], [['s', 1], ['a', 0.4], ['b', 0.1], ['c', 0]]);
+  const half = shareOfSource(new Map([['s', 2], ['a', 0.4], ['b', 0.1], ['c', 0]]), 's');
+  assert.ok(shareHeight(half.get('a')!) < shareHeight(d.get('a')!) - 20);
+  assert.ok(shareHeight(1) > shareHeight(0.4) && shareHeight(0.4) > shareHeight(0.1) && shareHeight(0.1) > shareHeight(0));
 });
 
 test('facesViewer keeps exactly the sides nearer than the cube centre, at every camera the stage uses', () => {

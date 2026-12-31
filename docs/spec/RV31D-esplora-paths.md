@@ -1,6 +1,6 @@
 # Phase spec: RV31D · Esplora: changes you can see, and paths
 
-Status: NOT STARTED (approved by the author on 2026-12-31)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-31
+Status: DONE, PR #80 (approved by the author on 2026-12-31)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-31
 
 Source, author, 2026-12-31, verbatim (project chat; items split by phase, the whole list is in RV31A):
 - «In "esplora" le variazioni dei parametri non si notano nella scena: trova un modo per amplificare i movimenti e cambiamenti della scena. Aggiungi delle colorazioni diverse per gli oggetti selezionati.»
@@ -38,17 +38,27 @@ Out (explicitly): the measures themselves (EX2a) and the positions of the cubes 
 ## Acceptance criteria (each binary, each with a verification command or measurement)
 | # | Criterion | How to verify (command / measure) | Result | Evidence |
 |---|---|---|---|---|
-| RV31D-1 | With each lever from its lowest to its highest value, at least 3 cubes change height by 15 px or more on screen at 1280 px, with no cube chosen | `rv31d.spec.ts` RV31D-1 | NOT-VERIFIED | |
-| RV31D-2 | After a change of weights, the cubes that moved show the outline and the sign, and only those | `rv31d.spec.ts` RV31D-2 | NOT-VERIFIED | |
-| RV31D-3 | Chosen cube, start, arrival, cubes on the path and linked neighbours have five different looks in the 3 themes | `rv31d.spec.ts` RV31D-3 | NOT-VERIFIED | |
-| RV31D-4 | From any start, every reachable cube has its path, one at a time with ◀ and ▶; distance and steps equal Dijkstra's | `rv31d.spec.ts` RV31D-4 and `tests/paths.test.ts` | NOT-VERIFIED | |
-| RV31D-5 | The tree has one branch fewer than its cubes, and each cube's way to the root is its shortest path | `tests/paths.test.ts` | NOT-VERIFIED | |
-| RV31D-6 | The three «longest» are right on graphs worked out by hand and against brute force on random ones | `tests/paths.test.ts` | NOT-VERIFIED | |
-| RV31D-7 | A flight keeps at least 45 frames per second at CPU × 6 with the tree on | `rv31-fps.spec.ts` | NOT-VERIFIED | |
-| RV31D-8 | Everything is also given as text and works from the keyboard; no axe violation | `rv31d.spec.ts` RV31D-8 | NOT-VERIFIED | |
+| RV31D-1 | With each lever from its lowest to its highest value, at least 3 cubes change height by 15 px or more on screen at 1280 px, with no cube chosen | `rv31d.spec.ts` RV31D-1 | PASS | CI 52932196005 on 58f1c32; locally at 1280 x 800, px of the third cube: persistence 31.3, steps 15.6 |
+| RV31D-2 | After a change of weights, the cubes that moved show the outline and the sign, and only those | `rv31d.spec.ts` RV31D-2 | PASS | CI 52932196005; «cita» from 3 to 8: 4 cubes of 16 marked, the other 12 not |
+| RV31D-3 | Chosen cube, start, arrival, cubes on the path and linked neighbours have five different looks in the 3 themes | `rv31d.spec.ts` RV31D-3 | PASS | CI 52932196005, 3 themes; colours also checked for contrast and distance in `check-contrast.mjs` |
+| RV31D-4 | From any start, every reachable cube has its path, one at a time with ◀ and ▶; distance and steps equal Dijkstra's | `rv31d.spec.ts` RV31D-4 and `tests/paths.test.ts` | PASS | CI 52932196005; three starts walked in the browser, every start in `tests/paths.test.ts` |
+| RV31D-5 | The tree has one branch fewer than its cubes, and each cube's way to the root is its shortest path | `tests/paths.test.ts` | PASS | `npm test`: by hand and on 300 random graphs |
+| RV31D-6 | The three «longest» are right on graphs worked out by hand and against brute force on random ones | `tests/paths.test.ts` | PASS | `npm test`: by hand and against brute force on 300 random graphs |
+| RV31D-7 | A flight keeps at least 45 frames per second at CPU × 6 with the tree on | `rv31-fps.spec.ts` | PASS | CI 52935381156 (a91073d), two attempts: 56.0 and 49.0 fps with the tree, 54.0 and 53.1 with the outlines; 49.6 and 50.0 on 58f1c32. One slow run failed: RV31D-F7 |
+| RV31D-8 | Everything is also given as text and works from the keyboard; no axe violation | `rv31d.spec.ts` RV31D-8 | PASS | CI 52932196005; axe at 390 and 1280 px, 3 themes, no violation |
 
 ## Definition of Done gate
 All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.md. No silent downgrades.
 
 ## Findings log (append-only, dated, never revisionist)
 - 2026-12-31: RV31D-D1: the author accepts that, once a lever is moved, the heights follow the propagation also with no cube chosen («Si»). It replaces the decision of 2026-12-07 on this point; record it in the ROADMAP.
+- 2026-12-31 (RV31D-F1): the D2 formula with the old scale (160) moved the third cube by only 10 px between 1 and 5 steps (1280 x 800). The formula is unchanged; the scale of the height became 240 (`RISE` in `stage.ts`). A hub next to the source can end above it: its share of the source's activation reaches 1.42 on today's map (persistence 0.9), so the value is not clamped.
+- 2026-12-31 (RV31D-F2): the two farthest cubes are not one pair but three, all at distance 8: «Chi aspetta chi» – «Riemann e le macchine», «Legami che non possono esistere» – «Riemann e le macchine», «Legami che non possono esistere» – «Un giro completo». The page lists them all and shows the first. The longest walk measures 44, as noted above; the one found touches 12 cubes.
+- 2026-12-31 (RV31D-F3): with «Cammino» on, the start is fixed: the chosen cube is the start, every further press is an arrival, pressing the start again frees it. It replaces «the third press starts a new path» (test F4c-15 rewritten).
+- 2026-12-31 (RV31D-F4): a longer note in the levers panel covered a cube of the map at 1280 x 800 (found by F4c-15). At rest the note is absent.
+- 2026-12-31 (RV31D-F5): frame cost against the RV31A base, same machine, CPU x6, interleaved. With a `:has()` rule on the cubes a flight cost 41.5 ms a frame against 38.6 (median of 3); with a class in its place 38.0 against 43.9 (median of 7). The container is about twice as slow as the CI runner (the base itself gives 25 to 28 fps here), so RV31D-7 is decided on CI.
+- 2026-12-31 (RV31D-F6): the weights «estende», «contraddice» and «applica» have no link on today's map: their sliders are disabled and move nothing.
+- 2026-12-31: how to add a pane (RV31E, RV31F): a `.x3d-pane` with `data-title` in `esplora/index.astro`, an `attach…` module that owns it, and, to draw over the cubes, a function pushed into `fronts` in `explore3d.ts`.
+- 2026-12-31: the author approves the new Italian copy («approvo i testi, con la frase sulle leve corretta»): in the levers panel, «Con «Cammino» acceso le leve non cambiano le altezze.» The merge is a separate approval, still to be asked.
+- 2026-12-31 (RV31D-F7): CI 52933818531 (d0f4f6f) red on 4 frame-rate tests: RV31D-7 with the tree 41.3 fps, the flight to a cube 40.2, the twist 43.5 (its bound is on the moves: 40, wanted more than 40), and the home, which this phase does not touch, 42.6. The runner was slow. CPU work per frame of the flight, measured locally with the two builds interleaved: 3.80 ms here, 3.89 on `main`. The margin over 45 fps is thin on a slow runner, as it is on `main`. Where the work is: 122 `d` attributes and 30 `data-sx`/`data-sy` written per frame. Not writing those two in flight saves 7.5%, but the ring of «Chi sono» and a test of RV28A read them in flight: left as it is, a lead for RV31F, which changes the engine.
+- 2026-12-31 (RV31D-F8): CI 52935381156, first attempt: RV28A-1/4/5 (essay reader) turned one page too many. A pause of more than 220 ms between two wheel events of the test makes two gestures of one; reproduced locally with a pause of 260 ms. The reader is right and is not touched by this phase; the test depends on the runner's speed. Second attempt green. To fix in its own work.
