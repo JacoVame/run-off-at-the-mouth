@@ -631,16 +631,16 @@ Spec: `docs/spec/RV31B-small-screens-colophon.md`. PR #81, CI verde su 2b172df (
 | RV31B-5 | Ogni affermazione del colophon corrisponde al codice | DONE · revisione affermazione per affermazione nella spec, testi approvati dall'autore |
 | RV31B-6 | Nessuna violazione axe sulle due pagine a 390 px, 3 temi | DONE · `rv31.spec.ts`, 3 temi |
 
-#### RV31C · Pannelli che si spostano, si chiudono e si massimizzano — `IN CORSO` (PR #84)
-Spec: `docs/spec/RV31C-panels.md`
+#### RV31C · Pannelli che si spostano, si chiudono e si massimizzano — `DONE` (2026-12-31)
+Spec: `docs/spec/RV31C-panels.md`. PR #84, CI verde su 031acb5 (run 52968497252): 474 test nel browser, 18 di fluidità. Limiti: il pannello del colophon si sposta in una sola direzione, e sul telefono il racconto di circa 27 px (RV31C-F2). Esplora è a 39,01 dei 40 KB di JavaScript consentiti (RV31C-F8).
 
 | # | Criterio | Stato |
 |---|---|---|
-| RV31C-1 | Ogni pannello ha i tre comandi, almeno 44 × 44 px, con nomi in italiano, 3 temi | NOT-DONE |
-| RV31C-2 | Ogni pannello si sposta trascinando, con una pressione e da tastiera, senza uscire dalla scena | NOT-DONE |
-| RV31C-3 | Massimizzato copre almeno il 90% dello spazio sotto l'intestazione e non taglia il testo | NOT-DONE |
-| RV31C-4 | Esc ripristina, poi chiude; il focus torna dov'era | NOT-DONE |
-| RV31C-5 | Nessuna violazione axe con i pannelli aperti e massimizzati | NOT-DONE |
+| RV31C-1 | Ogni pannello ha i tre comandi, almeno 44 × 44 px, con nomi in italiano, 3 temi | DONE · `rv31c.spec.ts`, cinque pannelli, da 360 a 1280 px |
+| RV31C-2 | Ogni pannello si sposta trascinando, con una pressione e da tastiera, senza uscire dalla scena | DONE · `rv31c.spec.ts`, da 360 a 1280 px; il posto è ricordato |
+| RV31C-3 | Massimizzato copre almeno il 90% dello spazio sotto l'intestazione e non taglia il testo | DONE · `rv31c.spec.ts`, da 360 a 1280 px |
+| RV31C-4 | Esc ripristina, poi chiude; il focus torna dov'era | DONE · `rv31c.spec.ts`, 390 e 1280 px |
+| RV31C-5 | Nessuna violazione axe con i pannelli aperti e massimizzati | DONE · `rv31c.spec.ts`, 390 e 1280 px, 3 temi |
 
 #### RV31D · Esplora: cambiamenti visibili e cammini — `DONE` (2026-12-31)
 Spec: `docs/spec/RV31D-esplora-paths.md`
