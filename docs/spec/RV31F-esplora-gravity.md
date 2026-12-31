@@ -1,6 +1,6 @@
 # Phase spec: RV31F · Esplora: gravity
 
-Status: NOT STARTED (approved by the author on 2026-12-31)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-31
+Status: IN PROGRESS (approved by the author on 2026-12-31; part 1, the calculation, written; part 2, the scene, waits for RV31D and RV31E in `main`)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-31
 
 Source, author, 2026-12-31, verbatim (project chat; items split by phase, the whole list is in RV31A):
 - «Vorrei aggiungere anche il concetto di gravità su ogni cubo, immaginando di usare le leggi di gravitazione e attrazione tra corpi nel tessuto spazio-tempo, in modo che la mesh si deformi in funzione di queste misure. Valuta però se la mesh è abbastanza larga da mantenere un bell'effetto visivo, magari giocando con uno switch on/off sui cubi o introducendo la variazione di massa (non le distanze).»
@@ -46,8 +46,8 @@ Out (explicitly): moving the cubes (the author: «non le distanze»); general re
 ## Acceptance criteria (each binary, each with a verification command or measurement)
 | # | Criterion | How to verify (command / measure) | Result | Evidence |
 |---|---|---|---|---|
-| RV31F-1 | Potential and forces checked by hand on two and three bodies; forces are equal and opposite | `tests/gravity.test.ts` | NOT-VERIFIED | |
-| RV31F-2 | With gravity on the floor sinks under every cube that is switched on, in the order of the masses for cubes far from the others, and stays still at the edge | `tests/gravity.test.ts` and `rv31f.spec.ts` | NOT-VERIFIED | |
+| RV31F-1 | Potential and forces checked by hand on two and three bodies; forces are equal and opposite | `tests/gravity.test.ts` | PASS locally, NOT-VERIFIED on CI | Local, 2026-12-31: `npm test` 155 of 155. Two and three bodies by hand; forces add up to 0 within 1e-12 on 20 random maps; force = mass × slope of the drawn floor within 1e-6, by finite differences |
+| RV31F-2 | With gravity on the floor sinks under every cube that is switched on, in the order of the masses for cubes far from the others, and stays still at the edge | `tests/gravity.test.ts` and `rv31f.spec.ts` | NOT-VERIFIED | Calculation only, local, 2026-12-31: passed (sinks under every cube, order of the masses beyond the reach, exactly 0 at the edge). The scene is part 2 |
 | RV31F-3 | Switching a cube off, or changing the mass, changes the floor within 1 s and never the cubes' places | `rv31f.spec.ts` | NOT-VERIFIED | |
 | RV31F-4 | The dents read as separate: evaluated on the 13 × 13 floor in the 3 themes, with measures in the findings | Screenshots and depth between neighbouring cubes | NOT-VERIFIED | |
 | RV31F-5 | A flight keeps at least 45 frames per second at CPU × 6 with gravity on | `rv31-fps.spec.ts` | NOT-VERIFIED | |
@@ -57,3 +57,41 @@ Out (explicitly): moving the cubes (the author: «non le distanze»); general re
 All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.md. No silent downgrades.
 
 ## Findings log (append-only, dated, never revisionist)
+- 2026-12-31, part 1: `src/lib/graph/gravity.ts` and `tests/gravity.test.ts` (10 tests). Nothing on the site uses them yet. Measures below: `node docs/spec/reference/RV31F-gravity-measure.ts`, after `npx astro build`, on the 16 cubes of this build.
+- 2026-12-31, **the cut changes the law, not only the depth.** Lowering Newton's depth to zero at the cut leaves a crease there, where the slope drops at once; keeping Newton's pull would draw arrows along a flat floor. The law used takes a constant and a term in r² away from the softened potential, so depth and pull reach zero together: `well(r) = s(r) − s(R) − (R² − r²)·s(R)³/2` and `pull(r) = r·(s(r)³ − s(R)³)`, with `s(r) = 1/√(r² + ε²)` and R the reach. This replaces, inside the reach, the plain formula in the notes above (F = G·m₁·m₂·r/(r² + ε²)^(3/2)), which is the gradient of the potential without a cut.
+- 2026-12-31, **the edge.** A cube in an outer column is 2.5 cells from the edge of the drawn floor, less than the reach, so the cut alone does not give zero there. `edgeFade` is 1 over the whole lattice and falls to 0 over the 2 cells beyond it. No cube stands there, so slope and force still agree under every cube; between the lattice and the edge the floor is not the exact potential.
+- 2026-12-31, **the table left open: proposed masses (0.4 + 0.6 × PageRank).** «As seen» starts from the cube's outline, because the bottom of the dent is hidden under the cube; same 10 % rule, on the deepest visible point. The edge is before `edgeFade`. All these rows have 16 of 16 separate dents by the spec's own rule.
+
+| Cut | ε | Reach | Separate as seen | Edge | Cubes that feel no pull |
+|---|---|---|---|---|---|
+| depth only | 0.35 | 3 | 16 of 16 | 1.9 % | 7 |
+| depth only | 0.5 | 3 | 14 of 16 | 2.7 % | 7 |
+| depth only | 0.5 | 3.5 | 13 of 16 | 4.4 % | 0 |
+| depth only | 0.5 | 6 | 9 of 16 | 8.3 % | 0 |
+| depth and pull | 0.35 | 3 | 16 of 16 | 0.5 % | 7 |
+| depth and pull | 0.35 | 3.5 | 16 of 16 | 1.3 % | 0 |
+| depth and pull | 0.5 | 3 | 16 of 16 | 0.7 % | 7 |
+| **depth and pull** | **0.5** | **3.5** | **16 of 16** | **1.9 %** | **0** |
+| depth and pull | 0.5 | 4 | 15 of 16 | 3.0 % | 0 |
+| depth and pull | 0.6 | 3.5 | 15 of 16 | 2.3 % | 0 |
+
+- 2026-12-31, **chosen: ε = 0.5, reach = 3.5 cells.** The nearest cubes are 2 to 3.16 cells apart, and 7 of 16 are exactly 3 or more away: with a reach of 3 those would have no arrow at all. At 3.5 every cube feels a pull and no dent is lost. ε = 0.5 rather than 0.35 because more of the dent shows around the cube (65 % of the deepest point against 51 %). A new article moves the cubes: run the script again then.
+- 2026-12-31, **limit: other masses.** With 2000 random draws of the measure on the same cells, the dents separate as seen are 14.6 of 16 on average and 11 at worst (15 at worst by the spec's own rule). A light cube beside a heavy one can disappear. RV31F-4 must be evaluated with more than PageRank.
+- 2026-12-31, **the decorative relief contradicts the arrows.** With the relief as it is, the angle between downhill and the arrow has a median of 45° and reaches 179°; at a quarter of the relief, still 20° and 178°. Only with no relief it is 0. So of the two ways in the notes, making the dents 3 times deeper is not enough: with gravity on, the relief has to fade to zero.
+- 2026-12-31, **the depth stays open.** `DEPTH` = 75 gives 77 world units at the outline of the deepest cube (3 times the relief) and 30 around the lightest one alone. But at the opening tilt the floor is then steeper than the line of sight out to 1.13 cells from the centre of a cube of mass 1, and the near wall folds behind its rim. Alone, it stops folding at 30 or less. With the relief faded the factor of 3 is no longer needed: to be chosen between 30 and 75 from the screenshots of RV31F-4.
+- 2026-12-31, **arrows.** The strongest pull is about 8 times the weakest (0.070 against 0.009): if the length follows the force, the weakest arrows will be hard to see. The scale is a choice for part 2, to be stated on the page.
+- 2026-12-31, **plan for part 2, the height function** (read on `beed9ca`; to be checked again after RV31D and RV31E, which may add links and overlays). `type Height = (x, y) => number`; an optional last argument, default `relief`, in `quad`, `prism`, `linkCurve` and `buildFloor`; `height` in `EngineOptions` with the same default. Every use of `relief()`:
+
+| Where | Used for | With gravity |
+|---|---|---|
+| `stage.ts` `quad()`, hence `prism()` | Base and top of cubes and tiles; `engine3d.ts` calls it every frame | Pass the engine's current height |
+| `stage.ts` `linkCurve()` | Links; `explore3d.ts` calls it once, at start | Keep x and y, recompute z when the height changes |
+| `stage.ts` `buildFloor()`, twice | Vertices and shading; the engine calls it once, at start | Recompute z, and the opacity groups, which depend on the slope |
+| `engine3d.ts` `draw()`, `ctr` | Painting order and `data-sx`, `data-sy` | Current height |
+| `explore3d.ts` `camTarget()`, `fz` | Camera on the chosen cube | Target height, not the one in motion |
+| `home3d.ts` title over the cube and `fz`; `lib/chi/shapes.ts`, twice; `tests/stage.test.ts` | Home, «Chi sono», tests | Unchanged: they keep the default |
+
+- 2026-12-31, **plan, the change of height.** `engine.setHeight(z)` keeps the old and the new z of each floor vertex and link point and mixes them with the tween of the cubes' heights (`H_MS` = 900 ms, inside the 1 s of RV31F-3); cube corners use the same mix, so nothing floats. Until it is called, the engine takes today's path: same arrays, same elements, same bytes (F4c-47).
+- 2026-12-31, **plan, fine floor at rest, coarse in flight.** Today's floor (277 vertices) stays and is drawn while `flying`. A second floor, built the first time gravity is switched on, replaces it at rest: 3 pieces per cell, lines and shading, 2359 vertices and 2225 shaded pieces. `buildFloor` needs an option for the shading step, now fixed at 2 × 2 cells. Straight pieces stray from the floor by up to 18.7 world units with 1 piece per cell, 3.6 with 2, 2.7 with 3 (at depth 75): the coarse floor will visibly jump at the end of a flight. If it does, try 2 pieces per cell in flight (787 vertices with today's shading) and measure RV31F-5.
+- 2026-12-31, **plan, the cube's foot.** A cube rests on its four corners, and the floor halfway along a side is up to 18.7 units lower (depth 75): the cube would look lifted. With gravity on, the lower edge of each side needs a middle point on the floor.
+- 2026-12-31, open for part 2: the mass of a cube on which the chosen measure says nothing (`tall()` returns null). Proposal: no mass, like a cube switched off, rather than an invented 0.4. To be confirmed by the author.
