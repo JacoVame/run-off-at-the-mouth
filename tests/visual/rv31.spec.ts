@@ -253,7 +253,7 @@ test('RV31B-4 · «Leggi come testo» is there and remembered at every width', a
 });
 
 test('RV31B-5 · the frame rate the colophon states is the one CI asks for', async ({ page }) => {
-  const src = readFileSync('tests/visual/fps.spec.ts', 'utf8');
+  const src = readFileSync('tests/visual/fps-median.ts', 'utf8');
   expect({ min: Number(src.match(/MIN_FPS = (\d+)/)![1]), rate: Number(src.match(/\bRATE = (\d+)/)![1]) }).toEqual({ ...FPS });
   await go(page, '/colophon/');
   await expect(page.locator('[data-csec="2"]')).toContainText(`almeno ${FPS.min} fotogrammi al secondo`);
