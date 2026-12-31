@@ -53,7 +53,9 @@ function init(scene: HTMLElement, card: HTMLElement) {
     if (!box) { const r = stage.getBoundingClientRect(); box = { w: r.width, h: r.height }; }
     return { ...box, k: Math.min(box.w / (SPAN * 1.45), box.h / (SPAN * 0.98)) };
   };
-  new ResizeObserver(() => { box = null; tipW = 0; eng.draw(); }).observe(stage);
+  // The camera is fitted again too: the stage narrows when the page's fonts arrive, or when a phone is turned, and a redraw
+  // alone kept the scale of the old size (RV31A finding: about one load in five, and two of the three visual references).
+  new ResizeObserver(() => { box = null; tipW = 0; eng.jump(camTarget()); eng.draw(); }).observe(stage);
 
   const eng = createEngine(svg, {
     moving,

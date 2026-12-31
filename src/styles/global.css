@@ -223,7 +223,7 @@ h2 { font-size: 1.35rem; margin-top: 2.2rem; }
 .scene-legend .lg-sw { display: inline-block; width: 0.7rem; height: 0.7rem; background: var(--c); border: 1px solid var(--rule); border-radius: 2px; }
 /* RV31A-1: the title over the chosen cube. The text is short and never wraps beyond two lines; it opens the article. */
 .h-tip { position: absolute; left: 0; top: 0; z-index: 1; max-width: min(17rem, 70%); box-sizing: border-box; padding: 0.35rem 0.7rem 0.4rem; text-align: center; text-decoration: none;
-  color: var(--fg); background: var(--surface); border: 1px solid var(--hi); border-radius: 0.6rem; box-shadow: 0 0.3rem 0.9rem rgba(0, 0, 0, 0.3); }
+  color: var(--fg); background: var(--surface); border: 1px solid var(--hi); border-radius: 0.6rem; box-shadow: 0 0.3rem 0.9rem rgba(0, 0, 0, 0.3); touch-action: pan-y; }
 .h-tip[hidden] { display: none; }
 .h-tip-t { display: block; font-family: var(--display); font-weight: 600; font-size: 0.95rem; line-height: 1.2; text-wrap: balance; }
 .h-tip-go { font: 0.72rem var(--mono); color: var(--link); }

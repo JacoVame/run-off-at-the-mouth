@@ -145,14 +145,18 @@ export function facesViewer(f: number[][]): boolean {
   return a > 0;
 }
 
-/** Normalised activation for display: the source is 1, the others are scaled so the strongest neighbour is `top`. */
-export function displayActivation(act: Map<string, number>, source: string, top = 0.85): Map<string, number> {
-  let max = 0;
-  for (const [k, v] of act) if (k !== source && v > max) max = v;
-  const out = new Map<string, number>();
-  for (const [k, v] of act) out.set(k, k === source ? 1 : max > 0 ? Math.min(1, v / max) * top : 0);
-  return out;
+/** Activation as a share of the source's own (RV31D-D2). Not rescaled to the strongest neighbour, as it was until
+ *  2026-12-31: that divided away most of what the levers do. A hub next to the source can end above it (more than 1). */
+export function shareOfSource(act: Map<string, number>, source: string): Map<string, number> {
+  const own = act.get(source) || 1;
+  return new Map([...act].map(([k, v]) => [k, v / own]));
 }
+/** Height of a cube for a share: the root keeps small shares visible. RISE is set by RV31D-1: from one end of a lever to
+ *  the other, at least three cubes move by 15 px or more on a 1280 x 800 screen. */
+export const RISE = 240;
+export const shareHeight = (share: number) => 18 + Math.sqrt(share) * RISE;
+/** A change of height smaller than this (world units, about 2 px on a wide screen) gets no outline (RV31D-D4). */
+export const MOVED = 3;
 
 /** One floor path: every piece of the same opacity (rounded to 0.02, an invisible step), as lists of vertex indices. */
 export interface FloorBucket { op: string; shapes: number[][] }
