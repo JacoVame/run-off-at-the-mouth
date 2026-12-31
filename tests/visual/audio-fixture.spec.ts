@@ -114,9 +114,9 @@ test('F4c-31 · after a page change the button offers «riprendi» and one press
   expect(t1).toBeLessThan(saved!.t + 3);
 });
 
-test('F4c-33 · with the audio control the header stays one row from 320 to 1600 px', async ({ page }) => {
-  await prepare(page);
-  for (const path of ['/', '/p/fixture-1/']) {
+for (const path of ['/', '/p/fixture-1/']) {
+  test(`F4c-33 · with the audio control the header stays one row from 320 to 1600 px · ${path}`, async ({ page }) => {
+    await prepare(page);
     const heights = new Set<number>();
     for (let w = 320; w <= 1600; w += 80) {
       await page.setViewportSize({ width: w, height: 800 });
@@ -139,9 +139,12 @@ test('F4c-33 · with the audio control the header stays one row from 320 to 1600
     }
     console.log(`F4c-33 ${path} header heights:`, [...heights].join(', '));
     expect(Math.max(...heights) - Math.min(...heights), path).toBeLessThanOrEqual(1);
-  }
-  // Below 60rem (47.5rem until 2026-12-07, 53rem until 2026-12-08) the audio buttons are inside the «Opzioni» menu and work from there.
-  await page.setViewportSize({ width: 390, height: 800 });
+  });
+}
+
+// Below 60rem (47.5rem until 2026-12-07, 53rem until 2026-12-08) the audio buttons are inside the «Opzioni» menu and work from there.
+test('F4c-33 · on a phone the audio buttons are in the «Opzioni» menu and work from there', async ({ page }) => {
+  await prepare(page, 390);
   await page.goto('/p/fixture-1/', { waitUntil: 'networkidle' });
   await expect(playBtn(page)).toBeHidden();
   await page.locator('.opts-toggle').click();
