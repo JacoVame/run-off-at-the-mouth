@@ -3,7 +3,7 @@
 // only from the timeline data (src/data/chi/voci.yaml, ere.yaml) through the model; prose comes from
 // src/data/chi/testi.ts and is marked data-bozza until the author approves it (CHI-14). Built only when chiVisible()
 // says so (CHI-6). The photo is a plain <img>, the timeline plain HTML; the only client script is the 3D view of
-// «Il percorso» (ChiLenti, spec docs/spec/CHI3D-timeline-3d.md), which replaces the text there only with JS from 47.5rem.
+// «Il percorso» (ChiLenti, spec docs/spec/CHI3D-timeline-3d.md), which replaces the text there only with JS from 20em × 26em (RV31B-D1).
 import { getCollection } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import { chiVisible, CHI_EXAMPLES } from '../../lib/chi';
@@ -47,12 +47,24 @@ const bozza = (stato: string) => (stato === 'bozza' ? '' : undefined);
   <script is:inline data-cx-early>
     (function () {
       try {
-        var r = document.documentElement, mq = matchMedia('(min-width: 47.5rem) and (min-height: 32em)').matches;
+        var r = document.documentElement, mq = matchMedia('(min-width: 20em) and (min-height: 26em)').matches;
         var v = null; try { v = localStorage.getItem('chi-vista'); } catch (e) {}
         if (mq) r.classList.add('cx-wide');
         if (mq && v !== 'testo') r.classList.add('cx3d');
-        // CHI7-11: the texts the reader minimized stay so on the next visit.
-        ['testa', 'lente'].forEach(function (k) { if (localStorage.getItem('chi-min-' + k) === '1') r.classList.add('cx-min-' + k); });
+        // CHI7-11: the texts the reader minimized stay so on the next visit. RV31B-D2: where the two texts would cover the
+        // scene (below 47.5rem, or a low window) they start minimized unless the reader opened one, and only one at a time
+        // is open. chiLenti.ts calls this again when the window crosses the limit (a foldable opened or closed).
+        r.cxFolds = function () {
+          var tight = matchMedia('not all and (min-width: 47.5rem), (max-width: 60em) and (max-height: 50em), (max-width: 69em) and (max-height: 46em), (max-height: 43em)').matches, open = false;
+          r.classList.toggle('cx-tight', tight);
+          ['testa', 'lente'].forEach(function (k) {
+            var s = null; try { s = localStorage.getItem('chi-min-' + k); } catch (e) {}
+            var min = s === '1' || (tight && (s === null || open));
+            r.classList.toggle('cx-min-' + k, min);
+            if (!min) open = true;
+          });
+        };
+        r.cxFolds();
         var h = document.querySelector('header.site');
         if (h) r.style.setProperty('--chi-hdr', h.offsetHeight + 'px');
       } catch (e) {}
@@ -195,7 +207,7 @@ const bozza = (stato: string) => (stato === 'bozza' ? '' : undefined);
     .chi-segs li:not([style*='--lane:0']) { border-left: 2px solid var(--rule); padding-left: 0.6rem; }
   }
 
-  /* ---- CHI4, the wide 3D view (html.cx3d: from 47.5rem × 32em with JS and the 3D view chosen). The first screen is
+  /* ---- CHI4, the 3D view (html.cx3d: from 20em × 26em with JS, RV31B-D1, and the 3D view chosen). The first screen is
      the scene, full bleed under the site header; the header lies over it top left, the lens wheel bottom left (styled
      in ChiLenti.astro), the view pad bottom right. Then the rest of «Apertura» and the lens intro in a reading column,
      then the other sections on the layout's full width. */
@@ -245,4 +257,9 @@ const bozza = (stato: string) => (stato === 'bozza' ? '' : undefined);
   /* CHI6: only «Oltre il percorso» and the contacts link are left below the story, so they read as one column. */
   :global(html.cx3d) .chi-more { max-width: 35rem; }
   :global(html.cx3d) .chi-more > section > h2 { margin-top: 2.6rem; }
+  /* RV31B: on a phone the story's panel uses the width it has. */
+  @media not all and (min-width: 47.5rem) {
+    :global(html.cx3d) .chi-open-more { width: calc(100vw - 1.5rem); max-height: calc(100svh - 1.5rem); padding: 1.2rem 1.1rem 0.6rem; }
+    :global(html.cx3d:not(.cx-min-testa)) .chi-head h1 { padding-right: 2.8rem; } /* the arrow's place */
+  }
 </style>

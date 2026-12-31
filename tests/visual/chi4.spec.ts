@@ -139,7 +139,7 @@ test('CHI4-5 · in the 3D view the four text lists are hidden; they come back wi
   for (const l of lists) await expect(page.locator(l), l).toBeHidden();
   await toText(page);
   for (const l of lists) await expect(page.locator(l), `switch ${l}`).toBeVisible();
-  for (const ctx of [await browser.newContext({ viewport: { width: 700, height: 900 } }), await browser.newContext({ viewport: { width: 1280, height: 900 }, javaScriptEnabled: false })]) {
+  for (const ctx of [await browser.newContext({ viewport: { width: 300, height: 900 } }), await browser.newContext({ viewport: { width: 1280, height: 900 }, javaScriptEnabled: false })]) {
     const p = await ctx.newPage();
     await p.goto(PATH, { waitUntil: 'networkidle' });
     for (const l of lists) await expect(p.locator(l), l).toBeVisible();
@@ -186,8 +186,9 @@ test('CHI4-7 (changed by CHI7) · below the first screen: the sections in ≤ 3 
 });
 
 test('CHI4-8 · the photo: 3:4 from the top, 6.5rem wide, text beside and below it, at every width', async ({ page }) => {
-  for (const [w, h] of [[320, 800], [768, 900], [1280, 900]]) {
-    await open(page, { w, h });
+  // RV31B-D2: on a phone the 3D view starts with the small round photo; the full one is in the text view, measured here.
+  for (const [w, h, store] of [[320, 800, { 'chi-vista': 'testo' }], [768, 900, {}], [1280, 900, {}]] as [number, number, Record<string, string>][]) {
+    await open(page, { w, h, store });
     const r = await page.locator('.chi-foto').evaluate((img) => {
       const s = getComputedStyle(img), b = img.getBoundingClientRect();
       // a line of text beside the photo: every line of the name (a block's box spans the float; its lines do not)
