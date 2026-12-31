@@ -17,6 +17,7 @@ test('massOf: 0.4 + 0.6 x measure, times the slider, nothing when switched off',
   near(massOf(0), 0.4); near(massOf(1), 1); near(massOf(0.5), 0.7);
   near(massOf(0.5, 2), 1.4); near(massOf(1, 0), 0);
   assert.equal(massOf(1, 2, false), 0);
+  assert.equal(massOf(null), 0); assert.equal(massOf(null, 2), 0); // the measure says nothing: like a cube switched off
 });
 
 // By hand, with a law whose roots are whole numbers: eps = 3, cut = sqrt(91), so sqrt(cut² + eps²) = 10;

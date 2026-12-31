@@ -23,9 +23,10 @@ export interface Body { x: number; y: number; m: number }
 export interface Law { eps: number; cut: number }
 const LAW: Law = { eps: EPS, cut: CUT };
 
-/** RV31F-D1: mass from the measure shown by the heights (0..1), times the reader's slider; a cube switched off has none. */
-export function massOf(measure: number, slider = 1, on = true): number {
-  return on ? (0.4 + 0.6 * measure) * slider : 0;
+/** RV31F-D1: mass from the measure shown by the heights (0..1), times the reader's slider; a cube switched off has none,
+ *  and neither has one the measure says nothing about (null; author 2026-12-31). */
+export function massOf(measure: number | null, slider = 1, on = true): number {
+  return on && measure !== null ? (0.4 + 0.6 * measure) * slider : 0;
 }
 
 export function bodyAt(cell: [number, number], m: number): Body {
