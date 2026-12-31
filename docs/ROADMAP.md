@@ -656,18 +656,18 @@ Spec: `docs/spec/RV31D-esplora-paths.md`
 | RV31D-7 | Il volo resta ad almeno 45 fps a CPU ×6 con l'albero acceso | DONE · CI 52935381156, due giri: 56,0 e 49,0 fps con l'albero, 54,0 e 53,1 con le sagome; un giro su runner lento è sceso a 41,3 (reperto RV31D-F7) |
 | RV31D-8 | Tutto anche come testo e da tastiera; nessuna violazione axe | DONE · CI 52932196005, 390 e 1280 px, 3 temi |
 
-#### RV31E · Esplora: chiusura, cicli, matrice e spettro — `IN CORSO`
+#### RV31E · Esplora: chiusura, cicli, matrice e spettro — `DONE` (2026-12-31)
 Spec: `docs/spec/RV31E-esplora-matrix.md`
 
 | # | Criterio | Stato |
 |---|---|---|
-| RV31E-1 | A·v = λ·v entro 1e-8 su matrici casuali e grafi con spettro noto | NOT-DONE |
-| RV31E-2 | U·Σ·Vᵀ ridà la matrice entro 1e-8, valori singolari decrescenti | NOT-DONE |
-| RV31E-3 | Chiusura e cicli uguali al calcolo diretto | NOT-DONE |
-| RV31E-4 | Una riga e una colonna per cubo; scegliere una cella accende il legame sulla mappa | NOT-DONE |
-| RV31E-5 | Ogni frase con un numero nasce dal calcolo e cambia con «Prova» | NOT-DONE |
-| RV31E-6 | Esplora resta entro 40 KB gzip di JavaScript | NOT-DONE |
-| RV31E-7 | Da tastiera e come testo; nessuna violazione axe, 3 temi, 390 e 1280 px | NOT-DONE |
+| RV31E-1 | A·v = λ·v entro 1e-8 su matrici casuali e grafi con spettro noto | DONE · `tests/spectral.test.ts` |
+| RV31E-2 | U·Σ·Vᵀ ridà la matrice entro 1e-8, valori singolari decrescenti | DONE · `tests/spectral.test.ts` |
+| RV31E-3 | Chiusura e cicli uguali al calcolo diretto | DONE · `tests/spectral.test.ts`, contro forza bruta e visita |
+| RV31E-4 | Una riga e una colonna per cubo; scegliere una cella accende il legame sulla mappa | DONE · CI 52947017884, `rv31e.spec.ts` |
+| RV31E-5 | Ogni frase con un numero nasce dal calcolo e cambia con «Prova» | DONE · CI 52947017884, tre mappe diverse ricalcolate nel test |
+| RV31E-6 | Esplora resta entro 40 KB gzip di JavaScript | DONE · 34,40 KB, `check-dist.mjs` |
+| RV31E-7 | Da tastiera e come testo; nessuna violazione axe, 3 temi, 390 e 1280 px | DONE · CI 52947017884, 3 temi, 390 e 1280 px |
 
 #### RV31F · Esplora: gravità — `NON INIZIATA`
 Spec: `docs/spec/RV31F-esplora-gravity.md`
@@ -881,3 +881,4 @@ Adottato come ciclo di esecuzione. Installazione, verifiche fatte, limiti dell'a
 - **2026-12-31** — RV31D: l'autore approva i testi nuovi di Esplora («approvo i testi, con la frase sulle leve corretta»). L'unione della PR #80 aspetta il suo sì.
 - **2026-12-31** — RV31D, reperti: il margine di Esplora sui 45 fps è sottile sui runner lenti, qui come su `main` (RV31D-F7). Il test della rotella nel lettore (RV28A-1/4/5) conta due gesti se il runner si ferma più di 220 ms: è il test da correggere, non il lettore (RV31D-F8).
 - **2026-12-31** — Test della rotella corretti a parte, su richiesta dell'autore: i quattro test che girano pagina con la rotella non dipendono più dalla velocità della macchina. Con una pausa forzata di 260 ms i vecchi fallivano 4 su 4, i nuovi passano; su una pagina rotta apposta i nuovi falliscono. Il sito non cambia.
+- **2026-12-31** — RV31E: Esplora ha il pannello «Matrice» (PR #83). Decisioni dell'autore: il secondo autovettore cita solo Fiedler 1975, senza «piega principale» né «tre blocchi» (RV31E-D7); per i cicli l'articolo di Blanuša, Atasu e Ienne al posto di Johnson 1975, a pagamento (RV31E-D8); testi approvati, con una frase del colophon corretta. Resta al limite il tempo di calcolo: con molti più cubi servirà un worker.
