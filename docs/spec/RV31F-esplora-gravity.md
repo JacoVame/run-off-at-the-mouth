@@ -1,6 +1,6 @@
 # Phase spec: RV31F · Esplora: gravity
 
-Status: IN PROGRESS (approved by the author on 2026-12-31; part 1, the calculation, written; part 2, the scene, waits for RV31D and RV31E in `main`)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-31
+Status: IN REVIEW (approved by the author on 2026-12-31; both parts written, CI and the author's review of the copy pending)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-31
 
 Source, author, 2026-12-31, verbatim (project chat; items split by phase, the whole list is in RV31A):
 - «Vorrei aggiungere anche il concetto di gravità su ogni cubo, immaginando di usare le leggi di gravitazione e attrazione tra corpi nel tessuto spazio-tempo, in modo che la mesh si deformi in funzione di queste misure. Valuta però se la mesh è abbastanza larga da mantenere un bell'effetto visivo, magari giocando con uno switch on/off sui cubi o introducendo la variazione di massa (non le distanze).»
@@ -47,11 +47,11 @@ Out (explicitly): moving the cubes (the author: «non le distanze»); general re
 | # | Criterion | How to verify (command / measure) | Result | Evidence |
 |---|---|---|---|---|
 | RV31F-1 | Potential and forces checked by hand on two and three bodies; forces are equal and opposite | `tests/gravity.test.ts` | PASS locally, NOT-VERIFIED on CI | Local, 2026-12-31: `npm test` 155 of 155. Two and three bodies by hand; forces add up to 0 within 1e-12 on 20 random maps; force = mass × slope of the drawn floor within 1e-6, by finite differences |
-| RV31F-2 | With gravity on the floor sinks under every cube that is switched on, in the order of the masses for cubes far from the others, and stays still at the edge | `tests/gravity.test.ts` and `rv31f.spec.ts` | NOT-VERIFIED | Calculation only, local, 2026-12-31: passed (sinks under every cube, order of the masses beyond the reach, exactly 0 at the edge). The scene is part 2 |
-| RV31F-3 | Switching a cube off, or changing the mass, changes the floor within 1 s and never the cubes' places | `rv31f.spec.ts` | NOT-VERIFIED | |
-| RV31F-4 | The dents read as separate: evaluated on the 13 × 13 floor in the 3 themes, with measures in the findings | Screenshots and depth between neighbouring cubes | NOT-VERIFIED | |
-| RV31F-5 | A flight keeps at least 45 frames per second at CPU × 6 with gravity on | `rv31-fps.spec.ts` | NOT-VERIFIED | |
-| RV31F-6 | Works from the keyboard, with a text equivalent; no axe violation | `rv31f.spec.ts` | NOT-VERIFIED | |
+| RV31F-2 | With gravity on the floor sinks under every cube that is switched on, in the order of the masses for cubes far from the others, and stays still at the edge | `tests/gravity.test.ts` and `rv31f.spec.ts` | PASS locally, NOT-VERIFIED on CI | Local, 2026-12-31: `tests/gravity.test.ts` and `rv31f.spec.ts`: on the page every cube is lower than on the flat floor, in proportion to the law; the heaviest alone is at least 1.8 times as deep as the lightest alone; switched off, floor and cubes are again exactly those of before. The edge at 0 is checked on the law |
+| RV31F-3 | Switching a cube off, or changing the mass, changes the floor within 1 s and never the cubes' places | `rv31f.spec.ts` | PASS locally, NOT-VERIFIED on CI | Local, 2026-12-31: the floor is still after 733, 723 and 732 ms (gravity on, one cube off, all masses doubled) |
+| RV31F-4 | The dents read as separate: evaluated on the 13 × 13 floor in the 3 themes, with measures in the findings | Screenshots and depth between neighbouring cubes | PASS locally, NOT-VERIFIED on CI | Local, 2026-12-31: by the rule of the notes 16 of 16 dents separate; by the stricter «as seen» rule 14 of 16. Screenshots in the 3 themes at 390 and 1280 px; to be judged by the author |
+| RV31F-5 | A flight keeps at least 45 frames per second at CPU × 6 with gravity on | `rv31-fps.spec.ts` | PASS locally, NOT-VERIFIED on CI | Local, 2026-12-31: median of 5: 45.6 fps (flight to a cube), 46.1 fps (flight while every mass changes). Thin margin on this container |
+| RV31F-6 | Works from the keyboard, with a text equivalent; no axe violation | `rv31f.spec.ts` | PASS locally, NOT-VERIFIED on CI | Local, 2026-12-31: `rv31f.spec.ts`: keyboard, every number of the table against the law, no axe violation in the 3 themes at 390 and 1280 px |
 
 ## Definition of Done gate
 All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.md. No silent downgrades.
@@ -96,3 +96,21 @@ All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.m
 - 2026-12-31, **plan, the cube's foot.** A cube rests on its four corners, and the floor halfway along a side is up to 18.7 units lower (depth 75): the cube would look lifted. With gravity on, the lower edge of each side needs a middle point on the floor.
 - 2026-12-31, open for part 2: the mass of a cube on which the chosen measure says nothing (`tall()` returns null). Proposal: no mass, like a cube switched off, rather than an invented 0.4. To be confirmed by the author.
 - 2026-12-31, **author's decision** on the point left open above, verbatim: «nessuna massa, come un cubo spento». A cube on which the chosen measure says nothing has no mass: no dent, no pull. `massOf(null)` returns 0, tested in `tests/gravity.test.ts`.
+- 2026-12-31, part 2: `main` merged (RV31A, B, D, E). Since RV31D-D3 the measure goes from the lowest value (0) to the highest (1), no longer from 0.15: the masses spread wider than those of part 1. Measured again: 16 of 16 separate by the rule of the notes, 14 of 16 as seen (it was 16), 0 cubes with no pull, edge 1.7 % before the fade. ε and reach stay: a reach of 3 gives 15 of 16 as seen but leaves 7 cubes with no arrow.
+- 2026-12-31, **depth: 60**, from screenshots at 30, 45, 60 and 75, 390 and 1280 px. At 30 and 45 the floor still looks flat; at 75 the bottom of a dent shows under the heavy cubes. In the 3 themes checked at 60. The relief fades to zero with gravity on.
+- 2026-12-31, choices of part 2, to be confirmed in the author's review: gravity bends the floor under whatever the map is showing and takes nothing from the other panes; «Vista d'insieme» leaves it on; the slider goes from × 0.2 to × 2, on all the cubes or on one; with the pane open, a cube pressed on the map becomes the slider's; moving the slider or a box with gravity off switches it on.
+- 2026-12-31, **arrows.** Their length follows the square root of the pull, as the page says, up to 1.7 cells. Drawn under the cubes, about half were hidden: they are drawn over them. Each keeps to its own side, or two cubes that pull each other would share one arrow with two heads.
+- 2026-12-31, **the floor in flight.** Lines in 2 pieces per cell, shading in the usual 2 × 2 blocks. Interleaved with `main`, same machine, CPU × 6, median of 5, flight to a cube, all the work of a frame and frame rate:
+
+| Version | Work, ms a frame | Frames per second |
+|---|---|---|
+| `main` | 19.7 | 49.6 |
+| this branch, gravity off | 20.4 | 47.8 |
+| gravity on, shading as fine as the lines | 26.2 | 39.1 |
+| gravity on, shading in single cells | 24.2 | 43.5 |
+| **gravity on, shading in 2 × 2 blocks** | **21.5** | **46.1** |
+
+  With gravity off the code adds no drawing; the difference from `main` (0.7 ms here, 1.1 in a run of 7) is not explained and may be noise.
+- 2026-12-31, **found by RV31F-3**: the fine floor waited for the end of the camera's tween (1.2 s) even with the camera still. It now waits only for what really moves, and the floor has its own 700 ms.
+- 2026-12-31, **F4c-47, byte for byte.** The SVG of each scene compared with `main`, at every step of the same actions under a fake clock, at 390 and 1280 px. Home, in motion: identical in every run. Leggi and «Chi sono», identical with motion off (Leggi: rotation and zoom; «Chi sono»: two changes of lens); with motion on they cannot be compared, `main` differs from itself. Esplora with gravity off, in motion, without the empty group of the arrows: identical in most runs, and where it differs `main` differs from itself in the same way (which frame the first click falls on).
+- 2026-12-31: the Italian copy of the pane and the lines added to «Come è calcolato» are a proposal, to be approved by the author. No source is cited: the page names Newton only.

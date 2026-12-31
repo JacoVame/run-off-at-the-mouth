@@ -669,7 +669,7 @@ Spec: `docs/spec/RV31E-esplora-matrix.md`
 | RV31E-6 | Esplora resta entro 40 KB gzip di JavaScript | DONE · 34,40 KB, `check-dist.mjs` |
 | RV31E-7 | Da tastiera e come testo; nessuna violazione axe, 3 temi, 390 e 1280 px | DONE · CI 52947017884, 3 temi, 390 e 1280 px |
 
-#### RV31F · Esplora: gravità — `NON INIZIATA`
+#### RV31F · Esplora: gravità — `IN CORSO` (codice scritto; mancano la CI e la verifica dei testi da parte dell'autore)
 Spec: `docs/spec/RV31F-esplora-gravity.md`
 
 | # | Criterio | Stato |

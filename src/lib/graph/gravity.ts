@@ -15,8 +15,9 @@ import { CELL, MARGIN, XGRID } from './stage.ts';
 export const EPS = 0.5;
 /** Reach, cells: beyond it a body neither bends the floor nor pulls. */
 export const CUT = 3.5;
-/** World units of depth per unit of potential. Provisional: the final value comes from the screenshots (RV31F-4). */
-export const DEPTH = 75;
+/** World units of depth per unit of potential, chosen from screenshots at 30, 45, 60 and 75 (RV31F-4): at 45 the floor
+ *  still looks flat, at 75 the bottom of a dent shows under the heavy cubes. */
+export const DEPTH = 60;
 
 /** A body: the centre of its cube, in cells, and its mass (0 = switched off). */
 export interface Body { x: number; y: number; m: number }

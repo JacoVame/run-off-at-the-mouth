@@ -8,7 +8,9 @@ type Law = { eps: number; cut: number };
 const d = JSON.parse(readFileSync('dist/esplora/index.html', 'utf8').match(/id="map-data"[^>]*>(.*?)<\/script>/s)![1]);
 const cells = snapToLattice(d.nodes, d.view, XGRID);
 const at = (mass: (n: any) => number): B[] => d.nodes.map((n: any) => G.bodyAt(cells.get(n.id), mass(n)));
-const real = at((n) => G.massOf(n.pagerank));
+// As the page does since RV31D-D3: from the lowest value (0) to the highest (1).
+const pr = d.nodes.map((n: any) => n.pagerank), lo0 = Math.min(...pr), hi0 = Math.max(...pr);
+const real = at((n) => G.massOf((n.pagerank - lo0) / (hi0 - lo0)));
 const dist = (a: B, b: B) => Math.hypot(a.x - b.x, a.y - b.y);
 const nearest = real.map((p) => real.filter((q) => q !== p).sort((a, b) => dist(a, p) - dist(b, p))[0]);
 console.log('distance to the nearest cube, cells:', real.map((p, i) => dist(p, nearest[i]).toFixed(2)).sort().join(' '));
@@ -71,7 +73,7 @@ for (const sub of [1, 2, 3, 4]) {
 }
 // The near wall of a dent folds behind its rim on screen where the floor is steeper than the line of sight.
 const steep = (r: number, depth: number) => (depth * G.pull(r)) / CELL, sight = 1 / Math.tan((54.7356 * Math.PI) / 180);
-for (const depth of [25, 30, 50, 75]) {
+for (const depth of [30, 45, 60, 75]) {
   let r = 0; for (let q = 0.5; q < G.CUT; q += 0.01) if (steep(q, depth) > sight) r = q;
   console.log(`depth ${depth}: slope at the outline of a cube of mass 1 ${steep(0.5, depth).toFixed(2)}, line of sight ${sight.toFixed(2)}, folds out to ${r ? r.toFixed(2) + ' cells from the centre' : 'nowhere'}`);
 }
