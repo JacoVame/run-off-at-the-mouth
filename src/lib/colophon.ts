@@ -15,11 +15,17 @@ export function colophonVisible(dev: boolean, preview: string | undefined): bool
 /** Packages whose versions the colophon shows: read from package-lock.json at build time, never typed by hand. */
 export const STACK = [
   { pkg: 'astro', role: 'generatore del sito' },
+  { pkg: '@astrojs/markdown-remark', role: 'articoli, da Markdown a pagina' },
+  { pkg: 'remark-math', role: 'formule, riconosciute nel testo degli articoli' },
+  { pkg: 'rehype-katex', role: 'formule, messe al loro posto nella pagina' },
   { pkg: 'katex', role: 'formule, composte durante la costruzione' },
   { pkg: 'shiki', role: 'colori del codice' },
-  { pkg: 'graphology', role: 'grafo dei legami fra articoli, calcolato durante la costruzione' },
+  { pkg: 'graphology', role: 'grafo dei legami fra articoli, solo durante la costruzione' },
+  { pkg: 'graphology-layout-forceatlas2', role: 'posto di ogni cubo nella mappa dei legami' },
   { pkg: 'fontkitten', role: 'immagini di anteprima per la condivisione: le lettere diventano tracciati' },
   { pkg: 'sharp', role: 'immagini di anteprima: dal disegno vettoriale al PNG' },
+  { pkg: '@astrojs/rss', role: 'feed' },
+  { pkg: '@astrojs/sitemap', role: 'mappa del sito per i motori di ricerca' },
 ] as const;
 
 export const FONTS = [
@@ -32,6 +38,9 @@ export const CHECKS = [
   { pkg: '@playwright/test', role: 'prove nel browser' },
   { pkg: '@axe-core/playwright', role: 'controlli di accessibilità' },
 ] as const;
+
+/** The frame-rate limit the colophon states; tests/visual/rv31.spec.ts checks it against tests/visual/fps.spec.ts. */
+export const FPS = { min: 45, rate: 6 } as const;
 
 /** Installed version of a package, from a parsed package-lock.json (lockfileVersion ≥ 2). */
 export function lockedVersion(lock: { packages?: Record<string, { version?: string }> }, pkg: string): string {
