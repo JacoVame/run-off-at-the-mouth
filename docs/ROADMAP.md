@@ -605,17 +605,19 @@ Decisioni dell'autore: appena si muove una leva di Esplora le altezze seguono la
 
 In coda, su richiesta dell'autore, fino alla fine della sua review: l'aggiornamento dell'anteprima e la PR che nasconde i concetti senza articoli pubblicati.
 
-#### RV31A · Correzioni a Home, Leggi e «Chi sono» — `IN CORSO`
-Spec: `docs/spec/RV31A-fixes-home-leggi-chi.md`
+#### RV31A · Correzioni a Home, Leggi e «Chi sono» — `DONE` (2026-12-31)
+Spec: `docs/spec/RV31A-fixes-home-leggi-chi.md`. PR #79, CI verde su c58b882 (run 52931187701): 403 test nel browser, 16 di fluidità, 146 unitari.
+
+Trovato e corretto durante la revisione (RV31A-F1): la scena della Home teneva la scala vecchia quando la pagina cambiava misura, in circa un caricamento su cinque. Il difetto era già su `main`.
 
 | # | Criterio | Stato |
 |---|---|---|
-| RV31A-1 | Il cubo scelto in Home mostra il titolo, intero dentro la scena, a 390, 700 e 1280 px | NOT-DONE |
-| RV31A-2 | Il tooltip apre lo stesso articolo della card | NOT-DONE |
-| RV31A-3 | Dopo una ricerca in Leggi, svuotare il campo riporta tutti i neuroni, anche nell'anteprima | NOT-DONE |
-| RV31A-4 | «Chi sono» ha come titolo «Jacob Vame» e nessuna pagina contiene l'altro nome | NOT-DONE |
-| RV31A-5 | In Orbite nessuna scia supera 1,5 px e nessuna orbita vuota 0,6 px | NOT-DONE |
-| RV31A-6 | `scripts/build-preview.mjs` produce un'anteprima che funziona da una sottocartella | NOT-DONE |
+| RV31A-1 | Il cubo scelto in Home mostra il titolo, intero dentro la scena, a 390, 700 e 1280 px | DONE · `rv31.spec.ts`, ogni articolo alle tre larghezze |
+| RV31A-2 | Il tooltip apre lo stesso articolo della card | DONE · `rv31.spec.ts`, stesso test |
+| RV31A-3 | Dopo una ricerca in Leggi, svuotare il campo riporta tutti i neuroni, anche nell'anteprima | DONE · `rv31.spec.ts`, con gli indirizzi del sito e con quelli dell'anteprima |
+| RV31A-4 | «Chi sono» ha come titolo «Jacob Vame» e nessuna pagina contiene l'altro nome | DONE · `rv31.spec.ts` per il titolo, `check-dist.mjs` per ogni pagina; il cognome resta solo nell'indirizzo del sito |
+| RV31A-5 | In Orbite nessuna scia supera 1,5 px e nessuna orbita vuota 0,6 px | DONE · `rv31.spec.ts`, 3 temi |
+| RV31A-6 | `scripts/build-preview.mjs` produce un'anteprima che funziona da una sottocartella | DONE · `tests/preview.test.ts` |
 
 #### RV31B · Scene 3D sugli schermi piccoli e colophon — `IN CORSO`
 Spec: `docs/spec/RV31B-small-screens-colophon.md`

@@ -12,6 +12,10 @@ export const CHI_CONTACT_PATTERNS = [
   { what: 'a postal code', re: /\b\d{5}\s+[A-ZÀ-Ü][a-zà-ü]+\s+\([A-Z]{2}\)/ },
 ];
 
+/** RV31A-4 (author 2026-12-31: the pen name alone): the surname may appear only as the site's address (`gagliano.dev`, or
+ *  `gagliano-dev`, the id of the entry about the site), never as a name, on any page, markup included. */
+const OTHER_NAME = /gagliano(?![.-]dev\b)/i;
+
 const text = (html) => html.replace(/<script[\s\S]*?<\/script>/g, ' ').replace(/<style[\s\S]*?<\/style>/g, ' ').replace(/<[^>]+>/g, ' ');
 const isChi = (rel) => rel === 'chi/index.html' || rel.startsWith('chi/');
 
@@ -31,6 +35,7 @@ export function checkChiDist(pages, { approved, preview, baseline }) {
   if (allowed && !main) out.push('chi: CHI_PREVIEW=1 or approved, but chi/index.html is not built (CHI-6)');
 
   for (const p of pages) {
+    if (OTHER_NAME.test(p.html)) out.push(`chi: ${p.rel} names the author otherwise than Jacob Vame (RV31A-4)`);
     if (!main && /href="\/chi\/(?:[#"?])/.test(p.html)) out.push(`chi: ${p.rel} links to /chi/, which is not built (CHI-6)`);
     if (main && !/<footer class="site">[\s\S]*?href="\/chi\/"[\s\S]*?<\/footer>/.test(p.html)) out.push(`chi: ${p.rel} has no footer link to /chi/ (CHI-D3)`);
     if (!isChi(p.rel) && /href="\/chi\/esempi\//.test(p.html)) out.push(`chi: ${p.rel} links to the preview-only examples`);

@@ -47,6 +47,18 @@ test('RV31A-1/2 · home: the chosen cube shows its title over it, whole in the s
   }
 });
 
+test('RV31A · home: after a resize the scene has the same size as on a page opened at that width', async ({ page }) => {
+  const side = () => page.evaluate(() => document.querySelector('.x-cube .x-top')!.getBoundingClientRect().width);
+  for (const [from, to] of [[1280, 390], [390, 1280]]) {
+    await go(page, '/', { w: to, h: 844 });
+    const want = await side();
+    await go(page, '/', { w: from, h: 844 });
+    expect(Math.abs((await side()) - want)).toBeGreaterThan(2);
+    await page.setViewportSize({ width: to, height: 844 });
+    await expect.poll(async () => Math.abs((await side()) - want), { message: `${from} → ${to}` }).toBeLessThan(0.5);
+  }
+});
+
 test('RV31A-3 · Leggi: after any search, emptying the field brings every neuron back, also with the preview\'s addresses', async ({ page }) => {
   for (const preview of [false, true]) {
     // The author's preview rewrites «/p/x/» as «../p/x/index.html»: the neurons must not depend on the address.
