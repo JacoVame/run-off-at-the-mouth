@@ -32,20 +32,15 @@ const hasBody = Boolean(concept.body?.trim());
 
     <section class="related" aria-labelledby="articoli">
       <h2 id="articoli">Gli articoli che ne parlano</h2>
-      {
-        posts.length === 0 ? (
-          <p class="empty">Nessun articolo pubblicato parla ancora di questo.</p>
-        ) : (
-          <ul>
-            {posts.map((p) => (
-              <li>
-                <a href={`/p/${p.id}/`}>{p.data.title}</a> <span class="type">{LEVEL_LABEL[p.data.level]}</span>
-                <br /><span class="note-inline">{p.data.description}</span>
-              </li>
-            ))}
-          </ul>
-        )
-      }
+      {/* Never empty: a concept without published posts has no page (F2b-7) */}
+      <ul>
+        {posts.map((p) => (
+          <li>
+            <a href={`/p/${p.id}/`}>{p.data.title}</a> <span class="type">{LEVEL_LABEL[p.data.level]}</span>
+            <br /><span class="note-inline">{p.data.description}</span>
+          </li>
+        ))}
+      </ul>
     </section>
 
     {
