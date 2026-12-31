@@ -197,3 +197,26 @@ test('RV31C-2 · Leggi: with the card in any corner a chosen neuron leaves the w
     }
   }
 });
+
+test('RV31C-3 · Esplora, «Matrice»: docked, floating and maximized the matrix fits and a square still tells the strength', async ({ page }) => {
+  for (const [w, h] of [[390, 844], [840, 900], [1280, 800]]) {
+    await open(page, PANELS[2], w, h);
+    const pane = page.locator('[data-matrix-pane]');
+    for (let k = 0; k < 12 && !(await pane.isVisible()); k++) await page.locator('[data-act="pnext"]').click();
+    const check = async (what: string) => {
+      await frames(page);
+      const r = await pane.evaluate((p) => {
+        const g = p.querySelector('.x-mx')!, marks = [...g.querySelectorAll<HTMLElement>('td i:not(.via)')].map((e) => ({ s: Number(getComputedStyle(e).getPropertyValue('--s')), w: e.getBoundingClientRect().width }));
+        return { over: g.scrollWidth - g.clientWidth, k: marks.map((m) => m.w / m.s), kinds: new Set(marks.map((m) => m.s)).size };
+      });
+      expect(r.over, `${w} ${what}`).toBeLessThanOrEqual(1);
+      expect(r.kinds, `${w} ${what}`).toBeGreaterThan(1);
+      expect(Math.max(...r.k) - Math.min(...r.k), `${w} ${what}: width in proportion to the strength`).toBeLessThan(1);
+    };
+    await check('docked');
+    await page.locator('.x3d-panels .pw-grip').click();
+    await check('floating');
+    await page.getByRole('button', { name: 'Massimizza i pannelli' }).click();
+    await check('maximized');
+  }
+});

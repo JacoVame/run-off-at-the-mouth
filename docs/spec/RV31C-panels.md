@@ -1,6 +1,6 @@
 # Phase spec: RV31C · panels that move, close and maximize
 
-Status: NOT STARTED (approved by the author on 2026-12-31)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-31
+Status: IN PROGRESS, PR #84 (approved by the author on 2026-12-31)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-31
 
 Source, author, 2026-12-31, verbatim (project chat; items split by phase, the whole list is in RV31A):
 - «Tutti i pannelli di tutte le sezioni del sito devono potersi spostare, chiudere e massimizzare per facilitare la lettura.»
@@ -55,3 +55,9 @@ All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.m
 
 ## Findings log (append-only, dated, never revisionist)
 - 2026-12-31: RV31C-D6: the author, on the header and lens texts of «Chi sono»: «Lascia così».
+- 2026-12-31, RV31C-F1: in Leggi a card moved to the left left no room on its left, the zoom came out as 0 and the brain vanished at the next choice (already on `main`). The brain now takes the largest side the card leaves free, also when a move ends; the colophon's stack does the same.
+- 2026-12-31, RV31C-F2: the colophon's panel keeps the stage's height (or, below 47.5rem, its width), so it moves along one axis only: a smaller one would hold less text per page. The story of «Chi sono» on a phone nearly fills the window and moves by about 27 px.
+- 2026-12-31, RV31C-F3: the lower corners leave room for the view pad; in Leggi on narrow stages the pad takes the side the card leaves.
+- 2026-12-31, RV31C-F4: in «Matrice» (RV31E) the squares had a fixed largest width, so in wide cells they all looked the same while the text says that a larger square is a stronger link. The limit now scales with the strength.
+- 2026-12-31, RV31C-F5: CHI7-1 stated that × was the story's only control; it now states that Tab goes round the three.
+- 2026-12-31, RV31C-F6: a local frame-rate comparison was first made against the wrong build (a preview left running on the tests' port, which Playwright reuses). Repeated with the served build checked, three alternated rounds showed swings of about 10 fps on both sides and no clear difference; CI decides.

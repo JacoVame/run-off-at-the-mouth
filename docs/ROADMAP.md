@@ -631,7 +631,7 @@ Spec: `docs/spec/RV31B-small-screens-colophon.md`. PR #81, CI verde su 2b172df (
 | RV31B-5 | Ogni affermazione del colophon corrisponde al codice | DONE · revisione affermazione per affermazione nella spec, testi approvati dall'autore |
 | RV31B-6 | Nessuna violazione axe sulle due pagine a 390 px, 3 temi | DONE · `rv31.spec.ts`, 3 temi |
 
-#### RV31C · Pannelli che si spostano, si chiudono e si massimizzano — `NON INIZIATA`
+#### RV31C · Pannelli che si spostano, si chiudono e si massimizzano — `IN CORSO` (PR #84)
 Spec: `docs/spec/RV31C-panels.md`
 
 | # | Criterio | Stato |
