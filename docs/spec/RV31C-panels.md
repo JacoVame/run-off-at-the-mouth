@@ -1,6 +1,6 @@
 # Phase spec: RV31C · panels that move, close and maximize
 
-Status: NOT STARTED (approved by the author on 2026-12-31)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-31
+Status: DONE, PR #84 (approved by the author on 2026-12-31)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-31
 
 Source, author, 2026-12-31, verbatim (project chat; items split by phase, the whole list is in RV31A):
 - «Tutti i pannelli di tutte le sezioni del sito devono potersi spostare, chiudere e massimizzare per facilitare la lettura.»
@@ -44,14 +44,24 @@ Out (explicitly): blocks that are part of the page's flow (the home's card, the 
 ## Acceptance criteria (each binary, each with a verification command or measurement)
 | # | Criterion | How to verify (command / measure) | Result | Evidence |
 |---|---|---|---|---|
-| RV31C-1 | Each panel has the three controls, at least 44 × 44 px, with Italian names, in the 3 themes | `rv31c.spec.ts` RV31C-1 | NOT-VERIFIED | |
-| RV31C-2 | Each panel moves by drag, with one press and from the keyboard, and never leaves its stage | `rv31c.spec.ts` RV31C-2 | NOT-VERIFIED | |
-| RV31C-3 | Maximized, a panel covers at least 90 % of the width and of the height under the header, at 390 and 1280 px, and its text is not cut | `rv31c.spec.ts` RV31C-3 | NOT-VERIFIED | |
-| RV31C-4 | Escape restores a maximized panel, then closes it; the focus goes back to what opened it | `rv31c.spec.ts` RV31C-4 | NOT-VERIFIED | |
-| RV31C-5 | No axe violation with each panel open and maximized | `rv31c.spec.ts` RV31C-5 | NOT-VERIFIED | |
+| RV31C-1 | Each panel has the three controls, at least 44 × 44 px, with Italian names, in the 3 themes | `rv31c.spec.ts` RV31C-1 | PASS | CI 52968497252 (031acb5): 5 panels, 360/390/700/840/1280 px, 3 themes at 1280 px; each control on top at its centre |
+| RV31C-2 | Each panel moves by drag, with one press and from the keyboard, and never leaves its stage | `rv31c.spec.ts` RV31C-2 | PASS | CI 52968497252: drag, press and arrows at the 5 widths, inside the stage, place kept after a reload. Limits in F2 |
+| RV31C-3 | Maximized, a panel covers at least 90 % of the width and of the height under the header, at 390 and 1280 px, and its text is not cut | `rv31c.spec.ts` RV31C-3 | PASS | CI 52968497252: at the 5 widths, 390 and 1280 px included; line at most 46 rem; the page behind cannot be reached |
+| RV31C-4 | Escape restores a maximized panel, then closes it; the focus goes back to what opened it | `rv31c.spec.ts` RV31C-4 | PASS | CI 52968497252: 390 and 1280 px, keyboard and × |
+| RV31C-5 | No axe violation with each panel open and maximized | `rv31c.spec.ts` RV31C-5 | PASS | CI 52968497252: axe, 390 and 1280 px, 3 themes, open and maximized |
 
 ## Definition of Done gate
 All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.md. No silent downgrades.
 
 ## Findings log (append-only, dated, never revisionist)
 - 2026-12-31: RV31C-D6: the author, on the header and lens texts of «Chi sono»: «Lascia così».
+- 2026-12-31, RV31C-F1: in Leggi a card moved to the left left no room on its left, the zoom came out as 0 and the brain vanished at the next choice (already on `main`). The brain now takes the largest side the card leaves free, also when a move ends; the colophon's stack does the same.
+- 2026-12-31, RV31C-F2: the colophon's panel keeps the stage's height (or, below 47.5rem, its width), so it moves along one axis only: a smaller one would hold less text per page. The story of «Chi sono» on a phone nearly fills the window and moves by about 27 px.
+- 2026-12-31, RV31C-F3: the lower corners leave room for the view pad; in Leggi on narrow stages the pad takes the side the card leaves.
+- 2026-12-31, RV31C-F4: in «Matrice» (RV31E) the squares had a fixed largest width, so in wide cells they all looked the same while the text says that a larger square is a stronger link. The limit now scales with the strength.
+- 2026-12-31, RV31C-F5: CHI7-1 stated that × was the story's only control; it now states that Tab goes round the three.
+- 2026-12-31, RV31C-F6: a local frame-rate comparison was first made against the wrong build (a preview left running on the tests' port, which Playwright reuses). Repeated with the served build checked, three alternated rounds showed swings of about 10 fps on both sides and no clear difference; CI decides.
+- 2026-12-31, RV31C-F7: work per frame on Esplora at CPU ×6, alternated with `main` on the same machine. Two-finger gesture, median of 7: 3.13 ms here, 3.34 on `main`. Flight to a cube: totals 0.2–0.5 ms higher here, within the spread of the runs; split by kind (median of 16), script 1.45 against 1.49 ms, layout 0.24 against 0.23, style 1.90 against 1.79. No script was added to a flight. On CI the same code gave 46–49 fps on Esplora on a slow runner (run 52951422855, where the gesture sent 40 moves and the test asks for more than 40) and 59–60 fps with 61 moves on the next (run 52954063434, all 18 frame-rate tests green).
+- 2026-12-31, RV31C-F8: with RV31E, RV31F and this phase the largest bundle, Esplora's, is 39.01 KB gzip of the 40 KB allowed (`check-dist.mjs`). A limit for the next phase that adds to Esplora: it has less than 1 KB, so it must first take something out or ask the author.
+- 2026-12-31, RV31C-F9: RV31B-3 takes 22–27 s of its 30 s on CI, here and on `main` (23–24 s), and runs out of time on a loaded machine. The margin was thin before this phase; the test and its limit were not changed.
+- 2026-12-31: CI green on 031acb5 (run 52968497252): 474 browser tests, 18 frame-rate tests. RV31F came in after that run; its pane is tested in the three states and the commit with it is checked by its own run on PR #84.

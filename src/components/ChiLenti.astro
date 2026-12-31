@@ -5,6 +5,7 @@
 // src/scripts/chiLenti.ts. Without JS the whole block stays hidden (CHI3D-5).
 import ViewPad from './ViewPad.astro';
 import '../styles/scene3d.css';
+import '../styles/panelWindow.css';
 import { CICATRICI, LENTI, LENTI_INTRO, SOLI } from '../data/chi/testi';
 import { whenLabel } from '../lib/chi/format';
 import { KIND_LABEL } from '../data/chi/testi';
@@ -119,7 +120,7 @@ const d = FORMS.findIndex((f) => f.id === DEFAULT);
         <button type="button" class="cx-menu-toggle" aria-expanded="false" aria-controls="cx-menu-items" aria-label="Altre viste" title="Altre viste"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h10" /></svg></button>
       </div>
       <svg class="cx-tether" aria-hidden="true" focusable="false"><path /></svg>
-      <article class="cx-card" aria-labelledby="cx-card-h" data-noselect hidden>
+      <article class="cx-card pw-over" aria-labelledby="cx-card-h" data-noselect hidden>
         <button type="button" class="cx-close" aria-label="Chiudi la scheda">×</button>
         <div class="cx-card-body"></div>
         <button type="button" class="cx-grip" aria-label="Larghezza della scheda: trascina o usa le frecce; doppio clic per quella automatica" title="Trascina per allargare o stringere; doppio clic: automatica"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 8L8 20M20 14l-6 6" /></svg></button>
@@ -401,7 +402,10 @@ const d = FORMS.findIndex((f) => f.id === DEFAULT);
   .cx-card :global(h3) { font-size: 1.2rem; line-height: 1.25; margin: 0.25rem 0 0.35rem; }
   .cx-card :global(p) { margin: 0 0 0.45rem; }
   .cx-card :global(.cx-card-meta) { font: 0.75rem var(--mono); color: var(--muted); }
-  .cx-card :global(.cx-card-meta:first-child) { padding-right: 2.4rem; }
+  /* RV31C: the first line shares its row with the card's controls (panelWindow.css). */
+  .cx-card :global(.cx-card-meta:first-child) { margin: -0.6rem 0 0; padding: calc((2.75rem - 1lh) / 2) var(--pw-r, 0) calc((2.75rem - 1lh) / 2) var(--pw-l, 0); }
+  .cx-card:global(.pw-on) :global(.cx-card-meta:first-child) { margin-top: 0; }
+  .cx-card:global(.pw-on) .cx-grip { display: none; }
   .cx-card :global(.cx-card-org) { font-weight: 600; }
   .cx-card :global(.cx-card-roles) { padding-left: 1.1rem; margin: 0 0 0.45rem; font-size: 0.9rem; }
   .cx-card :global(.cx-card-area) { font-weight: 600; font-size: 0.85rem; margin: 0.5rem 0 0.15rem; }
@@ -410,8 +414,6 @@ const d = FORMS.findIndex((f) => f.id === DEFAULT);
   .cx-card :global(.cx-card-sum) { text-align: justify; hyphens: auto; font-size: 0.95rem; }
   .cx-card :global(.cx-card-check) { color: var(--muted); }
   .cx-card :global(a) { overflow-wrap: anywhere; }
-  .cx-close { all: unset; box-sizing: border-box; position: absolute; right: 0.3rem; top: 0.3rem; width: 2.75rem; height: 2.75rem; display: grid; place-items: center; color: var(--fg); font-size: 1.2rem; border-radius: 0.4rem; cursor: pointer; }
-  .cx-close:focus-visible { outline: 2px solid var(--hi); }
   .cx-tether { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 4; overflow: visible; }
   .cx-tether path { fill: none; stroke: var(--hi); stroke-width: 1.5; stroke-linecap: round; opacity: 0.85; }
   .cx-tether:not(.on) { display: none; }

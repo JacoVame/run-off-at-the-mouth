@@ -1,0 +1,25 @@
+/* The controls of every reading panel and its maximized state (spec RV31C, src/scripts/panelWindow.ts). */
+.pw-bar { display: flex; align-items: center; gap: 0.1rem; }
+.pw-btn { all: unset; box-sizing: border-box; flex: none; width: 2.75rem; height: 2.75rem; display: grid; place-items: center; color: var(--fg); font-size: 1.2rem; line-height: 1; border-radius: 0.4rem; cursor: pointer; }
+.pw-btn[hidden] { display: none; }
+.pw-btn:hover { background: color-mix(in srgb, var(--link) 14%, transparent); }
+.pw-btn[aria-pressed='true'] { color: var(--hi); }
+.pw-btn:focus-visible { outline: 2px solid var(--hi); outline-offset: -2px; }
+.pw-btn svg { width: 1.15rem; height: 1.15rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.pw-bar .pw-grip { margin-right: auto; cursor: grab; touch-action: none; font-size: 1.1rem; }
+.pw-panel.dragging .pw-grip { cursor: grabbing; }
+/* In the cards the bar lies over the first line, which leaves it room on both sides (--pw-l, --pw-r). */
+.pw-panel { --pw-l: 2.4rem; --pw-r: 5.4rem; }
+.pw-over > .pw-bar { position: absolute; z-index: 1; left: 0.3rem; right: 0.3rem; top: 0.3rem; pointer-events: none; }
+.pw-over > .pw-bar > * { pointer-events: auto; }
+
+/* Maximized (RV31C-D3): the window under the site's header, the text in a readable column. */
+.pw-panel.pw-on { --pw-l: 0rem; --pw-r: 0rem; position: fixed !important; inset: var(--pw-top, 0px) 0 0 0 !important; z-index: var(--pw-z, 30) !important; box-sizing: border-box;
+  width: auto !important; height: auto !important; max-width: none !important; max-height: none !important; margin: 0 !important; overflow: auto; overscroll-behavior: contain;
+  padding-inline: max(1.1rem, calc((100% - 46rem) / 2)) !important; border-width: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: var(--surface); cursor: auto; touch-action: auto !important; }
+.pw-on > .pw-bar { position: sticky; z-index: 1; top: 0; left: auto; right: auto; justify-content: flex-end; background: var(--surface); }
+.pw-on .pw-grip { display: none; }
+html.pw-max { overflow: hidden; }
+html.pw-max.pw-gutter { scrollbar-gutter: stable; }
+html.pw-max header.site { position: relative; z-index: 31; background: var(--bg); } /* its menus open over the panel */
+html.pw-max .reader-curl { z-index: 32; } /* the turning page */

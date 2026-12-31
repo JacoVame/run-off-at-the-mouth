@@ -7,7 +7,7 @@
 // patch highlighted; rotate, tilt, pan and zoom by mouse and touch, no sliders and no panels.
 import { createEngine, f1, ISO, type P3, type Project } from './engine3d';
 import { attachViewInput, type ViewState } from './gestures3d';
-import { movable, type Movable } from './movable';
+import { panelWindow, type PanelWindow } from './panelWindow';
 import { box, projector, SPAN, type Camera } from '../lib/graph/stage';
 import { sentieroCurvo, sistema } from '../lib/chi/shapes';
 import { blocco, D, H, W } from '../lib/chi/blocco';
@@ -34,11 +34,12 @@ const tether = onPage ? app!.querySelector<SVGSVGElement>('.cx-tether') : null;
 const tPath = tether?.querySelector('path') ?? null;
 /** The card's box in the root's pixels, read when it opens and on resize, never inside a frame (CHI3D-9). */
 let cardBox: { l: number; t: number; r: number; b: number } | null = null;
-let cardMove: Movable | null = null; // CHI8-6: the card's place, once the reader has moved it
+let storiaWin: PanelWindow | null = null;
+let cardWin: PanelWindow | null = null; // CHI8-6, RV31C: the card's place, once the reader has moved it, and its maximized state
 /** CHI8-13: the reader's own width of the card, in px; 0 = automatic. */
 const cardWidth = { get: () => { try { return Number(localStorage.getItem('chi-scheda-w')) || 0; } catch { return 0; } }, set: (x: number) => { try { if (x) localStorage.setItem('chi-scheda-w', String(Math.round(x))); else localStorage.removeItem('chi-scheda-w'); } catch { /* storage off */ } } };
 const readCard = () => {
-  if (!card || card.hidden) { cardBox = null; return; }
+  if (!card || card.hidden || cardWin?.maxed()) { cardBox = null; return; }
   const a = app!.getBoundingClientRect(), b = card.getBoundingClientRect();
   cardBox = { l: b.left - a.left, t: b.top - a.top, r: b.right - a.left, b: b.bottom - a.top };
 };
@@ -844,7 +845,7 @@ function figure(fig: HTMLElement) {
   function openCard(id: string | null) {
     if (!card || !cardBody) return;
     const tpl = id ? app!.querySelector<HTMLTemplateElement>(`template[data-card="${id}"]`) : null;
-    if (!tpl) { card.hidden = true; cardBody.replaceChildren(); svg.classList.remove('has-sel'); readCard(); return; }
+    if (!tpl) { cardWin?.restore(); card.hidden = true; cardBody.replaceChildren(); svg.classList.remove('has-sel'); readCard(); return; }
     cardBody.replaceChildren(tpl.content.cloneNode(true));
     card.hidden = false;
     card.dataset.id = id!;
@@ -865,17 +866,17 @@ function figure(fig: HTMLElement) {
   /** CHI8-13 (author 2026-12-30: «appaiono tagliati e troppo stretti»): the card is as tall as its text, never cut. The
    *  reader's width and place win; else the narrowest width that leaves the controls and the middle of the scene free. */
   function fitCard() {
-    if (!card || card.hidden || fig.hidden) return;
+    if (!card || card.hidden || fig.hidden || cardWin?.maxed()) return;
     readControls(); // the lens's text may have changed height since the last measure, and the wheel with it
     const { w, h } = size(), top = w - 24, tall = () => card.offsetHeight > h - 16;
     const setW = (x: number) => { card.style.width = `${Math.round(Math.min(top, x))}px`; };
     const own = cardWidth.get(), widths = [480, 560, 640, 720, 800, 900, 1040, 1200].filter((x) => x < top);
     widths.push(top);
-    if (own || cardMove?.moved()) {
+    if (own || cardWin?.move.moved()) {
       let x = own || widths[0];
       for (setW(x); tall() && x < top; setW(x)) x += 24;
     }
-    if (cardMove?.moved()) { cardMove.reapply(); readCard(); return; }
+    if (cardWin?.move.moved()) { cardWin.move.reapply(); readCard(); return; }
     const c0 = home(), keep: Rect = { l: c0.x - 90, t: c0.y - 80, r: c0.x + 90, b: c0.y + 80 }, edge = w - Math.max(20, w / 2 - 492);
     let best = Infinity, free = false, at = { x: 8, y: 8, W: own || widths[widths.length - 1] };
     for (const W of own ? [parseFloat(card.style.width)] : widths) {
@@ -1168,6 +1169,7 @@ function apply() {
   root.classList.toggle('cx-wide', always || mq.matches);
   root.classList.toggle('cx3d', want);
   if (toggle) toggle.textContent = want ? 'Leggi come testo' : 'Vista a tre lenti';
+  if (!want) { cardWin?.restore(); storiaWin?.restore(); }
   if (want) { if (intros) intros.get(current)!.intro(); else start(); }
 }
 // CHI4-4: the card's close button and Escape inside it clear the choice and give the focus back to the scene.
@@ -1177,8 +1179,13 @@ const closeCard = () => {
   figs.find((f) => f.dataset.form === current)?.querySelector<SVGSVGElement>('.cx-svg')?.focus();
 };
 // CHI8-6: the card moves by drag and with Alt+arrows, as the panels of Esplora (F4e-6/7), and remembers its place.
-if (card) cardMove = movable(card, app, 'chi-scheda', (t) => !t.closest('a, button'), () => { if (!card.hidden) intros?.get(current)?.retie(); });
-card?.querySelector('.cx-close')?.addEventListener('click', closeCard);
+if (card) {
+  const close = card.querySelector<HTMLButtonElement>('.cx-close')!;
+  cardWin = panelWindow({ panel: card, stage: app, key: 'chi-scheda', noun: 'la scheda', pronoun: 'la', close, open: () => !card.hidden,
+    handles: (t) => !!t.closest('.pw-grip') || !t.closest('a, button'), moved: () => { if (!card.hidden) intros?.get(current)?.retie(); },
+    resized: () => intros?.get(current)?.refit(), foot: () => 80 }); // the menu and the view pad stay free under it
+  close.addEventListener('click', closeCard);
+}
 // CHI8-13: the grip changes the width (the height is the text's); arrows do the same, a double click gives it back.
 const grip = card?.querySelector<HTMLButtonElement>('.cx-grip');
 if (card && grip) {
@@ -1186,7 +1193,7 @@ if (card && grip) {
     const a = app.getBoundingClientRect(), b = card.getBoundingClientRect(), W = Math.max(256, Math.min(a.width - 24, x));
     cardWidth.set(W);
     card.style.width = `${W}px`;
-    cardMove!.moveTo(b.left - a.left, b.top - a.top); // it stays where it is, or moves in from the stage's edge
+    cardWin!.move.moveTo(b.left - a.left, b.top - a.top); // it stays where it is, or moves in from the stage's edge
     intros?.get(current)?.refit(); // and gets wider again if its text would not fit
   };
   grip.addEventListener('pointerdown', (ev) => {
@@ -1202,7 +1209,7 @@ if (card && grip) {
     const d = ev.altKey ? 0 : ev.key === 'ArrowRight' ? 1 : ev.key === 'ArrowLeft' ? -1 : 0;
     if (d) { ev.preventDefault(); widen(card.offsetWidth + d * (ev.shiftKey ? 64 : 16)); }
   });
-  grip.addEventListener('dblclick', () => { cardWidth.set(0); cardMove!.reset(); intros?.get(current)?.refit(); });
+  grip.addEventListener('dblclick', () => { cardWidth.set(0); cardWin!.move.reset(); intros?.get(current)?.refit(); });
 }
 card?.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { ev.preventDefault(); closeCard(); } });
 // The site header can wrap: the first screen is sized under its measured height (CHI4-1).
@@ -1257,6 +1264,7 @@ const dots = document.querySelector<HTMLButtonElement>('.chi-dots');
 // Author 2026-12-29: centred, in front of everything, the rest covered: while it is open it is a modal dialog.
 const setStoria = (open: boolean, focusBack = false) => {
   if (!storia) return;
+  if (!open) storiaWin?.restore();
   storia.classList.toggle('open', open);
   storia.setAttribute('role', open ? 'dialog' : 'region');
   if (open) storia.setAttribute('aria-modal', 'true'); else storia.removeAttribute('aria-modal');
@@ -1265,17 +1273,22 @@ const setStoria = (open: boolean, focusBack = false) => {
   else if (focusBack) (root.classList.contains('cx-min-testa') ? document.querySelector<HTMLButtonElement>('[data-cx-fold="testa"]') : dots)?.focus({ preventScroll: true });
 };
 for (const el of document.querySelectorAll<HTMLElement>('[data-chi-storia]')) el.addEventListener('click', () => { if (root.classList.contains('cx3d')) setStoria(!storia?.classList.contains('open')); });
-storia?.querySelector('.chi-storia-close')?.addEventListener('click', () => setStoria(false, true));
 storia?.addEventListener('keydown', (ev) => {
   if (ev.key === 'Escape') { ev.preventDefault(); setStoria(false, true); return; }
   if (ev.key !== 'Tab') return;
   // The focus stays in the dialog: past its last control it starts again.
-  const f = [...storia.querySelectorAll<HTMLElement>('button, a[href]')], i = f.indexOf(document.activeElement as HTMLElement);
+  const f = [...storia.querySelectorAll<HTMLElement>('button, a[href]')].filter((e) => e.getClientRects().length), i = f.indexOf(document.activeElement as HTMLElement);
   ev.preventDefault();
   f[(i + (ev.shiftKey ? -1 : 1) + f.length) % f.length]?.focus();
 });
 const storiaBg = onPage ? document.querySelector<HTMLElement>('.chi-storia-bg') : null;
 storiaBg?.addEventListener('click', () => setStoria(false, true));
+if (storia && storiaBg) {
+  const close = storia.querySelector<HTMLButtonElement>('.chi-storia-close')!;
+  close.addEventListener('click', () => setStoria(false, true));
+  // The cover fills the window while the story is open: it is the stage the panel moves in.
+  storiaWin = panelWindow({ panel: storia, stage: storiaBg, key: 'chi-storia', noun: 'il racconto', pronoun: 'lo', close, open: () => storia.classList.contains('open'), modal: true });
+}
 storiaBg?.addEventListener('wheel', (ev) => ev.preventDefault(), { passive: false }); // the page behind stays still
 const lensBlock = onPage ? app.querySelector<HTMLElement>('.cx-lenses') : null;
 // CHI7-11 (author 2026-12-29): each fixed text can be minimized with its own arrow, open at first, the choice remembered.
