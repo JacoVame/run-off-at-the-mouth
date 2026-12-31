@@ -22,7 +22,7 @@ cd "$here"
 touch "$FPS_OUT"
 npx playwright test --trace off --project=fps --workers=1 --output "$work/results" --pass-with-no-tests /fps.spec /rv31-fps.spec "$@" || true
 { echo "### Frame rate: this build and \`${commit:0:7}\`, alternated on the same machine (medians of 5, CPU x6)"
-  echo; echo "Work per frame alike and both slow: the machine. More work per frame here: the code."
+  echo; echo "Work per frame alike and both slow: the machine. Clearly more work per frame here: the code. Identical pages differed by up to about 20% in a trial (CHI4 spec, 2026-12-31): a smaller difference says nothing."
   echo; echo "| Scene | this build | work per frame | ${commit:0:7} | work per frame |"; echo "|---|---|---|---|---|"
   if [ -s "$FPS_OUT" ]; then cat "$FPS_OUT"; else echo "| no frame-rate scene to compare | | | | |"; fi
 } | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
