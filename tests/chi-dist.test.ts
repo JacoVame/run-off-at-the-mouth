@@ -36,6 +36,12 @@ test('CHI3D-E: the examples page never reaches production, even approved', () =>
   one(run([{ ...chiLinked, html: chiLinked.html.replace('/chi/"', '/chi/esempi/"') }, page('x')], { approved: true }), /links to the preview-only/);
 });
 
+test('RV31A-4: the other name fails on any page; the site\'s own address does not', () => {
+  one(run([chiLinked, page('<b>Gagliano</b>')], { approved: true }), /chi\/index.*RV31A-4/);
+  one(run([{ rel: 'index.html', html: chiLinked.html.replace('<body>', '<body><meta content="x GAGLIANO">') }, page('x')], { approved: true }), /index\.html.*RV31A-4/);
+  assert.deepEqual(run([chiLinked, page('<a href="https://www.gagliano.dev/chi/" data-id="gagliano-dev">www.gagliano.dev</a>')], { approved: true }), []);
+});
+
 test('CHI-2: a da-verificare entry fails a production build', () => {
   one(run([chiLinked, page('x', 'da-verificare')], { approved: true }), /da-verificare/);
 });
