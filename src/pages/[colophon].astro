@@ -49,7 +49,7 @@ const albums = [...new Set(PLAYLIST.map((t) => `${t.artist}\u0000${t.album}`))].
     <div class="csec" data-csec="1">
     <h2>Con cosa è costruito</h2>
     <p>È un sito statico: le pagine sono preparate tutte prima, una volta, e il server consegna solo file. Formule, colori del codice e posizioni nella mappa dei legami sono calcolati durante la costruzione, non nel tuo browser.</p>
-    <p>Le misure della mappa sono codice scritto per questo sito. La costruzione le calcola una volta; quando in Esplora cambi un'ipotesi, lo stesso codice le ricalcola nel tuo browser.</p>
+    <p>Le misure della mappa sono codice scritto per questo sito. La costruzione ne calcola una parte; il resto, e tutto quando in Esplora cambi un'ipotesi, lo calcola il tuo browser con lo stesso codice.</p>
     <p>Le scene in 3D sono disegni SVG, senza WebGL e senza librerie: un motore scritto per questo sito muove Home, Esplora, Leggi e «Chi sono»; gli strati di questa pagina hanno un codice loro.</p>
     <ul>
       {STACK.map((s) => { const r = row(s.pkg); return <li data-pkg={s.pkg} data-version={r.version}><code>{s.pkg}</code> {r.version}: {s.role} <span class="lic">(licenza {r.licence})</span></li>; })}
