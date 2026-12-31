@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect, type Page, type Browser } from '@playwright/test';
+import { gateWheel, wheelGesture } from './wheel';
 
 // Paged reader on the built site (spec F4c-c): F4c-5, 6, 7, 8, 9, 22, 23; follow-up F4c-25, 26.
 const ARTICLE = '/p/lo-stesso-fiume/';
@@ -83,6 +84,7 @@ for (const theme of THEMES) for (const [w, h] of [[1280, 800], [390, 844]]) {
 }
 
 test('F4c-6 · no scrollbar; one gesture = one turn; vertical and horizontal = page (RV28A-1); keyboard', async ({ page }) => {
+  await gateWheel(page);
   await open(page);
   expect(await page.evaluate(() => [document.documentElement.scrollHeight - innerHeight, document.documentElement.scrollWidth - innerWidth])).toEqual([0, 0]);
   const v = page.locator('[data-reader-view]');
@@ -90,15 +92,13 @@ test('F4c-6 · no scrollbar; one gesture = one turn; vertical and horizontal = p
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   // A trackpad gesture with inertia: 20 horizontal wheel events 16 ms apart = one page.
   let s0 = await state(page);
-  for (let i = 0; i < 20; i++) { await page.mouse.wheel(40 - i, 0); await page.waitForTimeout(16); }
-  await page.waitForTimeout(300);
+  await wheelGesture(page, Array.from({ length: 20 }, (_, i): [number, number] => [40 - i, 0]));
   let s1 = await state(page);
   expect(s1.page - s0.page).toBe(1);
   // Vertical gesture = next page, exactly one (RV28A-1, author 2026-12-28: «prima pagina e poi sezione»; until then
   // a vertical gesture jumped to the next section).
   s0 = s1;
-  for (let i = 0; i < 20; i++) { await page.mouse.wheel(0, 60 - i * 2); await page.waitForTimeout(16); }
-  await page.waitForTimeout(300);
+  await wheelGesture(page, Array.from({ length: 20 }, (_, i): [number, number] => [0, 60 - i * 2]));
   s1 = await state(page);
   expect(s1.page - s0.page).toBe(1);
   // Keyboard equivalents.
