@@ -1,6 +1,6 @@
 # Phase spec: RV31E · Esplora: closure, cycles, matrix and spectrum
 
-Status: NOT STARTED (approved by the author on 2026-12-31)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-31
+Status: IN PROGRESS (approved by the author on 2026-12-31; part 1, the calculation, done; part 2, the pane, waits for RV31D in `main`)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-31
 
 Source, author, 2026-12-31, verbatim (project chat; items split by phase, the whole list is in RV31A):
 - «Manca la chiusura transitiva del grafo e il numero di cammini ciclici, se ci sono, e se possibile/senso normalizzare il grafo. Cosa dice la matrice delle adiacenze? La sua SVD? Cosa dice il vettore degli autovalori?»
@@ -48,9 +48,9 @@ The answers to the author's questions, with today's numbers. They are the expect
 ## Acceptance criteria (each binary, each with a verification command or measurement)
 | # | Criterion | How to verify (command / measure) | Result | Evidence |
 |---|---|---|---|---|
-| RV31E-1 | Eigenvalues and eigenvectors: A·v = λ·v within 1e-8 on random matrices and on graphs with a known spectrum (path, cycle, complete, star) | `tests/spectral.test.ts` | NOT-VERIFIED | |
-| RV31E-2 | SVD: U·Σ·Vᵀ gives the matrix back within 1e-8, singular values in decreasing order | `tests/spectral.test.ts` | NOT-VERIFIED | |
-| RV31E-3 | Closure equal to a visit from each node on random directed graphs; cycles equal to brute force; independent cycles = links − cubes + pieces | `tests/spectral.test.ts` | NOT-VERIFIED | |
+| RV31E-1 | Eigenvalues and eigenvectors: A·v = λ·v within 1e-8 on random matrices and on graphs with a known spectrum (path, cycle, complete, star) | `tests/spectral.test.ts` | PASS | 2026-12-31, `node --test tests/spectral.test.ts`: 8 of 8 pass. 180 random symmetric matrices (dense, sparse, normalized), sizes 1 to 24; path, cycle, complete and star at n = 3, 4, 7, 12 against the closed formulas |
+| RV31E-2 | SVD: U·Σ·Vᵀ gives the matrix back within 1e-8, singular values in decreasing order | `tests/spectral.test.ts` | PASS | Same run: 60 rounds of random m × n, sparse directed and rank 1 matrices; left and right vectors orthonormal; the zero matrix and the empty one |
+| RV31E-3 | Closure equal to a visit from each node on random directed graphs; cycles equal to brute force; independent cycles = links − cubes + pieces | `tests/spectral.test.ts` | PASS | Same run: closure against a visit on 80 random directed graphs; cycles against brute force on 120 directed and 120 undirected graphs up to 7 cubes; independent cycles against a union-find count; past the limit `exact` is false and the count is a lower bound |
 | RV31E-4 | The matrix on the page has one row and one column per cube, each cell names its pair, and choosing one lights the link on the map | `rv31e.spec.ts` | NOT-VERIFIED | |
 | RV31E-5 | Every sentence with a number is written from the computed value, and changes with the experiments of «Prova» | `rv31e.spec.ts` | NOT-VERIFIED | |
 | RV31E-6 | Esplora stays within 40 KB gzip of JavaScript | `check-dist.mjs` | NOT-VERIFIED | |
@@ -61,3 +61,8 @@ All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.m
 
 ## Findings log (append-only, dated, never revisionist)
 - 2026-12-31: RV31E-D6: the author, on the direction of «analogo» and «contraddice»: «In un senso solo».
+- 2026-12-31 (part 1): every number in the notes is reproduced, by `RV31E-numbers.py` on today's build and by `src/lib/graph/spectral.ts` on the same map, frozen in `tests/fixtures/rv31e-map.json`. No difference found.
+- 2026-12-31 (part 1): the note «a single 1 = one piece» holds only without isolated cubes. An isolated cube keeps a row of zeros, so it adds an eigenvalue 0 and not a 1: the 1s count the pieces with at least one link. Today there are none, but «Prova» can isolate a cube: the page must take the pieces from `pieces()`, not from the 1s.
+- 2026-12-31 (part 1): cost of the whole calculation in one go, in Chromium at CPU × 6, first run on a new page, no drawing. Today's map (16 cubes, 38 links), two batches of 7 runs: medians 81 and 92 ms, worst 98 and 105 ms. The 100 ms budget is met by the median but NOT by every run (3 of 14 over). The simple cycles are the largest share (about 40 ms, mostly cold code: 3 ms unthrottled once warm). A random map of 150 cubes and 371 links: median 1.07 s, of which 0.74 s for the two spectra and 0.15 s for the SVD. For part 2: draw the matrix first, compute only the spectrum that is shown (normalized or not), and count the simple cycles in a later task; well before 150 cubes the pane needs a worker.
+- 2026-12-31 (part 1): the simple cycles stop at 500,000 steps (one step = one link looked at). Today's map takes 264,088, so it is exact; the number grows fast with the links, and «almeno» will appear after a few more essays.
+- 2026-12-31 (part 1): sources (rule 8). NONE of the five was read: the session's network refuses www.dml.cz (Fiedler 1973), pi.math.cornell.edu (Kleinberg 1999), mathweb.ucsd.edu (Chung 1997), dl.acm.org (Warshall 1962) and epubs.siam.org (Johnson 1975). Only search results with their bibliographic data were seen. «Come è calcolato» must not cite them until they are read, so part 2 needs those hosts allowed or the texts from the author.
