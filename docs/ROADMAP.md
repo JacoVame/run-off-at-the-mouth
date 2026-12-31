@@ -642,19 +642,19 @@ Spec: `docs/spec/RV31C-panels.md`
 | RV31C-4 | Esc ripristina, poi chiude; il focus torna dov'era | NOT-DONE |
 | RV31C-5 | Nessuna violazione axe con i pannelli aperti e massimizzati | NOT-DONE |
 
-#### RV31D · Esplora: cambiamenti visibili e cammini — `NON INIZIATA`
+#### RV31D · Esplora: cambiamenti visibili e cammini — `DONE` (2026-12-31)
 Spec: `docs/spec/RV31D-esplora-paths.md`
 
 | # | Criterio | Stato |
 |---|---|---|
-| RV31D-1 | Ogni leva, da un estremo all'altro, cambia di almeno 15 px l'altezza di almeno 3 cubi, senza un cubo scelto | NOT-DONE |
-| RV31D-2 | Dopo un cambio, i cubi mossi, e solo quelli, mostrano sagoma e segno | NOT-DONE |
-| RV31D-3 | Scelto, partenza, arrivo, cammino e vicini hanno cinque aspetti diversi nei 3 temi | NOT-DONE |
-| RV31D-4 | Da ogni partenza si vede il cammino verso ogni cubo raggiungibile, uno per volta | NOT-DONE |
-| RV31D-5 | L'albero ha un ramo in meno dei cubi e segue i cammini minimi | NOT-DONE |
-| RV31D-6 | I tre «più lungo» sono giusti su grafi fatti a mano e contro la forza bruta | NOT-DONE |
-| RV31D-7 | Il volo resta ad almeno 45 fps a CPU ×6 con l'albero acceso | NOT-DONE |
-| RV31D-8 | Tutto anche come testo e da tastiera; nessuna violazione axe | NOT-DONE |
+| RV31D-1 | Ogni leva, da un estremo all'altro, cambia di almeno 15 px l'altezza di almeno 3 cubi, senza un cubo scelto | DONE · CI 52932196005: terzo cubo 31,3 px (Persistenza) e 15,6 px (Passi) |
+| RV31D-2 | Dopo un cambio, i cubi mossi, e solo quelli, mostrano sagoma e segno | DONE · CI 52932196005 |
+| RV31D-3 | Scelto, partenza, arrivo, cammino e vicini hanno cinque aspetti diversi nei 3 temi | DONE · CI 52932196005, 3 temi |
+| RV31D-4 | Da ogni partenza si vede il cammino verso ogni cubo raggiungibile, uno per volta | DONE · CI 52932196005 e `tests/paths.test.ts` |
+| RV31D-5 | L'albero ha un ramo in meno dei cubi e segue i cammini minimi | DONE · `tests/paths.test.ts` |
+| RV31D-6 | I tre «più lungo» sono giusti su grafi fatti a mano e contro la forza bruta | DONE · `tests/paths.test.ts`, 300 grafi casuali |
+| RV31D-7 | Il volo resta ad almeno 45 fps a CPU ×6 con l'albero acceso | DONE · CI 52935381156, due giri: 56,0 e 49,0 fps con l'albero, 54,0 e 53,1 con le sagome; un giro su runner lento è sceso a 41,3 (reperto RV31D-F7) |
+| RV31D-8 | Tutto anche come testo e da tastiera; nessuna violazione axe | DONE · CI 52932196005, 390 e 1280 px, 3 temi |
 
 #### RV31E · Esplora: chiusura, cicli, matrice e spettro — `NON INIZIATA`
 Spec: `docs/spec/RV31E-esplora-matrix.md`
@@ -876,3 +876,7 @@ Adottato come ciclo di esecuzione. Installazione, verifiche fatte, limiti dell'a
 - **2026-12-31** — Esplora: il volo verso un cubo era sceso a 44,5 fps in CI (minimo 45), perché ogni legame scritto dall'autore aveva un filtro suo per l'alone. Ora il filtro è uno solo per tutti: 56,5 fps in CI, stesso aspetto (reperto F1f-F8).
 - **2026-12-31** — RV31: l'autore approva le sei spec della sua review («Approvo le spec RV31A–F con le scelte proposte, procedi in sessioni nuove e se possibile parallele»). Il codice di RV31A arriva come patch già scritta, provata solo in locale.
 - **2026-12-31** — RV31B: l'autore approva i testi nuovi del colophon («Approvo tutti i testi»). Conferma anche i testi di «Chi sono» ridotti nelle finestre basse, come 840 × 700 px. La frase sull'uso dell'AI resta sua da scrivere.
+- **2026-12-31** — RV31D, decisione dell'autore («Si») che sostituisce quella del 2026-12-07 sulle altezze a riposo: a riposo le altezze restano per PageRank, ma appena si muove una leva seguono la propagazione anche senza un cubo scelto. «Vista d'insieme» riporta il PageRank.
+- **2026-12-31** — RV31D, reperto: i due cubi più lontani della mappa sono tre coppie a pari merito, a distanza 8. La pagina le elenca tutte. Il cammino più lungo senza ripassare misura 44 e tocca 12 cubi su 16.
+- **2026-12-31** — RV31D: l'autore approva i testi nuovi di Esplora («approvo i testi, con la frase sulle leve corretta»). L'unione della PR #80 aspetta il suo sì.
+- **2026-12-31** — RV31D, reperti: il margine di Esplora sui 45 fps è sottile sui runner lenti, qui come su `main` (RV31D-F7). Il test della rotella nel lettore (RV28A-1/4/5) conta due gesti se il runner si ferma più di 220 ms: è il test da correggere, non il lettore (RV31D-F8).

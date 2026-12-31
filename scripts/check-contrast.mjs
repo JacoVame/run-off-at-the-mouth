@@ -30,6 +30,17 @@ const row = (theme, label, fg, bg, min) => {
   console.log(`${ok ? 'OK    ' : 'ERRORE'} ${theme.padEnd(13)} ${label.padEnd(26)} ${r.toFixed(2).padStart(5)}:1 (min ${min})`);
 };
 
+// Two colours that must not be taken for one another: distance in OKLab (Ottosson, 2020). Only the failures are printed.
+const oklab = (hex) => {
+  const n = parseInt(hex.slice(1), 16), [r, g, b] = [16, 8, 0].map((k) => { const v = ((n >> k) & 255) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b), m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b), s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s];
+};
+const apart = (theme, label, a, b, min = 0.08) => {
+  const p = oklab(a), q = oklab(b), d = Math.hypot(...p.map((x, i) => x - q[i]));
+  if (d < min) { failed++; console.log(`ERRORE ${theme.padEnd(13)} ${label.padEnd(26)} distanza ${d.toFixed(3)} (min ${min})`); }
+};
+
 for (const [id, t] of Object.entries(THEMES)) {
   row(id, 'testo su sfondo', t.fg, t.bg, 4.5);
   row(id, 'testo secondario su sfondo', t.muted, t.bg, 4.5);
@@ -83,6 +94,12 @@ for (const [id, t] of Object.entries(THEMES)) {
     row(id, `LEGGI4 neurone ${k + 1}`, c, t.bg, 3);
     for (const i of [0, 1, 2, 3, 5, 6, 7]) row(id, `LEGGI4 neurone ${k + 1} su lobo ${i}`, c, mix(t.brain[i], 0.3, t.bg), 3);
   });
+  // RV31D-3: the looks of the chosen cubes on the background, the outlines of the moved ones also on the cubes' sides
+  // (a cube that rose has its outline drawn over them), and all of them apart from each other and from the tops.
+  for (const [k, c] of Object.entries(t.mark)) row(id, `RV31D ${k} su sfondo`, c, t.bg, 3);
+  for (const k of ['up', 'down']) for (const side of ['side', 'side2']) row(id, `RV31D ${k} su ${side}`, t.mark[k], t.cube[side], 3);
+  const looks = Object.entries(t.mark), tops = Object.entries({ face1: t.face1, face2: t.face2, face3: t.face3, link: t.link, hi: t.hi, struct: t.struct });
+  looks.forEach(([k, c], i) => { for (const [j, o] of [...looks.slice(i + 1), ...tops]) apart(id, `RV31D ${k} / ${j}`, c, o); });
   row(id, 'CHI3D simbolo lente scelta', t.fg, mix(t.hi, 0.16, t.bg), 3);
 }
 console.log(failed ? `\n${failed} coppie sotto soglia.` : '\nTutte le coppie rispettano la soglia.');

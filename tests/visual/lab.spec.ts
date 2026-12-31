@@ -19,11 +19,11 @@ const set = (page: Page, k: string, v: string) => page.locator(`[data-lab="${k}"
 
 test('EX2-1 · untouched, the browser gives the measures of the build: heights, groups, bridge', async ({ page }) => {
   await open(page);
-  const d = await data(page), r = compute(d.nodes, d.edges, defaults()), max = Math.max(...([...r.value.values()] as number[]));
+  const d = await data(page), r = compute(d.nodes, d.edges, defaults()), all = [...r.value.values()] as number[], max = Math.max(...all), low = Math.min(...all) / max;
   for (const n of d.nodes) {
     expect(Math.abs((r.value.get(n.id) as number) / max - n.pagerank)).toBeLessThan(1e-6);
     expect(r.group.get(n.id)).toBe(n.community);
-    expect(Number(await page.locator(`.x-cube[data-id="${n.id}"]`).getAttribute('data-h'))).toBeCloseTo(30 + n.pagerank * 110, 1);
+    expect(Number(await page.locator(`.x-cube[data-id="${n.id}"]`).getAttribute('data-h'))).toBeCloseTo(30 + ((n.pagerank - low) / (1 - low)) * 110, 1); // from the lowest to the highest (RV31D-D3)
   }
   expect(d.nodes.find((n) => n.betweenness === 1)!.id).toBe(r.bridge);
   await expect(page.locator(`.x-cube[data-id="${r.bridge}"] .x-bridge`)).toHaveCount(1);
