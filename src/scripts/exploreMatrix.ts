@@ -34,7 +34,9 @@ export function attachMatrix(o: {
   const directed = () => which.value === 'hand';
 
   // ---- The matrix and the pair.
-  const linkOf = (a: string, b: string) => edges.find((e) => (e.a === a && e.b === b && (!directed() || !e.derived)) || (!directed() && e.a === b && e.b === a));
+  // By pair, for the two matrices: every cell asks for its link.
+  let byPair: { all: Map<string, LabEdge>; hand: Map<string, LabEdge> } = { all: new Map(), hand: new Map() };
+  const linkOf = (a: string, b: string) => byPair[directed() ? 'hand' : 'all'].get(a + '|' + b);
   function pairText(i: number, j: number): string {
     const a = title(ids[i]), b = title(ids[j]), e = linkOf(ids[i], ids[j]);
     if (i === j) return `${a} con sé stesso: vuota.`;
@@ -179,15 +181,16 @@ export function attachMatrix(o: {
     stale = false;
     const { edges: e, group } = o.now(), keep = pair && pair.map((i) => ids[i]), mine = ++turn;
     edges = e;
+    byPair = { all: new Map(e.flatMap((x) => [[x.a + '|' + x.b, x], [x.b + '|' + x.a, x]] as const)), hand: new Map(e.filter((x) => !x.derived).map((x) => [x.a + '|' + x.b, x])) };
     ids = o.nodes.filter((n) => group.has(n.id)).sort((a, b) => group.get(a.id)! - group.get(b.id)! || a.title.localeCompare(b.title, 'it')).map((n) => n.id);
     const at = keep?.map((id) => ids.indexOf(id));
     pair = at && at.every((i) => i >= 0) ? (at as [number, number]) : null;
     all = adjacency(ids, edges); hand = adjacency(ids, edges, true); reach = closure(directed() ? hand : all);
     for (const s of [row, col]) for (const x of s.options) x.disabled = !!x.value && !group.has(x.value);
-    drawGrid(); links();
+    drawGrid();
     delete o.pane.dataset.done; $('[data-mx-walks]').replaceChildren(el('p', 'Conto i giri…'));
     const task = (f: () => void, then?: () => void) => setTimeout(() => { if (mine !== turn) return; f(); then?.(); });
-    task(spectrum, () => task(calls, () => task(walks, () => { o.pane.dataset.done = 'true'; })));
+    task(links, () => task(spectrum, () => task(calls, () => task(walks, () => { o.pane.dataset.done = 'true'; }))));
   }
   which.addEventListener('change', () => { reach = closure(directed() ? hand : all); drawGrid(); if (pair) o.onChange(); });
   norm.addEventListener('change', () => { const was = onMap.checked; spectrum(); if (was) o.onChange(); });
