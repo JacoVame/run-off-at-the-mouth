@@ -21,6 +21,9 @@ export function relief(x: number, y: number): number {
   return RELIEF * (0.55 * Math.sin(6.1 * u + 0.7) * Math.cos(5.3 * v - 0.4) + 0.3 * Math.sin(4.2 * (u + v) + 1.9) + 0.15 * Math.cos(9.7 * u - 7.3 * v));
 }
 
+/** Height of the floor at world (x, y). `relief` everywhere, unless a scene bends its own floor (Esplora's gravity, RV31F). */
+export type Height = (x: number, y: number) => number;
+
 /**
  * Opacity of the floor at world (x, y): 1 around the centre, smooth fade to 0 just beyond the lattice (borderless).
  * The distance is a rounded square (4-norm), so the fade follows the lattice rather than a circle. The fade band is
@@ -60,14 +63,14 @@ export function snapToLattice(nodes: { id: string; x: number; y: number }[], vie
 }
 
 /** Corners of lattice cell (cx, cy) on the floor, counter-clockwise from the near-left one: [x, y, z]. */
-export function quad(cx: number, cy: number): [number, number, number][] {
+export function quad(cx: number, cy: number, height: Height = relief): [number, number, number][] {
   const x0 = cx * CELL, y0 = cy * CELL, x1 = x0 + CELL, y1 = y0 + CELL;
-  return [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(([x, y]) => [x, y, relief(x, y)] as [number, number, number]);
+  return [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(([x, y]) => [x, y, height(x, y)] as [number, number, number]);
 }
 
 /** A cube on cell (cx, cy) of height h: its base is the mesh quad, its top the same corners raised by h. */
-export function prism(cx: number, cy: number, h: number) {
-  const base = quad(cx, cy);
+export function prism(cx: number, cy: number, h: number, height: Height = relief) {
+  const base = quad(cx, cy, height);
   const top = base.map(([x, y, z]) => [x, y, z + h] as [number, number, number]);
   const sides = [0, 1, 2, 3].map((i) => [base[i], base[(i + 1) % 4], top[(i + 1) % 4], top[i]]);
   return { base, top, sides };
@@ -87,7 +90,7 @@ export function box(x: number, y: number, z: number, s: number, h: number) {
  * A link between two cells as a curve that lies on the floor: a quadratic Bezier in plan, bowed sideways by an
  * amount that depends on the pair (deterministic), sampled and lifted onto the relief. Returns world points.
  */
-export function linkCurve(a: [number, number], b: [number, number], key: string, samples = 24): [number, number, number][] {
+export function linkCurve(a: [number, number], b: [number, number], key: string, samples = 24, height: Height = relief): [number, number, number][] {
   const ax = (a[0] + 0.5) * CELL, ay = (a[1] + 0.5) * CELL, bx = (b[0] + 0.5) * CELL, by = (b[1] + 0.5) * CELL;
   let hsh = 0;
   for (let i = 0; i < key.length; i++) hsh = (hsh * 31 + key.charCodeAt(i)) | 0;
@@ -98,7 +101,7 @@ export function linkCurve(a: [number, number], b: [number, number], key: string,
   for (let i = 0; i <= samples; i++) {
     const t = i / samples, u = 1 - t;
     const x = u * u * ax + 2 * u * t * cxp + t * t * bx, y = u * u * ay + 2 * u * t * cyp + t * t * by;
-    pts.push([x, y, relief(x, y) + 1.5]);
+    pts.push([x, y, height(x, y) + 1.5]);
   }
   return pts;
 }
@@ -171,15 +174,16 @@ export interface Floor {
  * The relief mesh from -MARGIN to grid+MARGIN cells (F4c-14/27, F4c-41): quads shaded by their slope against a fixed
  * light, and grid lines subdivided so they bend with the relief. Pieces of equal opacity share one bucket, so the
  * page updates ~60 paths per frame instead of ~420. Bucket order = creation order (it is the paint order).
+ * `tile` = side of a shaded quad, in cells: a floor bent within a cell needs less than 1 (RV31F).
  */
-export function buildFloor(sub = 3, grid = GRID): Floor {
+export function buildFloor(sub = 3, grid = GRID, height: Height = relief, tile = grid > GRID ? 2 : 1): Floor {
   const lo = -MARGIN, hi = grid + MARGIN;
   const alpha = (x: number, y: number) => floorAlpha(x, y, grid);
   const v: number[] = [], index = new Map<string, number>();
   const vert = (x: number, y: number) => {
     const k = x.toFixed(3) + ',' + y.toFixed(3);
     let i = index.get(k);
-    if (i === undefined) { i = v.length / 3; index.set(k, i); v.push(x, y, relief(x, y)); }
+    if (i === undefined) { i = v.length / 3; index.set(k, i); v.push(x, y, height(x, y)); }
     return i;
   };
   const bucketer = () => {
@@ -196,11 +200,12 @@ export function buildFloor(sub = 3, grid = GRID): Floor {
   // A lattice larger than the default is shaded in 2 x 2 cell blocks (the grid lines stay one per cell, and the cubes
   // still stand on the exact cell quads, `prism`): on the 13 x 13 floor one quad per cell doubled the painted area's
   // edges, and the flight fell under F4c-41's 45 fps on an emulated phone (finding EX-F1).
-  const qs = grid > GRID ? 2 : 1;
-  for (let j = lo; j < hi; j += qs) for (let i = lo; i < hi; i += qs) {
+  const qs = tile, n = Math.ceil((hi - lo) / qs - 1e-9);
+  for (let b = 0; b < n; b++) for (let c = 0; c < n; c++) {
+    const j = lo + b * qs, i = lo + c * qs;
     const a = alpha((i + qs / 2) * CELL, (j + qs / 2) * CELL);
     if (a <= 0.01) continue;
-    const pts = ([[i, j], [i + qs, j], [i + qs, j + qs], [i, j + qs]] as const).map(([x, y]) => [x * CELL, y * CELL, relief(x * CELL, y * CELL)]);
+    const pts = ([[i, j], [i + qs, j], [i + qs, j + qs], [i, j + qs]] as const).map(([x, y]) => [x * CELL, y * CELL, height(x * CELL, y * CELL)]);
     // Shade by the slope: the normal of the quad against the light, so hills and valleys read as relief.
     const ux = pts[2][0] - pts[0][0], uy = pts[2][1] - pts[0][1], uz = pts[2][2] - pts[0][2];
     const vx = pts[3][0] - pts[1][0], vy = pts[3][1] - pts[1][1], vz = pts[3][2] - pts[1][2];

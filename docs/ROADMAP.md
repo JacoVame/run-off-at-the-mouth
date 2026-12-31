@@ -669,17 +669,17 @@ Spec: `docs/spec/RV31E-esplora-matrix.md`
 | RV31E-6 | Esplora resta entro 40 KB gzip di JavaScript | DONE · 34,40 KB, `check-dist.mjs` |
 | RV31E-7 | Da tastiera e come testo; nessuna violazione axe, 3 temi, 390 e 1280 px | DONE · CI 52947017884, 3 temi, 390 e 1280 px |
 
-#### RV31F · Esplora: gravità — `NON INIZIATA`
+#### RV31F · Esplora: gravità — `DONE` (2026-12-31)
 Spec: `docs/spec/RV31F-esplora-gravity.md`
 
 | # | Criterio | Stato |
 |---|---|---|
-| RV31F-1 | Potenziale e forze controllati a mano su due e tre corpi; forze uguali e opposte | NOT-DONE |
-| RV31F-2 | Il pavimento scende sotto ogni cubo acceso, nell'ordine delle masse, e resta fermo al bordo | NOT-DONE |
-| RV31F-3 | Spegnere un cubo o cambiare la massa cambia il pavimento entro 1 s, mai i posti | NOT-DONE |
-| RV31F-4 | Le conche si leggono separate nei 3 temi | NOT-DONE |
-| RV31F-5 | Il volo resta ad almeno 45 fps a CPU ×6 con la gravità accesa | NOT-DONE |
-| RV31F-6 | Da tastiera e come testo; nessuna violazione axe | NOT-DONE |
+| RV31F-1 | Potenziale e forze controllati a mano su due e tre corpi; forze uguali e opposte | DONE · `tests/gravity.test.ts` |
+| RV31F-2 | Il pavimento scende sotto ogni cubo acceso, nell'ordine delle masse, e resta fermo al bordo | DONE · CI 52955213441, `tests/gravity.test.ts` e `rv31f.spec.ts` |
+| RV31F-3 | Spegnere un cubo o cambiare la massa cambia il pavimento entro 1 s, mai i posti | DONE · CI 52955213441, fermo dopo 732 ms al massimo |
+| RV31F-4 | Le conche si leggono separate nei 3 temi | DONE · 16 su 16 con la regola della spec, 14 contando solo la parte visibile; 3 temi, 390 e 1280 px |
+| RV31F-5 | Il volo resta ad almeno 45 fps a CPU ×6 con la gravità accesa | DONE · CI 52955213441, mediana di 5: 50,0 e 51,0 fps |
+| RV31F-6 | Da tastiera e come testo; nessuna violazione axe | DONE · CI 52955213441, 3 temi, 390 e 1280 px |
 
 ### F3 · Interazione — `NON INIZIATA`
 **Obiettivo:** reazioni e commenti pre-moderati funzionano, con restore del DB provato.
@@ -882,3 +882,4 @@ Adottato come ciclo di esecuzione. Installazione, verifiche fatte, limiti dell'a
 - **2026-12-31** — RV31D, reperti: il margine di Esplora sui 45 fps è sottile sui runner lenti, qui come su `main` (RV31D-F7). Il test della rotella nel lettore (RV28A-1/4/5) conta due gesti se il runner si ferma più di 220 ms: è il test da correggere, non il lettore (RV31D-F8).
 - **2026-12-31** — Test della rotella corretti a parte, su richiesta dell'autore: i quattro test che girano pagina con la rotella non dipendono più dalla velocità della macchina. Con una pausa forzata di 260 ms i vecchi fallivano 4 su 4, i nuovi passano; su una pagina rotta apposta i nuovi falliscono. Il sito non cambia.
 - **2026-12-31** — RV31E: Esplora ha il pannello «Matrice» (PR #83). Decisioni dell'autore: il secondo autovettore cita solo Fiedler 1975, senza «piega principale» né «tre blocchi» (RV31E-D7); per i cicli l'articolo di Blanuša, Atasu e Ienne al posto di Johnson 1975, a pagamento (RV31E-D8); testi approvati, con una frase del colophon corretta. Resta al limite il tempo di calcolo: con molti più cubi servirà un worker.
+- **2026-12-31** — RV31F: Esplora ha il pannello «Gravità» (PR #85). Decisione dell'autore: un cubo di cui la misura scelta non dice niente non pesa («nessuna massa, come un cubo spento»). L'autore approva i testi.

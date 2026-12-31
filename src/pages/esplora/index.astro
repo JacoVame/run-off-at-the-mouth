@@ -7,6 +7,7 @@ import { SECONDS, WORDS_PER_MINUTE } from '../../lib/readability';
 import { RELATION_DISTANCE, TAG_DISTANCE_BASE, ABOUT_DISTANCE, MIN_NODES_FOR_METRICS, VIEW } from '../../lib/graph/config';
 import { SPREAD_DEFAULTS } from '../../lib/graph/algo';
 import { WALK_LIMIT } from '../../lib/graph/paths';
+import { CUT, EPS } from '../../lib/graph/gravity';
 import { CYCLE_STEPS } from '../../lib/graph/spectral';
 import { RESOLUTION_RANGE, RUNS, WORDS_RANGE, WEIGHT_KEYS, WEIGHT_RANGE, type Height } from '../../lib/graph/lab';
 
@@ -325,7 +326,7 @@ const LAB_TEXT = {
           <li><strong>Gruppi</strong>: modularità di Louvain (Blondel et al., 2008): tra 8 giri con ordini diversi, a seme fisso, vince il più alto.</li>
           <li><strong>Parole in comune</strong>: TF-IDF (Salton e Buckley, 1988) e coseno sulla prosa, senza fonti: una parola pesa di più se è rara negli altri articoli, e niente se la usano tutti. Conta le forme, non i lemmi.</li>
           <li><strong>Prova</strong>: le stesse misure, rifatte nel vostro browser. «Quanto è solido?» divide o moltiplica ogni distanza per un fattore a caso, al massimo 1 + la variazione scelta, con seme fisso.</li>
-          <li><strong>Disposizione</strong>: ForceAtlas2 (Jacomy et al., 2014), 300 iterazioni a seme fisso. Le posizioni non hanno unità: contano le vicinanze, non le coordinate. Nella vista 3D ogni posizione è agganciata alla casella libera più vicina di un reticolo 13×13; il rilievo del pavimento è solo decorativo e non misura nulla.</li>
+          <li><strong>Disposizione</strong>: ForceAtlas2 (Jacomy et al., 2014), 300 iterazioni a seme fisso. Le posizioni non hanno unità: contano le vicinanze, non le coordinate. Nella vista 3D ogni posizione è agganciata alla casella libera più vicina di un reticolo 13×13; il rilievo del pavimento è solo decorativo e non misura nulla, tranne con la gravità accesa: allora sparisce e lascia il posto alle conche.</li>
           <li><strong>Cammino più breve</strong>: Dijkstra (1959) sulle distanze. Da una partenza sola dà tutti i cammini insieme: formano un albero. Se due cammini sono lunghi uguale, ne mostra uno.</li>
           <li><strong>Cammino più lungo senza ripassare</strong>: programmazione dinamica sui sottoinsiemi (Held e Karp, 1962). È un problema NP-difficile: qui il risultato è esatto, ma solo fino a {WALK_LIMIT} cubi collegati.</li>
           <li><strong>Matrice</strong>: forza = 1 ÷ distanza. Senza direzione conta ogni legame; con la direzione solo quelli scritti da me, dal testo che richiama a quello richiamato.</li>
@@ -334,6 +335,7 @@ const LAB_TEXT = {
           <li><strong>Normalizzazione</strong>: ogni forza è divisa per la radice del totale di riga e per quella del totale di colonna (Chung, 1997). Un cubo isolato resta a zero.</li>
           <li><strong>Autovalori e autovettori</strong>: rotazioni di Jacobi. Che i segni del secondo autovettore diano due parti unite, su una mappa in un pezzo solo, viene da un teorema di Fiedler (1975).</li>
           <li><strong>Chi richiama, chi è richiamato</strong>: la prima coppia di vettori singolari della matrice con direzione. L'idea è di Kleinberg (1999), che la usa per le pagine del web: richiama di più chi rimanda a testi molto richiamati, e viceversa.</li>
+          <li><strong>Gravità</strong>: il pavimento è il potenziale di Newton di tutti i cubi accesi, disegnato come profondità, e ogni freccia ne segue la pendenza sotto il suo cubo. Due ritocchi: un ammorbidimento di {String(EPS).replace('.', ',')} caselle, senza il quale sotto un cubo la profondità sarebbe infinita, e un taglio a {String(CUT).replace('.', ',')} caselle, dove profondità e forza arrivano a zero insieme. Non è la relatività generale: lo spazio qui non si curva, si disegna solo un potenziale.</li>
           <li>
             <strong>Propagazione dell'attenzione</strong>: attivazione a diffusione (Collins e Loftus, 1975) con «effetto fan»:
             a ogni passo un nodo trasmette la frazione <em>persistenza</em> della sua attivazione, divisa tra i vicini in
@@ -472,6 +474,29 @@ const LAB_TEXT = {
               <h3>Chi richiama e chi è richiamato</h3>
               <p class="x3d-note">Qui contano solo i legami scritti da me, nel loro verso. Sulla matrice senza direzione i valori singolari sono gli autovalori senza il segno: non direbbero niente di nuovo.</p>
               <div data-mx-svd></div>
+            </div>
+          )}
+          {/* RV31F: the masses that bend the floor. Wording approved by the author, 2026-12-31. */}
+          {M && (
+            <div class="x3d-pane" data-title="Gravità" data-gravity-pane aria-live="off" hidden>
+              <h2>Gravità</h2>
+              <p>Dai un peso a ogni cubo: più pesa, più il pavimento scende sotto di lui. Le frecce dicono verso dove lo tirano gli altri.</p>
+              <label class="x3d-check"><input type="checkbox" data-gv="on" /> Accendi la gravità</label>
+              <p class="x3d-say" role="status" data-gv-say></p>
+              <label>Cambia la massa di
+                <select data-gv="who"><option value="">tutti i cubi</option>{[...postNodes, ...conceptNodes].map((n) => <option value={n.id}>{n.title}</option>)}</select>
+              </label>
+              <label class="x3d-range">Massa <output data-gv-mass>× 1,0</output>
+                <input type="range" data-gv="mass" min="0.2" max="2" step="0.1" value="1" />
+              </label>
+              <p><button type="button" class="x3d-btn" data-gv-reset disabled>Ripristina le masse</button></p>
+              <div class="x3d-rank" data-gv-all><table>
+                <caption>I cubi, uno per uno</caption>
+                <thead><tr><th scope="col">Cubo</th><th scope="col">Massa</th><th scope="col">Forza</th><th scope="col">Da chi</th></tr></thead>
+                <tbody></tbody>
+              </table></div>
+              <p class="x3d-note">La massa viene dalla misura scelta in «Prova» per l'altezza dei cubi: da 0,4 per il valore più basso a 1 per il più alto, poi moltiplicata per il cursore. Se la misura non dice niente di un cubo, quel cubo non pesa.</p>
+              <p class="x3d-note">È un disegno, non una simulazione: niente cade e nessun cubo si sposta. La forza è quella di Newton, ma qui si ferma a {String(CUT).replace('.', ',')} caselle; oltre, un cubo non ne tira un altro. Le masse e le forze non hanno unità: contano i confronti. La lunghezza di una freccia segue la radice quadrata della forza, così si vedono anche le più deboli. «Da chi» è il cubo che tira di più.</p>
             </div>
           )}
           {M && (
@@ -676,6 +701,9 @@ const LAB_TEXT = {
   .x-front { pointer-events: none; }
   .x-front path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
   /* The tree (RV31D-D5): all the branches in one path; the way being looked at runs over them, on a dark edge. */
+  /* The pull on each cube (RV31F-D3), on the floor, over an edge that parts it from the links. */
+  .x-pull-edge { stroke: var(--bg); stroke-width: 6; opacity: 0.85; }
+  .x-pull-line { stroke: var(--fg); stroke-width: 2.4; }
   .x-branches { stroke: var(--mk-path); stroke-width: 1.6; opacity: 0.6; }
   .x-way-under { stroke: var(--bg); stroke-width: 8; opacity: 0.8; }
   .x-way { stroke: var(--mk-start); stroke-width: 4; stroke-dasharray: 1 1; animation: x-walk 1s ease-out both; }
@@ -736,19 +764,19 @@ const LAB_TEXT = {
   [data-lab-pane] summary::before { content: '+'; font-family: var(--mono); color: var(--link); width: 1ch; }
   [data-lab-pane] details[open] > summary::before { content: '−'; }
   [data-lab-pane] summary:focus-visible { outline: 2px solid var(--hi); outline-offset: 2px; }
-  :is([data-lab-pane], [data-paths-pane], [data-matrix-pane]) h3 { font-size: 0.95rem; margin: 0.9rem 0 0.3rem; }
-  :is([data-lab-pane], [data-paths-pane], [data-matrix-pane]) :is(ol, ul) { margin: 0.3rem 0; padding-left: 1.3rem; }
+  :is([data-lab-pane], [data-paths-pane], [data-matrix-pane], [data-gravity-pane]) h3 { font-size: 0.95rem; margin: 0.9rem 0 0.3rem; }
+  :is([data-lab-pane], [data-paths-pane], [data-matrix-pane], [data-gravity-pane]) :is(ol, ul) { margin: 0.3rem 0; padding-left: 1.3rem; }
   .x3d-walk { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin: 0.6rem 0; }
   .x3d-walk span { font: 0.85rem var(--mono); }
   .x3d-on { font: 0.7rem var(--mono); color: var(--hi); }
   .x3d-on[hidden], .x3d-note[hidden] { display: none; }
-  :is([data-lab-pane], [data-paths-pane], [data-matrix-pane]) label { display: grid; gap: 0.25rem; font-size: 0.9rem; margin: 0.6rem 0; }
-  :is([data-lab-pane], [data-paths-pane], [data-matrix-pane]) select { font: inherit; min-height: 2.75rem; width: 100%; min-width: 0; background: var(--bg); color: var(--fg); border: 1px solid var(--rule); border-radius: 0.4rem; padding: 0.35rem; text-overflow: ellipsis; }
-  [data-lab-pane] .x3d-range { grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 0.4rem; align-items: baseline; }
-  [data-lab-pane] .x3d-range small { color: var(--muted); }
-  [data-lab-pane] .x3d-range output { font: 0.8rem var(--mono); grid-column: 3; }
-  [data-lab-pane] .x3d-range input { grid-column: 1 / -1; width: 100%; min-height: 1.75rem; accent-color: var(--link); }
-  :is([data-lab-pane], [data-paths-pane], [data-matrix-pane]) .x3d-check { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; }
+  :is([data-lab-pane], [data-paths-pane], [data-matrix-pane], [data-gravity-pane]) label { display: grid; gap: 0.25rem; font-size: 0.9rem; margin: 0.6rem 0; }
+  :is([data-lab-pane], [data-paths-pane], [data-matrix-pane], [data-gravity-pane]) select { font: inherit; min-height: 2.75rem; width: 100%; min-width: 0; background: var(--bg); color: var(--fg); border: 1px solid var(--rule); border-radius: 0.4rem; padding: 0.35rem; text-overflow: ellipsis; }
+  :is([data-lab-pane], [data-gravity-pane]) .x3d-range { grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 0.4rem; align-items: baseline; }
+  :is([data-lab-pane], [data-gravity-pane]) .x3d-range small { color: var(--muted); }
+  :is([data-lab-pane], [data-gravity-pane]) .x3d-range output { font: 0.8rem var(--mono); grid-column: 3; }
+  :is([data-lab-pane], [data-gravity-pane]) .x3d-range input { grid-column: 1 / -1; width: 100%; min-height: 1.75rem; accent-color: var(--link); }
+  :is([data-lab-pane], [data-paths-pane], [data-matrix-pane], [data-gravity-pane]) .x3d-check { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; }
   .x3d-leaf .x3d-note { color: var(--muted); font-size: 0.88rem; margin: 0.3rem 0; }
   .x3d-say { border-left: 3px solid var(--hi); padding-left: 0.7rem; }
   .x3d-btn:disabled { opacity: 0.55; cursor: default; }
@@ -762,6 +790,13 @@ const LAB_TEXT = {
   .x3d-leaf [data-pt-all] :is(th, td) { white-space: normal; hyphens: auto; overflow-wrap: break-word; padding-inline: 0.25rem; }
   .x3d-leaf .x3d-rank[data-pt-all] thead th { font-size: 0.72rem; text-transform: none; letter-spacing: 0; hyphens: none; } /* over the scoped th rules */
   [data-pt-all] th:nth-child(1) { width: 37%; } [data-pt-all] th:nth-child(2) { width: 23%; } [data-pt-all] th:nth-child(3) { width: 15%; }
+  [data-gv-all] table { table-layout: fixed; }
+  .x3d-leaf [data-gv-all] :is(th, td) { white-space: normal; hyphens: auto; overflow-wrap: break-word; padding-inline: 0.25rem; }
+  .x3d-leaf .x3d-rank[data-gv-all] thead th { font-size: 0.72rem; text-transform: none; letter-spacing: 0; hyphens: none; }
+  [data-gv-all] th:nth-child(1) { width: 40%; } [data-gv-all] th:nth-child(2), [data-gv-all] th:nth-child(3) { width: 17%; }
+  .x3d-leaf [data-gv-all] label { display: flex; align-items: center; gap: 0.4rem; min-height: 2.75rem; margin: 0; font-size: inherit; }
+  [data-gv-all] input { flex: none; }
+  [data-gv-all] tr[hidden] { display: none; }
   .x3d-rank td span { display: block; white-space: nowrap; color: var(--muted); }
   .x3d-rank :is(th, td) { text-align: left; vertical-align: top; border-bottom: 1px solid var(--rule); }
   .x3d-rank thead th { color: var(--muted); font-weight: 600; font-size: 0.72rem; }
@@ -795,6 +830,8 @@ const LAB_TEXT = {
     .x3d-widen { display: none; } /* the sheet already spans the whole width */
     .x3d-phead { display: contents; }
     .x3d-legend { display: none; }
+    .x-pull-edge { stroke-width: 4; }
+    .x-pull-line { stroke-width: 1.5; }
     .x3d-wide { display: none; }
   }
   @media (prefers-reduced-motion: reduce) { .x-link.lit .x-run, .x-way { animation: none; stroke-dashoffset: 0; } .x-cube path.x-bridge { animation: none; } }
