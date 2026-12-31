@@ -24,6 +24,7 @@ Out (explicitly): new relations or concepts; the raw matrix in the build (it is 
 | RV31E-D5 | Cycles are counted exactly up to a limit of steps; past it the page says «almeno» | Their number can grow exponentially with the links |
 | RV31E-D6 | **Decided by the author, 2026-12-31 («In un senso solo»).** «analogo» and «contraddice» keep the stored direction, read as «chi richiama chi» | See the notes: making them two-way turns each into a cycle |
 | RV31E-D7 | **Decided by the author, 2026-12-31.** The second eigenvector cites Fiedler 1975 only; the page says neither «piega principale» nor «tre blocchi» | No source read supports the two phrases; Fiedler 1973 is about the eigenvalue |
+| RV31E-D8 | **Decided by the author, 2026-12-31.** The simple cycles cite Blanuša, Atasu and Ienne 2023 (arXiv:2301.01068) in place of Johnson 1975, as «algoritmo di Johnson, descritto in Blanuša, Atasu e Ienne» | Johnson 1975 is behind a paywall and was not read; the article is free and describes the algorithm the code runs |
 
 ## Implementation notes (computed on `main` 6b3d998, 2026-12-31; `docs/spec/reference/RV31E-numbers.py`)
 The answers to the author's questions, with today's numbers. They are the expected values for a check of the code, **not** text for the page: the page writes them from its own computation.
@@ -44,7 +45,7 @@ The answers to the author's questions, with today's numbers. They are the expect
 - Symmetric eigenproblem: cyclic Jacobi is enough for a map this size and needs no library. SVD of the directed matrix: from the eigenvectors of MᵀM, or one-sided Jacobi (better for small values).
 - An eigenvector is defined up to its sign, and up to a rotation when eigenvalues are equal (today 0 comes three times): fix the sign (largest component positive) and say on the page that equal eigenvalues have no vector of their own.
 - Compute only when the pane opens; 100 ms at CPU × 6 is the budget of EX2-3.
-- Sources to cite in «Come è calcolato», to be retrieved in the session (rule 8): Warshall 1962 (closure), Johnson 1975 (directed cycles), Fiedler 1975 (second eigenvector), Kleinberg 1999 (hubs and authorities), Chung 1997 (normalized matrix).
+- Sources to cite in «Come è calcolato», to be retrieved in the session (rule 8): Warshall 1962 (closure), Blanuša, Atasu and Ienne 2023, arXiv:2301.01068 (simple cycles, Johnson's algorithm), Fiedler 1975 (second eigenvector), Kleinberg 1999 (hubs and authorities), Chung 1997 (normalized matrix).
 
 ## Acceptance criteria (each binary, each with a verification command or measurement)
 | # | Criterion | How to verify (command / measure) | Result | Evidence |
@@ -108,3 +109,5 @@ All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.m
   - SUPPORTS: the definition of a simple cycle (no cube twice except first and last); Johnson's algorithm as `simpleCycles()` runs it, with cubes blocked until one ahead of them is free again (section 3.4, p. 7); that the cycles can be far more than the cubes (introduction).
   - NOT supported, ours: the undirected count (the paper is about directed graphs) and the limit of steps with «almeno». Both are checked against brute force in the tests.
   - It is a second-hand description: the page may say «algoritmo di Johnson, descritto in Blanuša, Atasu e Ienne», and must not cite Johnson 1975 as read. Putting it in place of Johnson in the spec's list is the author's decision.
+- 2026-12-31: RV31E-D8: the author, on the source for the cycles: «Sì, cita l'articolo di arXiv al posto di Johnson». The list of sources in the notes is changed to match.
+- 2026-12-31 (part 1): final state of the sources for «Come è calcolato», all read as far as the use needs: Warshall 1962 (closure), Blanuša, Atasu and Ienne 2023 (simple cycles), Fiedler 1975 (second eigenvector), Kleinberg (who calls, who is called), Chung chapter 1 (normalized matrix). None is missing.

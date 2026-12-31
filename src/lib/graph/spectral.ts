@@ -154,7 +154,7 @@ export interface CycleCount {
 }
 /** Default limit of `simpleCycles`: the map of 2026-12-31 takes 264,088. The number of cycles can grow exponentially with the links (RV31E-D5). */
 export const CYCLE_STEPS = 500_000;
-/** Cycles that pass through no cube twice, by Johnson's algorithm (1975). Directed: along the arrows, a <-> b is a cycle
+/** Cycles that pass through no cube twice, by Johnson's algorithm, as described in arXiv:2301.01068, section 3.4. Directed: along the arrows, a <-> b is a cycle
  *  of two. Undirected (symmetric matrix): three cubes or more, each cycle counted once and not once per way round.
  *  A step is one link looked at. */
 export function simpleCycles(m: Matrix, directed: boolean, limit = CYCLE_STEPS): CycleCount {
