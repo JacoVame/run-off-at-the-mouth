@@ -62,7 +62,7 @@ const index: IndexEntry[] = posts.map((p) => ({
           {posts.map((p) => (
             <button type="button" class="l-cube" aria-pressed="false"
               aria-label={`${p.data.title}, ${LEVEL_LABEL[p.data.level]}, ${readingMinutes(p)} minuti`}
-              data-n={order.get(p.id)} data-url={`/p/${p.id}/`} data-title={p.data.title} data-desc={p.data.description}
+              data-n={order.get(p.id)} data-post={p.id} data-url={`/p/${p.id}/`} data-title={p.data.title} data-desc={p.data.description}
               data-group={groupOf(p).label} data-level={LEVEL_LABEL[p.data.level]} data-lv={p.data.level}
               data-min={readingMinutes(p)} data-date={fmt.format(p.data.publishedAt)} data-iso={p.data.publishedAt.toISOString()}></button>
           ))}
@@ -135,7 +135,7 @@ const index: IndexEntry[] = posts.map((p) => ({
      frame (with 300 neurons 4 ms of 16 at CPU x6). */
   .l3d-svg .l3d-cell { fill-opacity: var(--far, 1); stroke-opacity: var(--far, 1); }
   .l3d-svg .l3d-cell:is(.hot, .kfocus) { --far: 1 !important; }
-  .l3d-svg .l3d-cell.off { opacity: 0.12; pointer-events: none; }
+  .l3d-svg .l3d-cell.off { opacity: 0.22; pointer-events: none; }
   .l3d-arm { fill: none; stroke-linecap: round; stroke-linejoin: round; }
   .l3d-cell .l3d-arm { stroke: var(--top); }
   .l3d-disc { stroke: var(--bg); stroke-width: 1; }

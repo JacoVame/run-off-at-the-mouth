@@ -7,7 +7,7 @@
 // cubi» list carries the content.
 import { CELL, SPAN, relief, type Camera } from '../lib/graph/stage';
 import { columnHeight } from '../lib/scene';
-import { createEngine, ISO } from './engine3d';
+import { createEngine, ISO, type Project } from './engine3d';
 import { attachViewInput, type ViewState } from './gestures3d';
 
 const ZMIN = 0.55, ZMAX = 2.8, TMIN = 25, TMAX = 75;
@@ -53,12 +53,29 @@ function init(scene: HTMLElement, card: HTMLElement) {
     if (!box) { const r = stage.getBoundingClientRect(); box = { w: r.width, h: r.height }; }
     return { ...box, k: Math.min(box.w / (SPAN * 1.45), box.h / (SPAN * 0.98)) };
   };
-  new ResizeObserver(() => { box = null; eng.draw(); }).observe(stage);
+  // The camera is fitted again too: the stage narrows when the page's fonts arrive, or when a phone is turned, and a redraw
+  // alone kept the scale of the old size (RV31A finding: about one load in five, and two of the three visual references).
+  new ResizeObserver(() => { box = null; tipW = 0; eng.jump(camTarget()); eng.draw(); }).observe(stage);
 
   const eng = createEngine(svg, {
     moving,
     view: () => { const { w, h } = fit(); return { vw: w, vh: h, ox: w / 2 + v.panX, oy: h / 2 + v.panY }; },
+    front: (P) => placeTip(P),
   });
+  // RV31A-1: the title of the chosen cube, over its top face, on every frame (the camera flies and drifts). It stays
+  // whole inside the stage: past an edge it stops at the edge, and with no room above it goes under the top face.
+  const tip = stage.querySelector<HTMLAnchorElement>('[data-h-tip]')!;
+  let tipW = 0, tipH = 0, tipAt = '';
+  function placeTip(P: Project) {
+    if (!selected || tip.hidden) return;
+    if (!tipW) { tipW = tip.offsetWidth; tipH = tip.offsetHeight; }
+    const [cx, cy] = selected.cell, x = (cx + 0.5) * CELL, y = (cy + 0.5) * CELL, q = P([x, y, relief(x, y) + selected.h]), { w, h } = fit();
+    const lift = (CELL / 2) * eng.cam.zoom * 0.7 + 10; // clear of the top face
+    const left = Math.max(6, Math.min(w - tipW - 6, q[0] - tipW / 2)), over = q[1] - lift - tipH;
+    const top = Math.max(6, Math.min(h - tipH - 6, over >= 6 ? over : q[1] + lift));
+    const at = `translate(${left.toFixed(1)}px, ${top.toFixed(1)}px)`;
+    if (at !== tipAt) { tip.style.transform = at; tipAt = at; }
+  }
   const { mk, gCubes } = eng;
 
   // The engine paints cubes far to near by reordering them in the SVG, so the painted cubes cannot carry focus: the Tab
@@ -158,6 +175,12 @@ function init(scene: HTMLElement, card: HTMLElement) {
     scene.dataset.view = art ? 'article' : 'iso';
     isoText.hidden = art; artText.hidden = !art;
     if (c) swap(c.b.dataset);
+    tip.hidden = !c;
+    if (c) {
+      const d = c.b.dataset;
+      tip.href = d.url!; tip.querySelector('.h-tip-t')!.textContent = d.title!;
+      tip.dataset.n = d.n!; tipW = 0; tipAt = '';
+    }
     fly(true);
     if (c) driftLoop();
   }

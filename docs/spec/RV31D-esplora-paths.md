@@ -1,0 +1,54 @@
+# Phase spec: RV31D · Esplora: changes you can see, and paths
+
+Status: NOT STARTED (approved by the author on 2026-12-31)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-31
+
+Source, author, 2026-12-31, verbatim (project chat; items split by phase, the whole list is in RV31A):
+- «In "esplora" le variazioni dei parametri non si notano nella scena: trova un modo per amplificare i movimenti e cambiamenti della scena. Aggiungi delle colorazioni diverse per gli oggetti selezionati.»
+- «In "esplora" i cammini minimi di Djkstra non sono evidenziati, sarebbe bello poterli vedere uno per uno, così come per il cammino più lungo. Valuta se farli vedere nella scena come alberi con radice fissa sul cubo di partenza.»
+
+Approval: APPROVED by the author on 2026-12-31, with every proposed choice («Approvo le spec RV31A–F con le scelte proposte, procedi in sessioni nuove e se possibile parallele»). Prepared outside the repository's own project on `main` at `6b3d998` and handed over by the author. The request behind it: «scrivi le Spec, una PR per sezione o gruppo di modifiche o fix. Tutto entro oggi, dopo aver mergiato tutte le PR aggiorna l'anteprima del sito», with more reviews to follow.
+
+## Objective (one sentence)
+Whatever the reader changes in Esplora shows at once in the scene, and the shortest paths can be walked one by one from a fixed start.
+
+## Scope
+In: `explore3d.ts`, `exploreLab.ts`, `src/lib/graph/paths.ts` (new), `esplora/index.astro`, tests.
+Out (explicitly): the measures themselves (EX2a) and the positions of the cubes on the map.
+
+## Choices made by the agent (to confirm or change in the author's review)
+| # | Choice | Why |
+|---|---|---|
+| RV31D-D1 | **Decided by the author, 2026-12-31 («Si»).** Moving a lever makes the heights follow the propagation also with no cube chosen | It changes the decision of 2026-12-07 (heights stay PageRank at rest): with that rule most of what the levers do stays invisible, which is what the author reports. «Vista d'insieme» gives PageRank back |
+| RV31D-D2 | The propagation is no longer rescaled to its strongest neighbour: height = square root of the share of the source | The rescaling cancelled the effect of «Persistenza»; the root keeps small values visible |
+| RV31D-D3 | Every measure is drawn from its lowest to its highest value, and the legend says so | It is what makes a small change visible; the numbers stay in the ranking |
+| RV31D-D4 | After a change each cube that moved keeps for a moment the outline of where it was, green if it rose and red if it fell, with ▲ or ▼ | Before and after in the same picture; the sign does not rest on colour alone |
+| RV31D-D5 | The tree of the shortest paths stays on the map: the root is fixed and tallest, each cube is as high as it is close to it, and the branches run in the air from top to top | Evaluated against moving the cubes into a tree: their places are the map, and moving them would break the comparison with every other view |
+| RV31D-D6 | «Più lungo» means three different things, shown apart: the farthest cube from here, the two farthest of the map, the longest walk that never passes twice | Only the last one is hard (NP-hard): it is computed exactly up to 18 linked cubes, and above that the page says it does not |
+
+## Implementation notes (read on `main` 6b3d998)
+- **Why the changes do not show.** (1) `displayActivation()` rescales so that the strongest neighbour is always 0.85: most of the effect of «Persistenza» is divided away. (2) With 6 or more cubes and none chosen, `targets()` keeps the heights on the measure and the levers act only on links and transparency. (3) In `exploreLab.ts`, `tall()` starts at zero for PageRank, so small differences stay small.
+- **Why the paths do not show.** They exist only after «Cammino: no» is pressed and two cubes are chosen, and then one at a time; nothing on the page says that from one cube there is a path to every other.
+- Dijkstra is in `algo.ts` (`dijkstra`, `pathTo`): run without a destination, `prev` **is** the tree.
+- Today's map, for a check by eye: 16 cubes, 38 links (23 from shared tags), one piece. The two farthest cubes are «Chi aspetta chi» and «Riemann e le macchine», distance 8. The longest walk that never passes twice measures 44 (sum of the distances); no walk without repeats touches more than 13 cubes, so none visits all 16.
+- The longest simple path: dynamic programming over subsets, 2^n × n values; 18 cubes = 4.7 million, 19 MB as `Float32Array`. With distances as they are, «longest» is by distance; say so on the page.
+- Branches in the air: the engine's `front` hook, or `overlay` for the ones behind the cubes. Writing one path per branch each frame costs like the links do; F1f-F8 (one glow filter for all) applies.
+- Colours: use tokens that differ in the 3 themes and from the group colours of the tops (`--face1..3`, `--link`, `--hi`, `--struct`); `check-contrast.mjs` must know any new one.
+- Tests that state the old rule: F4c-15 (second and third press), F4c-16 and F4c-43/44 (heights at rest), EX2-1 (heights from the build), F4c-24.
+
+## Acceptance criteria (each binary, each with a verification command or measurement)
+| # | Criterion | How to verify (command / measure) | Result | Evidence |
+|---|---|---|---|---|
+| RV31D-1 | With each lever from its lowest to its highest value, at least 3 cubes change height by 15 px or more on screen at 1280 px, with no cube chosen | `rv31d.spec.ts` RV31D-1 | NOT-VERIFIED | |
+| RV31D-2 | After a change of weights, the cubes that moved show the outline and the sign, and only those | `rv31d.spec.ts` RV31D-2 | NOT-VERIFIED | |
+| RV31D-3 | Chosen cube, start, arrival, cubes on the path and linked neighbours have five different looks in the 3 themes | `rv31d.spec.ts` RV31D-3 | NOT-VERIFIED | |
+| RV31D-4 | From any start, every reachable cube has its path, one at a time with ◀ and ▶; distance and steps equal Dijkstra's | `rv31d.spec.ts` RV31D-4 and `tests/paths.test.ts` | NOT-VERIFIED | |
+| RV31D-5 | The tree has one branch fewer than its cubes, and each cube's way to the root is its shortest path | `tests/paths.test.ts` | NOT-VERIFIED | |
+| RV31D-6 | The three «longest» are right on graphs worked out by hand and against brute force on random ones | `tests/paths.test.ts` | NOT-VERIFIED | |
+| RV31D-7 | A flight keeps at least 45 frames per second at CPU × 6 with the tree on | `rv31-fps.spec.ts` | NOT-VERIFIED | |
+| RV31D-8 | Everything is also given as text and works from the keyboard; no axe violation | `rv31d.spec.ts` RV31D-8 | NOT-VERIFIED | |
+
+## Definition of Done gate
+All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.md. No silent downgrades.
+
+## Findings log (append-only, dated, never revisionist)
+- 2026-12-31: RV31D-D1: the author accepts that, once a lever is moved, the heights follow the propagation also with no cube chosen («Si»). It replaces the decision of 2026-12-07 on this point; record it in the ROADMAP.

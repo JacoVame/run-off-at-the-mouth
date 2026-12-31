@@ -1,0 +1,57 @@
+# Phase spec: RV31C · panels that move, close and maximize
+
+Status: NOT STARTED (approved by the author on 2026-12-31)   ·   Roadmap: docs/ROADMAP.md   ·   Date opened: 2026-12-31
+
+Source, author, 2026-12-31, verbatim (project chat; items split by phase, the whole list is in RV31A):
+- «Tutti i pannelli di tutte le sezioni del sito devono potersi spostare, chiudere e massimizzare per facilitare la lettura.»
+
+Approval: APPROVED by the author on 2026-12-31, with every proposed choice («Approvo le spec RV31A–F con le scelte proposte, procedi in sessioni nuove e se possibile parallele»). Prepared outside the repository's own project on `main` at `6b3d998` and handed over by the author. The request behind it: «scrivi le Spec, una PR per sezione o gruppo di modifiche o fix. Tutto entro oggi, dopo aver mergiato tutte le PR aggiorna l'anteprima del sito», with more reviews to follow.
+
+## Objective (one sentence)
+Every reading panel of the site can be moved, closed and maximized, with the same three controls everywhere.
+
+## Scope
+In: a shared module `src/scripts/panelWindow.ts` and its styles; the panels of Esplora, Leggi, Colophon and «Chi sono» (entry card, story).
+Out (explicitly): blocks that are part of the page's flow (the home's card, the contacts card, the tables); the view pad and Esplora's levers, which are controls with nothing to read: they already move and close.
+
+## Choices made by the agent (to confirm or change in the author's review)
+| # | Choice | Why |
+|---|---|---|
+| RV31C-D1 | One bar for all: a handle, «maximize», «close» | The reader learns it once |
+| RV31C-D2 | A tap on the handle moves the panel to the next corner | Dragging needs an alternative with a single press (WCAG 2.2, 2.5.7); the levers' handle already works like this |
+| RV31C-D3 | Maximized = the window under the site's header, text in a readable column; Escape goes back before it closes | It is for reading: a line as wide as the screen is not |
+| RV31C-D4 | The place is remembered in this browser, the maximized state is not | A page that opens covered by a panel would hide the scene |
+| RV31C-D5 | In Esplora the panel starts docked; moving it lets it float and the map takes the room back; «Aggancia» docks it | The docked column is the author's choice of 2026-12-28 |
+| RV31C-D6 | **Decided by the author, 2026-12-31 («Lascia così»).** The header and lens texts of «Chi sono» keep the arrow that minimizes them (CHI7-11), without the three controls | They belong to the page, they are not panels |
+
+## Implementation notes (read on `main` 6b3d998)
+| Panel | Today | Missing |
+|---|---|---|
+| Esplora, side panel (`.x3d-panels`) | closes (×, Esc, click on the scene), «wide» toggle; docked column, sheet below 980 px | move, maximize |
+| Esplora, levers (`.x3d-levers`) | moves (drag, tap on the handle, arrows), folds to a circle | nothing (a control) |
+| Leggi, card (`.l3d-card`) | moves (`movable.ts`, whole card), closes | visible handle, single-press move, maximize |
+| Colophon, panel (`.c3d-panel`) | closes only by choosing its layer again, its slot or Esc | × button, move, maximize |
+| «Chi sono», entry card (`.cx-card`) | moves, closes, width grip | visible handle, single-press move, maximize |
+| «Chi sono», story (`#chi-storia`) | modal, closes | move, maximize |
+| «Chi sono», header and lens texts | minimize (CHI7-11) | nothing: not panels (RV31C-D6) |
+
+- `movable.ts` already has drag, Alt+arrows, clamping and memory; the levers' «next corner» lives in `explore3d.ts` (`nextCorner`) and should move to the shared module.
+- `position: fixed` for the maximized state works only if no ancestor has a transform or a filter: true today for the five panels, but check during a lens change (`focusIn` animates the figure, not the card).
+- Whoever draws a line to a panel must follow it: `tie()` in `leggi3d.ts` and `chiLenti.ts`, the link in `colophon3d.ts`. With the panel maximized the line is hidden.
+- The colophon and Esplora's «curl» read the leaf's size: after a move to or from maximized, `paginate` (colophon) and `box = null` (Esplora) again.
+- Tests to keep green: EX-1, EX-3, F4c-29/37/39/49, F4f-3/5, CHI8-6, CHI8-13, F4d-4…15.
+
+## Acceptance criteria (each binary, each with a verification command or measurement)
+| # | Criterion | How to verify (command / measure) | Result | Evidence |
+|---|---|---|---|---|
+| RV31C-1 | Each panel has the three controls, at least 44 × 44 px, with Italian names, in the 3 themes | `rv31c.spec.ts` RV31C-1 | NOT-VERIFIED | |
+| RV31C-2 | Each panel moves by drag, with one press and from the keyboard, and never leaves its stage | `rv31c.spec.ts` RV31C-2 | NOT-VERIFIED | |
+| RV31C-3 | Maximized, a panel covers at least 90 % of the width and of the height under the header, at 390 and 1280 px, and its text is not cut | `rv31c.spec.ts` RV31C-3 | NOT-VERIFIED | |
+| RV31C-4 | Escape restores a maximized panel, then closes it; the focus goes back to what opened it | `rv31c.spec.ts` RV31C-4 | NOT-VERIFIED | |
+| RV31C-5 | No axe violation with each panel open and maximized | `rv31c.spec.ts` RV31C-5 | NOT-VERIFIED | |
+
+## Definition of Done gate
+All criteria PASS with evidence, or explicitly tagged NOT-DONE in docs/ROADMAP.md. No silent downgrades.
+
+## Findings log (append-only, dated, never revisionist)
+- 2026-12-31: RV31C-D6: the author, on the header and lens texts of «Chi sono»: «Lascia così».

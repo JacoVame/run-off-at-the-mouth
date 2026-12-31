@@ -9,7 +9,7 @@ import Base from '../../layouts/Base.astro';
 import { chiVisible, CHI_EXAMPLES } from '../../lib/chi';
 import { buildModel, published, views, type Entry, type Era, type Segment } from '../../lib/chi/timeline';
 import { whenLabel } from '../../lib/chi/format';
-import { APERTURA, ERE, FIRMA, FOTO_ALT, NOME, OLTRE } from '../../data/chi/testi';
+import { APERTURA, ERE, FOTO_ALT, NOME, OLTRE } from '../../data/chi/testi';
 import foto from '../../assets/chi/foto.webp';
 import ChiLenti from '../../components/ChiLenti.astro';
 
@@ -70,7 +70,6 @@ const bozza = (stato: string) => (stato === 'bozza' ? '' : undefined);
       <img class="chi-foto" src={foto.src} width={foto.width} height={foto.height} alt={FOTO_ALT} data-chi-storia />
       <h1>{NOME}</h1>
       <button type="button" class="cx-fold" data-cx-fold="testa" aria-expanded="true" aria-controls="chi-testa" aria-label="Minimizza il testo su di me" title="Minimizza il testo su di me"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7" /></svg></button>
-      {FIRMA.paragrafi.map((p) => <p class="lede" data-bozza={bozza(FIRMA.stato)}>{p}</p>)}
       <section class="chi-open chi-open-1" id="chi-testa" aria-label="Apertura" data-bozza={bozza(APERTURA.stato)}>
         <p>{APERTURA.paragrafi[0]}<button type="button" class="chi-dots" data-chi-storia aria-expanded="false" aria-controls="chi-storia" aria-label="Leggi il resto della storia" title="Leggi il resto della storia"><span aria-hidden="true">…</span></button></p>
       </section>
@@ -168,7 +167,6 @@ const bozza = (stato: string) => (stato === 'bozza' ? '' : undefined);
      height, then below it. */
   .chi-head { display: flow-root; margin-top: 1rem; }
   .chi-head h1 { margin: 0 0 0.3rem; }
-  .chi-head .lede { margin: 0 0 0.6rem; }
   .chi-foto { float: left; width: 6.5rem; height: auto; aspect-ratio: 3 / 4; object-fit: cover; object-position: 50% 0; margin: 0.2rem 1.1rem 0.4rem 0; } /* transparent cut-out, no frame (author 2026-12-17) */
   @media (max-width: 24rem) { .chi-head h1 { font-size: 1.55rem; } } /* the name stays beside the photo at 320 px */
   .chi-open-1 p:first-child { margin-top: 0; }
@@ -218,11 +216,9 @@ const bozza = (stato: string) => (stato === 'bozza' ? '' : undefined);
   /* CHI7-11 (author 2026-12-29): the text folds to the small photo and the name; the arrow brings it back. */
   :global(html.cx3d:not(.cx-min-testa)) .chi-head .cx-fold { position: absolute; right: 0; top: 0.1rem; }
   :global(html.cx3d.cx-min-testa) .chi-head { display: flex; align-items: center; gap: 0.8rem; justify-self: start; }
-  :global(html.cx3d.cx-min-testa) .chi-head :is(.lede, .chi-open-1) { display: none; }
+  :global(html.cx3d.cx-min-testa) .chi-head .chi-open-1 { display: none; }
   :global(html.cx3d.cx-min-testa) .chi-head h1 { font-size: 1.5rem; margin: 0; }
   :global(html.cx3d.cx-min-testa) .chi-foto { flex: none; width: 3.4rem; height: 3.4rem; object-position: 50% 12%; margin: 0; border: 1px solid var(--rule); border-radius: 50%; }
-  /* CHI7 (author 2026-12-28, item 7): the signature on one line. */
-  :global(html.cx3d) .chi-head .lede { white-space: nowrap; }
   /* CHI7 (author 2026-12-28, item 6): the story stops at the stars; the photo and three dots open the rest in a panel
      under the header, over the scene, like the entry's card. Escape and × close it. */
   :global(html.cx3d) .chi-foto { cursor: pointer; pointer-events: auto; }

@@ -179,16 +179,6 @@ test('CHI7-4 · the lens block lies bottom right, the wheel above its justified 
   }
 });
 
-test('CHI7-5 · the signature reads «I testi sono firmati Jacob Vame», on one line', async ({ page }) => {
-  for (const [w, h] of [[1280, 800], [1440, 900]]) {
-    await open(page, { w, h });
-    const lede = page.locator('.chi-head .lede');
-    await expect(lede).toHaveText('I testi sono firmati Jacob Vame');
-    const lines = await lede.evaluate((e) => { const r = document.createRange(); r.selectNodeContents(e); return new Set([...r.getClientRects()].map((b) => Math.round(b.top))).size; });
-    expect(lines, `${w}`).toBe(1);
-  }
-});
-
 test('CHI7-8 · Orbite is a solar system: one planet per entry, chosen with the mouse; Up and Down walk the orbits', async ({ page }) => {
   await open(page, { lens: 'elica' });
   const f = 'figure.cx-form[data-form="elica"]', info = page.locator(`${f} .cx-info`);
