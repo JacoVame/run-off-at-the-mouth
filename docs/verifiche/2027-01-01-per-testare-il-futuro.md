@@ -53,7 +53,7 @@ Con `draft: false` in locale: `check-post-assets` OK, build di 25 pagine, `check
 - [x] Vignetta: confermata come generata con IA. La nota nell'articolo lo dichiara già.
 - [x] PODD 02: tolto dal calendario. Il 4 febbraio resta libero.
 - [x] Legami approvati: `il-test-che-puo-fallire` (`cita`) e il concetto `potenza-del-continuo`.
-- [ ] `draft: false` e *Update visual references*: fermi, vedi il capitolo 6. Il sito resta offline.
+- [x] `draft: false` e merge, con i test sistemati nella stessa PR (capitolo 7). Il sito resta offline.
 
 ## 6. Reperto: il quattordicesimo articolo ferma sei test di Home ed Esplora
 
@@ -67,3 +67,16 @@ Con `draft: false` il workflow *Update visual references* si ferma con 507 test 
 | F4c-15 | In Esplora, scelto «Lo stesso fiume», «Il test che deve poter fallire» è coperto. Succede solo con i legami nuovi | Come sopra |
 
 Quando i sei test sono a posto: `draft: false`, messaggio di commit con `[visual-refs]`, poi CI.
+
+## 7. Come sono stati sistemati i sei test, 1 gennaio 2027
+
+Su richiesta dell'autore («i test falli tu qui»). La diagnosi del capitolo 6 va corretta: i cubi coperti non sono un difetto nuovo del sito.
+
+| Test | Che cosa era | Correzione |
+| --- | --- | --- |
+| RV31E-5 | La pagina dice «almeno» oltre il limite, come deciso in RV31E-D5 | Cambia il test: «almeno» solo oltre il limite, e un numero minore del totale vero (142.854) |
+| RV31D-1 | 14,9 px contro 15 | Cambia il sito: la scala delle altezze passa da 240 a 260, la soglia resta 15. Ora 16,2 px |
+| F4c-1, tre temi | In Home un cubo scelto può coprirne altri, e succedeva già prima | Cambia il test: torna alla «Vista d'insieme», come un lettore. Una prova nuova controlla che da lì si possano premere tutti |
+| F4c-15 | Il cubo sta sotto il pannello delle leve, che il test apre e il lettore trova chiuso | Cambia il test: ruota la mappa con i comandi della vista |
+
+Riferimenti ai reperti: RV31D-F9, RV31E-F7 e la nota del 1 gennaio in `F4c-ui-revamp.md`.

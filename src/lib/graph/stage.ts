@@ -156,7 +156,7 @@ export function shareOfSource(act: Map<string, number>, source: string): Map<str
 }
 /** Height of a cube for a share: the root keeps small shares visible. RISE is set by RV31D-1: from one end of a lever to
  *  the other, at least three cubes move by 15 px or more on a 1280 x 800 screen. */
-export const RISE = 240;
+export const RISE = 260;
 export const shareHeight = (share: number) => 18 + Math.sqrt(share) * RISE;
 /** A change of height smaller than this (world units, about 2 px on a wide screen) gets no outline (RV31D-D4). */
 export const MOVED = 3;
