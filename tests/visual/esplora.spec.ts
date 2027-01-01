@@ -44,19 +44,29 @@ async function settle(page: Page) {
   }));
 }
 // Click a cube where it is actually visible: the centre of its box can be covered by a taller neighbour
-// (same finding as the home scene, F4c-b).
+// (same finding as the home scene, F4c-b). A cube with no visible point (behind a neighbour, or under the open levers
+// panel) is reached as a reader would: by turning the map with the view pad, 15° at a time, three times at most.
 async function clickCube(page: Page, id: string) {
+  let pt = await visiblePoint(page, id);
+  for (let turn = 1; !pt && turn <= 3; turn++) {
+    if (turn === 1) await page.locator('.x3d-pad-toggle').click();
+    await page.locator('[data-cam="rot+"]').click();
+    pt = await visiblePoint(page, id);
+    console.log(`clickCube ${id}: covered, map turned by ${turn * 15}°`);
+  }
+  expect(pt, `no visible point on ${id}, even after turning the map`).not.toBeNull();
+  await page.mouse.click(pt![0], pt![1]);
+}
+async function visiblePoint(page: Page, id: string): Promise<[number, number] | null> {
   await settle(page);
-  const pt = await page.evaluate((id) => {
+  return page.evaluate((id) => {
     const g = document.querySelector(`.x-cube[data-id="${id}"]`)!, r = g.getBoundingClientRect();
     for (let fy = 0.15; fy < 1; fy += 0.1) for (let fx = 0.15; fx < 1; fx += 0.1) {
       const x = r.left + r.width * fx, y = r.top + r.height * fy;
-      if (document.elementFromPoint(x, y)?.closest('.x-cube') === g) return [x, y];
+      if (document.elementFromPoint(x, y)?.closest('.x-cube') === g) return [x, y] as [number, number];
     }
     return null;
   }, id);
-  expect(pt, `no visible point on ${id}`).not.toBeNull();
-  await page.mouse.click(pt![0], pt![1]);
 }
 type MapData = { nodes: { id: string; publishedAt: number | null }[]; edges: { a: string; b: string; distance: number; derived: boolean }[]; spread: { threshold: number } };
 const mapData = (page: Page) => page.evaluate(() => JSON.parse(document.getElementById('map-data')!.textContent!)) as Promise<MapData>;

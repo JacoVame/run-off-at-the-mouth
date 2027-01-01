@@ -89,8 +89,17 @@ async function check(page: Page, e: ReturnType<typeof expected>) {
   expect(closureText).toContain(`${e.direct} coppie hanno un legame diretto e ${e.far} sono raggiungibili`);
   expect(cycles).toContain(`${e.free} cicli indipendenti, cioè ${e.links} legami − ${e.n} cubi + ${e.p} pezz`);
   expect(cycles).toContain(`triangoli sono ${it(e.tri)}.`);
-  expect(e.round.exact).toBe(true);
-  expect(walks).toContain(`sono ${it(e.round.count)}.`);
+  // Past the limit of steps the page stops and says «almeno» (RV31E-D5); short of it, it must not. Where the count stops
+  // depends on the order of the cubes, so a stopped count is compared with the whole one: fewer, and not none.
+  const [, least, said] = walks.match(/stesso cubo sono (almeno )?([\d.]+)\. /)!, rounds = Number(said.replaceAll('.', ''));
+  expect(Boolean(least)).toBe(!e.round.exact);
+  if (e.round.exact) expect(rounds).toBe(e.round.count);
+  else {
+    const whole = simpleCycles(e.a, false, 50_000_000); // the map of 14 essays takes fewer than 4 million steps, 30 ms
+    console.log(`RV31E-5 rounds: page at least ${rounds}, whole count ${whole.count}${whole.exact ? '' : ' (stopped)'}`);
+    expect(rounds).toBeGreaterThan(0);
+    expect(rounds).toBeLessThan(whole.count);
+  }
   expect(walks).toContain(e.way.count ? `${e.way.count} cicl` : 'nessun ciclo');
   expect(await text(page, 'values')).toBe(e.norm.values.map((x) => num(x)).join(' · '));
   const spectrum = await text(page, 'spectrum');
