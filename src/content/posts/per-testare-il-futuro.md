@@ -71,7 +71,7 @@ Assert.False(IsValid(clock, mezzanotte));    // un istante dopo
 
 Un prestigiatore terrebbe nascosto il secondo orologio. Qui lo appoggi sul tavolo, fra le parentesi, e chi legge la prima riga sa che la risposta dipende dall'ora.
 
-`FakeTimeProvider` lo fornisce Microsoft in un pacchetto a parte, e con lui avanzano anche le attese. Gli ho chiesto di aspettare trenta giorni, ho girato la manopola e l'attesa è finita in tre millesimi di secondo.
+`FakeTimeProvider` lo fornisce Microsoft in un pacchetto a parte, e con lui avanzano anche le attese. Gli ho chiesto di aspettare trenta giorni, ho girato la manopola e l'attesa è finita in pochi millesimi di secondo.
 
 Con un orologio così sono tornato dal lettore musicale. Il suo programma contava i giorni a partire dal primo gennaio 1980 e toglieva un anno alla volta, finché quelli rimasti stavano in un anno solo. Questo è il ciclo che circolò in rete in quei giorni, riscritto in C#:
 
