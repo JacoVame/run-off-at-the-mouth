@@ -184,7 +184,7 @@ Per le prove al computer, la ricerca delle fonti e la stesura mi sono fatto aiut
 
 **Come sono fatte le prove**
 
-Il codice è nel [repository del sito](https://github.com/JacoVame/run-off-at-the-mouth/tree/main/docs/snippet-per-testare-il-futuro). C# con .NET SDK 8.0.134, Java con OpenJDK 21, Rust con rustc 1.100.1. I messaggi di errore sono accorciati. `FakeTimeProvider` l'ho compilato dal sorgente ufficiale, con piccoli adattamenti per farlo stare da solo. Il suo cronometro legge la stessa ora dell'orologio da parete: se sposti indietro l'uno, torna indietro anche l'altro. Per la scena del capitolo 5 ho quindi usato un orologio mio, con due lancette indipendenti.
+Il codice è nel [repository del sito](https://github.com/JacoVame/run-off-at-the-mouth/tree/main/docs/snippet-per-testare-il-futuro). C# con .NET SDK 8.0.134, Java con OpenJDK 21, Rust con rustc 1.100.1. I messaggi di errore sono accorciati. `FakeTimeProvider` l'ho compilato dal sorgente ufficiale, con piccoli adattamenti per farlo stare da solo; la prova dei trenta giorni è in [una cartella a parte](https://github.com/JacoVame/run-off-at-the-mouth/tree/main/docs/snippet-per-testare-il-futuro-fake) e usa il pacchetto. Il suo cronometro legge la stessa ora dell'orologio da parete: se sposti indietro l'uno, torna indietro anche l'altro. Per la scena del capitolo 5 ho quindi usato un orologio mio, con due lancette indipendenti.
 
 **Apertura e capitolo 2**
 

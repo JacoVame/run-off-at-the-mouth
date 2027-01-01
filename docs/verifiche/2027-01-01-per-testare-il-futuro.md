@@ -20,7 +20,7 @@ Testo di partenza: il pacchetto PODD 50 (post LinkedIn di 1.595 caratteri, demo 
 | 2 | Il ciclo che si ferma a 366 | Princeton CITP, leancrew. L'attribuzione al driver viene dalla rete, e la nota lo dice | VERIFICATO, attribuzione esclusa |
 | 3 | 2008 primo anno bisestile del lettore | leancrew: nel 2004 non esisteva ancora | VERIFICATO |
 | 4 | 12.054 giorni, 9 blocchi, meno di 3 ms | Eseguito cinque volte: 2,3-2,6 ms | VERIFICATO |
-| 5 | Trenta giorni di attesa in 3 ms con `FakeTimeProvider` | Eseguito tre volte dal sorgente ufficiale (dotnet/extensions 69efda2). NuGet qui non si apre: proprietà `AutoAdvanceAmount` semplificata e classe interna `Throw` riscritta | VERIFICATO sul sorgente, non sul pacchetto |
+| 5 | Trenta giorni di attesa in 3 ms con `FakeTimeProvider` | Eseguito tre volte dal sorgente ufficiale (dotnet/extensions 69efda2). NuGet qui non si apre: proprietà `AutoAdvanceAmount` semplificata e classe interna `Throw` riscritta Codice in `docs/snippet-per-testare-il-futuro-fake/`, aggiunto dopo la revisione automatica della PR #90 | VERIFICATO sul sorgente; con il pacchetto NuGet NON ESEGUITO |
 | 6 | Ogni prova vede un errore che le altre due non vedono | Eseguito: sempre falso, `<=`, `!=` | VERIFICATO |
 | 7 | Roma 01:00, Tokyo 09:00, New York 19:00 del 31 | Eseguito | VERIFICATO |
 | 8 | 9 luglio 1522, mercoledì e giovedì | Pigafetta, testo di Augsburg; Università di Utrecht. Un articolo di Focus parla delle Azzorre: il testo dice Santiago, Capo Verde | VERIFICATO |
