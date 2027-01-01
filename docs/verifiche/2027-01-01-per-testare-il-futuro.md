@@ -53,4 +53,17 @@ Con `draft: false` in locale: `check-post-assets` OK, build di 25 pagine, `check
 - [x] Vignetta: confermata come generata con IA. La nota nell'articolo lo dichiara già.
 - [x] PODD 02: tolto dal calendario. Il 4 febbraio resta libero.
 - [x] Legami approvati: `il-test-che-puo-fallire` (`cita`) e il concetto `potenza-del-continuo`.
-- [x] `draft: false`. Riferimenti visivi da rigenerare in CI con *Update visual references*. Il sito resta offline.
+- [ ] `draft: false` e *Update visual references*: fermi, vedi il capitolo 6. Il sito resta offline.
+
+## 6. Reperto: il quattordicesimo articolo ferma sei test di Home ed Esplora
+
+Con `draft: false` il workflow *Update visual references* si ferma con 507 test passati e 6 falliti ([run 53157689785](https://github.com/JacoVame/run-off-at-the-mouth/actions/runs/53157689785)) e non salva i riferimenti. Rifatti in locale in tre varianti: in bozza passano tutti; pubblicato senza legami ne falliscono 5; pubblicato con i legami approvati, 6. Nessuno riguarda il testo o le figure. Codice e test sono della sessione tecnica (CLAUDE.md, regola 10), quindi qui non sono toccati.
+
+| Test | Che cosa succede | Natura |
+| --- | --- | --- |
+| RV31E-5 | I giri nella mappa superano il limite di passi di `simpleCycles` e il conteggio non è più esatto. La pagina lo prevede e scrive «almeno»; il test pretende il numero esatto | Test da aggiornare, o limite da alzare |
+| RV31D-1 | Con la leva dei passi il terzo cubo si sposta di 14,9 px invece di 15 (14,3 senza legami) | Soglia legata alla mappa |
+| F4c-1, tre temi | In Home, dopo la scelta del cubo precedente, il cubo 8 (contando da 0) non ha un punto cliccabile: è coperto dai vicini. Con la tastiera si sceglie | Limite vero per chi usa il mouse, da valutare |
+| F4c-15 | In Esplora, scelto «Lo stesso fiume», «Il test che deve poter fallire» è coperto. Succede solo con i legami nuovi | Come sopra |
+
+Quando i sei test sono a posto: `draft: false`, messaggio di commit con `[visual-refs]`, poi CI.
