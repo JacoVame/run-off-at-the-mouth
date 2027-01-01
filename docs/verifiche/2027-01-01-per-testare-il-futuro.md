@@ -47,10 +47,10 @@ Trattini lunghi 0, avverbi in -mente da 3 a 0. Tolti «Attenzione:», «Il benef
 
 Con `draft: false` in locale: `check-post-assets` OK, build di 25 pagine, `check-dist` OK, `npm test` 171 su 171, contrasti OK. Tre temi a 1280 e 390 px: nessuna immagine rotta, nessuna barra orizzontale, nessun errore in console. Test Playwright non eseguiti in locale.
 
-## 5. Per l'autore
+## 5. Decisioni dell'autore, 1 gennaio 2027
 
-- [ ] Frasi in prima persona scritte per te: «Gli ho chiesto di aspettare trenta giorni», «sono tornato dal lettore musicale», «ho sabotato la regola», «Ho rifatto la scena in piccolo», «Il mio, nella prima versione».
-- [ ] La vignetta è dichiarata come generata con IA: lo deduco dal prompt nel pacchetto. Confermare.
-- [ ] PODD 02: propongo di toglierlo dal calendario, perché questo articolo lo copre.
-- [ ] Legami, lasciati vuoti. Propongo `il-test-che-puo-fallire` (`cita`, il link è nel capitolo 3) e il concetto `potenza-del-continuo`.
-- [ ] `draft: false`, poi *Update visual references* in CI.
+- [x] Frasi in prima persona: approvate come sono.
+- [x] Vignetta: confermata come generata con IA. La nota nell'articolo lo dichiara già.
+- [x] PODD 02: tolto dal calendario. Il 4 febbraio resta libero.
+- [x] Legami approvati: `il-test-che-puo-fallire` (`cita`) e il concetto `potenza-del-continuo`.
+- [x] `draft: false`. Riferimenti visivi da rigenerare in CI con *Update visual references*. Il sito resta offline.

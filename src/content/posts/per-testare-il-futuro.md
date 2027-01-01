@@ -2,11 +2,12 @@
 title: "Per testare il futuro non serve aspettarlo"
 description: "Un lettore musicale che si blocca a San Silvestro, un buono che scade a mezzanotte e un orologio con la manopola: il tempo come ingrediente di un programma."
 publishedAt: 2027-01-01
-draft: true
+draft: false
 level: tecnico
 tags: ["il trucco sul tavolo", "tempo", "test", "fusi orari", "anno bisestile", "C#", ".NET", "Java", "Rust", "Dedekind"]
-relates: []
-concepts: []
+relates:
+  - { to: il-test-che-puo-fallire, type: cita }
+concepts: [potenza-del-continuo]
 ---
 
 *Il trucco sul tavolo · il tempo come ingrediente di un programma, da un Capodanno andato storto a un taglio nella retta*

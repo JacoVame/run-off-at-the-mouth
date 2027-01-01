@@ -25,13 +25,12 @@ Alternativa per *Un giro completo*: gio 10/12 insieme a *Riemann* non rispetta i
 
 ## Serie PODD, in coda (provvisoria)
 
-Un pezzo C# ogni giovedì dal 21 gennaio, con i lunedì per i saggi nuovi. Questi 19 hanno il solo testo LinkedIn: prima di uscire sul blog vanno adattati come i primi tre (taglio filosofico, fonti verificate, esempi eseguiti).
+Un pezzo C# ogni giovedì dal 21 gennaio, con i lunedì per i saggi nuovi. Questi 18 hanno il solo testo LinkedIn: prima di uscire sul blog vanno adattati come i primi tre (taglio filosofico, fonti verificate, esempi eseguiti).
 
 | Data | PODD | Titolo del post LinkedIn |
 |---|---|---|
 | gio 21/1 | 05 | È arrivato .NET 11, la supernova dentro il runtime (fatto datato: verificare) |
 | gio 28/1 | 01 | Il client se n'è andato (CancellationToken) |
-| gio 4/2 | 02 | Il giorno giusto (TimeProvider) |
 | gio 11/2 | 03 | Il tuo `catch` ha nascosto un bug |
 | gio 18/2 | 20 | Eccezioni silenziose |
 | gio 25/2 | 17 | Il punto esclamativo (null-forgiving) |
@@ -50,6 +49,8 @@ Un pezzo C# ogni giovedì dal 21 gennaio, con i lunedì per i saggi nuovi. Quest
 | gio 27/5 | 22 | Dipendenze NuGet |
 
 L'ordine raggruppa i temi (errori, design, dati, runtime, operatività, test) e tiene 04 prima di 15 e 19 dopo 06. Le dipendenze reali sono due: 04→15 e 06→19.
+
+Il PODD 02 (TimeProvider) è stato tolto il 1 gennaio 2027 su decisione dell'autore: lo copre *Per testare il futuro non serve aspettarlo* (PODD 50). Giovedì 4 febbraio resta libero; le altre date non sono cambiate.
 
 ## Limiti da conoscere
 
